@@ -98,7 +98,7 @@ class Specific_customer extends Report
         if ($inputs['payment_type'] == 'invoices') {
             $builder->where('sale_type', SALE_TYPE_INVOICE);
         } elseif ($inputs['payment_type'] != 'all') {
-            $builder->like('payment_type', lang('Sales.' . $inputs['payment_type']));
+            $builder->like('payment_type', $this->getPaymentTypeFilter($inputs['payment_type']));
         }
 
         switch ($inputs['sale_type']) {
@@ -176,7 +176,7 @@ class Specific_customer extends Report
         if ($inputs['payment_type'] == 'invoices') {
             $builder->where('sale_type', SALE_TYPE_INVOICE);
         } elseif ($inputs['payment_type'] != 'all') {
-            $builder->like('payment_type', lang('Sales.' . $inputs['payment_type']));
+            $builder->like('payment_type', $this->getPaymentTypeFilter($inputs['payment_type']));
         }
 
         switch ($inputs['sale_type']) {
@@ -218,5 +218,14 @@ class Specific_customer extends Report
         }
 
         return $builder->get()->getRowArray();
+    }
+
+    private function getPaymentTypeFilter(string $paymentType): string
+    {
+        if (preg_match('/^custom_(\d+)$/', $paymentType, $matches)) {
+            return getCustomPaymentMethods()[(int) $matches[1]] ?? '__invalid_payment_method__';
+        }
+
+        return lang('Sales.' . $paymentType);
     }
 }

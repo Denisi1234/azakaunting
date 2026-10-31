@@ -120,6 +120,18 @@
             <?= form_label(lang('Expenses_categories.name'), 'category', ['class' => 'control-label col-xs-3']) ?>
             <div class="col-xs-6">
                 <?= form_dropdown('expense_category_id', $expense_categories, $expenses_info->expense_category_id, ['class' => 'form-control', 'id' => 'category']) ?>
+                <?= form_input([
+                    'name'        => 'new_category_name',
+                    'id'          => 'new_category_name',
+                    'class'       => 'form-control input-sm',
+                    'placeholder' => lang('Expenses_categories.new'),
+                    'style'       => 'display: none; margin-top: 6px;'
+                ]) ?>
+            </div>
+            <div class="col-xs-2">
+                <a id="toggle_new_category_button" class="btn btn-info btn-sm" title="<?= lang('Expenses_categories.new') ?>">
+                    <span class="glyphicon glyphicon-plus"></span>
+                </a>
             </div>
         </div>
 
@@ -197,6 +209,15 @@
             $('#supplier_name').removeAttr('readonly');
             $('#supplier_name').val('');
             $(this).css('display', 'none');
+        });
+
+        $('#toggle_new_category_button').click(function() {
+            const newCatInput = $('#new_category_name');
+            if (newCatInput.is(':visible')) {
+                newCatInput.hide().val('');
+            } else {
+                newCatInput.show().focus();
+            }
         });
 
         <?php if ($expenses_info->expense_id != -1) { ?>

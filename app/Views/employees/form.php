@@ -5,6 +5,7 @@
  * @var array $all_modules
  * @var array $all_subpermissions
  * @var int $employee_id
+ * @var bool $show_hr_info
  */
 ?>
 
@@ -17,6 +18,11 @@
         <li class="active" role="presentation">
             <a data-toggle="tab" href="#employee_basic_info"><?= lang('Employees.basic_information') ?></a>
         </li>
+        <?php if (!empty($show_hr_info)): ?>
+            <li role="presentation">
+                <a data-toggle="tab" href="#employee_hr_info"><?= lang('Employees.employment_info') ?></a>
+            </li>
+        <?php endif; ?>
         <li role="presentation">
             <a data-toggle="tab" href="#employee_login_info"><?= lang('Employees.login_info') ?></a>
         </li>
@@ -31,6 +37,14 @@
                 <?= view('people/form_basic_info') ?>
             </fieldset>
         </div>
+
+        <?php if (!empty($show_hr_info)): ?>
+            <div class="tab-pane" id="employee_hr_info">
+                <fieldset>
+                    <?= view('employees/form_hr_info', ['person_info' => $person_info]) ?>
+                </fieldset>
+            </div>
+        <?php endif; ?>
 
         <div class="tab-pane" id="employee_login_info">
             <fieldset>

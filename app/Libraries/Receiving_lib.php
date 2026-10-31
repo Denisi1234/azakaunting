@@ -118,6 +118,30 @@ class Receiving_lib
         $this->session->set('recv_mode', $mode);
     }
 
+    public function getPurchaseOrderId(): ?int
+    {
+        $purchaseOrderId = $this->session->get('recv_purchase_order_id');
+
+        return $purchaseOrderId === null ? null : (int) $purchaseOrderId;
+    }
+
+    public function setPurchaseOrderId(?int $purchaseOrderId): void
+    {
+        if ($purchaseOrderId === null) {
+            $this->session->remove('recv_purchase_order_id');
+            $this->session->remove('recv_purchase_order_receipt_token');
+            return;
+        }
+
+        $this->session->set('recv_purchase_order_id', $purchaseOrderId);
+        $this->session->set('recv_purchase_order_receipt_token', bin2hex(random_bytes(32)));
+    }
+
+    public function getPurchaseOrderReceiptToken(): ?string
+    {
+        return $this->session->get('recv_purchase_order_receipt_token');
+    }
+
     /**
      * @return void
      */
@@ -478,6 +502,7 @@ class Receiving_lib
         $this->remove_supplier();
         $this->clear_comment();
         $this->clear_reference();
+        $this->setPurchaseOrderId(null);
     }
 
     /**

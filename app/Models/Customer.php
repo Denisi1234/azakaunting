@@ -4,6 +4,7 @@ namespace App\Models;
 
 use CodeIgniter\Database\ResultInterface;
 use Config\OSPOS;
+use DateTimeImmutable;
 use stdClass;
 
 /**
@@ -23,6 +24,8 @@ class Customer extends Person
         'deleted',
         'discount',
         'discount_type',
+        'credit_limit',
+        'credit_terms_days',
         'company_name',
         'package_id',
         'points',
@@ -122,6 +125,11 @@ class Customer extends Person
             }
         }
 
+        if ($table_name === 'customers') {
+            $empty_obj->credit_limit = null;
+            $empty_obj->credit_terms_days = 30;
+        }
+
         return $empty_obj;
     }
 
@@ -170,6 +178,72 @@ class Customer extends Person
         $this->db->query($sql);
 
         return $stat;
+    }
+
+    public function getOutstandingBalance(int $customerId): float
+    {
+        $sales = $this->getOutstandingSales($customerId);
+
+        return round(array_sum(array_column($sales, 'balance')), totals_decimals(), PHP_ROUND_HALF_UP);
+    }
+
+    public function getOutstandingSales(int $customerId): array
+    {
+        $settings = config(OSPOS::class)->settings;
+        $decimals = totals_decimals();
+        $itemPrice = 'CASE WHEN sales_items.discount_type = ' . PERCENT
+            . " THEN sales_items.quantity_purchased * sales_items.item_unit_price - ROUND(sales_items.quantity_purchased * sales_items.item_unit_price * sales_items.discount / 100, {$decimals}) "
+            . 'ELSE sales_items.quantity_purchased * (sales_items.item_unit_price - sales_items.discount) END';
+        $taxTotal = $settings['tax_included'] ? '0' : 'COALESCE(taxes.total_tax, 0)';
+
+        $builder = $this->db->table('sales AS sales');
+        $builder->select('sales.sale_id, sales.sale_time, sales.invoice_number, '
+            . 'GREATEST(0, ROUND(items.total_items, ' . $decimals . ') + ' . $taxTotal
+            . ' + COALESCE(payments.cash_adjustment, 0) - COALESCE(payments.collected, 0)) AS balance', false);
+        $builder->join('(' . $this->db->table('sales_items AS sales_items')
+            ->select('sale_id, SUM(' . $itemPrice . ') AS total_items', false)
+            ->groupBy('sale_id')
+            ->getCompiledSelect() . ') AS items', 'items.sale_id = sales.sale_id');
+        $builder->join('(' . $this->db->table('sales_items_taxes')
+            ->select('sale_id, SUM(item_tax_amount) AS total_tax')
+            ->groupBy('sale_id')
+            ->getCompiledSelect() . ') AS taxes', 'taxes.sale_id = sales.sale_id', 'left');
+        $duePaymentType = $this->db->escape(lang('Sales.due'));
+        $builder->join('(' . $this->db->table('sales_payments AS sales_payments')
+            ->select('sale_id, SUM(CASE WHEN cash_adjustment = 1 THEN payment_amount ELSE 0 END) AS cash_adjustment, SUM(CASE WHEN cash_adjustment = 0 AND payment_type != ' . $duePaymentType . ' THEN payment_amount - cash_refund ELSE 0 END) AS collected', false)
+            ->groupBy('sale_id')
+            ->getCompiledSelect() . ') AS payments', 'payments.sale_id = sales.sale_id', 'left');
+        $builder->where('sales.customer_id', $customerId);
+        $builder->where('sales.sale_status', COMPLETED);
+        $builder->whereIn('sales.sale_type', [SALE_TYPE_POS, SALE_TYPE_INVOICE]);
+        $builder->having('balance >', 0);
+        $builder->orderBy('sales.sale_time', 'asc');
+
+        $termsDays = (int) ($this->get_info($customerId)->credit_terms_days ?? 30);
+        $rows = $builder->get()->getResultArray();
+        foreach ($rows as &$row) {
+            $dueDate = (new DateTimeImmutable($row['sale_time']))->modify('+' . $termsDays . ' days');
+            $row['due_date'] = $dueDate->format('Y-m-d');
+            $row['days_overdue'] = max(0, (int) $dueDate->diff(new DateTimeImmutable('today'))->format('%r%a'));
+            $row['balance'] = round((float) $row['balance'], $decimals, PHP_ROUND_HALF_UP);
+        }
+        unset($row);
+
+        return $rows;
+    }
+
+    public function getCreditInfo(int $customerId): ?object
+    {
+        $customer = $this->get_info($customerId);
+
+        if (empty($customer->person_id)) {
+            return null;
+        }
+
+        $customer->outstanding_sales = $this->getOutstandingSales($customerId);
+        $customer->outstanding_balance = round(array_sum(array_column($customer->outstanding_sales, 'balance')), totals_decimals(), PHP_ROUND_HALF_UP);
+
+        return $customer;
     }
 
     /**

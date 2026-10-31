@@ -89,6 +89,7 @@ const ACTIVE                        = 0;
 const DELETED                       = 1;
 const INSUFFICIENT_GIFTCARD_BALANCE = -2;
 const INSUFFICIENT_REWARD_POINTS    = -3;
+const CREDIT_LIMIT_EXCEEDED         = -4;
 const INSUFFICIENT_STOCK            = -4;
 
 /**
@@ -176,4 +177,4 @@ const DEFAULT_LANGUAGE_CODE = 'en';
 /**
  * Admin modules - list of modules required for admin privileges
  */
-const ADMIN_MODULES = ['customers', 'employees', 'giftcards', 'items', 'item_kits', 'messages', 'receivings', 'reports', 'sales', 'config', 'suppliers'];
+const ADMIN_MODULES = ['customers', 'employees', 'giftcards', 'items', 'item_kits', 'messages', 'projects', 'receivings', 'reports', 'sales', 'config', 'suppliers'];

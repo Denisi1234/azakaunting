@@ -59,6 +59,7 @@ if (isset($error_message)) {
     <a href="javascript:printdoc();">
         <div class="btn btn-info btn-sm" id="show_print_button"><?= '<span class="glyphicon glyphicon-print">&nbsp;</span>' . lang('Common.print') ?></div>
     </a>
+    <?= anchor("sales/delivery_note/$sale_id_num", '<span class="glyphicon glyphicon-file">&nbsp;</span>' . lang('Sales.delivery_note'), ['class' => 'btn btn-info btn-sm', 'id' => 'show_delivery_note_button']) ?>
     <?php
     /* This line will allow to print and go back to sales automatically.
      * echo anchor('sales', '<span class="glyphicon glyphicon-print">&nbsp;</span>' . lang('Common.print'), ['class' => 'btn btn-info btn-sm', 'id' => 'show_print_button', 'onclick' => 'window.print();'));

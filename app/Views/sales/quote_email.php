@@ -67,6 +67,26 @@
                             <td class="meta-head"><?= lang('Common.date') ?></td>
                             <td><?= esc($transaction_date) ?></td>
                         </tr>
+                        <tr>
+                            <td class="meta-head"><?= lang('Sales.quote_expiry_date') ?></td>
+                            <td><?= !empty($quote_expiry_date) ? esc($quote_expiry_date) : '&mdash;' ?></td>
+                        </tr>
+                        <?php if (!empty($quote_reference)): ?>
+                            <tr>
+                                <td class="meta-head"><?= lang('Sales.quote_reference') ?></td>
+                                <td><?= esc($quote_reference) ?></td>
+                            </tr>
+                        <?php endif; ?>
+                        <?php if (!empty($salesperson)): ?>
+                            <tr>
+                                <td class="meta-head"><?= lang('Sales.salesperson') ?></td>
+                                <td><?= esc($salesperson) ?></td>
+                            </tr>
+                        <?php endif; ?>
+                        <tr>
+                            <td class="meta-head"><?= lang('Sales.currency') ?></td>
+                            <td><?= esc(!empty($currency->currency_code) ? $currency->currency_code . ' (' . $currency->currency_symbol . ')' : ($config['currency_symbol'] ?: 'TZS')) ?></td>
+                        </tr>
                         <?php if ($amount_due > 0) { ?>
                             <tr>
                                 <td class="meta-head"><?= lang('Sales.amount_due') ?></td>
@@ -143,9 +163,12 @@
         <div id="terms">
             <div id="sale_return_policy">
                 <h5>
-                    <span><?= nl2br(esc($config['payment_message'])) ?></span>
+                    <span><?= nl2br(esc(!empty($quote_payment_details) ? $quote_payment_details : ($config['quote_payment_details'] ?? $config['payment_message']))) ?></span>
                     <span><?= lang('Sales.comments') . ': ' . (empty($comments) ? esc($config['quote_default_comments']) : esc($comments)) ?></span>
                 </h5>
+                <?php if (!empty($quote_terms_and_conditions) || !empty($config['quote_terms_and_conditions'])): ?>
+                    <p><?= nl2br(esc(!empty($quote_terms_and_conditions) ? $quote_terms_and_conditions : $config['quote_terms_and_conditions'])) ?></p>
+                <?php endif; ?>
                 <?= nl2br(esc($config['return_policy'])) ?>
             </div>
             <div id="barcode">

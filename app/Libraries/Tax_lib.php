@@ -100,8 +100,17 @@ class Tax_lib
                 if (!$this->config['use_destination_based_tax']) {
                     // Start of current Base System tax calculations
 
-                    if ($sale_id == -1) {    // TODO: Replace -1 with constant. Also, replace with ternary notation.
+                    if (isset($item['tax_rate'])) {
+                        $tax_info = [
+                            ['name' => 'VAT:18%', 'percent' => (string)$item['tax_rate']]
+                        ];
+                    } elseif ($sale_id == -1) {
                         $tax_info = $this->item_taxes->get_info($item['item_id']);
+                        if (empty($tax_info)) {
+                            $tax_info = [
+                                ['name' => 'VAT:18%', 'percent' => '18.0']
+                            ];
+                        }
                     } else {
                         $tax_info = $this->sale->get_sales_item_taxes($sale_id, $item['item_id']);
                     }

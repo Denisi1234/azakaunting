@@ -18,13 +18,13 @@
             pageSize: <?= $config['lines_per_page'] ?>,
             uniqueId: 'people.person_id',
             enableActions: function() {
-                const email_disabled = $("td input:checkbox:checked").parents("tr").find("td a[href^='mailto:']").length == 0;
+                const email_disabled = $("#table input:checkbox:checked").closest("tr").find("a[href^='mailto:']").length == 0;
                 $("#email").prop('disabled', email_disabled);
             }
         });
 
         $("#email").click(function(event) {
-            const recipients = $.map($("tr.selected a[href^='mailto:']"), function(element) {
+            const recipients = $.map($("#table tr.selected a[href^='mailto:']"), function(element) {
                 return $(element).attr('href').replace(/^mailto:/, '');
             });
             location.href = "mailto:" + recipients.join(",");

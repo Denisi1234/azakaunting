@@ -6,6 +6,7 @@
 
 use App\Models\Employee;
 use App\Models\Customer;
+use App\Models\Dinner_table;
 $this->dinner_table = model(Dinner_table::class);
 ?>
 

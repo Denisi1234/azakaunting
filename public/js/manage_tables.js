@@ -126,7 +126,7 @@
     };
 
     const selected_rows = function () {
-        return $("#table td input:checkbox:checked").parents("tr");
+        return $("#table input:checkbox:checked").closest("tr");
     };
 
     const row_selector = function(id) {
@@ -212,6 +212,23 @@
         enable_actions = enable_actions(options.enableActions);
         load_success = load_success(options.onLoadSuccess);
         const export_suffix = new Date().toISOString().slice(0, 16).replace(/(-|\s*|T|:)*/g,"");
+        const mobileTableBreakpoint = window.matchMedia('(max-width: 767px)');
+        let isResponsiveColumnUpdate = false;
+        const mobileHiddenColumns = {
+            customers: ['people.person_id', 'email'],
+            expenses: ['expense_id', 'supplier_tax_code', 'tax_amount', 'description', 'created_by'],
+            expenses_categories: ['expense_category_id'],
+            giftcards: ['giftcard_id'],
+            item_kits: ['item_kit_id', 'description', 'total_cost_price'],
+            items: ['items.item_id', 'company_name', 'cost_price', 'tax_percents', 'item_pic'],
+            sales: ['sale_id', 'amount_tendered', 'change_due'],
+            suppliers: ['people.person_id', 'agency_name', 'category', 'email'],
+            cashups: ['cashup_id', 'open_employee_id', 'transfer_amount_cash', 'close_date', 'close_employee_id', 'closed_amount_cash', 'note', 'closed_amount_due', 'closed_amount_card', 'closed_amount_check'],
+            tax_codes: ['city', 'state'],
+            tax_categories: ['tax_group_sequence'],
+            tax_jurisdictions: ['jurisdiction_id'],
+            taxes: ['tax_code_name', 'jurisdiction_name', 'rounding_code_name']
+        };
         $('#table')
             .addClass("table-striped")
             .addClass("table-bordered")
@@ -248,6 +265,10 @@
                 enable_actions();
             },
             onColumnSwitch : function(field, checked) {
+                if (isResponsiveColumnUpdate) {
+                    return;
+                }
+
                 let user_settings = localStorage[options.employee_id];
                 user_settings = (user_settings && JSON.parse(user_settings)) || {};
                 user_settings[options.resource] = user_settings[options.resource] || {};
@@ -269,6 +290,43 @@
         init_delete();
         init_restore();
         toggle_column_visibility();
+        const syncMobileColumns = function(isMobile) {
+            const userSettings = localStorage[options.employee_id]
+                ? JSON.parse(localStorage[options.employee_id])
+                : {};
+            const savedColumns = userSettings[options.resource] || {};
+
+            const hiddenFields = (mobileHiddenColumns[options.resource] || []).slice();
+            if (options.resource === 'items') {
+                const mobileItemFields = ['checkbox', 'item_number', 'name', 'category', 'unit_price', 'quantity', 'inventory', 'stock', 'edit'];
+                options.headers.forEach(function(column) {
+                    if (!mobileItemFields.includes(column.field)) {
+                        hiddenFields.push(column.field);
+                    }
+                });
+            }
+
+            isResponsiveColumnUpdate = true;
+            try {
+                Array.from(new Set(hiddenFields)).forEach(function(field) {
+                    if (!options.headers.some(function(column) { return column.field === field; })) {
+                        return;
+                    }
+
+                    if (isMobile && savedColumns[field] !== true) {
+                        table().hideColumn(field);
+                    } else if (savedColumns[field] !== false) {
+                        table().showColumn(field);
+                    }
+                });
+            } finally {
+                isResponsiveColumnUpdate = false;
+            }
+        };
+        syncMobileColumns(mobileTableBreakpoint.matches);
+        mobileTableBreakpoint.addEventListener('change', function(event) {
+            syncMobileColumns(event.matches);
+        });
         dialog_support.init("button.modal-dlg");
     };
 

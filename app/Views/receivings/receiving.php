@@ -13,6 +13,8 @@
  * @var string $comment
  * @var bool $print_after_sale
  * @var string $reference
+ * @var int|null $purchase_order_id
+ * @var int $supplier_id
  * @var array $payment_options
  * @var array $config
  */
@@ -73,6 +75,19 @@ if (isset($success)) {
 
     <?= form_close() ?>
 
+    <div class="row" style="margin-bottom: 12px;">
+        <div class="col-xs-12 text-right">
+            <div class="btn-group" role="group">
+                <a class="btn btn-default btn-sm" href="<?= site_url('purchase_orders') ?>" title="<?= lang('Receivings.purchase_orders') ?>">
+                    <span class="glyphicon glyphicon-list-alt">&nbsp;</span><?= lang('Receivings.purchase_orders') ?>
+                </a>
+                <a class="btn btn-default btn-sm" href="<?= site_url('stock_transfers') ?>" title="<?= lang('Receivings.stock_transfers') ?>">
+                    <span class="glyphicon glyphicon-random">&nbsp;</span><?= lang('Receivings.stock_transfers') ?>
+                </a>
+            </div>
+        </div>
+    </div>
+
     <?= form_open("$controller_name/add", ['id' => 'add_item_form', 'class' => 'form-horizontal panel panel-default']) ?>
 
     <div class="panel-body form-group">
@@ -103,6 +118,7 @@ if (isset($success)) {
 
     <!-- Receiving Items List -->
 
+    <div class="sales-register-table-wrapper">
     <table class="sales_table_100" id="register">
         <thead>
             <tr>
@@ -237,6 +253,7 @@ if (isset($success)) {
             ?>
         </tbody>
     </table>
+    </div>
 </div>
 
 <!-- Overall Receiving -->
@@ -347,6 +364,12 @@ if (isset($success)) {
 
                     <?= form_open("$controller_name/complete", ['id' => 'finish_receiving_form', 'class' => 'form-horizontal']) ?>
 
+                    <?php if ($purchase_order_id !== null): ?>
+                        <div class="form-group form-group-sm">
+                            <?= form_label(lang('Receivings.purchase_order_discrepancy'), 'purchase_order_discrepancy') ?>
+                            <?= form_textarea(['name' => 'purchase_order_discrepancy', 'id' => 'purchase_order_discrepancy', 'class' => 'form-control input-sm', 'value' => $purchase_order_discrepancy ?? '', 'maxlength' => 255, 'rows' => 2]) ?>
+                        </div>
+                    <?php endif; ?>
                     <div class="form-group form-group-sm">
                         <label id="comment_label" for="comment"><?= lang('Common.comments') ?></label>
                         <?= form_textarea([
@@ -423,6 +446,14 @@ if (isset($success)) {
                     </div>
 
                     <?= form_close() ?>
+
+                    <?php if ($mode === 'receive' && $supplier_id > 0 && $purchase_order_id === null): ?>
+                        <?= form_open('receivings/savePurchaseOrder', ['class' => 'form-inline text-right']) ?>
+                            <label for="purchase_order_expected_date" class="control-label"><?= lang('Receivings.expected_date') ?></label>
+                            <input type="date" id="purchase_order_expected_date" name="expected_date" class="form-control input-sm">
+                            <button type="submit" class="btn btn-default btn-sm"><?= lang('Receivings.save_purchase_order') ?></button>
+                        <?= form_close() ?>
+                    <?php endif; ?>
 
                 <?php } ?>
             </div>
@@ -540,5 +571,15 @@ if (isset($success)) {
 
     });
 </script>
+
+<?php if (count($cart) > 0): ?>
+    <div class="mobile-cart-action-bar" role="region" aria-label="<?= esc(lang('Sales.payment')) ?>">
+        <div class="mobile-cart-action-summary">
+            <span class="mobile-cart-action-label"><?= lang('Sales.total') ?></span>
+            <strong class="mobile-cart-action-total"><?= to_currency($total) ?></strong>
+        </div>
+        <a class="btn" href="#overall_sale"><?= lang('Sales.payment') ?></a>
+    </div>
+<?php endif; ?>
 
 <?= view('partial/footer') ?>

@@ -99,6 +99,8 @@ use App\Models\Employee;
     <button class="btn btn-info btn-sm pull-right modal-dlg" data-btn-new="<?= lang('Common.new') ?>" data-btn-submit="<?= lang('Common.submit') ?>" data-href="<?= "$controller_name/view" ?>" title="<?= lang(ucfirst($controller_name) . '.new') ?>">
         <span class="glyphicon glyphicon-tag">&nbsp;</span><?= lang(ucfirst($controller_name) . '.new') ?>
     </button>
+	<?= anchor('receivings', '<span class="glyphicon glyphicon-cloud-download">&nbsp;</span>' . lang('Module.receivings'), ['class' => 'btn btn-default btn-sm pull-right', 'title' => lang('Module.receivings')]) ?>
+	<?= anchor('reports/inventory_low', '<span class="glyphicon glyphicon-warning-sign">&nbsp;</span>' . lang('Reports.low_inventory'), ['class' => 'btn btn-warning btn-sm pull-right', 'title' => lang('Reports.low_inventory')]) ?>
 </div>
 
 <div id="toolbar">

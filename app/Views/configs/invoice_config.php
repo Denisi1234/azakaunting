@@ -149,6 +149,33 @@
                     ]) ?>
                 </div>
             </div>
+            <div class="form-group form-group-sm">
+                <?= form_label(lang('Config.quote_payment_details'), 'quote_payment_details', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
+                <div class="col-xs-9 col-sm-6 col-md-5 col-lg-4">
+                    <?= form_textarea([
+                        'name'  => 'quote_payment_details',
+                        'id'    => 'quote_payment_details',
+                        'class' => 'form-control input-sm',
+                        'style' => 'resize: vertical',
+                        'rows'  => 5,
+                        'value' => $config['quote_payment_details'] ?? ''
+                    ]) ?>
+                </div>
+            </div>
+
+            <div class="form-group form-group-sm">
+                <?= form_label(lang('Config.quote_terms_and_conditions'), 'quote_terms_and_conditions', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
+                <div class="col-xs-9 col-sm-6 col-md-5 col-lg-4">
+                    <?= form_textarea([
+                        'name'  => 'quote_terms_and_conditions',
+                        'id'    => 'quote_terms_and_conditions',
+                        'class' => 'form-control input-sm',
+                        'style' => 'resize: vertical',
+                        'rows'  => 4,
+                        'value' => $config['quote_terms_and_conditions'] ?? ''
+                    ]) ?>
+                </div>
+            </div>
 
             <div class="form-group form-group-sm">
                 <?= form_label(lang('Config.work_order_enable'), 'work_order_enable', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
@@ -204,7 +231,7 @@
         const enable_disable_invoice_enable = (function() {
             const invoice_enabled = $("#invoice_enable").is(":checked");
             const work_order_enabled = $("#work_order_enable").is(":checked");
-            $("#sales_invoice_format, #recv_invoice_format, #invoice_default_comments, #invoice_email_message, select[name='invoice_type'], #sales_quote_format, select[name='line_sequence'], #last_used_invoice_number, #last_used_quote_number, #quote_default_comments, #work_order_enable, #work_order_format, #last_used_work_order_number").prop("disabled", !invoice_enabled);
+            $("#sales_invoice_format, #recv_invoice_format, #invoice_default_comments, #invoice_email_message, select[name='invoice_type'], #sales_quote_format, select[name='line_sequence'], #last_used_invoice_number, #last_used_quote_number, #quote_default_comments, #quote_payment_details, #quote_terms_and_conditions, #work_order_enable, #work_order_format, #last_used_work_order_number").prop("disabled", !invoice_enabled);
             if (invoice_enabled) {
                 $("#work_order_format, #last_used_work_order_number").prop("disabled", !work_order_enabled);
             } else {
@@ -233,7 +260,7 @@
             submitHandler: function(form) {
                 $(form).ajaxSubmit({
                     beforeSerialize: function(arr, $form, options) {
-                        $("#sales_invoice_format, #sales_quote_format, #recv_invoice_format, #invoice_default_comments, #invoice_email_message, #last_used_invoice_number, #last_used_quote_number, #quote_default_comments, #work_order_enable, #work_order_format, #last_used_work_order_number").prop("disabled", false);
+                        $("#sales_invoice_format, #sales_quote_format, #recv_invoice_format, #invoice_default_comments, #invoice_email_message, #last_used_invoice_number, #last_used_quote_number, #quote_default_comments, #quote_payment_details, #quote_terms_and_conditions, #work_order_enable, #work_order_format, #last_used_work_order_number").prop("disabled", false);
                         return true;
                     },
                     success: function(response) {

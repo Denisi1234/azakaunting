@@ -1,9 +1,9 @@
 <?php
 /**
  * @var string $currency_code
- * @var array $rounding_options
+ * @var array  $rounding_options
  * @var string $controller_name
- * @var array $config
+ * @var array  $config
  */
 ?>
 
@@ -21,7 +21,7 @@
                         'name'  => 'number_locale',
                         'id'    => 'number_locale',
                         'class' => 'form-control input-sm',
-                        'value' => $config['number_locale']
+                        'value' => $config['number_locale'],
                     ]) ?>
                     <?= form_hidden(['name' => 'save_number_locale', 'value' => $config['number_locale']]) ?>
                 </div>
@@ -44,7 +44,7 @@
                         'name'    => 'thousands_separator',
                         'id'      => 'thousands_separator',
                         'value'   => 'thousands_separator',
-                        'checked' => $config['thousands_separator'] == 1
+                        'checked' => $config['thousands_separator'] === 1,
                     ]) ?>
                 </div>
             </div>
@@ -56,7 +56,7 @@
                         'name'  => 'currency_symbol',
                         'id'    => 'currency_symbol',
                         'class' => 'form-control input-sm number_locale',
-                        'value' => $config['currency_symbol']
+                        'value' => $config['currency_symbol'],
                     ]) ?>
                 </div>
             </div>
@@ -68,7 +68,7 @@
                         'name'  => 'currency_code',
                         'id'    => 'currency_code',
                         'class' => 'form-control input-sm number_locale',
-                        'value' => $currency_code
+                        'value' => $currency_code,
                     ]) ?>
                 </div>
             </div>
@@ -81,10 +81,10 @@
                         [
                             '0' => '0',
                             '1' => '1',
-                            '2' => '2'
+                            '2' => '2',
                         ],
                         $config['currency_decimals'],
-                        ['class' => 'form-control input-sm']
+                        ['class' => 'form-control input-sm'],
                     ) ?>
                 </div>
             </div>
@@ -99,10 +99,10 @@
                             '1' => '1',
                             '2' => '2',
                             '3' => '3',
-                            '4' => '4'
+                            '4' => '4',
                         ],
                         $config['tax_decimals'],
-                        ['class' => 'form-control input-sm']
+                        ['class' => 'form-control input-sm'],
                     ) ?>
                 </div>
             </div>
@@ -116,10 +116,10 @@
                             '0' => '0',
                             '1' => '1',
                             '2' => '2',
-                            '3' => '3'
+                            '3' => '3',
                         ],
                         $config['quantity_decimals'],
-                        ['class' => 'form-control input-sm']
+                        ['class' => 'form-control input-sm'],
                     ) ?>
                 </div>
             </div>
@@ -133,10 +133,10 @@
                             '-1' => '-1',
                             '0'  => '0',
                             '1'  => '1',
-                            '2'  => '2'
+                            '2'  => '2',
                         ],
                         $config['cash_decimals'],
-                        ['class' => 'form-control input-sm']
+                        ['class' => 'form-control input-sm'],
                     ) ?>
                 </div>
                 <div class="col-xs-1 col-sm-7 col-md-8">
@@ -153,7 +153,7 @@
                         'cash_rounding_code',
                         $rounding_options,
                         $config['cash_rounding_code'],
-                        'class="form-control input-sm"'
+                        'class="form-control input-sm"',
                     ) ?>
                 </div>
             </div>
@@ -168,11 +168,24 @@
                             'debitcreditcash' => lang('Sales.debit') . ' / ' . lang('Sales.credit') . ' / ' . lang('Sales.cash'),
                             'debitcashcredit' => lang('Sales.debit') . ' / ' . lang('Sales.cash') . ' / ' . lang('Sales.credit'),
                             'creditdebitcash' => lang('Sales.credit') . ' / ' . lang('Sales.debit') . ' / ' . lang('Sales.cash'),
-                            'creditcashdebit' => lang('Sales.credit') . ' / ' . lang('Sales.cash') . ' / ' . lang('Sales.debit')
+                            'creditcashdebit' => lang('Sales.credit') . ' / ' . lang('Sales.cash') . ' / ' . lang('Sales.debit'),
                         ],
                         $config['payment_options_order'],
-                        'class="form-control input-sm"'
+                        'class="form-control input-sm"',
                     ) ?>
+                </div>
+            </div>
+
+            <div class="form-group form-group-sm">
+                <?= form_label(lang('Config.custom_payment_methods'), 'custom_payment_methods', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
+                <div class="col-xs-9 col-sm-6 col-md-5 col-lg-4">
+                    <?= form_input([
+                        'name'        => 'custom_payment_methods',
+                        'id'          => 'custom_payment_methods',
+                        'class'       => 'form-control input-sm',
+                        'value'       => implode(', ', getCustomPaymentMethods()),
+                        'placeholder' => 'M-Pesa, Mixx by Yas, Airtel Money, HaloPesa',
+                    ]) ?>
                 </div>
             </div>
 
@@ -201,7 +214,7 @@
                     <?= form_input([
                         'name'  => 'country_codes',
                         'class' => 'form-control input-sm',
-                        'value' => $config['country_codes']
+                        'value' => $config['country_codes'],
                     ]) ?>
                 </div>
                 <div class="col-xs-1 col-sm-7 col-md-8">
@@ -220,7 +233,7 @@
                         'language',
                         get_languages(),
                         current_language_code(true) . ':' . current_language(true),
-                        ['class' => 'form-control input-sm']
+                        ['class' => 'form-control input-sm'],
                     ) ?>
                 </div>
             </div>
@@ -231,8 +244,8 @@
                     <?= form_dropdown(
                         'timezone',
                         get_timezones(),
-                        $config['timezone'] ? $config['timezone'] : date_default_timezone_get(),
-                        ['class' => 'form-control input-sm']
+                        $config['timezone'] ?: date_default_timezone_get(),
+                        ['class' => 'form-control input-sm'],
                     ) ?>
                 </div>
             </div>
@@ -244,7 +257,7 @@
                         'dateformat',
                         get_dateformats(),
                         $config['dateformat'],
-                        ['class' => 'form-control input-sm']
+                        ['class' => 'form-control input-sm'],
                     ) ?>
                 </div>
                 <div class="col-xs-4 col-sm-3 col-md-2">
@@ -252,7 +265,7 @@
                         'timeformat',
                         get_timeformats(),
                         $config['timeformat'],
-                        ['class' => 'form-control input-sm']
+                        ['class' => 'form-control input-sm'],
                     ) ?>
                 </div>
             </div>
@@ -264,7 +277,7 @@
                         'name'    => 'date_or_time_format',
                         'id'      => 'date_or_time_format',
                         'value'   => 'date_or_time_format',
-                        'checked' => $config['date_or_time_format'] == 1
+                        'checked' => $config['date_or_time_format'] === 1,
                     ]) ?>
                 </div>
             </div>
@@ -286,11 +299,71 @@
                             '9'  => lang('Config.financial_year_sep'),
                             '10' => lang('Config.financial_year_oct'),
                             '11' => lang('Config.financial_year_nov'),
-                            '12' => lang('Config.financial_year_dec')
+                            '12' => lang('Config.financial_year_dec'),
                         ],
                         $config['financial_year'],
-                        ['class' => 'form-control input-sm']
+                        ['class' => 'form-control input-sm'],
                     ) ?>
+                </div>
+            </div>
+
+            <div class="form-group form-group-sm">
+                <label class="control-label col-xs-3 col-sm-2" style="padding-top:6px; line-height:1.4; margin-top:-8px">
+                    <strong><?= lang('Currencies.title') ?></strong>
+                </label>
+                <div class="col-xs-12">
+                    <table class="table table-bordered table-striped table-sm" id="currencies_table">
+                        <thead>
+                            <tr>
+                                <th><?= lang('Currencies.currency_code') ?></th>
+                                <th><?= lang('Currencies.currency_name') ?></th>
+                                <th><?= lang('Currencies.currency_symbol') ?></th>
+                                <th><?= lang('Currencies.exchange_rate') ?></th>
+                                <th><?= lang('Currencies.is_default') ?></th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($currencies as $currency): ?>
+                                <tr data-id="<?= $currency['currency_id'] ?>">
+                                    <td>
+                                        <input type="text" name="currency_code[]" class="form-control input-sm" value="<?= esc($currency['currency_code']) ?>" maxlength="3" required>
+                                        <input type="hidden" name="currency_id[]" value="<?= $currency['currency_id'] ?>">
+                                    </td>
+                                    <td>
+                                        <input type="text" name="currency_name[]" class="form-control input-sm" value="<?= esc($currency['currency_name']) ?>" required>
+                                    </td>
+                                    <td>
+                                        <input type="text" name="currency_symbol[]" class="form-control input-sm" value="<?= esc($currency['currency_symbol']) ?>" required>
+                                    </td>
+                                    <td>
+                                        <input type="number" name="exchange_rate[]" class="form-control input-sm" value="<?= $currency['exchange_rate'] ?>" step="any" required>
+                                    </td>
+                                    <td>
+                                        <input type="checkbox" name="is_default[]" value="<?= $currency['currency_id'] ?>" <?php if ($currency['is_default'] == 1) {
+                                            echo 'checked';
+                                        } ?> data-toggle="toggle" data-on="Yes" data-off="No" data-size="sm">
+                                    </td>
+                                    <td>
+                                        <button type="button" class="btn btn-danger btn-xs currency-remove" title="Remove">
+                                            <span class="glyphicon glyphicon-remove"></span>
+                                        </button>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                    <button type="button" class="btn btn-default btn-sm" id="currency_add">
+                        <span class="glyphicon glyphicon-plus"></span> Add Currency
+                    </button>
+                </div>
+            </div>
+
+            <div class="form-group form-group-sm">
+                <div class="col-xs-9 col-sm-6 col-md-5 col-lg-4">
+                    <div id="currency_default_hint" class="form-control-static" style="font-size: 12px; color: #777;">
+                        <span class="glyphicon glyphicon-info-sign"></span> Only one currency can be the default.
+                    </div>
                 </div>
             </div>
 
@@ -298,7 +371,7 @@
                 'name'  => 'submit_locale',
                 'id'    => 'submit_locale',
                 'value' => lang('Common.submit'),
-                'class' => 'btn btn-primary btn-sm pull-right'
+                'class' => 'btn btn-primary btn-sm pull-right',
             ]) ?>
 
         </fieldset>
@@ -341,7 +414,7 @@
             data['currency_symbol'] = $('#currency_symbol').val();
             data['currency_code'] = $('#currency_code').val();
             data['thousands_separator'] = $('#thousands_separator').is(":checked")
-            $.post("<?= "$controller_name/checkNumberLocale" ?>",
+            $.post("<?= "{$controller_name}/checkNumberLocale" ?>",
                 data,
                 function(response) {
                     $("input[name='save_number_locale']").val(response.save_number_locale);
@@ -358,7 +431,7 @@
                 number_locale: {
                     required: true,
                     remote: {
-                        url: "<?= "$controller_name/checkNumberLocale" ?>",
+                        url: "<?= "{$controller_name}/checkNumberLocale" ?>",
                         type: 'POST',
                         data: {
                             'number_locale': function() {
@@ -398,5 +471,28 @@
 
             errorLabelContainer: '#locale_error_message_box'
         }));
+    });
+
+    $(document).ready(function() {
+        // Add a new currency row
+        $('#currency_add').click(function() {
+            var row = $('#currencies_table tbody tr').first().clone();
+            row.find('input[type="text"], input[type="number"]').val('');
+            row.find('input[type="checkbox"]').prop('checked', false).data('toggle', 'toggle').toggle();
+            row.find('input[name="currency_id[]"]').val('');
+            $('#currencies_table tbody').append(row);
+        });
+
+        // Remove a currency row
+        $(document).on('click', '.currency-remove', function() {
+            $(this).closest('tr').remove();
+        });
+
+        // Ensure only one default currency checkbox
+        $(document).on('change', 'input[name="is_default[]"]', function() {
+            if ($(this).is(':checked')) {
+                $('input[name="is_default[]"]').not(this).prop('checked', false);
+            }
+        });
     });
 </script>

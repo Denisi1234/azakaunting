@@ -233,7 +233,7 @@
 #terms h5 {
     text-transform: uppercase;
     font-size: 13px;
-    letter-spacing: 10px;
+    letter-spacing: 1px;
     border-bottom: 1px solid black;
     padding: 0 0 8px 0;
     margin: 0 0 8px 0;
@@ -261,4 +261,15 @@
     left: -22px;
     font-family: Verdana;
     font-size: 12px;
+}
+
+#block1 {
+	overflow: hidden;
+	width: 100%;
+	margin-bottom: 10px;
+}
+
+#customer-title {
+	height: auto;
+	min-height: 100px;
 }

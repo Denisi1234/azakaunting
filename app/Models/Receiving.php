@@ -23,7 +23,10 @@ class Receiving extends Model
         'comment',
         'receiving_id',
         'payment_type',
-        'reference'
+        'reference',
+        'purchase_order_id',
+        'purchase_order_receipt_token',
+        'purchase_order_discrepancy'
     ];
 
     /**
@@ -100,23 +103,23 @@ class Receiving extends Model
     /**
      * @throws ReflectionException
      */
-    public function save_value(array $items, int $supplier_id, int $employee_id, string $comment, string $reference, ?string $payment_type, int $receiving_id = NEW_ENTRY): int    // TODO: $receiving_id gets overwritten before it's evaluated. It doesn't make sense to pass this here.
+    public function save_value(array $items, int $supplierId, int $employeeId, string $comment, string $reference, ?string $paymentType, int $stockLocationId, ?int $purchaseOrderId = null, ?string $receiptToken = null, ?string $purchaseOrderDiscrepancy = null): int
     {
         $attribute = model(Attribute::class);
         $inventory = model('Inventory');
         $item = model(Item::class);
-        $item_quantity = model(Item_quantity::class);
+        $itemQuantity = model(Item_quantity::class);
         $supplier = model(Supplier::class);
 
         if (count($items) == 0) {
             return -1;    // TODO: Replace -1 with a constant
         }
 
-        $receivings_data = [
+        $receivingsData = [
             'receiving_time' => date('Y-m-d H:i:s'),
-            'supplier_id'    => $supplier->exists($supplier_id) ? $supplier_id : null,
-            'employee_id'    => $employee_id,
-            'payment_type'   => $payment_type,
+            'supplier_id'    => $supplier->exists($supplierId) ? $supplierId : null,
+            'employee_id'    => $employeeId,
+            'payment_type'   => $paymentType,
             'comment'        => $comment,
             'reference'      => $reference
         ];
@@ -124,69 +127,89 @@ class Receiving extends Model
         // Run these queries as a transaction, we want to make sure we do all or nothing
         $this->db->transStart();
 
+        $purchaseOrder = null;
+        if ($purchaseOrderId !== null) {
+            $purchaseOrder = model(PurchaseOrder::class);
+            if ($receiptToken === null || ! $purchaseOrder->validateReceipt($purchaseOrderId, $supplierId, $stockLocationId, $items, $receiptToken)) {
+                $this->db->transRollback();
+
+                return -1;
+            }
+        }
+
+        $receivingsData['purchase_order_id'] = $purchaseOrderId;
+        $receivingsData['purchase_order_receipt_token'] = $purchaseOrderId === null ? null : $receiptToken;
+        $receivingsData['purchase_order_discrepancy'] = $purchaseOrderId === null ? null : $purchaseOrderDiscrepancy;
+
         $builder = $this->db->table('receivings');
-        $builder->insert($receivings_data);
-        $receiving_id = $this->db->insertID();
+        $builder->insert($receivingsData);
+        $receivingId = $this->db->insertID();
 
         $builder = $this->db->table('receivings_items');
 
-        foreach ($items as $line => $item_data) {
+        foreach ($items as $line => $itemData) {
             $config = config(OSPOS::class)->settings;
-            $cur_item_info = $item->get_info($item_data['item_id']);
+            $currentItemInfo = $item->get_info($itemData['item_id']);
 
-            $receivings_items_data = [
-                'receiving_id'       => $receiving_id,
-                'item_id'            => $item_data['item_id'],
-                'line'               => $item_data['line'],
-                'description'        => $item_data['description'],
-                'serialnumber'       => $item_data['serialnumber'],
-                'quantity_purchased' => $item_data['quantity'],
-                'receiving_quantity' => $item_data['receiving_quantity'],
-                'discount'           => $item_data['discount'],
-                'discount_type'      => $item_data['discount_type'],
-                'item_cost_price'    => $cur_item_info->cost_price,
-                'item_unit_price'    => $item_data['price'],
-                'item_location'      => $item_data['item_location']
+            $receivingItemsData = [
+                'receiving_id'       => $receivingId,
+                'item_id'            => $itemData['item_id'],
+                'line'               => $itemData['line'],
+                'description'        => $itemData['description'],
+                'serialnumber'       => $itemData['serialnumber'],
+                'quantity_purchased' => $itemData['quantity'],
+                'receiving_quantity' => $itemData['receiving_quantity'],
+                'discount'           => $itemData['discount'],
+                'discount_type'      => $itemData['discount_type'],
+                'item_cost_price'    => $currentItemInfo->cost_price,
+                'item_unit_price'    => $itemData['price'],
+                'item_location'      => $itemData['item_location']
             ];
 
-            $builder->insert($receivings_items_data);
+            $builder->insert($receivingItemsData);
 
-            $items_received = $item_data['receiving_quantity'] != 0 ? $item_data['quantity'] * $item_data['receiving_quantity'] : $item_data['quantity'];
+            $itemsReceived = $itemData['receiving_quantity'] != 0 ? $itemData['quantity'] * $itemData['receiving_quantity'] : $itemData['quantity'];
 
             // Update cost price, if changed AND is set in config as wanted
-            if ($cur_item_info->cost_price != $item_data['price'] && $config['receiving_calculate_average_price']) {
-                $item->change_cost_price($item_data['item_id'], $items_received, $item_data['price'], $cur_item_info->cost_price);
+            if ($currentItemInfo->cost_price != $itemData['price'] && $config['receiving_calculate_average_price']) {
+                $item->change_cost_price($itemData['item_id'], $itemsReceived, $itemData['price'], $currentItemInfo->cost_price);
             }
 
             // Update stock quantity
-            $item_quantity_value = $item_quantity->get_item_quantity($item_data['item_id'], $item_data['item_location']);
-            $item_quantity->save_value(
+            $itemQuantityValue = $itemQuantity->get_item_quantity($itemData['item_id'], $itemData['item_location']);
+            $itemQuantity->save_value(
                 [
-                    'quantity'    => $item_quantity_value->quantity + $items_received,
-                    'item_id'     => $item_data['item_id'],
-                    'location_id' => $item_data['item_location']
+                    'quantity'    => $itemQuantityValue->quantity + $itemsReceived,
+                    'item_id'     => $itemData['item_id'],
+                    'location_id' => $itemData['item_location']
                 ],
-                $item_data['item_id'],
-                $item_data['item_location']
+                $itemData['item_id'],
+                $itemData['item_location']
             );
 
-            $recv_remarks = 'RECV ' . $receiving_id;
-            $inv_data = [
+            $receivingRemarks = 'RECV ' . $receivingId;
+            $inventoryData = [
                 'trans_date'      => date('Y-m-d H:i:s'),
-                'trans_items'     => $item_data['item_id'],
-                'trans_user'      => $employee_id,
-                'trans_location'  => $item_data['item_location'],
-                'trans_comment'   => $recv_remarks,
-                'trans_inventory' => $items_received
+                'trans_items'     => $itemData['item_id'],
+                'trans_user'      => $employeeId,
+                'trans_location'  => $itemData['item_location'],
+                'trans_comment'   => $receivingRemarks,
+                'trans_inventory' => $itemsReceived
             ];
 
-            $inventory->insert($inv_data, false);
-            $attribute->copy_attribute_links($item_data['item_id'], 'receiving_id', $receiving_id);
+            $inventory->insert($inventoryData, false);
+            $attribute->copy_attribute_links($itemData['item_id'], 'receiving_id', $receivingId);
+        }
+
+        if ($purchaseOrderId !== null && ! $purchaseOrder->recordReceipt($purchaseOrderId, $items)) {
+            $this->db->transRollback();
+
+            return -1;
         }
 
         $this->db->transComplete();
 
-        return $this->db->transStatus() ? $receiving_id : -1;
+        return $this->db->transStatus() ? $receivingId : -1;
     }
 
 

@@ -1094,6 +1094,16 @@ class Items extends Secure_Controller
 
         if ($this->item->delete_list($items_to_delete)) {
             $message = lang('Items.successful_deleted') . ' ' . count($items_to_delete) . ' ' . lang('Items.one_or_multiple');
+
+            (new \App\Services\AuditLogger())->log(
+                'item.delete',
+                'item',
+                implode(',', (array) $items_to_delete),
+                $items_to_delete,
+                null,
+                session('person_id') ? (int) session('person_id') : null
+            );
+
             return $this->response->setJSON(['success' => true, 'message' => $message]);
         } else {
             return $this->response->setJSON(['success' => false, 'message' => lang('Items.cannot_be_deleted')]);

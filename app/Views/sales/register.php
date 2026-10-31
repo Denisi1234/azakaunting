@@ -1,42 +1,42 @@
 <?php
 /**
- * @var string $controller_name
- * @var array $modes
- * @var array $mode
- * @var array $empty_tables
- * @var array $selected_table
- * @var array $stock_locations
- * @var array $stock_location
- * @var array $cart
- * @var bool $items_module_allowed
- * @var bool $change_price
- * @var int $customer_id
- * @var int $customer_discount_type
- * @var float $customer_discount
- * @var float $customer_total
- * @var string $customer_required
+ * @var string    $controller_name
+ * @var array     $modes
+ * @var array     $mode
+ * @var array     $empty_tables
+ * @var array     $selected_table
+ * @var array     $stock_locations
+ * @var array     $stock_location
+ * @var array     $cart
+ * @var bool      $itemsModuleAllowed
+ * @var bool      $changePrice
+ * @var int       $customer_id
+ * @var int       $customer_discount_type
+ * @var float     $customer_discount
+ * @var float     $customer_total
+ * @var string    $customer_required
  * @var float|int $item_count
  * @var float|int $total_units
- * @var float $subtotal
- * @var array $taxes
- * @var float $total
- * @var float $payments_total
- * @var float $amount_due
- * @var bool $payments_cover_total
- * @var array $payment_options
- * @var array $selected_payment_type
- * @var bool $pos_mode
- * @var array $payments
- * @var string $mode_label
- * @var string $comment
- * @var bool $print_after_sale
- * @var bool $email_receipt
- * @var bool $price_work_orders
- * @var string $invoice_number
- * @var int $cash_mode
- * @var float $non_cash_total
- * @var float $cash_amount_due
- * @var array $config
+ * @var float     $subtotal
+ * @var array     $taxes
+ * @var float     $total
+ * @var float     $payments_total
+ * @var float     $amount_due
+ * @var bool      $payments_cover_total
+ * @var array     $payment_options
+ * @var array     $selected_payment_type
+ * @var bool      $pos_mode
+ * @var array     $payments
+ * @var string    $mode_label
+ * @var string    $comment
+ * @var bool      $print_after_sale
+ * @var bool      $email_receipt
+ * @var bool      $price_work_orders
+ * @var string    $invoice_number
+ * @var int       $cash_mode
+ * @var float     $non_cash_total
+ * @var float     $cash_amount_due
+ * @var array     $config
  */
 
 use App\Models\Employee;
@@ -50,7 +50,7 @@ if (isset($error)) {
     echo '<div class="alert alert-dismissible alert-danger">' . esc($error) . '</div>';
 }
 
-if (!empty($warning)) {
+if (! empty($warning)) {
     echo '<div class="alert alert-dismissible alert-warning">' . esc($warning) . '</div>';
 }
 
@@ -64,7 +64,7 @@ helper('url');
 <div id="register_wrapper">
 
     <!-- Top register controls -->
-    <?= form_open("$controller_name/changeMode", ['id' => 'mode_form', 'class' => 'form-horizontal panel panel-default']) ?>
+    <?= form_open("{$controller_name}/changeMode", ['id' => 'mode_form', 'class' => 'form-horizontal panel panel-default']) ?>
         <div class="panel-body form-group">
             <ul>
                 <li class="pull-left first_li">
@@ -73,39 +73,36 @@ helper('url');
                 <li class="pull-left">
                     <?= form_dropdown('mode', $modes, $mode, ['onchange' => "$('#mode_form').submit();", 'class' => 'selectpicker show-menu-arrow', 'data-style' => 'btn-default btn-sm', 'data-width' => 'fit']) ?>
                 </li>
-                <?php if ($config['dinner_table_enable']) { ?>
-                    <li class="pull-left first_li">
-                        <label class="control-label"><?= lang(ucfirst($controller_name) . '.table') ?></label>
-                    </li>
-                    <li class="pull-left">
-                        <?= form_dropdown('dinner_table', $empty_tables, $selected_table, ['onchange' => "$('#mode_form').submit();", 'class' => 'selectpicker show-menu-arrow', 'data-style' => 'btn-default btn-sm', 'data-width' => 'fit']) ?>
-                    </li>
-                <?php } ?>
-                <?php if (count($stock_locations) > 1) { ?>
-                    <li class="pull-left">
-                        <label class="control-label"><?= lang(ucfirst($controller_name) . '.stock_location') ?></label>
-                    </li>
-                    <li class="pull-left">
-                        <?= form_dropdown('stock_location', $stock_locations, $stock_location, ['onchange' => "$('#mode_form').submit();", 'class' => 'selectpicker show-menu-arrow', 'data-style' => 'btn-default btn-sm', 'data-width' => 'fit']) ?>
-                    </li>
-                <?php } ?>
+                <?= form_hidden('stock_location', (string) ($stock_location ?? 1)) ?>
+                <?= form_hidden('dinner_table', (string) ($selected_table ?? 0)) ?>
 
-                <li class="pull-right">
-                    <button class="btn btn-default btn-sm modal-dlg" id="show_suspended_sales_button" data-href="<?= esc("$controller_name/suspended") ?>"
-                        title="<?= lang(ucfirst($controller_name) . '.suspended_sales') ?>">
-                        <span class="glyphicon glyphicon-align-justify">&nbsp;</span><?= lang(ucfirst($controller_name) . '.suspended_sales') ?>
-                    </button>
+                <li class="pull-right" style="margin-right: 5px;">
+                    <?= anchor('register_shifts', '<span class="glyphicon glyphicon-time">&nbsp;</span>' . lang('Sales.shift_title'), ['class' => 'btn btn-default btn-sm', 'id' => 'sales_shift_button']) ?>
                 </li>
 
+                <li class="pull-right">
+                    <button id="new_item_button" class="btn btn-info btn-sm modal-dlg" data-btn-new="<?= lang('Common.new') ?>" data-btn-submit="<?= lang('Common.submit') ?>" data-href="<?= site_url('items/view') ?>" title="<?= lang(ucfirst($controller_name) . '.new_item') ?>">
+                        <span class="glyphicon glyphicon-tag">&nbsp;</span><?= lang(ucfirst($controller_name) . '.new_item') ?>
+                    </button>
+                </li>
                 <?php
                 $employee = model(Employee::class);
-                if ($employee->has_grant('reports_sales', session('person_id'))) {
-                ?>
-                    <li class="pull-right">
+if ($employee->has_grant('reports_sales', session('person_id'))) {
+    ?>
+                    <li class="pull-right" style="margin-right: 5px;">
                         <?= anchor(
-                            "$controller_name/manage",
+                            "{$controller_name}/manage",
                             '<span class="glyphicon glyphicon-list-alt">&nbsp;</span>' . lang(ucfirst($controller_name) . '.takings'),
-                            array('class' => 'btn btn-primary btn-sm', 'id' => 'sales_takings_button', 'title' => lang(ucfirst($controller_name) . '.takings'))
+                            ['class' => 'btn btn-primary btn-sm', 'id' => 'sales_takings_button', 'title' => lang(ucfirst($controller_name) . '.takings')],
+                        ) ?>
+                    </li>
+                <?php } ?>
+                <?php if ($employee->has_grant('sales_change_price', session('person_id'))) { ?>
+                    <li class="pull-right" style="margin-right: 5px;">
+                        <?= anchor(
+                            'sales/priceApprovals',
+                            '<span class="glyphicon glyphicon-ok-circle">&nbsp;</span>' . lang('Sales.price_approvals'),
+                            ['class' => 'btn btn-warning btn-sm', 'id' => 'sales_price_approvals_button'],
                         ) ?>
                     </li>
                 <?php } ?>
@@ -115,7 +112,7 @@ helper('url');
 
     <?php $tabindex = 0; ?>
 
-    <?= form_open("$controller_name/add", ['id' => 'add_item_form', 'class' => 'form-horizontal panel panel-default']) ?>
+    <?= form_open("{$controller_name}/add", ['id' => 'add_item_form', 'class' => 'form-horizontal panel panel-default']) ?>
         <div class="panel-body form-group">
             <ul>
                 <li class="pull-left first_li">
@@ -125,11 +122,6 @@ helper('url');
                     <?= form_input(['name' => 'item', 'id' => 'item', 'class' => 'form-control input-sm', 'size' => '50', 'tabindex' => ++$tabindex]) ?>
                     <span class="ui-helper-hidden-accessible" role="status"></span>
                 </li>
-                <li class="pull-right">
-                    <button id="new_item_button" class="btn btn-info btn-sm pull-right modal-dlg" data-btn-new="<?= lang('Common.new') ?>" data-btn-submit="<?= lang('Common.submit') ?>" data-href="<?= "items/view" ?>" title="<?= lang(ucfirst($controller_name) . ".new_item") ?>">
-                        <span class="glyphicon glyphicon-tag">&nbsp;</span><?= lang(ucfirst($controller_name) . ".new_item") ?>
-                    </button>
-                </li>
             </ul>
         </div>
     <?= form_close() ?>
@@ -137,6 +129,7 @@ helper('url');
 
     <!-- Sale Items List -->
 
+    <div class="sales-register-table-wrapper">
     <table class="sales_table_100" id="register">
         <thead>
             <tr>
@@ -145,14 +138,14 @@ helper('url');
                 <th style="width: 30%;"><?= lang(ucfirst($controller_name) . '.item_name') ?></th>
                 <th style="width: 10%;"><?= lang(ucfirst($controller_name) . '.price') ?></th>
                 <th style="width: 10%;"><?= lang(ucfirst($controller_name) . '.quantity') ?></th>
-                <th style="width: 15%;"><?= lang(ucfirst($controller_name) . '.discount') ?></th>
+                <th style="width: 15%;"><?= lang(ucfirst($controller_name) . '.tax_percent') ?></th>
                 <th style="width: 10%;"><?= lang(ucfirst($controller_name) . '.total') ?></th>
                 <th style="width: 5%;"><?= lang(ucfirst($controller_name) . '.update') ?></th>
             </tr>
         </thead>
-
         <tbody id="cart_contents">
-            <?php if (count($cart) == 0) { ?>
+
+            <?php if (count($cart) === 0) { ?>
                 <tr>
                     <td colspan="8">
                         <div class="alert alert-dismissible alert-info"><?= lang(ucfirst($controller_name) . '.no_items_in_cart') ?></div>
@@ -161,17 +154,16 @@ helper('url');
             <?php
             } else {
                 foreach (array_reverse($cart, true) as $line => $item) {
-            ?>
-                    <?= form_open("$controller_name/editItem/$line", ['class' => 'form-horizontal', 'id' => "cart_$line"]) ?>
+                    ?>
+                    <?= form_open("{$controller_name}/editItem/{$line}", ['class' => 'form-horizontal', 'id' => "cart_{$line}"]) ?>
                         <tr>
                             <td>
-                                <?php
-                                echo anchor("$controller_name/deleteItem/$line", '<span class="glyphicon glyphicon-trash"></span>');
-                                echo form_hidden('location', (string)$item['item_location']);
-                                echo form_input(['type' => 'hidden', 'name' => 'item_id', 'value' => $item['item_id']]);
-                                ?>
+                                <?= anchor("{$controller_name}/deleteItem/{$line}", '<span class="glyphicon glyphicon-trash"></span>');
+                    echo form_hidden('location', (string) $item['item_location']);
+                    echo form_input(['type' => 'hidden', 'name' => 'item_id', 'value' => $item['item_id']]);
+                    ?>
                             </td>
-                            <?php if ($item['item_type'] == ITEM_TEMP) { ?>
+                            <?php if ($item['item_type'] === ITEM_TEMP) { ?>
                                 <td><?= form_input(['name' => 'item_number', 'id' => 'item_number', 'class' => 'form-control input-sm', 'value' => $item['item_number'], 'tabindex' => ++$tabindex]) ?></td>
                                 <td style="text-align: center;">
                                     <?= form_input(['name' => 'name', 'id' => 'name', 'class' => 'form-control input-sm', 'value' => $item['name'], 'tabindex' => ++$tabindex]) ?>
@@ -181,60 +173,90 @@ helper('url');
                                 <td style="text-align: center;">
                                     <?= esc($item['name']) . ' ' . esc(implode(' ', [$item['attribute_values'], $item['attribute_dtvalues']])) ?>
                                     <br>
-                                    <?php if ($item['stock_type'] == '0'): echo '[' . to_quantity_decimals($item['in_stock']) . ' in ' . esc($item['stock_name']) . ']';
+                                    <?php if ($item['stock_type'] === '0'): echo '[' . to_quantity_decimals($item['in_stock']) . ' in ' . esc($item['stock_name']) . ']';
                                     endif; ?>
                                 </td>
                             <?php } ?>
 
                             <td>
                                 <?php
-                                if ($items_module_allowed && $change_price) {
+                                if ($itemsModuleAllowed) {
                                     echo form_input(['name' => 'price', 'class' => 'form-control input-sm', 'value' => to_currency_no_money($item['price']), 'tabindex' => ++$tabindex, 'onClick' => 'this.select();']);
+                                    if (! $changePrice) {
+                                        echo form_input(['name' => 'change_reason', 'class' => 'form-control input-sm', 'maxlength' => 255, 'placeholder' => lang('Sales.price_change_reason')]);
+                                    }
                                 } else {
                                     echo to_currency($item['price']);
                                     echo form_hidden('price', to_currency_no_money($item['price']));
                                 }
-                                ?>
+                    ?>
                             </td>
 
                             <td>
                                 <?php
-                                if ($item['is_serialized']) {
-                                    echo to_quantity_decimals($item['quantity']);
-                                    echo form_hidden('quantity', $item['quantity']);
-                                } else {
-                                    echo form_input(['name' => 'quantity', 'class' => 'form-control input-sm', 'value' => to_quantity_decimals($item['quantity']), 'tabindex' => ++$tabindex, 'onClick' => 'this.select();']);
-                                }
-                                ?>
+                    if ($item['is_serialized']) {
+                        echo to_quantity_decimals($item['quantity']);
+                        echo form_hidden('quantity', $item['quantity']);
+                    } else {
+                        echo form_input(['name' => 'quantity', 'class' => 'form-control input-sm', 'value' => to_quantity_decimals($item['quantity']), 'tabindex' => ++$tabindex, 'onClick' => 'this.select();']);
+                    }
+                    ?>
                             </td>
 
                             <td>
                                 <div class="input-group">
-                                    <?= form_input(['name' => 'discount', 'class' => 'form-control input-sm', 'value' => $item['discount_type'] ? to_currency_no_money($item['discount']) : to_decimals($item['discount']), 'tabindex' => ++$tabindex, 'onClick' => 'this.select();']) ?>
-                                    <span class="input-group-btn">
-                                        <?= form_checkbox(['id' => 'discount_toggle', 'name' => 'discount_toggle', 'value' => 1, 'data-toggle' => "toggle", 'data-size' => 'small', 'data-onstyle' => 'success', 'data-on' => '<b>' . $config['currency_symbol'] . '</b>', 'data-off' => '<b>%</b>', 'data-line' => $line, 'checked' => $item['discount_type'] == 1]) ?>
+                                    <?= form_input([
+                            'name'     => 'tax_rate',
+                            'class'    => 'form-control input-sm text-right',
+                            'value'    => to_decimals($item['tax_rate'] ?? 18.0),
+                            'tabindex' => ++$tabindex,
+                            'onClick'  => 'this.select();',
+                        ]) ?>
+                                    <span class="input-group-addon"><b>%</b></span>
+                                </div>
+                                <div class="input-group" style="margin-top: 4px;">
+                                    <?= form_input([
+                            'name'        => 'discount',
+                            'class'       => 'form-control input-sm text-right',
+                            'value'       => $item['discount_type'] === FIXED ? to_currency_no_money($item['discount']) : to_decimals($item['discount']),
+                            'tabindex'    => ++$tabindex,
+                            'onClick'     => 'this.select();',
+                            'title'       => lang('Sales.discount'),
+                            'placeholder' => lang('Sales.discount'),
+                        ]) ?>
+                                    <span class="input-group-addon">
+                                        <label style="margin: 0; font-weight: normal;" title="<?= lang('Sales.fixed_discount') ?>">
+                                            <?= form_checkbox([
+                            'name'     => 'discount_toggle',
+                            'value'    => 1,
+                            'data-line' => $line,
+                            'checked'  => $item['discount_type'] === FIXED,
+                        ]) ?>
+                                            <?= lang('Sales.fixed_discount_short') ?>
+                                        </label>
                                     </span>
                                 </div>
+                                <?= form_hidden('discount_type', $item['discount_type'] === FIXED ? FIXED : PERCENT) ?>
                             </td>
 
                             <td>
                                 <?php
-                                if ($item['item_type'] == ITEM_AMOUNT_ENTRY) {    // TODO: === ?
-                                    echo form_input(['name' => 'discounted_total', 'class' => 'form-control input-sm', 'value' => to_currency_no_money($item['discounted_total']), 'tabindex' => ++$tabindex, 'onClick' => 'this.select();']);
-                                } else {
-                                    echo to_currency($item['discounted_total']);
-                                }
-                                ?>
+                    if ($item['item_type'] === ITEM_AMOUNT_ENTRY) {    // TODO: === ?
+                        echo form_input(['name' => 'discounted_total', 'class' => 'form-control input-sm', 'value' => to_currency_no_money($item['discounted_total']), 'tabindex' => ++$tabindex, 'onClick' => 'this.select();']);
+                    } else {
+                        echo to_currency($item['discounted_total']);
+                    }
+                    ?>
                             </td>
 
                             <td>
-                                <a href="javascript:document.getElementById('<?= "cart_$line" ?>').submit();" title="<?= lang(ucfirst($controller_name) . '.update') ?>">
+                                <a href="javascript:document.getElementById('<?= "cart_{$line}" ?>').submit();" title="<?= lang(ucfirst($controller_name) . '.update') ?>">
                                     <span class="glyphicon glyphicon-refresh"></span>
                                 </a>
                             </td>
                         </tr>
                         <tr>
-                            <?php if ($item['item_type'] == ITEM_TEMP) { ?>
+                            <?php if ($item['item_type'] === ITEM_TEMP) { ?>
                                 <td><?= form_input(['type' => 'hidden', 'name' => 'item_id', 'value' => $item['item_id']]) ?></td>
                                 <td style="text-align: center;" colspan="6">
                                     <?= form_input(['name' => 'item_description', 'id' => 'item_description', 'class' => 'form-control input-sm', 'value' => $item['description'], 'tabindex' => ++$tabindex]) ?>
@@ -248,35 +270,35 @@ helper('url');
 
                                 <td colspan="2" style="text-align: left;">
                                     <?php
-                                    if ($item['allow_alt_description']) {
-                                        echo form_input(['name' => 'description', 'class' => 'form-control input-sm', 'value' => $item['description'], 'onClick' => 'this.select();']);
-                                    } else {
-                                        if ($item['description'] != '') {
-                                            echo esc($item['description']);
-                                            echo form_hidden('description', $item['description']);
-                                        } else {
-                                            echo lang(ucfirst($controller_name) . '.no_description');
-                                            echo form_hidden('description', '');
-                                        }
-                                    }
-                                    ?>
+                        if ($item['allow_alt_description']) {
+                            echo form_input(['name' => 'description', 'class' => 'form-control input-sm', 'value' => $item['description'], 'onClick' => 'this.select();']);
+                        } else {
+                            if ($item['description'] !== '') {
+                                echo esc($item['description']);
+                                echo form_hidden('description', $item['description']);
+                            } else {
+                                echo lang(ucfirst($controller_name) . '.no_description');
+                                echo form_hidden('description', '');
+                            }
+                        }
+                                ?>
                                 </td>
                                 <td>&nbsp;</td>
                                 <td style="color: #2F4F4F;">
                                     <?php
-                                    if ($item['is_serialized']) {
-                                        echo lang(ucfirst($controller_name) . '.serial');
-                                    }
-                                    ?>
+                                if ($item['is_serialized']) {
+                                    echo lang(ucfirst($controller_name) . '.serial');
+                                }
+                                ?>
                                 </td>
                                 <td colspan="4" style="text-align: left;">
                                     <?php
-                                    if ($item['is_serialized']) {
-                                        echo form_input(['name' => 'serialnumber', 'class' => 'form-control input-sm', 'value' => $item['serialnumber'], 'onClick' => 'this.select();']);
-                                    } else {
-                                        echo form_hidden('serialnumber', '');
-                                    }
-                                    ?>
+                                if ($item['is_serialized']) {
+                                    echo form_input(['name' => 'serialnumber', 'class' => 'form-control input-sm', 'value' => $item['serialnumber'], 'onClick' => 'this.select();']);
+                                } else {
+                                    echo form_hidden('serialnumber', '');
+                                }
+                                ?>
                                 </td>
                             <?php } ?>
                         </tr>
@@ -284,35 +306,36 @@ helper('url');
             <?php
                 }
             }
-            ?>
+?>
         </tbody>
     </table>
+    </div>
 </div>
 
 <!-- Overall Sale -->
 
 <div id="overall_sale" class="panel panel-default">
     <div class="panel-body">
-        <?= form_open("$controller_name/selectCustomer", ['id' => 'select_customer_form', 'class' => 'form-horizontal']) ?>
+        <?= form_open("{$controller_name}/selectCustomer", ['id' => 'select_customer_form', 'class' => 'form-horizontal']) ?>
             <?php if (isset($customer)) { ?>
                 <table class="sales_table_100">
                     <tr>
                         <th style="width: 55%;"><?= lang(ucfirst($controller_name) . '.customer') ?></th>
-                        <th style="width: 45%; text-align: right;"><?= anchor("customers/view/$customer_id", esc($customer), ['class' => 'modal-dlg', 'data-btn-submit' => lang('Common.submit'), 'title' => lang('Customers.update')]) ?></th>
+                        <th style="width: 45%; text-align: right;"><?= anchor("customers/view/{$customer_id}", esc($customer), ['class' => 'modal-dlg', 'data-btn-submit' => lang('Common.submit'), 'title' => lang('Customers.update')]) ?></th>
                     </tr>
-                    <?php if (!empty($customer_email)) { ?>
+                    <?php if (! empty($customer_email)) { ?>
                         <tr>
                             <th style="width: 55%;"><?= lang(ucfirst($controller_name) . '.customer_email') ?></th>
                             <th style="width: 45%; text-align: right;"><?= esc($customer_email) ?></th>
                         </tr>
                     <?php } ?>
-                    <?php if (!empty($customer_address)) { ?>
+                    <?php if (! empty($customer_address)) { ?>
                         <tr>
                             <th style="width: 55%;"><?= lang(ucfirst($controller_name) . '.customer_address') ?></th>
                             <th style="width: 45%; text-align: right;"><?= esc($customer_address) ?></th>
                         </tr>
                     <?php } ?>
-                    <?php if (!empty($customer_location)) { ?>
+                    <?php if (! empty($customer_location)) { ?>
                         <tr>
                             <th style="width: 55%;"><?= lang(ucfirst($controller_name) . '.customer_location') ?></th>
                             <th style="width: 45%; text-align: right;"><?= esc($customer_location) ?></th>
@@ -320,10 +343,10 @@ helper('url');
                     <?php } ?>
                     <tr>
                         <th style="width: 55%;"><?= lang(ucfirst($controller_name) . '.customer_discount') ?></th>
-                        <th style="width: 45%; text-align: right;"><?= ($customer_discount_type == FIXED) ? to_currency($customer_discount) : $customer_discount . '%' ?></th>
+                        <th style="width: 45%; text-align: right;"><?= ($customer_discount_type === FIXED) ? to_currency($customer_discount) : $customer_discount . '%' ?></th>
                     </tr>
                     <?php if ($config['customer_reward_enable']): ?>
-                        <?php if (!empty($customer_rewards)) { ?>
+                        <?php if (! empty($customer_rewards)) { ?>
                             <tr>
                                 <th style="width: 55%;"><?= lang(ucfirst($controller_name) . '.rewards_package') ?></th>
                                 <th style="width: 45%; text-align: right;"><?= esc($customer_rewards['package_name']) ?></th>
@@ -338,7 +361,7 @@ helper('url');
                         <th style="width: 55%;"><?= lang(ucfirst($controller_name) . '.customer_total') ?></th>
                         <th style="width: 45%; text-align: right;"><?= to_currency($customer_total) ?></th>
                     </tr>
-                    <?php if (!empty($mailchimp_info)) { ?>
+                    <?php if (! empty($mailchimp_info)) { ?>
                         <tr>
                             <th style="width: 55%;"><?= lang(ucfirst($controller_name) . '.customer_mailchimp_status') ?></th>
                             <th style="width: 45%; text-align: right;"><?= esc($mailchimp_info['status']) ?></th>
@@ -347,27 +370,84 @@ helper('url');
                 </table>
 
                 <?= anchor(
-                    "$controller_name/removeCustomer",
+                    "{$controller_name}/removeCustomer",
                     '<span class="glyphicon glyphicon-remove">&nbsp;</span>' . lang('Common.remove') . ' ' . lang('Customers.customer'),
-                    ['class' => 'btn btn-danger btn-sm', 'id' => 'remove_customer_button', 'title' => lang('Common.remove') . ' ' . lang('Customers.customer')]
+                    ['class' => 'btn btn-danger btn-sm', 'id' => 'remove_customer_button', 'title' => lang('Common.remove') . ' ' . lang('Customers.customer')],
                 )
                 ?>
             <?php } else { ?>
                 <div class="form-group" id="select_customer">
                     <label id="customer_label" for="customer" class="control-label" style="margin-bottom: 1em; margin-top: -1em;">
-                        <?= lang(ucfirst($controller_name) . '.select_customer') . esc(" $customer_required") ?>
+                        <?= lang(ucfirst($controller_name) . '.select_customer') . esc(" {$customer_required}") ?>
                     </label>
                     <?= form_input(['name' => 'customer', 'id' => 'customer', 'class' => 'form-control input-sm', 'value' => lang(ucfirst($controller_name) . '.start_typing_customer_name')]) ?>
 
-                    <button class="btn btn-info btn-sm modal-dlg" data-btn-submit="<?= lang('Common.submit') ?>" data-href="<?= "customers/view" ?>" title="<?= lang(ucfirst($controller_name) . ".new_customer") ?>">
-                        <span class="glyphicon glyphicon-user">&nbsp;</span><?= lang(ucfirst($controller_name) . ".new_customer") ?>
+                    <button class="btn btn-info btn-sm modal-dlg" data-btn-submit="<?= lang('Common.submit') ?>" data-href="<?= 'customers/view' ?>" title="<?= lang(ucfirst($controller_name) . '.new_customer') ?>">
+                        <span class="glyphicon glyphicon-user">&nbsp;</span><?= lang(ucfirst($controller_name) . '.new_customer') ?>
                     </button>
-                    <button class="btn btn-default btn-sm modal-dlg" id="show_keyboard_help" data-href="<?= esc("$controller_name/salesKeyboardHelp") ?>" title="<?= lang(ucfirst($controller_name) . '.key_title') ?>">
+                    <button class="btn btn-default btn-sm modal-dlg" id="show_keyboard_help" data-href="<?= esc("{$controller_name}/salesKeyboardHelp") ?>" title="<?= lang(ucfirst($controller_name) . '.key_title') ?>">
                         <span class="glyphicon glyphicon-share-alt">&nbsp;</span><?= lang(ucfirst($controller_name) . '.key_help') ?>
                     </button>
                 </div>
             <?php } ?>
         <?= form_close() ?>
+
+        <?php if ($mode === 'sale_quote') { ?>
+            <?php
+            $salesperson_options = [];
+            foreach ($employees ?? [] as $employeeOption) {
+                $salesperson_options[$employeeOption['person_id']] = trim($employeeOption['first_name'] . ' ' . $employeeOption['last_name']);
+            }
+
+            $currency_options = [];
+            foreach ($currencies ?? [] as $currencyOption) {
+                $currency_options[$currencyOption['currency_id']] = $currencyOption['currency_code'] . ' (' . $currencyOption['currency_symbol'] . ')';
+            }
+            ?>
+            <div class="panel panel-default" id="quote_details_panel">
+                <div class="panel-heading"><?= lang('Sales.quote_details') ?></div>
+                <div class="panel-body">
+                    <?= form_open("{$controller_name}/setQuoteDetails", ['id' => 'quote_details_form', 'class' => 'form-horizontal']) ?>
+                        <div class="form-group form-group-sm">
+                            <?= form_label(lang('Sales.quote_expiry_date'), 'quote_expiry_date', ['class' => 'control-label col-xs-4']) ?>
+                            <div class="col-xs-8">
+                                <?= form_input(['type' => 'date', 'name' => 'quote_expiry_date', 'id' => 'quote_expiry_date', 'class' => 'form-control input-sm', 'value' => $quote_expiry_date ?? '']) ?>
+                            </div>
+                        </div>
+                        <div class="form-group form-group-sm">
+                            <?= form_label(lang('Sales.quote_reference'), 'quote_reference', ['class' => 'control-label col-xs-4']) ?>
+                            <div class="col-xs-8">
+                                <?= form_input(['name' => 'quote_reference', 'id' => 'quote_reference', 'class' => 'form-control input-sm', 'value' => $quote_reference ?? '', 'maxlength' => 64]) ?>
+                            </div>
+                        </div>
+                        <div class="form-group form-group-sm">
+                            <?= form_label(lang('Sales.salesperson'), 'salesperson_id', ['class' => 'control-label col-xs-4']) ?>
+                            <div class="col-xs-8">
+                                <?= form_dropdown('salesperson_id', $salesperson_options, $salesperson_id, ['class' => 'form-control input-sm', 'id' => 'salesperson_id']) ?>
+                            </div>
+                        </div>
+                        <div class="form-group form-group-sm">
+                            <?= form_label(lang('Sales.currency'), 'currency_id', ['class' => 'control-label col-xs-4']) ?>
+                            <div class="col-xs-8">
+                                <?= form_dropdown('currency_id', $currency_options, $currency_id, ['class' => 'form-control input-sm', 'id' => 'currency_id']) ?>
+                            </div>
+                        </div>
+                        <div class="form-group form-group-sm">
+                            <?= form_label(lang('Sales.quote_payment_details'), 'quote_payment_details', ['class' => 'control-label col-xs-4']) ?>
+                            <div class="col-xs-8">
+                                <?= form_textarea(['name' => 'quote_payment_details', 'id' => 'quote_payment_details', 'class' => 'form-control input-sm', 'rows' => '2', 'value' => $quote_payment_details ?? '']) ?>
+                            </div>
+                        </div>
+                        <div class="form-group form-group-sm">
+                            <?= form_label(lang('Sales.quote_terms_and_conditions'), 'quote_terms_and_conditions', ['class' => 'control-label col-xs-4']) ?>
+                            <div class="col-xs-8">
+                                <?= form_textarea(['name' => 'quote_terms_and_conditions', 'id' => 'quote_terms_and_conditions', 'class' => 'form-control input-sm', 'rows' => '3', 'value' => $quote_terms_and_conditions ?? '']) ?>
+                            </div>
+                        </div>
+                    <?= form_close() ?>
+                </div>
+            </div>
+        <?php } ?>
 
         <table class="sales_table_100" id="sale_totals">
             <tr>
@@ -380,7 +460,7 @@ helper('url');
             </tr>
             <?php foreach ($taxes as $tax_group_index => $tax) { ?>
                 <tr>
-                    <th style="width: 55%;"><?= (float)$tax['tax_rate'] . '% ' . esc($tax['tax_group']) ?></th>
+                    <th style="width: 55%;"><?= (float) $tax['tax_rate'] . '% ' . esc($tax['tax_group']) ?></th>
                     <th style="width: 45%; text-align: right;"><?= to_currency_tax($tax['sale_tax_amount']) ?></th>
                 </tr>
             <?php } ?>
@@ -390,7 +470,7 @@ helper('url');
             </tr>
         </table>
 
-        <?php if (count($cart) > 0) { // Only show this part if there are Items already in the register ?>
+        <?php if (count($cart) > 0) { // Only show this part if there are Items already in the register?>
             <table class="sales_table_100" id="payment_totals">
                 <tr>
                     <th style="width: 55%;"><?= lang(ucfirst($controller_name) . '.payments_total') ?></th>
@@ -403,8 +483,8 @@ helper('url');
             </table>
 
             <div id="payment_details">
-                <?php if ($payments_cover_total) { // Show Complete sale button instead of Add Payment if there is no amount due left ?>
-                    <?= form_open("$controller_name/addPayment", ['id' => 'add_payment_form', 'class' => 'form-horizontal']) ?>
+                <?php if ($payments_cover_total) { // Show Complete sale button instead of Add Payment if there is no amount due left?>
+                    <?= form_open("{$controller_name}/addPayment", ['id' => 'add_payment_form', 'class' => 'form-horizontal']) ?>
                         <input type="hidden" name="complete_after_payment" value="0">
                         <table class="sales_table_100">
                             <tr>
@@ -417,30 +497,30 @@ helper('url');
                                 <td><span id="amount_tendered_label"><?= lang(ucfirst($controller_name) . '.amount_tendered') ?></span></td>
                                 <td>
                                     <?= form_input([
-                                        'name' => 'amount_tendered',
-                                        'id' => 'amount_tendered',
-                                        'class' => 'form-control input-sm disabled',
+                                        'name'     => 'amount_tendered',
+                                        'id'       => 'amount_tendered',
+                                        'class'    => 'form-control input-sm disabled',
                                         'disabled' => 'disabled',
-                                        'value' => '0',
-                                        'size' => '5',
+                                        'value'    => '0',
+                                        'size'     => '5',
                                         'tabindex' => ++$tabindex,
-                                        'onClick' => 'this.select();'
+                                        'onClick'  => 'this.select();',
                                     ]) ?>
                                 </td>
                             </tr>
                             <tr class="reference-code-input reference-code-input-hidden">
                                 <td style="padding-top: 8px;"><span id='reference_code_label'><?= lang('Sales.reference_code') ?></span></td>
                                 <td style="padding-top: 8px;">
-                                    <?php echo form_input(array(
-                                        'name'	=> 'reference_code',
-                                        'id'	=> 'reference_code',
-                                        'class'	=> 'form-control input-sm non-giftcard-input',
+                                    <?= form_input([
+                                        'name'     => 'reference_code',
+                                        'id'       => 'reference_code',
+                                        'class'    => 'form-control input-sm non-giftcard-input',
                                         'disabled' => true,
-                                        'value'	=> '',
-                                        'size' => 5,
-                                        'tabindex'	=> ++$tabindex,
-                                        'onClick'	=> 'this.select();'));
-                                    ?>
+                                        'value'    => '',
+                                        'size'     => 5,
+                                        'tabindex' => ++$tabindex,
+                                        'onClick'  => 'this.select();']);
+                    ?>
                                 </td>
                             </tr>
                         </table>
@@ -453,14 +533,14 @@ helper('url');
 
                         if (count($payments) > 0) {
                             foreach ($payments as $payment_id => $payment) {
-                                if ($payment['payment_type'] == lang(ucfirst($controller_name) . '.due')) {
+                                if ($payment['payment_type'] === lang(ucfirst($controller_name) . '.due')) {
                                     $due_payment = true;
                                 }
                             }
                         }
 
-                        if (!$due_payment || ($due_payment && isset($customer))) {    // TODO: $due_payment is not needed because the first clause insures that it will always be true if it gets to this point.  Can be shortened to if (!$due_payment || isset($customer))
-                    ?>
+                        if (! $due_payment || ($due_payment && isset($customer))) {    // TODO: $due_payment is not needed because the first clause insures that it will always be true if it gets to this point.  Can be shortened to if (!$due_payment || isset($customer))
+                            ?>
                             <div class="btn btn-sm btn-success pull-right" id="finish_sale_button" tabindex="<?= ++$tabindex ?>">
                                 <span class="glyphicon glyphicon-ok">&nbsp;</span><?= lang(ucfirst($controller_name) . '.complete_sale') ?>
                             </div>
@@ -469,13 +549,13 @@ helper('url');
                     }
                     ?>
                 <?php } else { ?>
-                    <?= form_open("$controller_name/addPayment", ['id' => 'add_payment_form', 'class' => 'form-horizontal']) ?>
+                    <?= form_open("{$controller_name}/addPayment", ['id' => 'add_payment_form', 'class' => 'form-horizontal']) ?>
                         <input type="hidden" name="complete_after_payment" value="0">
                         <table class="sales_table_100">
                             <tr>
                                 <td><?= lang(ucfirst($controller_name) . '.payment') ?></td>
                                 <td>
-                                    <?= form_dropdown('payment_type', $payment_options,  $selected_payment_type, ['id' => 'payment_types', 'class' => 'selectpicker show-menu-arrow', 'data-style' => 'btn-default btn-sm', 'data-width' => '100%']) ?>
+                                    <?= form_dropdown('payment_type', $payment_options, $selected_payment_type, ['id' => 'payment_types', 'class' => 'selectpicker show-menu-arrow', 'data-style' => 'btn-default btn-sm', 'data-width' => '100%']) ?>
                                 </td>
                             </tr>
                             <tr>
@@ -488,7 +568,7 @@ helper('url');
                             <tr class="reference-code-input reference-code-input-hidden">
                                 <td style="padding-top: 8px;"><span id='reference_code_label'><?= lang('Sales.reference_code') ?></span></td>
                                 <td style="padding-top: 8px;">
-                                    <?php echo form_input(array(
+                                    <?= form_input([
                                         'name'     => 'reference_code',
                                         'id'       => 'reference_code',
                                         'class'    => 'form-control input-sm non-giftcard-input',
@@ -496,8 +576,8 @@ helper('url');
                                         'value'    => '',
                                         'size'     => 5,
                                         'tabindex' => ++$tabindex,
-                                        'onClick'  => 'this.select();'));
-                                    ?>
+                                        'onClick'  => 'this.select();']);
+                    ?>
                                 </td>
                             </tr>
                         </table>
@@ -508,8 +588,8 @@ helper('url');
                     </div>
                 <?php } ?>
 
-                <?php if (count($payments) > 0) { // Only show this part if there is at least one payment entered. ?>
-                    <table class="sales_table_100" id="register">
+                <?php if (count($payments) > 0) { // Only show this part if there is at least one payment entered.?>
+                    <table class="sales_table_100" id="payment_table">
                         <thead>
                             <tr>
                                 <th style="width: 10%;"><?= lang('Common.delete') ?></th>
@@ -521,7 +601,7 @@ helper('url');
                         <tbody id="payment_contents">
                             <?php foreach ($payments as $payment_id => $payment) { ?>
                                 <tr>
-                                    <td><?= anchor("$controller_name/deletePayment/". esc(base64url_encode($payment_id), 'url'), '<span class="glyphicon glyphicon-trash"></span>') ?></td>
+                                    <td><?= anchor("{$controller_name}/deletePayment/" . esc(base64url_encode($payment_id), 'url'), '<span class="glyphicon glyphicon-trash"></span>') ?></td>
                                     <td><?= $payment['payment_type'] ?></td>
                                     <td style="text-align: right;"><?= to_currency($payment['payment_amount']) ?></td>
                                 </tr>
@@ -531,10 +611,10 @@ helper('url');
                 <?php } ?>
             </div>
 
-            <?= form_open("$controller_name/cancel", ['id' => 'buttons_form']) ?>
+            <?= form_open("{$controller_name}/cancel", ['id' => 'buttons_form']) ?>
             <div class="form-group" id="buttons_sale">
                 <div class="btn btn-sm btn-default pull-left" id="suspend_sale_button"><span class="glyphicon glyphicon-align-justify">&nbsp;</span><?= lang(ucfirst($controller_name) . '.suspend_sale') ?></div>
-                <?php if (!$pos_mode && isset($customer)) { // Only show this part if the payment covers the total ?>
+                <?php if (! $pos_mode && isset($customer)) { // Only show this part if the payment covers the total?>
                     <div class="btn btn-sm btn-success" id="finish_invoice_quote_button"><span class="glyphicon glyphicon-ok">&nbsp;</span><?= esc($mode_label) ?></div>
                 <?php } ?>
 
@@ -542,7 +622,7 @@ helper('url');
             </div>
             <?= form_close() ?>
 
-            <?php if ($payments_cover_total || !$pos_mode) { // Only show this part if the payment cover the total ?>
+            <?php if ($payments_cover_total || ! $pos_mode) { // Only show this part if the payment cover the total?>
                 <div class="container-fluid">
                     <div class="no-gutter row">
                         <div class="form-group form-group-sm">
@@ -561,7 +641,7 @@ helper('url');
                                 </label>
                             </div>
 
-                            <?php if (!empty($customer_email)) { ?>
+                            <?php if (! empty($customer_email)) { ?>
                                 <div class="col-xs-6">
                                     <label for="email_receipt" class="control-label checkbox">
                                         <?= form_checkbox(['name' => 'email_receipt', 'id' => 'email_receipt', 'value' => 1, 'checked' => $email_receipt]) ?>
@@ -569,7 +649,7 @@ helper('url');
                                     </label>
                                 </div>
                             <?php } ?>
-                            <?php if ($mode == 'sale_work_order') { ?>
+                            <?php if ($mode === 'sale_work_order') { ?>
                                 <div class="col-xs-6">
                                     <label for="price_work_orders" class="control-label checkbox">
                                         <?= form_checkbox(['name' => 'price_work_orders', 'id' => 'price_work_orders', 'value' => 1, 'checked' => $price_work_orders]) ?>
@@ -579,7 +659,7 @@ helper('url');
                             <?php } ?>
                         </div>
                     </div>
-                    <?php if (($mode == 'sale_invoice') && $config['invoice_enable']) { ?>
+                    <?php if (($mode === 'sale_invoice') && $config['invoice_enable']) { ?>
                         <div class="row">
                             <div class="form-group form-group-sm">
                                 <div class="col-xs-6">
@@ -601,7 +681,7 @@ helper('url');
         <?php
             }
         }
-        ?>
+?>
     </div>
 </div>
 
@@ -690,7 +770,7 @@ helper('url');
         });
 
         $('#item').autocomplete({
-            source: "<?= esc("$controller_name/itemSearch") ?>",
+            source: "<?= esc("{$controller_name}/itemSearch") ?>",
             minChars: 0,
             autoFocus: false,
             delay: 500,
@@ -752,14 +832,26 @@ helper('url');
         });
 
         $('#comment').keyup(function() {
-            $.post("<?= esc(site_url("$controller_name/setComment")) ?>", {
+            $.post("<?= esc(site_url("{$controller_name}/setComment")) ?>", {
                 comment: $('#comment').val()
             });
         });
 
+        const postQuoteDetails = function() {
+            $.post("<?= esc(site_url("{$controller_name}/setQuoteDetails")) ?>", $('#quote_details_form').serialize());
+        };
+
+        $('#quote_details_form').submit(function(event) {
+            event.preventDefault();
+            postQuoteDetails();
+        });
+
+        $('#quote_details_form').on('change', 'input, select', postQuoteDetails);
+        $('#quote_details_form').on('blur', 'textarea', postQuoteDetails);
+
         <?php if ($config['invoice_enable']) { ?>
             $('#sales_invoice_number').keyup(function() {
-                $.post("<?= esc(site_url("$controller_name/setInvoiceNumber")) ?>", {
+                $.post("<?= esc(site_url("{$controller_name}/setInvoiceNumber")) ?>", {
                     sales_invoice_number: $('#sales_invoice_number').val()
                 });
             });
@@ -767,41 +859,41 @@ helper('url');
         <?php } ?>
 
         $('#sales_print_after_sale').change(function() {
-            $.post("<?= esc(site_url("$controller_name/setPrintAfterSale")) ?>", {
+            $.post("<?= esc(site_url("{$controller_name}/setPrintAfterSale")) ?>", {
                 sales_print_after_sale: $(this).is(':checked')
             });
         });
 
         $('#price_work_orders').change(function() {
-            $.post("<?= esc(site_url("$controller_name/setPriceWorkOrders")) ?>", {
+            $.post("<?= esc(site_url("{$controller_name}/setPriceWorkOrders")) ?>", {
                 price_work_orders: $(this).is(':checked')
             });
         });
 
         $('#email_receipt').change(function() {
-            $.post("<?= esc(site_url("$controller_name/setEmailReceipt")) ?>", {
+            $.post("<?= esc(site_url("{$controller_name}/setEmailReceipt")) ?>", {
                 email_receipt: $(this).is(':checked')
             });
         });
 
         $('#finish_sale_button').click(function() {
-            $('#buttons_form').attr('action', "<?= "$controller_name/complete" ?>");
+            $('#buttons_form').attr('action', "<?= "{$controller_name}/complete" ?>");
             $('#buttons_form').submit();
         });
 
         $('#finish_invoice_quote_button').click(function() {
-            $('#buttons_form').attr('action', "<?= "$controller_name/complete" ?>");
+            $('#buttons_form').attr('action', "<?= "{$controller_name}/complete" ?>");
             $('#buttons_form').submit();
         });
 
         $('#suspend_sale_button').click(function() {
-            $('#buttons_form').attr('action', "<?= site_url("$controller_name/suspend") ?>");
+            $('#buttons_form').attr('action', "<?= site_url("{$controller_name}/suspend") ?>");
             $('#buttons_form').submit();
         });
 
         $('#cancel_sale_button').click(function() {
             if (confirm("<?= lang(ucfirst($controller_name) . '.confirm_cancel_sale') ?>")) {
-                $('#buttons_form').attr('action', "<?= site_url("$controller_name/cancel") ?>");
+                $('#buttons_form').attr('action', "<?= site_url("{$controller_name}/cancel") ?>");
                 $('#buttons_form').submit();
             }
         });
@@ -857,14 +949,14 @@ helper('url');
             }
         }
 
-        $('[name="price"],[name="quantity"],[name="discount"],[name="description"],[name="serialnumber"],[name="discounted_total"]').change(function() {
+        $('[name="price"],[name="quantity"],[name="discount"],[name="tax_rate"],[name="description"],[name="serialnumber"],[name="discounted_total"]').change(function() {
             $(this).parents('tr').prevAll('form:first').submit()
         });
 
         $('[name="discount_toggle"]').change(function() {
-            const input = $('<input>').attr('type', 'hidden').attr('name', 'discount_type').val(($(this).prop('checked')) ? 1 : 0);
-            $('#cart_' + $(this).attr('data-line')).append($(input));
-            $('#cart_' + $(this).attr('data-line')).submit();
+            const line = $(this).attr('data-line');
+            $('#' + 'cart_' + line).find('input[name="discount_type"]').val($(this).prop('checked') ? <?= FIXED ?> : <?= PERCENT ?>);
+            $('#cart_' + line).submit();
         });
     });
 
@@ -961,5 +1053,15 @@ helper('url');
         }
     }
 </script>
+
+<?php if (count($cart) > 0): ?>
+    <div class="mobile-cart-action-bar" role="region" aria-label="<?= esc(lang('Sales.payment')) ?>">
+        <div class="mobile-cart-action-summary">
+            <span class="mobile-cart-action-label"><?= lang('Sales.total') ?></span>
+            <strong class="mobile-cart-action-total"><?= to_currency($total) ?></strong>
+        </div>
+        <a class="btn" href="#overall_sale"><?= lang('Sales.payment') ?></a>
+    </div>
+<?php endif; ?>
 
 <?= view('partial/footer') ?>

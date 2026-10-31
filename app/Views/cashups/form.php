@@ -159,7 +159,7 @@
         </div>
 
         <div class="form-group form-group-sm">
-            <?= form_label(lang('Cashups.closed_amount_card'), 'closed_amount_card', ['class' => 'control-label col-xs-3']) ?>
+            <?= form_label(lang('Cashups.closed_amount_card') . ' / ' . lang('Sales.wallet'), 'closed_amount_card', ['class' => 'control-label col-xs-3']) ?>
             <div class="col-xs-4">
                 <div class="input-group input-group-sm">
                     <?php if (!is_right_side_currency_symbol()): ?>

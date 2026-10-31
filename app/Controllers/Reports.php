@@ -21,6 +21,7 @@ use App\Models\Reports\Summary_discounts;
 use App\Models\Reports\Summary_employees;
 use App\Models\Reports\Summary_expenses_categories;
 use App\Models\Reports\Summary_items;
+use App\Models\Reports\Summary_locations;
 use App\Models\Reports\Summary_payments;
 use App\Models\Reports\Summary_sales;
 use App\Models\Reports\Summary_sales_taxes;
@@ -43,6 +44,7 @@ class Reports extends Secure_Controller
     private Summary_expenses_categories $summary_expenses_categories;
     private Summary_customers $summary_customers;
     private Summary_items $summary_items;
+    private Summary_locations $summary_locations;
     private Summary_suppliers $summary_suppliers;
     private Summary_employees $summary_employees;
     private Summary_taxes $summary_taxes;
@@ -71,6 +73,7 @@ class Reports extends Secure_Controller
         $this->summary_expenses_categories = model(Summary_expenses_categories::class);
         $this->summary_customers = model(Summary_customers::class);
         $this->summary_items = model(Summary_items::class);
+        $this->summary_locations = model(Summary_locations::class);
         $this->summary_suppliers = model(Summary_suppliers::class);
         $this->summary_employees = model(Summary_employees::class);
         $this->summary_taxes = model(Summary_taxes::class);
@@ -91,7 +94,8 @@ class Reports extends Secure_Controller
         }
 
         // Check access to report submodule
-        if ($submoduleId !== null && !$this->employee->has_grant('reports_' . $submoduleId, $this->employee->get_logged_in_employee_info()->person_id)) {
+        $reportPermission = $methodName === 'summary_locations' ? 'reports_sales' : 'reports_' . $submoduleId;
+        if ($submoduleId !== null && !$this->employee->has_grant($reportPermission, $this->employee->get_logged_in_employee_info()->person_id)) {
             throw new RedirectException('no_access/reports/reports_' . $submoduleId);
         }
 
@@ -170,6 +174,49 @@ class Reports extends Secure_Controller
         ];
 
         return view('reports/tabular', $data);
+    }
+
+    public function summary_locations(string $start_date, string $end_date, string $sale_type, string $location_id = 'all'): string
+    {
+        $this->clearCache();
+
+        $inputs = [
+            'start_date'  => $start_date,
+            'end_date'    => $end_date,
+            'sale_type'   => $sale_type,
+            'location_id' => $location_id,
+            'allowed_location_ids' => array_map('intval', array_keys($this->stock_location->get_allowed_locations('sales')))
+        ];
+
+        $reportData = $this->summary_locations->getData($inputs);
+        $tabularData = [];
+        $summary = ['subtotal' => 0, 'tax' => 0, 'total' => 0, 'cost' => 0, 'profit' => 0, 'total_quantity' => 0];
+
+        foreach ($reportData as $row) {
+            foreach (['subtotal', 'tax', 'total', 'cost', 'profit'] as $summaryKey) {
+                $summary[$summaryKey] += (float) $row[$summaryKey];
+            }
+            $summary['total_quantity'] += (float) $row['quantity_purchased'];
+
+            $tabularData[] = [
+                'location_name' => esc($row['location_name']),
+                'sales'         => to_quantity_decimals($row['sales']),
+                'quantity'      => to_quantity_decimals($row['quantity_purchased']),
+                'subtotal'      => to_currency($row['subtotal']),
+                'tax'           => to_currency_tax($row['tax']),
+                'total'         => to_currency($row['total']),
+                'cost'          => to_currency($row['cost']),
+                'profit'        => to_currency($row['profit'])
+            ];
+        }
+
+        return view('reports/tabular', [
+            'title'        => lang('Reports.stock_location') . ' ' . lang('Reports.profit'),
+            'subtitle'     => $this->_get_subtitle_report(['start_date' => $start_date, 'end_date' => $end_date]),
+            'headers'      => $this->summary_locations->getDataColumns(),
+            'data'         => $tabularData,
+            'summary_data' => $summary
+        ]);
     }
 
     /**
@@ -1266,7 +1313,7 @@ class Reports extends Secure_Controller
      */
     public function get_payment_type(): array
     {
-        return [
+        $paymentTypes = [
             'all'           => lang('Common.none_selected_text'),
             'cash'          => lang('Sales.cash'),
             'due'           => lang('Sales.due'),
@@ -1277,6 +1324,12 @@ class Reports extends Secure_Controller
             'wallet'        => lang('Sales.wallet'),
             'invoices'      => lang('Sales.invoice')
         ];
+
+        foreach (getCustomPaymentMethods() as $index => $paymentMethod) {
+            $paymentTypes['custom_' . $index] = $paymentMethod;
+        }
+
+        return $paymentTypes;
     }
 
     /**

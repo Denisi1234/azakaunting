@@ -153,6 +153,8 @@ class Customers extends Persons
             $info->$property = $value;
         }
         $data['person_info'] = $info;
+        $data['outstanding_sales'] = $this->customer->getOutstandingSales($customer_id);
+        $data['outstanding_balance'] = round(array_sum(array_column($data['outstanding_sales'], 'balance')), totals_decimals(), PHP_ROUND_HALF_UP);
 
         if (empty($info->person_id) || empty($info->date) || empty($info->employee_id)) {
             $data['person_info']->date = date('Y-m-d H:i:s');
@@ -265,6 +267,21 @@ class Customers extends Persons
 
         $date_formatter = date_create_from_format($this->config['dateformat'] . ' ' . $this->config['timeformat'], $this->request->getPost('date'));
 
+        $creditLimitInput = $this->request->getPost('credit_limit');
+        $creditLimit = $creditLimitInput === '' || $creditLimitInput === null ? null : parse_decimals((string) $creditLimitInput);
+        $creditTermsDays = filter_var($this->request->getPost('credit_terms_days'), FILTER_VALIDATE_INT);
+
+        if (($creditLimit !== null && ($creditLimit === false || $creditLimit < 0))
+            || $creditTermsDays === false
+            || $creditTermsDays < 0
+            || $creditTermsDays > 3650) {
+            return $this->response->setJSON([
+                'success' => false,
+                'message' => lang('Customers.credit_limit_invalid'),
+                'id' => NEW_ENTRY,
+            ]);
+        }
+
         $customer_data = [
             'consent'           => $this->request->getPost('consent') != null,
             'account_number'    => $this->request->getPost('account_number') == '' ? null : $this->request->getPost('account_number'),
@@ -272,6 +289,8 @@ class Customers extends Persons
             'company_name'      => $this->request->getPost('company_name') == '' ? null : $this->request->getPost('company_name'),
             'discount'          => $this->request->getPost('discount') == '' ? 0.00 : parse_decimals($this->request->getPost('discount')),
             'discount_type'     => $this->request->getPost('discount_type') == null ? PERCENT : $this->request->getPost('discount_type', FILTER_SANITIZE_NUMBER_INT),
+            'credit_limit'      => $creditLimit,
+            'credit_terms_days' => $creditTermsDays,
             'package_id'        => $this->request->getPost('package_id') == '' ? null : $this->request->getPost('package_id'),
             'taxable'           => $this->request->getPost('taxable') != null,
             'date'              => $date_formatter->format('Y-m-d H:i:s'),

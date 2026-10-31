@@ -440,4 +440,61 @@ class SaleTest extends CIUnitTestCase
         $this->assertSame([], $model->get_all_suspended(NEW_ENTRY));
         $this->assertSame([], $model->get_all_suspended(123));
     }
+
+    public function testSaveValue_PersistsQuoteDetails(): void
+    {
+        $employeeId = $this->createEmployee();
+        $itemId     = $this->createTestItem(HAS_NO_STOCK);
+
+        $saleModel  = model(Sale::class);
+        $saleStatus = SUSPENDED;
+        $items      = $this->buildCartLine($itemId, 1, 50.00);
+        $payments   = [];
+        $salesTaxes = [[], []];
+
+        $quoteDetails = [
+            'quote_expiry_date'            => '2026-12-31',
+            'quote_reference'              => 'ENQ-42',
+            'salesperson_id'               => $employeeId,
+            'currency_id'                  => null,
+            'quote_payment_details'        => 'Bank transfer only',
+            'quote_terms_and_conditions'   => 'Valid for 30 days',
+        ];
+
+        $saleId = $saleModel->save_value(
+            NEW_ENTRY,
+            $saleStatus,
+            $items,
+            NEW_ENTRY,
+            $employeeId,
+            'quote comments',
+            null,
+            null,
+            'QT-2026-001',
+            SALE_TYPE_QUOTE,
+            $payments,
+            null,
+            $salesTaxes,
+            $quoteDetails
+        );
+
+        $this->assertGreaterThan(0, $saleId);
+
+        $stored = $saleModel->get_quote_details($saleId);
+
+        $this->assertSame('2026-12-31', $stored['quote_expiry_date']);
+        $this->assertSame('ENQ-42', $stored['quote_reference']);
+        $this->assertSame($employeeId, (int) $stored['salesperson_id']);
+        $this->assertSame('Bank transfer only', $stored['quote_payment_details']);
+        $this->assertSame('Valid for 30 days', $stored['quote_terms_and_conditions']);
+    }
+
+    public function testGetQuoteDetails_ReturnsNullsForMissingSale(): void
+    {
+        $model = model(Sale::class);
+
+        $details = $model->get_quote_details(999999);
+
+        $this->assertSame(array_fill_keys($model->quoteDetailFields(), null), $details);
+    }
 }

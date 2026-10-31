@@ -52,7 +52,20 @@ if (isset($error)) {
             <div class="panel-heading">
                 <h3 class="panel-title"><span class="glyphicon glyphicon-list">&nbsp;</span><?= lang('Reports.summary_reports') ?></h3>
             </div>
+                <div class="list-group" style="margin-bottom: 0;">
+                    <?= anchor('accounting/profitLoss', '<span class="glyphicon glyphicon-stats">&nbsp;</span>Financial Statement (P&L)', ['class' => 'list-group-item list-group-item-info']) ?>
+                    <?= anchor('accounting/balanceSheet', '<span class="glyphicon glyphicon-book">&nbsp;</span>Balance Sheet (Financial Position)', ['class' => 'list-group-item list-group-item-info']) ?>
+                    <?= anchor('accounting/bankReconciliation', '<span class="glyphicon glyphicon-credit-card">&nbsp;</span>Bank & Digital Reconciliation', ['class' => 'list-group-item list-group-item-info']) ?>
+                    <?php if (in_array('reports_payments', $permission_ids, true)) : ?>
+                        <?= anchor('payment_reconciliation', '<span class="glyphicon glyphicon-transfer">&nbsp;</span>' . lang('Reports.payment_reconciliation'), ['class' => 'list-group-item list-group-item-info']) ?>
+                    <?php endif; ?>
+                </div>
             <div class="list-group">
+                <?php if (in_array('reports_sales', $permission_ids, true)) {
+                    $location_profit_link = get_report_link('reports_locations', 'summary');
+                ?>
+                    <a class="list-group-item" href="<?= $location_profit_link['path'] ?>"><?= esc(lang('Reports.stock_location') . ' ' . lang('Reports.profit')) ?></a>
+                <?php } ?>
                 <?php foreach ($permission_ids as $permission_id) {
                     if (can_show_report($permission_id, ['inventory', 'receiving'])) {
                         $link = get_report_link($permission_id, 'summary');

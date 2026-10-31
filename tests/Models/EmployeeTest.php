@@ -2,13 +2,16 @@
 
 namespace Tests\Models;
 
+use App\Models\Employee;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
-use App\Models\Employee;
 use Tests\Support\DatabaseBootstrapTrait;
 use Tests\Support\EmployeeFixtureTrait;
 
-class EmployeeTest extends CIUnitTestCase
+/**
+ * @internal
+ */
+final class EmployeeTest extends CIUnitTestCase
 {
     use DatabaseTestTrait;
     use DatabaseBootstrapTrait;
@@ -18,7 +21,7 @@ class EmployeeTest extends CIUnitTestCase
     protected $migrateOnce = true;
     protected $seedOnce    = true;
     protected $refresh     = false;
-    protected $namespace    = null;
+    protected $namespace;
 
     protected function setUp(): void
     {
@@ -57,9 +60,7 @@ class EmployeeTest extends CIUnitTestCase
             ->getMock();
 
         $employeeModel->method('has_grant')
-            ->willReturnCallback(function($permissionId, $personId) {
-                return $permissionId !== 'config';
-            });
+            ->willReturnCallback(static fn ($permissionId, $personId) => $permissionId !== 'config');
 
         $result = $employeeModel->isAdmin(3);
 
@@ -101,9 +102,7 @@ class EmployeeTest extends CIUnitTestCase
             ->getMock();
 
         $employeeModel->method('isAdmin')
-            ->willReturnCallback(function($personId) {
-                return $personId === 1;
-            });
+            ->willReturnCallback(static fn ($personId) => $personId === 1);
 
         $result = $employeeModel->canModifyEmployee(1, 2);
 
@@ -117,9 +116,7 @@ class EmployeeTest extends CIUnitTestCase
             ->getMock();
 
         $employeeModel->method('isAdmin')
-            ->willReturnCallback(function($personId) {
-                return $personId === 1;
-            });
+            ->willReturnCallback(static fn ($personId) => $personId === 1);
 
         $result = $employeeModel->canModifyEmployee(2, 1);
 
@@ -147,9 +144,7 @@ class EmployeeTest extends CIUnitTestCase
             ->getMock();
 
         $employeeModel->method('isAdmin')
-            ->willReturnCallback(function($personId) {
-                return $personId === 1;
-            });
+            ->willReturnCallback(static fn ($personId) => $personId === 1);
 
         $result = $employeeModel->canModifyEmployee(1, 2);
 
@@ -178,9 +173,9 @@ class EmployeeTest extends CIUnitTestCase
     {
         $employeeId = $this->createEmployee(
             first_name: 'Grant',
-            last_name:  'Tester',
+            last_name: 'Tester',
             grants: [
-                ['permission_id' => 'customers', 'menu_group' => 'home']
+                ['permission_id' => 'customers', 'menu_group' => 'home'],
             ],
         );
 
@@ -189,8 +184,8 @@ class EmployeeTest extends CIUnitTestCase
 
         try {
             $employeeModel = model(Employee::class);
-            $personData = ['first_name' => 'Grant', 'last_name' => 'Tester', 'email' => "granttester_upd_{$employeeId}@test.com"];
-            $employeeData = ['username' => "granttester_upd_{$employeeId}", 'language_code' => 'en', 'language' => 'english'];
+            $personData    = ['first_name' => 'Grant', 'last_name' => 'Tester', 'email' => "granttester_upd_{$employeeId}@test.com"];
+            $employeeData  = ['username' => "granttester_upd_{$employeeId}", 'language_code' => 'en', 'language' => 'english'];
             $newGrantsData = [['permission_id' => 'sales', 'menu_group' => 'home']];
 
             $saveEmployeeResult = $employeeModel->save_employee($personData, $employeeData, $newGrantsData, $employeeId);
@@ -213,9 +208,9 @@ class EmployeeTest extends CIUnitTestCase
         try {
             $result = $this->createEmployeeExpectingFailure(
                 first_name: 'Rejected',
-                last_name:  'Tester',
+                last_name: 'Tester',
                 grants: [
-                    ['permission_id' => 'customers', 'menu_group' => 'home']
+                    ['permission_id' => 'customers', 'menu_group' => 'home'],
                 ],
             );
 
@@ -231,15 +226,15 @@ class EmployeeTest extends CIUnitTestCase
     {
         $employeeId = $this->createEmployee(
             first_name: 'Grant',
-            last_name:  'Tester',
+            last_name: 'Tester',
             grants: [
-                ['permission_id' => 'customers', 'menu_group' => 'home']
+                ['permission_id' => 'customers', 'menu_group' => 'home'],
             ],
         );
 
         $employeeModel = model(Employee::class);
-        $personData = ['first_name' => 'Grant', 'last_name' => 'Tester', 'email' => "granttester_upd_{$employeeId}@test.com"];
-        $employeeData = ['username' => "granttester_upd_{$employeeId}", 'language_code' => 'en', 'language' => 'english'];
+        $personData    = ['first_name' => 'Grant', 'last_name' => 'Tester', 'email' => "granttester_upd_{$employeeId}@test.com"];
+        $employeeData  = ['username' => "granttester_upd_{$employeeId}", 'language_code' => 'en', 'language' => 'english'];
         $newGrantsData = [['permission_id' => 'sales', 'menu_group' => 'home']];
 
         $employeeModel->save_employee($personData, $employeeData, $newGrantsData, $employeeId);
@@ -252,12 +247,53 @@ class EmployeeTest extends CIUnitTestCase
     {
         $result = $this->createEmployeeExpectingFailure(
             first_name: 'Granted',
-            last_name:  'Tester',
+            last_name: 'Tester',
             grants: [
-                ['permission_id' => 'customers', 'menu_group' => 'home']
+                ['permission_id' => 'customers', 'menu_group' => 'home'],
             ],
         );
 
         $this->assertTrue((bool) $result);
+    }
+
+    public function testCheckPassword_AcceptsLegacyMd5Hash(): void
+    {
+        $username = 'legacy_' . uniqid();
+        $personId = $this->createEmployee(
+            email: $username . '@test.com',
+            username: $username,
+        );
+
+        $this->db->table('employees')->where('person_id', $personId)->update([
+            'password'     => md5('legacy-pass'),
+            'hash_version' => 1,
+        ]);
+
+        $employeeModel = model(Employee::class);
+
+        $this->assertTrue($employeeModel->check_password($username, 'legacy-pass'));
+        $this->assertFalse($employeeModel->check_password($username, 'wrong-pass'));
+    }
+
+    public function testEmployeeNumberExists_RejectsNumberUsedByAnotherEmployee(): void
+    {
+        $unique         = uniqid();
+        $employeeNumber = 'EMP-' . $unique;
+
+        $firstId = $this->createEmployee(
+            email: 'first.' . $unique . '@test.com',
+            username: 'first_' . $unique,
+            employee: ['employee_number' => $employeeNumber],
+        );
+        $secondId = $this->createEmployee(
+            email: 'second.' . $unique . '@test.com',
+            username: 'second_' . $unique,
+        );
+
+        $employeeModel = model(Employee::class);
+
+        $this->assertTrue($employeeModel->employeeNumberExists($secondId, $employeeNumber));
+        $this->assertFalse($employeeModel->employeeNumberExists($firstId, $employeeNumber));
+        $this->assertFalse($employeeModel->employeeNumberExists($secondId, ''));
     }
 }

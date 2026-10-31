@@ -7,6 +7,8 @@
  * @var bool $use_destination_based_tax
  * @var string $sales_tax_code_label
  * @var string $employee
+ * @var float $outstanding_balance
+ * @var array $outstanding_sales
  * @var array $config
  */
 ?>
@@ -106,6 +108,74 @@
                         ]) ?>
                     </div>
                 </div>
+
+                <div class="form-group form-group-sm">
+                    <?= form_label(lang('Customers.credit_limit'), 'credit_limit', ['class' => 'control-label col-xs-3']) ?>
+                    <div class="col-xs-4">
+                        <?= form_input([
+                            'name' => 'credit_limit',
+                            'id' => 'credit_limit',
+                            'class' => 'form-control input-sm',
+                            'value' => $person_info->credit_limit === null ? '' : to_currency_no_money($person_info->credit_limit),
+                            'placeholder' => lang('Customers.no_credit_limit'),
+                        ]) ?>
+                    </div>
+                </div>
+
+                <div class="form-group form-group-sm">
+                    <?= form_label(lang('Customers.outstanding_balance'), 'outstanding_balance', ['class' => 'control-label col-xs-3']) ?>
+                    <div class="col-xs-4">
+                        <?= form_input([
+                            'name' => 'outstanding_balance',
+                            'id' => 'outstanding_balance',
+                            'class' => 'form-control input-sm',
+                            'value' => to_currency_no_money($outstanding_balance),
+                            'disabled' => true,
+                        ]) ?>
+                    </div>
+                </div>
+
+                <div class="form-group form-group-sm">
+                    <?= form_label(lang('Customers.credit_terms_days'), 'credit_terms_days', ['class' => 'control-label col-xs-3']) ?>
+                    <div class="col-xs-4">
+                        <?= form_input([
+                            'name' => 'credit_terms_days',
+                            'id' => 'credit_terms_days',
+                            'class' => 'form-control input-sm',
+                            'value' => $person_info->credit_terms_days ?? 30,
+                            'type' => 'number',
+                            'min' => 0,
+                            'max' => 3650,
+                        ]) ?>
+                    </div>
+                </div>
+
+                <?php if ($outstanding_sales !== []): ?>
+                    <div class="form-group form-group-sm">
+                        <div class="col-xs-12">
+                            <table class="table table-condensed table-striped">
+                                <thead>
+                                    <tr>
+                                        <th><?= lang('Customers.invoice') ?></th>
+                                        <th><?= lang('Customers.due_date') ?></th>
+                                        <th><?= lang('Customers.days_overdue') ?></th>
+                                        <th class="text-right"><?= lang('Customers.balance_due') ?></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($outstanding_sales as $creditSale): ?>
+                                        <tr>
+                                            <td><?= esc($creditSale['invoice_number'] ?: 'POS ' . $creditSale['sale_id']) ?></td>
+                                            <td><?= esc($creditSale['due_date']) ?></td>
+                                            <td><?= esc((string) $creditSale['days_overdue']) ?></td>
+                                            <td class="text-right"><?= to_currency($creditSale['balance']) ?></td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                <?php endif; ?>
 
                 <div class="form-group form-group-sm">
                     <?= form_label(lang('Customers.tax_id'), 'tax_id', ['class' => 'control-label col-xs-3']) ?>

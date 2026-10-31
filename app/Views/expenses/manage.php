@@ -64,6 +64,12 @@
     <button onclick="printdoc()" class="btn btn-info btn-sm pull-right">
         <span class="glyphicon glyphicon-print">&nbsp;</span><?= lang('Common.print') ?>
     </button>
+    <a href="<?= base_url('expenses_categories') ?>" class="btn btn-default btn-sm pull-right">
+        <span class="glyphicon glyphicon-list">&nbsp;</span><?= lang('Module.expenses_categories') ?>
+    </a>
+    <button class="btn btn-info btn-sm pull-right modal-dlg" data-btn-submit="<?= lang('Common.submit') ?>" data-href="expenses_categories/view" title="<?= lang('Expenses_categories.new') ?>">
+        <span class="glyphicon glyphicon-plus">&nbsp;</span><?= lang('Expenses_categories.new') ?>
+    </button>
     <button class="btn btn-info btn-sm pull-right modal-dlg" data-btn-submit="<?= lang('Common.submit') ?>" data-href="<?= "$controller_name/view" ?>" title="<?= lang(ucfirst($controller_name) . '.new') ?>">
         <span class="glyphicon glyphicon-tags">&nbsp;</span><?= lang(ucfirst($controller_name) . '.new') ?>
     </button>

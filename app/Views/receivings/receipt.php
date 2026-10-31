@@ -12,6 +12,7 @@
  * @var float $amount_tendered
  * @var float $amount_change
  * @var string $barcode
+ * @var string|null $purchase_order_discrepancy
  * @var array $config
  */
 ?>
@@ -58,6 +59,9 @@ echo view('partial/print_receipt', ['print_after_sale', $print_after_sale, 'sele
         <div id="sale_id"><?= lang('Receivings.id') . ": $receiving_id" ?></div>
         <?php if (!empty($reference)) { ?>
             <div id="reference"><?= lang('Receivings.reference') . esc(": $reference") ?></div>
+        <?php } ?>
+        <?php if (!empty($purchase_order_discrepancy)) { ?>
+            <div><?= lang('Receivings.purchase_order_discrepancy') . esc(": $purchase_order_discrepancy") ?></div>
         <?php } ?>
         <div id="employee"><?= lang('Employees.employee') . esc(": $employee") ?></div>
     </div>

@@ -430,7 +430,7 @@
                             'class' => 'form-control input-sm',
                             'value' => $selected_low_sell_item
                         ]) ?>
-                        <?= form_hidden('low_sell_item_id', $selected_low_sell_item_id) ?>
+                        <?= form_hidden('low_sell_item_id', (string)$selected_low_sell_item_id) ?>
                     </div>
                 </div>
             </div>

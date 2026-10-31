@@ -4,7 +4,7 @@
     dialog_support.init("a.modal-dlg");
 </script>
 
-<div class="jumbotron" style="max-width: 60%; margin: auto;">
+<div class="jumbotron sms-composer">
     <?= form_open("messages/send/", ['id' => 'send_sms_form', 'enctype' => 'multipart/form-data', 'method' => 'post', 'class' => 'form-horizontal']) ?>
         <fieldset>
 

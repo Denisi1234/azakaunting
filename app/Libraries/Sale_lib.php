@@ -3,6 +3,7 @@
 namespace app\Libraries;
 
 use App\Models\Attribute;
+use App\Models\Currency;
 use App\Models\Customer;
 use App\Models\Dinner_table;
 use App\Models\Item;
@@ -418,6 +419,133 @@ class Sale_lib
     public function clear_work_order_number(): void
     {
         $this->session->remove('sales_work_order_number');
+    }
+
+    public function get_quote_expiry_date(): ?string
+    {
+        $value = $this->session->get('sales_quote_expiry_date');
+
+        return $value === '' ? null : $value;
+    }
+
+    public function set_quote_expiry_date(?string $expiryDate): void
+    {
+        $this->session->set('sales_quote_expiry_date', $expiryDate);
+    }
+
+    public function clear_quote_expiry_date(): void
+    {
+        $this->session->remove('sales_quote_expiry_date');
+    }
+
+    public function get_quote_reference(): ?string
+    {
+        return $this->session->get('sales_quote_reference');
+    }
+
+    public function set_quote_reference(?string $reference): void
+    {
+        $this->session->set('sales_quote_reference', $reference);
+    }
+
+    public function clear_quote_reference(): void
+    {
+        $this->session->remove('sales_quote_reference');
+    }
+
+    public function get_salesperson_id(): ?int
+    {
+        $salespersonId = $this->session->get('sales_salesperson_id');
+
+        if ($salespersonId === null) {
+            $salespersonId = (int) $this->session->get('person_id');
+
+            if ($salespersonId > 0) {
+                $this->set_salesperson_id($salespersonId);
+            } else {
+                $salespersonId = null;
+            }
+        }
+
+        return $salespersonId === null ? null : (int) $salespersonId;
+    }
+
+    public function set_salesperson_id(?int $salespersonId): void
+    {
+        $this->session->set('sales_salesperson_id', $salespersonId);
+    }
+
+    public function clear_salesperson_id(): void
+    {
+        $this->session->remove('sales_salesperson_id');
+    }
+
+    public function get_currency_id(): ?int
+    {
+        $currencyId = $this->session->get('sales_currency_id');
+
+        if ($currencyId === null) {
+            $defaultCurrency = model(Currency::class)->get_default();
+            $currencyId      = $defaultCurrency->currency_id ?? null;
+
+            if ($currencyId !== null) {
+                $this->set_currency_id((int) $currencyId);
+            }
+        }
+
+        return $currencyId === null ? null : (int) $currencyId;
+    }
+
+    public function set_currency_id(?int $currencyId): void
+    {
+        $this->session->set('sales_currency_id', $currencyId);
+    }
+
+    public function clear_currency_id(): void
+    {
+        $this->session->remove('sales_currency_id');
+    }
+
+    public function get_quote_payment_details(): string
+    {
+        $paymentDetails = $this->session->get('sales_quote_payment_details');
+
+        if ($paymentDetails === null) {
+            return (string) ($this->config['quote_payment_details'] ?? '');
+        }
+
+        return (string) $paymentDetails;
+    }
+
+    public function set_quote_payment_details(?string $paymentDetails): void
+    {
+        $this->session->set('sales_quote_payment_details', $paymentDetails);
+    }
+
+    public function clear_quote_payment_details(): void
+    {
+        $this->session->remove('sales_quote_payment_details');
+    }
+
+    public function get_quote_terms_and_conditions(): string
+    {
+        $terms = $this->session->get('sales_quote_terms_and_conditions');
+
+        if ($terms === null) {
+            return (string) ($this->config['quote_terms_and_conditions'] ?? '');
+        }
+
+        return (string) $terms;
+    }
+
+    public function set_quote_terms_and_conditions(?string $terms): void
+    {
+        $this->session->set('sales_quote_terms_and_conditions', $terms);
+    }
+
+    public function clear_quote_terms_and_conditions(): void
+    {
+        $this->session->remove('sales_quote_terms_and_conditions');
     }
 
     /**
@@ -1176,7 +1304,8 @@ class Sale_lib
                     'stock_type'            => $stock_type,
                     'item_type'             => $item_type,
                     'hsn_code'              => $item_info->hsn_code,
-                    'tax_category_id'       => $item_info->tax_category_id
+                    'tax_category_id'       => $item_info->tax_category_id,
+                    'tax_rate'              => '18.0'
                 ]
             ];
 
@@ -1265,7 +1394,7 @@ class Sale_lib
      * @param string|null $discounted_total
      * @return bool
      */
-    public function edit_item(string $line, string $description, string $serialnumber, string $quantity, string $discount, ?string $discount_type, ?string $price, ?string $discounted_total = null): bool
+    public function edit_item(string $line, string $description, string $serialnumber, string $quantity, string $discount, ?string $discount_type, ?string $price, ?string $discounted_total = null, ?string $tax_rate = null): bool
     {
         $items = $this->get_cart();
         if (isset($items[$line])) {
@@ -1278,6 +1407,7 @@ class Sale_lib
             $line['serialnumber'] = $serialnumber;
             $line['quantity'] = $quantity;
             $line['discount'] = $discount;
+            if (isset($tax_rate)) { $line['tax_rate'] = $tax_rate; }
 
             if ($discount_type != null) {
                 $line['discount_type'] = $discount_type;
@@ -1405,6 +1535,15 @@ class Sale_lib
         $this->set_sale_type($this->sale->get_sale_type($sale_id));
         $this->set_comment($this->sale->get_comment($sale_id));
         $this->set_dinner_table($this->sale->get_dinner_table($sale_id));
+
+        $quoteDetails = $this->sale->get_quote_details($sale_id);
+        $this->set_quote_expiry_date($quoteDetails['quote_expiry_date'] ?? null);
+        $this->set_quote_reference($quoteDetails['quote_reference'] ?? null);
+        $this->set_salesperson_id(isset($quoteDetails['salesperson_id']) ? (int) $quoteDetails['salesperson_id'] : null);
+        $this->set_currency_id(isset($quoteDetails['currency_id']) ? (int) $quoteDetails['currency_id'] : null);
+        $this->set_quote_payment_details($quoteDetails['quote_payment_details'] ?? null);
+        $this->set_quote_terms_and_conditions($quoteDetails['quote_terms_and_conditions'] ?? null);
+
         $this->session->set('sale_id', $sale_id);
     }
 
@@ -1430,6 +1569,12 @@ class Sale_lib
         $this->clear_invoice_number();
         $this->clear_quote_number();
         $this->clear_work_order_number();
+        $this->clear_quote_expiry_date();
+        $this->clear_quote_reference();
+        $this->clear_salesperson_id();
+        $this->clear_currency_id();
+        $this->clear_quote_payment_details();
+        $this->clear_quote_terms_and_conditions();
         $this->clear_sale_type();
         $this->clear_giftcard_remainder();
         $this->empty_payments();

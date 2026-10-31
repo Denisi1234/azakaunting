@@ -343,7 +343,7 @@ class Expense extends Model
      */
     public function get_payment_options(): array
     {
-        return get_payment_options();
+        return get_payment_options(false);
     }
 
     /**
