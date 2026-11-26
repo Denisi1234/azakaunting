@@ -10,6 +10,8 @@ return [
     'cashups_desc'               => '',
     'config'                     => '系統配置',
     'config_desc'                => '修改系統配置',
+    'credit_notes'               => '',
+    'credit_notes_desc'          => '',
     'customers'                  => '客戶',
     'customers_desc'             => '添加，更新，刪除，搜索客戶',
     'employees'                  => '員工',

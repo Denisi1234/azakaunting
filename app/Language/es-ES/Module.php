@@ -10,6 +10,8 @@ return [
     'cashups_desc'               => 'Agregar, Actualizar, Borrar y Buscar Turnos.',
     'config'                     => 'Configuración de la Tienda',
     'config_desc'                => 'Cambiar la configuración de Aza Akaunting.',
+    'credit_notes'               => '',
+    'credit_notes_desc'          => '',
     'customers'                  => 'Clientes',
     'customers_desc'             => 'Agregar, Actualizar, Borrar y Buscar Clientes.',
     'employees'                  => 'Empleados',

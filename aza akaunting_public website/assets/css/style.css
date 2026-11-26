@@ -8212,3 +8212,558 @@ select:focus {
     Element Page Css      
 =============================================
 ***/
+
+
+/* =============================================
+   Disable All Preloaders, Loading Screens & Animations
+============================================= */
+*,
+*::before,
+*::after {
+    animation: none !important;
+    -webkit-animation: none !important;
+    -moz-animation: none !important;
+    -o-animation: none !important;
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+    transition: none !important;
+    -webkit-transition: none !important;
+    -moz-transition: none !important;
+    -o-transition: none !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+}
+
+.preloader,
+.preloader-close,
+.loader-wrap,
+.handle-preloader {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+.main-slider .sub-title,
+.main-slider .content .big-title,
+.main-slider .content .text,
+.main-slider .content .btns-box,
+.main-slider .content .slide1-shape-box,
+.main-slider.style1 .sub-title,
+.main-slider.style1 .content .big-title,
+.main-slider .slide .image-layer,
+.main-slider .active .slide .image-layer,
+[data-aos],
+.wow,
+.animated {
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
+    -webkit-transform: none !important;
+}
+
+.btn-one:before,
+.scroll-top:before,
+.about-style1__image-img3::before,
+.about-style3__image .bottom-image::before {
+    display: none !important;
+}
+
+.btn-one:hover .arrow:after {
+    transform: scaleX(1.0) !important;
+}
+
+.single-features-style2:hover .icon {
+    border-radius: 35px !important;
+}
+
+.single-features-style2:hover .icon img,
+.single-features-box:hover .icon span:before,
+.features-style1__image-box:hover img,
+.about-style1__image-img2:hover img,
+.about-style3__image .top-image:hover img,
+.single-service-style1:hover .img-holder .inner img,
+.single-service-style2:hover .img-holder .inner img,
+.single-service-style12:hover .img-holder img,
+.single-shop-item:hover .img-holder img,
+.single-galley-style1:hover .img-holder img {
+    transform: none !important;
+    -webkit-transform: none !important;
+    opacity: 1 !important;
+}
+
+.main-logo-box a,
+.sticky-header .logo a,
+.mobile-menu .nav-logo a,
+.footer-logo a {
+    display: inline-flex;
+    align-items: center;
+}
+
+.main-logo-box img,
+.sticky-header .logo img,
+.mobile-menu .nav-logo img {
+    height: 42px;
+    width: auto;
+    display: block;
+    object-fit: contain;
+}
+
+.footer-logo a {
+    background: transparent;
+    padding: 0;
+    border-radius: 0;
+}
+
+.footer-logo img {
+    height: 38px;
+    width: auto;
+    display: block;
+    object-fit: contain;
+}
+
+.boxed_wrapper {
+    overflow: visible !important;
+    overflow-x: clip !important;
+}
+
+.main-header.header-style-three {
+    position: -webkit-sticky !important;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 9999 !important;
+    background: #ffffff !important;
+    border-bottom: 1px solid #e5e5e5 !important;
+}
+
+.main-header.header-style-three .header-style3-bottom .outer-box {
+    border-top: none !important;
+    margin-top: 0 !important;
+}
+
+.main-header.header-style-three .main-menu .navigation > li > a {
+    color: var(--thm-black) !important;
+}
+
+.main-header.header-style-three .main-menu .navigation > li:hover > a,
+.main-header.header-style-three .main-menu .navigation > li.current > a {
+    color: #ffffff !important;
+}
+
+.main-header.header-style-three .mobile-nav-toggler {
+    display: none !important;
+}
+
+@media only screen and (max-width: 1199px) {
+    .main-header.header-style-three .mobile-nav-toggler {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 0 !important;
+        cursor: pointer !important;
+    }
+
+    .main-header.header-style-three .mobile-nav-toggler .inner {
+        background: transparent !important;
+        padding: 8px 10px !important;
+        border-radius: 8px !important;
+        border: 1px solid #e2e8f0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 4px !important;
+        cursor: pointer !important;
+        transition: background-color 0.15s ease;
+    }
+
+    .main-header.header-style-three .mobile-nav-toggler:hover .inner {
+        background: #f1f5f9 !important;
+    }
+
+    .main-header.header-style-three .mobile-nav-toggler .icon-bar {
+        background: #0f172a !important;
+        height: 2px !important;
+        width: 22px !important;
+        margin: 0 !important;
+        border-radius: 2px !important;
+    }
+}
+
+.sticky-header,
+.fixed-header .sticky-header {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+}
+
+/* Header Mega-Menu Dropdown (Nexpato Style) */
+.header-style3-bottom .container,
+.header-style3-bottom .outer-box,
+.header-style3-bottom__middle,
+.nav-outer.style3,
+.main-menu.style3,
+.main-menu.style3 .navbar-collapse,
+.main-menu.style3 .navigation {
+    position: static !important;
+}
+
+.header-style3-bottom {
+    position: relative !important;
+}
+
+.main-menu .navigation > li.aza-has-mega {
+    position: static !important;
+}
+
+.main-menu .navigation > li.aza-has-mega > a .aza-caret {
+    display: inline-block;
+    margin-left: 6px;
+    font-size: 12px;
+    line-height: 1;
+    transition: transform 0.25s ease;
+}
+
+.main-menu .navigation > li.aza-has-mega:hover > a .aza-caret,
+.main-menu .navigation > li.aza-has-mega.mega-open > a .aza-caret {
+    transform: rotate(180deg);
+}
+
+.aza-header-login-link {
+    font-family: var(--thm-font-2);
+    font-size: 15px;
+    font-weight: 600;
+    color: #1e293b !important;
+    text-decoration: none !important;
+    padding: 8px 12px;
+    border-radius: 6px;
+    transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.aza-header-login-link:hover {
+    color: #0284c7 !important;
+    background: #f1f5f9;
+}
+
+.aza-mega-dropdown {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    margin-left: auto;
+    margin-right: auto;
+    width: calc(100vw - 40px);
+    max-width: 1170px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    box-shadow: 0 20px 45px -10px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(15, 23, 42, 0.04);
+    overflow: hidden;
+    z-index: 10000;
+    margin-top: 4px;
+    text-align: left;
+}
+
+.main-menu .navigation > li.aza-has-mega:hover > .aza-mega-dropdown,
+.main-menu .navigation > li.aza-has-mega.mega-open > .aza-mega-dropdown {
+    display: block;
+}
+
+/* Invisible hover bridge so moving mouse from nav link to mega-dropdown never closes it */
+.aza-mega-dropdown::before {
+    content: "";
+    position: absolute;
+    top: -16px;
+    left: 0;
+    right: 0;
+    height: 16px;
+}
+
+.aza-mega-col-left {
+    background: #ffffff;
+    padding: 24px 28px 24px;
+}
+
+.aza-mega-col-right {
+    background: #f8fafc;
+    padding: 24px 28px 24px;
+    border-left: 1px solid #e2e8f0;
+}
+
+.aza-mega-heading {
+    display: block;
+    font-family: var(--thm-font-2);
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #0284c7 !important;
+    padding: 0 4px 10px;
+    margin: 0 0 14px;
+    border-bottom: 1px solid #e2e8f0;
+    text-decoration: none !important;
+}
+
+.aza-solution-list {
+    list-style: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.aza-solution-item {
+    list-style: none !important;
+    margin-bottom: 4px !important;
+}
+
+.aza-solution-link {
+    display: flex !important;
+    align-items: flex-start !important;
+    gap: 10px !important;
+    padding: 8px 10px !important;
+    border-radius: 10px !important;
+    text-decoration: none !important;
+    background: transparent;
+    transition: background-color 0.15s ease, box-shadow 0.15s ease, padding 0.15s ease;
+}
+
+.aza-mega-col-left .aza-solution-item:hover .aza-solution-link {
+    background: #f1f5f9 !important;
+    padding: 10px 12px !important;
+}
+
+.aza-mega-col-right .aza-solution-item:hover .aza-solution-link {
+    background: #ffffff !important;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+}
+
+.aza-sol-icon {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #0284c7;
+    margin-top: 2px;
+}
+
+.aza-sol-icon svg {
+    width: 17px;
+    height: 17px;
+    stroke: #0284c7;
+}
+
+.aza-sol-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.aza-sol-title {
+    font-family: var(--thm-font-2);
+    font-size: 14.5px;
+    line-height: 1.35;
+    font-weight: 600;
+    color: #1e293b !important;
+    display: block;
+    transition: color 0.15s ease;
+}
+
+.aza-solution-item:hover .aza-sol-title {
+    color: #0f172a !important;
+    font-weight: 700;
+}
+
+.aza-mega-col-right .aza-solution-item:hover .aza-sol-title {
+    color: #0284c7 !important;
+}
+
+.aza-sol-desc {
+    display: none;
+    font-family: var(--thm-font);
+    font-size: 12.5px;
+    line-height: 1.45;
+    font-weight: 400;
+    color: #64748b !important;
+    margin-top: 4px;
+}
+
+.aza-mega-col-left .aza-solution-item:hover .aza-sol-desc {
+    display: block;
+}
+
+.aza-mega-all-btn {
+    display: flex !important;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    padding: 11px 16px !important;
+    background: #f1f5f9 !important;
+    border-radius: 8px;
+    font-family: var(--thm-font-2);
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #0284c7 !important;
+    text-decoration: none !important;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.aza-mega-all-btn:hover {
+    background: #e2e8f0 !important;
+    color: #0369a1 !important;
+}
+
+/* Mobile slide-out menu styles */
+.mobile-menu {
+    position: fixed !important;
+    top: 0 !important;
+    right: 0 !important;
+    width: 320px !important;
+    max-width: 86% !important;
+    height: 100% !important;
+    padding: 0 !important;
+    opacity: 0;
+    visibility: hidden;
+    z-index: 9999999 !important;
+}
+
+.mobile-menu-visible .mobile-menu {
+    opacity: 1 !important;
+    visibility: visible !important;
+}
+
+.mobile-menu .menu-backdrop {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    background-color: rgba(15, 23, 42, 0.6) !important;
+    opacity: 0;
+    visibility: hidden;
+    z-index: 1 !important;
+    transition: opacity 0.3s ease, visibility 0.3s ease !important;
+    transform: none !important;
+}
+
+.mobile-menu-visible .mobile-menu .menu-backdrop {
+    opacity: 1 !important;
+    visibility: visible !important;
+}
+
+.mobile-menu .menu-box {
+    position: absolute !important;
+    top: 0 !important;
+    right: 0 !important;
+    left: auto !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    background: #ffffff !important;
+    box-shadow: -10px 0 35px rgba(15, 23, 42, 0.16) !important;
+    z-index: 5 !important;
+    transform: translateX(100%) !important;
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.mobile-menu-visible .mobile-menu .menu-box {
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: translateX(0%) !important;
+}
+
+.mobile-menu .nav-logo {
+    padding: 24px 20px 18px !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+}
+
+.mobile-menu .close-btn {
+    top: 20px !important;
+    right: 18px !important;
+    color: #64748b !important;
+    font-size: 24px !important;
+    cursor: pointer !important;
+    z-index: 10 !important;
+}
+
+.mobile-menu .close-btn:hover {
+    color: #0f172a !important;
+}
+
+.mobile-menu .navigation li {
+    border-top: 1px solid #f1f5f9 !important;
+}
+
+.mobile-menu .navigation li > a {
+    color: #1e293b !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    padding: 13px 20px !important;
+    text-transform: capitalize !important;
+}
+
+.mobile-menu .navigation li.current > a,
+.mobile-menu .navigation li > a:hover {
+    color: #0284c7 !important;
+}
+
+.mobile-menu .navigation li.dropdown .dropdown-btn {
+    top: 8px !important;
+    right: 14px !important;
+    width: 32px !important;
+    height: 32px !important;
+    line-height: 32px !important;
+    border-radius: 6px !important;
+    background: #f1f5f9 !important;
+    color: #64748b !important;
+    transition: transform 0.2s ease, background-color 0.2s ease !important;
+}
+
+.mobile-menu .navigation li.dropdown .dropdown-btn.open {
+    transform: rotate(90deg) !important;
+    background: #e2e8f0 !important;
+    color: #0284c7 !important;
+}
+
+.mobile-menu .navigation > li.aza-has-mega:hover > .aza-mega-dropdown {
+    display: none !important;
+}
+
+.mobile-menu .aza-mega-dropdown {
+    display: none;
+    position: static !important;
+    transform: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    margin-top: 0 !important;
+    background: #f8fafc !important;
+}
+
+.mobile-menu .aza-mega-col-left,
+.mobile-menu .aza-mega-col-right,
+.mobile-menu .aza-mega-dropdown .col-md-6 {
+    padding: 6px 14px !important;
+    background: transparent !important;
+    border: none !important;
+    max-width: 100% !important;
+    flex: 0 0 100% !important;
+}
+
+.mobile-menu .aza-solution-link {
+    padding: 8px 10px !important;
+}
+
+.mobile-menu .aza-sol-desc {
+    display: none !important;
+}
+
+.mobile-menu .aza-mega-all-btn {
+    margin: 10px 14px 16px !important;
+}

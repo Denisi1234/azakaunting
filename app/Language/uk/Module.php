@@ -10,6 +10,8 @@ return [
     'cashups_desc'               => 'Додавання, оновлення, видалення та пошук готівки.',
     'config'                     => 'Конфігурація',
     'config_desc'                => 'Змініть конфігуряцію Aza Akaunting.',
+    'credit_notes'               => '',
+    'credit_notes_desc'          => '',
     'customers'                  => 'Клієнти',
     'customers_desc'             => 'Додавання, оновлення, видалення та пошук клієнтів.',
     'employees'                  => 'Працівники',

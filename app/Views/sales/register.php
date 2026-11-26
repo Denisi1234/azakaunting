@@ -214,29 +214,8 @@ if ($employee->has_grant('reports_sales', session('person_id'))) {
                         ]) ?>
                                     <span class="input-group-addon"><b>%</b></span>
                                 </div>
-                                <div class="input-group" style="margin-top: 4px;">
-                                    <?= form_input([
-                            'name'        => 'discount',
-                            'class'       => 'form-control input-sm text-right',
-                            'value'       => $item['discount_type'] === FIXED ? to_currency_no_money($item['discount']) : to_decimals($item['discount']),
-                            'tabindex'    => ++$tabindex,
-                            'onClick'     => 'this.select();',
-                            'title'       => lang('Sales.discount'),
-                            'placeholder' => lang('Sales.discount'),
-                        ]) ?>
-                                    <span class="input-group-addon">
-                                        <label style="margin: 0; font-weight: normal;" title="<?= lang('Sales.fixed_discount') ?>">
-                                            <?= form_checkbox([
-                            'name'     => 'discount_toggle',
-                            'value'    => 1,
-                            'data-line' => $line,
-                            'checked'  => $item['discount_type'] === FIXED,
-                        ]) ?>
-                                            <?= lang('Sales.fixed_discount_short') ?>
-                                        </label>
-                                    </span>
-                                </div>
-                                <?= form_hidden('discount_type', $item['discount_type'] === FIXED ? FIXED : PERCENT) ?>
+                                <?= form_hidden('discount', '0') ?>
+                                <?= form_hidden('discount_type', (string) PERCENT) ?>
                             </td>
 
                             <td>
@@ -614,7 +593,7 @@ if ($employee->has_grant('reports_sales', session('person_id'))) {
             <?= form_open("{$controller_name}/cancel", ['id' => 'buttons_form']) ?>
             <div class="form-group" id="buttons_sale">
                 <div class="btn btn-sm btn-default pull-left" id="suspend_sale_button"><span class="glyphicon glyphicon-align-justify">&nbsp;</span><?= lang(ucfirst($controller_name) . '.suspend_sale') ?></div>
-                <?php if (! $pos_mode && isset($customer)) { // Only show this part if the payment covers the total?>
+                <?php if (! $pos_mode) { // Show the finish button for quote/work_order/return/receipt modes?>
                     <div class="btn btn-sm btn-success" id="finish_invoice_quote_button"><span class="glyphicon glyphicon-ok">&nbsp;</span><?= esc($mode_label) ?></div>
                 <?php } ?>
 

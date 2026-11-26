@@ -68,6 +68,17 @@ class Cashups extends Secure_Controller
         return $this->response->setJSON(['total' => $total_rows, 'rows' => $data_rows]);
     }
 
+    public function postReview(int $cashup_id = NEW_ENTRY): ResponseInterface
+    {
+        $reviewerId = (int) $this->session->get('person_id');
+        $success = $cashup_id > 0 && $this->cashup->markReviewed($cashup_id, $reviewerId);
+
+        return $this->response->setJSON([
+            'success' => $success,
+            'message' => lang($success ? 'Cashups.successful_review' : 'Cashups.error_review'),
+        ]);
+    }
+
     public function getView(int $cashup_id = NEW_ENTRY): string
     {
         $data = [];

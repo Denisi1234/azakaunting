@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Libraries\Barcode_lib;
 use App\Libraries\Email_lib;
+use App\Libraries\EnterpriseDocumentBuilder;
 use App\Libraries\Sale_lib;
 use App\Libraries\Tax_lib;
 use App\Libraries\Token_lib;
@@ -61,16 +62,16 @@ class Sales extends Secure_Controller
         $this->token_lib   = new Token_lib();
         $this->config      = config(OSPOS::class)->settings;
 
-        $this->currency         = model(Currency::class);
-        $this->customer         = model(Customer::class);
-        $this->sale             = model(Sale::class);
+        $this->currency           = model(Currency::class);
+        $this->customer           = model(Customer::class);
+        $this->sale               = model(Sale::class);
         $this->salesPriceApproval = model(SalesPriceApproval::class);
-        $this->item             = model(Item::class);
-        $this->item_kit         = model(Item_kit::class);
-        $this->stock_location   = model(Stock_location::class);
-        $this->customer_rewards = model(Customer_rewards::class);
-        $this->dinner_table     = model(Dinner_table::class);
-        $this->employee         = model(Employee::class);
+        $this->item               = model(Item::class);
+        $this->item_kit           = model(Item_kit::class);
+        $this->stock_location     = model(Stock_location::class);
+        $this->customer_rewards   = model(Customer_rewards::class);
+        $this->dinner_table       = model(Dinner_table::class);
+        $this->employee           = model(Employee::class);
     }
 
     public function getIndex(): ResponseInterface|string
@@ -104,9 +105,9 @@ class Sales extends Secure_Controller
             return redirect()->to('no_access/sales/sales_change_price');
         }
 
-        $approval = $this->salesPriceApproval->getApproval($approvalId);
-        $decision = (string) $this->request->getPost('decision');
-        $reason = trim((string) $this->request->getPost('decision_reason', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
+        $approval  = $this->salesPriceApproval->getApproval($approvalId);
+        $decision  = (string) $this->request->getPost('decision');
+        $reason    = trim((string) $this->request->getPost('decision_reason', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
         $locations = $this->stock_location->get_allowed_locations('sales');
 
         if (
@@ -381,8 +382,8 @@ class Sales extends Secure_Controller
      */
     public function postSetQuoteDetails(): ResponseInterface
     {
-        $expiryDate = $this->request->getPost('quote_expiry_date', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
-        $reference  = $this->request->getPost('quote_reference', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+        $expiryDate    = $this->request->getPost('quote_expiry_date', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+        $reference     = $this->request->getPost('quote_reference', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
         $salespersonId = $this->request->getPost('salesperson_id', FILTER_SANITIZE_NUMBER_INT);
         $currencyId    = $this->request->getPost('currency_id', FILTER_SANITIZE_NUMBER_INT);
 
@@ -719,23 +720,23 @@ class Sales extends Secure_Controller
         ];
 
         if ($this->validate($rules, $messages)) {
-            $description   = $this->request->getPost('description', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
-            $serialNumber  = $this->request->getPost('serialnumber', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
-            $price         = parse_decimals($this->request->getPost('price'));
-            $price         = $price !== false ? number_format((float) $price, totals_decimals(), '.', '') : $price;
-            $quantity      = parse_decimals($this->request->getPost('quantity'));
+            $description  = $this->request->getPost('description', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+            $serialNumber = $this->request->getPost('serialnumber', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+            $price        = parse_decimals($this->request->getPost('price'));
+            $price        = $price !== false ? number_format((float) $price, totals_decimals(), '.', '') : $price;
+            $quantity     = parse_decimals($this->request->getPost('quantity'));
             $discountType = (int) $this->request->getPost('discount_type', FILTER_SANITIZE_NUMBER_INT);
             if (! in_array($discountType, [PERCENT, FIXED], true)) {
                 $data['error'] = lang('Sales.error_editing_item');
 
                 return $this->reload($data);
             }
-            $discount      = $discountType
+            $discount = $discountType
                 ? parse_quantity($this->request->getPost('discount'))
                 : parse_decimals($this->request->getPost('discount'));
             $discount = $discount ?: 0;
-            $taxRate = $this->request->getPost('tax_rate');
-            $taxRate = ($taxRate !== null && $taxRate !== '') ? parse_decimals($taxRate) : null;
+            $taxRate  = $this->request->getPost('tax_rate');
+            $taxRate  = ($taxRate !== null && $taxRate !== '') ? parse_decimals($taxRate) : null;
 
             // Return mode legitimately uses negative quantities for refunds
             if ($this->sale_lib->get_mode() !== 'return' && $quantity < 0) {
@@ -758,9 +759,9 @@ class Sales extends Secure_Controller
                 return $this->reload($data);
             }
 
-            $itemLocation    = $this->request->getPost('location', FILTER_SANITIZE_NUMBER_INT);
+            $itemLocation       = $this->request->getPost('location', FILTER_SANITIZE_NUMBER_INT);
             $discountedTotalRaw = $this->request->getPost('discounted_total');
-            $discountedTotal = $discountedTotalRaw !== null && $discountedTotalRaw !== ''
+            $discountedTotal    = $discountedTotalRaw !== null && $discountedTotalRaw !== ''
                 ? parse_decimals($discountedTotalRaw)
                 : null;
             if ($discountedTotal === false || ($discountedTotal !== null && $discountedTotal < 0)) {
@@ -769,16 +770,16 @@ class Sales extends Secure_Controller
                 return $this->reload($data);
             }
 
-            $cart = $this->sale_lib->get_cart();
-            $cartItem = $cart[$line] ?? null;
-            $currentPrice = $cartItem['price'] ?? null;
-            $currentTotal = $cartItem['discounted_total'] ?? null;
-            $currentDiscount = (float) ($cartItem['discount'] ?? 0);
+            $cart                = $this->sale_lib->get_cart();
+            $cartItem            = $cart[$line] ?? null;
+            $currentPrice        = $cartItem['price'] ?? null;
+            $currentTotal        = $cartItem['discounted_total'] ?? null;
+            $currentDiscount     = (float) ($cartItem['discount'] ?? 0);
             $currentDiscountType = (int) ($cartItem['discount_type'] ?? PERCENT);
-            $employeeId = (int) $this->employee->get_logged_in_employee_info()->person_id;
-            $canChangePrice = $this->employee->has_grant('sales_change_price', $employeeId);
-            $priceChanged = $currentPrice !== null && bccomp((string) $price, (string) $currentPrice, $precision) !== 0;
-            $totalChanged = $discountedTotal !== null
+            $employeeId          = (int) $this->employee->get_logged_in_employee_info()->person_id;
+            $canChangePrice      = $this->employee->has_grant('sales_change_price', $employeeId);
+            $priceChanged        = $currentPrice !== null && bccomp((string) $price, (string) $currentPrice, $precision) !== 0;
+            $totalChanged        = $discountedTotal !== null
                 && $currentTotal !== null
                 && bccomp((string) $discountedTotal, (string) $currentTotal, $precision) !== 0;
             $oldDiscountRate = $currentDiscountType === PERCENT || (float) $currentPrice === 0.0
@@ -790,14 +791,14 @@ class Sales extends Secure_Controller
             $discountIncreased = bccomp($requestedDiscountRate, $oldDiscountRate, $precision) > 0;
 
             if (($priceChanged || $totalChanged || $discountIncreased) && ! $canChangePrice && $cartItem !== null) {
-                $oldPrice = number_format((float) $currentPrice, $precision, '.', '');
-                $requestedPrice = number_format((float) $price, $precision, '.', '');
-                $oldTotal = $totalChanged ? number_format((float) $currentTotal, $precision, '.', '') : null;
-                $requestedTotal = $totalChanged ? number_format((float) $discountedTotal, $precision, '.', '') : null;
-                $oldDiscount = number_format($currentDiscount, $precision, '.', '');
-                $requestedDiscount = number_format((float) $discount, $precision, '.', '');
+                $oldPrice              = number_format((float) $currentPrice, $precision, '.', '');
+                $requestedPrice        = number_format((float) $price, $precision, '.', '');
+                $oldTotal              = $totalChanged ? number_format((float) $currentTotal, $precision, '.', '') : null;
+                $requestedTotal        = $totalChanged ? number_format((float) $discountedTotal, $precision, '.', '') : null;
+                $oldDiscount           = number_format($currentDiscount, $precision, '.', '');
+                $requestedDiscount     = number_format((float) $discount, $precision, '.', '');
                 $requestedDiscountType = (int) $discountType;
-                $sessionKey = hash('sha256', (string) session_id());
+                $sessionKey            = hash('sha256', (string) session_id());
 
                 if (! $this->salesPriceApproval->applyApprovedChange(
                     $employeeId,
@@ -811,7 +812,7 @@ class Sales extends Secure_Controller
                     $oldDiscount,
                     $requestedDiscount,
                     $currentDiscountType,
-                    $requestedDiscountType
+                    $requestedDiscountType,
                 )) {
                     $reason = trim((string) $this->request->getPost('change_reason', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
                     if ($reason === '') {
@@ -821,21 +822,21 @@ class Sales extends Secure_Controller
                     }
 
                     $approvalId = $this->salesPriceApproval->requestPriceChange([
-                        'requester_id'   => $employeeId,
-                        'location_id'    => $this->sale_lib->get_sale_location() ?? 1,
-                        'session_key'    => $sessionKey,
-                        'line_key'       => (string) $line,
-                        'item_id'        => (int) $cartItem['item_id'],
-                        'item_name'      => (string) $cartItem['name'],
-                        'old_price'      => $oldPrice,
-                        'requested_price' => $requestedPrice,
-                        'old_total'      => $oldTotal,
-                        'requested_total' => $requestedTotal,
-                        'old_discount'   => $oldDiscount,
-                        'requested_discount' => $requestedDiscount,
-                        'old_discount_type' => $currentDiscountType,
+                        'requester_id'            => $employeeId,
+                        'location_id'             => $this->sale_lib->get_sale_location() ?? 1,
+                        'session_key'             => $sessionKey,
+                        'line_key'                => (string) $line,
+                        'item_id'                 => (int) $cartItem['item_id'],
+                        'item_name'               => (string) $cartItem['name'],
+                        'old_price'               => $oldPrice,
+                        'requested_price'         => $requestedPrice,
+                        'old_total'               => $oldTotal,
+                        'requested_total'         => $requestedTotal,
+                        'old_discount'            => $oldDiscount,
+                        'requested_discount'      => $requestedDiscount,
+                        'old_discount_type'       => $currentDiscountType,
                         'requested_discount_type' => $requestedDiscountType,
-                        'reason'         => $reason,
+                        'reason'                  => $reason,
                     ]);
                     $data['error'] = $approvalId === false
                         ? lang('Sales.price_approval_failed')
@@ -845,7 +846,7 @@ class Sales extends Secure_Controller
                 }
             }
 
-            $this->sale_lib->edit_item($line, $description, $serialNumber, $quantity, $discount, $discountType, $price, $discountedTotal, $taxRate !== null ? (string)$taxRate : null);
+            $this->sale_lib->edit_item($line, $description, $serialNumber, $quantity, $discount, $discountType, $price, $discountedTotal, $taxRate !== null ? (string) $taxRate : null);
 
             $this->sale_lib->empty_payments();
 
@@ -943,9 +944,9 @@ class Sales extends Secure_Controller
         $data['quote_number']           = $quoteNumber;
         $customerInfo                   = $this->_load_customer_data($customerId, $data);
 
-        if ($customerInfo !== null) {
-            $data['customer_comments'] = $customerInfo->comments;
-            $data['tax_id']            = $customerInfo->tax_id;
+        if (is_object($customerInfo)) {
+            $data['customer_comments'] = $customerInfo->comments ?? '';
+            $data['tax_id']            = $customerInfo->tax_id ?? '';
         }
         $taxDetails       = $this->tax_lib->get_taxes($data['cart']);    // TODO: Duplicated code
         $data['taxes']    = $taxDetails[0];
@@ -967,10 +968,12 @@ class Sales extends Secure_Controller
         $data['non_cash_amount_due']  = $totals['amount_due'];
 
         $hasCreditPayment = false;
-        $paidTowardSale = 0.0;
+        $paidTowardSale   = 0.0;
+
         foreach ($data['payments'] as $payment) {
             if (($payment['payment_type'] ?? '') === lang('Sales.due')) {
                 $hasCreditPayment = true;
+
                 continue;
             }
 
@@ -1062,7 +1065,6 @@ class Sales extends Secure_Controller
             }
             $invoiceView = $invoiceType;
 
-            // Save the data to the sales table
             $data['sale_id_num'] = $this->sale->save_value($saleId, $data['sale_status'], $data['cart'], $customerId, $employeeId, $data['comments'], $invoiceNumber, $workOrderNumber, $quoteNumber, $saleType, $data['payments'], $data['dinner_table'], $taxDetails);
             $data['sale_id']     = 'POS ' . $data['sale_id_num'];
 
@@ -1094,7 +1096,8 @@ class Sales extends Secure_Controller
             $this->sale_lib->clear_all();
 
             return view('sales/' . $invoiceView, $data);
-        } elseif ($this->sale_lib->is_work_order_mode()) {
+        }
+        if ($this->sale_lib->is_work_order_mode()) {
             if (! ($data['price_work_orders'] === 1)) {
                 $data['print_price_info'] = false;
             }
@@ -1144,7 +1147,8 @@ class Sales extends Secure_Controller
             $this->sale_lib->clear_all();
 
             return view('sales/work_order', $data);
-        } elseif ($this->sale_lib->is_quote_mode()) {
+        }
+        if ($this->sale_lib->is_quote_mode()) {
             $data['sales_quote']        = lang('Sales.quote');
             $data['quote_number_label'] = lang('Sales.quote_number');
 
@@ -1171,11 +1175,11 @@ class Sales extends Secure_Controller
             $data['quote_payment_details']      = $quoteDetails['quote_payment_details'];
             $data['quote_terms_and_conditions'] = $quoteDetails['quote_terms_and_conditions'];
 
-            $salespersonInfo       = $quoteDetails['salesperson_id'] !== null ? $this->employee->get_info($quoteDetails['salesperson_id']) : null;
-            $data['salesperson']   = $salespersonInfo !== null ? trim($salespersonInfo->first_name . ' ' . $salespersonInfo->last_name) : '';
-            $data['currency']      = $quoteDetails['currency_id'] !== null ? $this->currency->get_info($quoteDetails['currency_id']) : $this->currency->get_default();
+            $salespersonInfo     = $quoteDetails['salesperson_id'] !== null ? $this->employee->get_info($quoteDetails['salesperson_id']) : null;
+            $data['salesperson'] = $salespersonInfo !== null ? trim($salespersonInfo->first_name . ' ' . $salespersonInfo->last_name) : '';
+            $data['currency']    = $quoteDetails['currency_id'] !== null ? $this->currency->get_info($quoteDetails['currency_id']) : $this->currency->get_default();
 
-            $data['sale_id_num'] = $this->sale->save_value($saleId, $data['sale_status'], $data['cart'], $customerId, $employeeId, $data['comments'], $invoiceNumber, $workOrderNumber, $quoteNumber, $saleType, $data['payments'], $data['dinner_table'], $taxDetails, $quoteDetails);
+            $data['sale_id_num'] = $this->sale->save_value($saleId ?? NEW_ENTRY, $data['sale_status'], $data['cart'], $customerId, $employeeId, $data['comments'], $invoiceNumber, $workOrderNumber, $quoteNumber, $saleType, $data['payments'], $data['dinner_table'], $taxDetails, $quoteDetails);
 
             if ($data['sale_id_num'] === INSUFFICIENT_GIFTCARD_BALANCE) {
                 $data['error_message'] = lang('Sales.insufficient_giftcard_balance');
@@ -1211,7 +1215,7 @@ class Sales extends Secure_Controller
             $saleType = SALE_TYPE_POS;
         }
 
-        $locationId = $this->sale_lib->get_sale_location();
+        $locationId  = $this->sale_lib->get_sale_location();
         $activeShift = $locationId === null ? null : model(RegisterShift::class)->getActive($employeeId, $locationId);
 
         if ($activeShift === null) {
@@ -1312,6 +1316,38 @@ class Sales extends Secure_Controller
         $this->sale_lib->clear_all();
 
         return $this->response->setJSON(['success' => $result, 'message' => $message, 'id' => $saleId]);
+    }
+
+    public function getPdf(int $saleId, string $type = 'invoice'): ResponseInterface
+    {
+        $personId = $this->session->get('person_id');
+
+        if (! $this->employee->has_grant('reports_sales', $personId)) {
+            return redirect()->to('no_access/sales/reports_sales');
+        }
+
+        $allowedTypes = ['quote', 'invoice', 'tax_invoice', 'work_order', 'delivery_note'];
+        if (! in_array($type, $allowedTypes, true)) {
+            $type = 'invoice';
+        }
+
+        $saleData = $this->_load_sale_data($saleId);
+        if ($type === 'delivery_note' && empty($saleData['delivery_note_number'])) {
+            $this->generate_delivery_note_number($saleId);
+            $saleData = $this->_load_sale_data($saleId);
+        }
+
+        helper('dompdf');
+        $doc      = EnterpriseDocumentBuilder::fromSale($type, $saleData, $this->config);
+        $html     = view('partial/doc_templates/pdf_enterprise', ['doc' => $doc]);
+        $filename = preg_replace('/[^A-Za-z0-9._-]/', '_', (string) (($doc['number'] ?? '') ?: ($type . '-' . $saleId))) . '.pdf';
+
+        $this->sale_lib->clear_all();
+
+        return $this->response
+            ->setHeader('Content-Type', 'application/pdf')
+            ->setHeader('Content-Disposition', 'inline; filename="' . $filename . '"')
+            ->setBody((string) create_pdf($html));
     }
 
     /**
@@ -1534,12 +1570,12 @@ class Sales extends Secure_Controller
     private function quoteDetailsFromSession(): array
     {
         return [
-            'quote_expiry_date'            => $this->sale_lib->get_quote_expiry_date(),
-            'quote_reference'              => $this->sale_lib->get_quote_reference(),
-            'salesperson_id'               => $this->sale_lib->get_salesperson_id(),
-            'currency_id'                  => $this->sale_lib->get_currency_id(),
-            'quote_payment_details'        => $this->sale_lib->get_quote_payment_details(),
-            'quote_terms_and_conditions'   => $this->sale_lib->get_quote_terms_and_conditions(),
+            'quote_expiry_date'          => $this->sale_lib->get_quote_expiry_date(),
+            'quote_reference'            => $this->sale_lib->get_quote_reference(),
+            'salesperson_id'             => $this->sale_lib->get_salesperson_id(),
+            'currency_id'                => $this->sale_lib->get_currency_id(),
+            'quote_payment_details'      => $this->sale_lib->get_quote_payment_details(),
+            'quote_terms_and_conditions' => $this->sale_lib->get_quote_terms_and_conditions(),
         ];
     }
 
@@ -1617,7 +1653,7 @@ class Sales extends Secure_Controller
         $data['reference_code_payment_types'] = get_reference_code_payment_types();
 
         $data['itemsModuleAllowed'] = $this->employee->has_grant('items', $this->employee->get_logged_in_employee_info()->person_id);
-        $data['changePrice'] = $this->employee->has_grant('sales_change_price', $this->employee->get_logged_in_employee_info()->person_id);
+        $data['changePrice']        = $this->employee->has_grant('sales_change_price', $this->employee->get_logged_in_employee_info()->person_id);
 
         $temp_invoice_number = $this->sale_lib->get_invoice_number();
         $invoice_format      = $this->config['sales_invoice_format'];
@@ -1637,14 +1673,14 @@ class Sales extends Secure_Controller
         $data['work_order_number'] = $this->sale_lib->get_work_order_number();
         $data['keyboardShortcuts'] = $this->sale_lib->getKeyShortcuts();
 
-        $data['quote_expiry_date']            = $this->sale_lib->get_quote_expiry_date();
-        $data['quote_reference']              = $this->sale_lib->get_quote_reference();
-        $data['salesperson_id']               = $this->sale_lib->get_salesperson_id();
-        $data['currency_id']                  = $this->sale_lib->get_currency_id();
-        $data['quote_payment_details']        = $this->sale_lib->get_quote_payment_details();
-        $data['quote_terms_and_conditions']   = $this->sale_lib->get_quote_terms_and_conditions();
-        $data['currencies']                   = $this->currency->get_all()->getResultArray();
-        $data['employees']                    = $this->employee->get_all()->getResultArray();
+        $data['quote_expiry_date']          = $this->sale_lib->get_quote_expiry_date();
+        $data['quote_reference']            = $this->sale_lib->get_quote_reference();
+        $data['salesperson_id']             = $this->sale_lib->get_salesperson_id();
+        $data['currency_id']                = $this->sale_lib->get_currency_id();
+        $data['quote_payment_details']      = $this->sale_lib->get_quote_payment_details();
+        $data['quote_terms_and_conditions'] = $this->sale_lib->get_quote_terms_and_conditions();
+        $data['currencies']                 = $this->currency->get_all()->getResultArray();
+        $data['employees']                  = $this->employee->get_all()->getResultArray();
 
         // TODO: the if/else set below should be converted to a switch
         if ($this->sale_lib->get_mode() === 'sale_invoice') {    // TODO: Duplicated code.
@@ -1735,23 +1771,21 @@ class Sales extends Secure_Controller
 
         $data = $this->_load_sale_data($saleId);
         if (empty($data['delivery_note_number'])) {
-            $deliveryNoteFormat   = $this->config['sales_delivery_note_format'] ?: 'DN-%Y-{ISEQ:5}';
-            $generatedNumber      = $this->token_lib->render($deliveryNoteFormat);
+            $deliveryNoteFormat = $this->config['sales_delivery_note_format'] ?: 'DN-%Y-{DSEQ:5}';
+            $generatedNumber    = $this->token_lib->render($deliveryNoteFormat);
             if (empty($generatedNumber) || $this->sale->check_delivery_note_number_exists($generatedNumber, (string) $saleId)) {
                 $generatedNumber = 'DN-' . date('Y') . '-' . str_pad((string) $saleId, 5, '0', STR_PAD_LEFT);
             }
             $this->sale->update($saleId, ['delivery_note_number' => $generatedNumber]);
             $data['delivery_note_number'] = $generatedNumber;
         }
-            $this->sale_lib->clear_all();
+        $this->sale_lib->clear_all();
 
-            return view('sales/delivery_note', $data);
+        return view('sales/delivery_note', $data);
     }
 
     /**
      * Auto-generates a delivery note number for a completed invoice or quote sale.
-     *
-     * @return void
      */
     private function generate_delivery_note_number(int $saleId): void
     {
@@ -1760,7 +1794,7 @@ class Sales extends Secure_Controller
             return;
         }
 
-        $deliveryNoteFormat = $this->config['sales_delivery_note_format'] ?: 'DN-%Y-{ISEQ:5}';
+        $deliveryNoteFormat = $this->config['sales_delivery_note_format'] ?: 'DN-%Y-{DSEQ:5}';
         $generatedNumber    = $this->token_lib->render($deliveryNoteFormat);
         if (empty($generatedNumber) || $this->sale->check_delivery_note_number_exists($generatedNumber, (string) $saleId)) {
             $generatedNumber = 'DN-' . date('Y') . '-' . str_pad((string) $saleId, 5, '0', STR_PAD_LEFT);

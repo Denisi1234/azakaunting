@@ -10,6 +10,8 @@ return [
     'cashups_desc'               => 'Thêm, cập nhật, xóa và tìm kiếm về tiền mặt.',
     'config'                     => 'Cấu hình',
     'config_desc'                => 'Thay đổi cấu hình của Aza Akaunting.',
+    'credit_notes'               => '',
+    'credit_notes_desc'          => '',
     'customers'                  => 'Khách hàng',
     'customers_desc'             => 'Thêm, Cập nhật, Xóa và Tìm kiếm Khách hàng.',
     'employees'                  => 'Nhân viên',

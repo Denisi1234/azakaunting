@@ -34,6 +34,9 @@
 
 <div id="title_bar" class="btn-toolbar">
     <?php if ($controller_name === 'customers') { ?>
+        <a href="<?= site_url('crm') ?>" class="btn btn-primary btn-sm pull-right" style="margin-left:5px;">
+            <span class="glyphicon glyphicon-briefcase">&nbsp;</span>CRM Profiles &amp; Leads
+        </a>
         <button class="btn btn-info btn-sm pull-right modal-dlg" data-btn-submit="<?= lang('Common.submit') ?>" data-href="<?= "$controller_name/csvImport" ?>" title="<?= lang(ucfirst($controller_name) . '.import_items_csv') ?>">
             <span class="glyphicon glyphicon-import">&nbsp;</span><?= lang('Common.import_csv') ?>
         </button>

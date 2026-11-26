@@ -10,6 +10,8 @@ return [
     'cashups_desc'               => 'Add, Update, Delete, and Search Cashups.',
     'config'                     => 'Configuration',
     'config_desc'                => 'Change Aza Akaunting\'s Configuration.',
+    'credit_notes'               => '',
+    'credit_notes_desc'          => '',
     'customers'                  => 'Customers',
     'customers_desc'             => 'Add, Update, Delete, and Search Customers.',
     'employees'                  => 'Employees',

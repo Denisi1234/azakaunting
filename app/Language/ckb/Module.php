@@ -10,6 +10,8 @@ return [
     'cashups_desc'               => 'زیادکردن، نوێکردنەوە، سڕینەوە و گەڕان بەدوای کاشکراوەکاندا.',
     'config'                     => 'ڕێکخستن',
     'config_desc'                => 'گۆڕینی ڕێکخستنی Aza Akaunting.',
+    'credit_notes'               => '',
+    'credit_notes_desc'          => '',
     'customers'                  => 'کڕیاران',
     'customers_desc'             => 'زیادکردن، نوێکردنەوە، سڕینەوە و گەڕان بۆ کڕیاران.',
     'employees'                  => 'کارمەندان',

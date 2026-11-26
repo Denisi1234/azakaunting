@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\AccountingPostingService;
 use App\Libraries\Barcode_lib;
 use App\Libraries\Item_lib;
 use App\Models\Attribute;
@@ -1036,6 +1037,16 @@ class Items extends Secure_Controller
         ];
 
         if ($this->item_quantity->save_value($item_quantity_data, $item_id, $location_id)) {
+            $delta = (float) parse_quantity($new_quantity);
+            if (abs($delta) > 0.0001) {
+                (new AccountingPostingService())->postInventoryAdjustment(
+                    (int) $item_id,
+                    $delta,
+                    (int) $employee_id,
+                    (string) ($inv_data['trans_comment'] ?? ''),
+                );
+            }
+
             $message = lang('Items.successful_updating') . " $cur_item_info->name";
 
             return $this->response->setJSON(['success' => true, 'message' => $message, 'id' => $item_id]);

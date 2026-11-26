@@ -2,8 +2,10 @@
 
 namespace App\Controllers;
 
+use App\Libraries\TenantContext;
 use App\Models\Employee;
 use App\Models\Module;
+use App\Models\UserSession;
 use CodeIgniter\HTTP\Exceptions\RedirectException;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\Model;
@@ -47,6 +49,34 @@ class Secure_Controller extends BaseController
         ) {
             throw new RedirectException("no_access/$module_id/$submodule_id");
         }
+
+        if (! TenantContext::isOrganizationActive()) {
+            $this->employee->logout();
+            throw new RedirectException('login');
+        }
+
+        $sessionToken = (string) session()->get('session_token');
+        if ($sessionToken !== '' && \Config\Database::connect()->tableExists('user_sessions') && ! model(UserSession::class)->isTokenActive($sessionToken)) {
+            $this->employee->logout();
+            throw new RedirectException('login');
+        }
+
+        $entitlementMap = [
+            'customers'       => 'crm',
+            'sales'           => 'crm',
+            'accounting'      => 'accounting',
+            'payroll'         => 'hr',
+            'timeclocks'      => 'hr',
+            'purchase_orders' => 'procurement',
+            'receivings'      => 'procurement',
+            'items'           => 'inventory',
+            'projects'        => 'projects',
+        ];
+        if (isset($entitlementMap[$module_id]) && ! TenantContext::isModuleEnabled($entitlementMap[$module_id])) {
+            throw new RedirectException("no_access/$module_id/$submodule_id");
+        }
+
+        $config = TenantContext::getEffectiveSettings($config);
 
         // Load up global global_view_data visible to all the loaded views
         $this->session = session();

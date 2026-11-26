@@ -1,0 +1,228 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Double-Entry Accounting &amp; General Ledger | Aza Akaunting Features</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400;1,500;1,600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/bootstrap.min.css">
+    <link rel="stylesheet" href="assets/css/flaticon.css">
+    <link rel="stylesheet" href="assets/css/font-awesome.min.css">
+    <link rel="stylesheet" href="assets/css/imp.css">
+    <link rel="stylesheet" href="assets/css/icomoon.css">
+    <link rel="stylesheet" href="assets/css/module-css/header-section.css">
+    <link rel="stylesheet" href="assets/css/module-css/banner-section.css">
+    <link rel="stylesheet" href="assets/css/module-css/about-section.css">
+    <link rel="stylesheet" href="assets/css/module-css/faq-section.css">
+    <link rel="stylesheet" href="assets/css/module-css/services-section.css">
+    <link rel="stylesheet" href="assets/css/module-css/footer-section.css">
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/responsive.css">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/aza_assert/aza_kaunting logo.jpeg">
+    <link rel="icon" type="image/png" href="assets/aza_assert/aza_kaunting logo.jpeg" sizes="32x32">
+    <link rel="icon" type="image/png" href="assets/aza_assert/aza_kaunting logo.jpeg" sizes="16x16">
+    <style>
+        .boxed_wrapper { overflow: visible !important; overflow-x: clip !important; }
+        .service-details-area { padding: 50px 0 110px; overflow: visible !important; }
+        .feature-sidebar-col { position: relative; }
+        .feature-sidebar { position: -webkit-sticky; position: sticky; top: 95px; background: #f6f6f7; padding: 20px 18px; border: 1px solid #e5e5e5; overflow: hidden; user-select: none; }
+        .feature-sidebar .sidebar-title { padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid #dedee0; }
+        .feature-sidebar .sidebar-title h3 { color: var(--thm-black); font-size: 15px; line-height: 20px; font-weight: 700; text-transform: uppercase; }
+        .feature-nav-list { list-style: none; margin: 0; padding: 0; overflow: hidden; }
+        .feature-nav-list li { margin-bottom: 4px; }
+        .feature-nav-list li:last-child { margin-bottom: 0; }
+        .feature-nav-list li a { display: block; padding: 8px 12px; color: var(--thm-black); font-size: 13px; line-height: 18px; font-weight: 600; font-family: var(--thm-font-2); background: #ffffff; border: 1px solid #e5e5e5; border-left: 3px solid transparent; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .feature-nav-list li a:hover { color: var(--thm-base); border-left-color: var(--thm-base); }
+        .feature-nav-list li.active a { color: var(--thm-black); background: #ffffff; border-color: #dedee0; border-left: 4px solid var(--thm-base); }
+        .service-deatlis-text-box .text-holder .inner-title { padding-bottom: 20px; margin-bottom: 25px; border-bottom: 1px solid #e5e5e5; }
+        .service-deatlis-text-box .text-holder .inner-title h3 { font-size: 28px; line-height: 36px; text-transform: uppercase; }
+        .service-deatlis-text-box .text-holder h4 { font-size: 18px; line-height: 28px; font-weight: 700; color: var(--thm-black); margin: 32px 0 14px; }
+        .service-deatlis-text-box .text-holder p { font-size: 15px; line-height: 28px; color: var(--thm-gray); margin-bottom: 18px; }
+        .service-deatlis-text-box .text-holder ul { list-style: disc; padding-left: 22px; margin-bottom: 22px; }
+        .service-deatlis-text-box .text-holder ul li { list-style: disc; font-size: 15px; line-height: 28px; color: var(--thm-gray); margin-bottom: 8px; }
+        .service-deatlis-text-box .text-holder ul li strong { color: var(--thm-black); font-weight: 600; }
+        .accounting-table { width: 100%; border-collapse: collapse; margin: 18px 0 28px; border: 1px solid #e5e5e5; }
+        .accounting-table th { background: #f6f6f7; color: var(--thm-black); font-family: var(--thm-font-2); font-size: 13px; font-weight: 700; text-transform: uppercase; padding: 12px 15px; border: 1px solid #e5e5e5; text-align: left; }
+        .accounting-table td { padding: 12px 15px; border: 1px solid #e5e5e5; font-size: 14px; line-height: 22px; color: var(--thm-gray); vertical-align: top; }
+        .accounting-table td strong { color: var(--thm-black); }
+        .feature-pager { display: flex; justify-content: space-between; align-items: center; margin-top: 40px; padding-top: 25px; border-top: 1px solid #e5e5e5; }
+        .feature-pager a { color: var(--thm-black); font-family: var(--thm-font-2); font-size: 14px; font-weight: 700; text-transform: uppercase; }
+        .feature-pager a:hover { color: var(--thm-base); }
+        @media (max-width: 991px) { .feature-sidebar { margin-bottom: 40px; } }
+    </style>
+</head>
+
+<body>
+<div class="boxed_wrapper ltr">
+    <header class="main-header header-style-three">
+        <div class="header-style3-bottom">
+            <div class="container">
+                <div class="outer-box">
+                    <div class="header-style3-bottom__left">
+                        <div class="main-logo-box">
+                            <a href="index.html"><img src="assets/aza_assert/aza_kaunting logo.jpeg" alt="Aza Akaunting" title="Aza Akaunting" style="width: 200px; height: auto; max-height: 60px;"></a>
+                        </div>
+                    </div>
+                    <div class="header-style3-bottom__middle">
+                        <div class="nav-outer style3 clearfix">
+                            <div class="mobile-nav-toggler"><div class="inner"><span class="icon-bar"></span><span class="icon-bar"></span><span class="icon-bar"></span></div></div>
+                            <nav class="main-menu style3 navbar-expand-md navbar-light">
+                                <div class="collapse navbar-collapse show clearfix" id="navbarSupportedContent">
+                                    <ul class="navigation clearfix">
+                                        <li><a href="index.html"><span>Home</span></a></li>
+                                        <li class="aza-has-mega dropdown current"><a href="feature-details.html"><span>Products &amp; Solutions <i class="fa fa-angle-down aza-caret"></i></span></a></li>
+                                        <li><a href="index.html#pricing"><span>Pricing</span></a></li>
+                                        <li><a href="about.html"><span>About</span></a></li>
+                                        <li><a href="faq.html"><span>FAQ</span></a></li>
+                                    </ul>
+                                </div>
+                            </nav>
+                        </div>
+                    </div>
+                    <div class="header-style3-bottom__right">
+                        <div class="header-style3-bottom__right-button" style="display: flex; align-items: center; gap: 14px;">
+                            <a href="/app/" class="aza-header-login-link">Log in</a>
+                            <a class="btn-one style2" href="/app/"><span class="border-box"></span><span class="bg bg--gradient"></span><span class="txt">Get started<i class="icon-left-arrow arrow"></i></span></a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="mobile-menu">
+            <div class="menu-backdrop"></div>
+            <div class="close-btn"><span class="icon fa fa-times-circle"></span></div>
+            <nav class="menu-box">
+                <div class="nav-logo"><a href="index.html"><img src="assets/aza_assert/aza-logo-transparent.png" alt="" title=""></a></div>
+                <div class="menu-outer"></div>
+            </nav>
+        </div>
+    </header>
+
+    <section class="service-details-area">
+        <div class="container">
+            <div class="row">
+                <div class="col-xl-4 col-lg-4 feature-sidebar-col">
+                    <aside class="feature-sidebar">
+                        <div class="sidebar-title"><h3>Accounting &amp; Modules</h3></div>
+                        <ul class="feature-nav-list">
+                            <li class="active"><a href="feature-accounting.html">1. Double-Entry Accounting &amp; GL</a></li>
+                            <li><a href="feature-pos-sales.html">2. POS, Shifts &amp; Price Approvals</a></li>
+                            <li><a href="feature-invoicing-docs.html">3. Quotes, Invoices &amp; Credit Notes</a></li>
+                            <li><a href="feature-purchasing-bills.html">4. Purchase Orders &amp; 3-Way Match</a></li>
+                            <li><a href="feature-items-barcodes.html">5. Items, Kits, Attributes &amp; Barcodes</a></li>
+                            <li><a href="feature-inventory-transfers.html">6. Multi-Store Stock &amp; Transfers</a></li>
+                            <li><a href="feature-banking-expenses.html">7. Banking, Cashups &amp; Expenses</a></li>
+                            <li><a href="feature-customers-loyalty.html">8. Customers, Credit &amp; Loyalty</a></li>
+                            <li><a href="feature-payroll-hr.html">9. Employees, Timeclock &amp; Payroll</a></li>
+                            <li><a href="feature-projects-costing.html">10. Projects, Tasks &amp; Timesheets</a></li>
+                            <li><a href="feature-fixed-assets.html">11. Fixed Assets &amp; Depreciation</a></li>
+                            <li><a href="feature-taxes-portals.html">12. Taxes, Portals &amp; Audit Reports</a></li>
+                        </ul>
+                    </aside>
+                </div>
+
+                <div class="col-xl-8 col-lg-8">
+                    <div class="service-details__content">
+                        <div class="service-deatlis-text-box">
+                            <article class="text-holder">
+                                <div class="inner-title">
+                                    <h3>1. Double-Entry Accounting &amp; <span>General Ledger</span></h3>
+                                </div>
+<div class="text">
+                                    <p>Aza Akaunting's core financial engine implements a strict accrual and cash-basis double-entry General Ledger. Every operational transaction recorded at the POS register, warehouse receiving dock, billing desk, or payroll run automatically generates balanced debit and credit journal lines in real time, eliminating manual end-of-day batch imports and keeping your books continuously ready for audit.</p>
+
+                                    <h4>Hierarchical Chart of Accounts</h4>
+                                    <p>Structure your organization's accounts across the five standard accounting categories with custom account numbers, parent-child sub-accounts, active/inactive toggles, and normal balance enforcement:</p>
+                                    <ul>
+                                        <li><strong>Assets:</strong> Cash on hand, petty cash drawers, operating bank accounts, undeposited funds, accounts receivable, merchandise inventory, prepaid expenses, and fixed assets.</li>
+                                        <li><strong>Liabilities:</strong> Accounts payable, goods received not invoiced (GRNI), customer deposits, unredeemed gift card liability, output VAT / sales tax payable, and statutory payroll payable.</li>
+                                        <li><strong>Equity:</strong> Owner's capital, partner contributions and drawings, opening balance equity, and automated fiscal year-end retained earnings.</li>
+                                        <li><strong>Revenue:</strong> Counter POS sales, invoiced wholesale sales, billable project revenue, delivery charges, and sales returns/allowances contra-accounts.</li>
+                                        <li><strong>Expenses:</strong> Cost of goods sold (COGS), landed freight and customs duties, inventory shrinkage, salaries and wages, rent, utilities, and monthly asset depreciation.</li>
+                                    </ul>
+
+                                    <h4>Automated Real-Time Journal Postings</h4>
+                                    <p>Every operational event in the system posts balanced multi-leg journal lines with source reference links back to the originating document:</p>
+                                    <table class="accounting-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Operational Event</th>
+                                                <th>Account Debited (Dr)</th>
+                                                <th>Account Credited (Cr)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td><strong>POS Sale / Customer Invoice</strong></td>
+                                                <td>Cash / Bank / Accounts Receivable<br>Cost of Goods Sold (COGS)</td>
+                                                <td>Sales Revenue<br>Sales Tax / VAT Payable<br>Merchandise Inventory</td>
+                                            </tr>
+                                            <tr>
+                                                <td><strong>Credit Note / Customer Return</strong></td>
+                                                <td>Sales Returns & Allowances<br>Sales Tax / VAT Payable<br>Merchandise Inventory</td>
+                                                <td>Accounts Receivable / Cash Refund<br>Cost of Goods Sold (COGS)</td>
+                                            </tr>
+                                            <tr>
+                                                <td><strong>Supplier Bill & Goods Receipt</strong></td>
+                                                <td>Merchandise Inventory (with Landed Cost)<br>Input Tax Recoverable</td>
+                                                <td>Accounts Payable</td>
+                                            </tr>
+                                            <tr>
+                                                <td><strong>Payroll Run Disbursement</strong></td>
+                                                <td>Salaries & Wages Expense</td>
+                                                <td>Cash / Bank<br>Statutory Deductions Payable</td>
+                                            </tr>
+                                            <tr>
+                                                <td><strong>Monthly Asset Depreciation</strong></td>
+                                                <td>Depreciation Expense</td>
+                                                <td>Accumulated Depreciation</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+
+                                    <h4>Manual Journal Entries, Period Locking & Financial Statements</h4>
+                                    <ul>
+                                        <li><strong>Balanced Manual Journals:</strong> Record accruals, prepayments, tax adjustments, and reclassifications. The ledger engine validates SUM(debit) == SUM(credit) to the cent before committing any entry.</li>
+                                        <li><strong>Fiscal Period Lock Date:</strong> Configure an accounting_lock_date in Appconfig to freeze closed months or quarters. Once locked, no user can backdate, edit, or post journal entries prior to the lock date.</li>
+                                        <li><strong>Trial Balance:</strong> Verify debit and credit totals across all active ledger accounts as of any date.</li>
+                                        <li><strong>Profit & Loss Statement:</strong> Compare operating revenue, direct COGS, gross margin, and operating expenses across custom date ranges.</li>
+                                        <li><strong>Balance Sheet:</strong> Real-time snapshot of Current & Fixed Assets, Short/Long-Term Liabilities, and Owner's Equity including current-period net income.</li>
+                                        <li><strong>Statement of Cash Flows:</strong> Indirect-method cash flow statement breaking down cash generated by Operating Activities, Investing Activities (fixed asset purchases), and Financing Activities (equity and debt movements).</li>
+                                        <li><strong>Multi-Currency Support:</strong> Manage foreign currencies, exchange rates, and base-currency reporting across transactions.</li>
+                                    </ul>
+
+                                    <div class="feature-pager">
+                                        <a href="feature-details.html">&larr; All Modules Directory</a>
+                                        <a href="feature-pos-sales.html">Next: 2. POS, Shifts & Price Approvals &rarr;</a>
+                                    </div>
+                                </div>
+                                <div class="feature-pager">
+                                    <a href="feature-details.html">&larr; All Modules Directory</a>
+                                    <a href="feature-pos-sales.html">Next: 2. POS, Shifts & Price Approvals &rarr;</a>
+                                </div>
+                                </div>
+                            </article>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer-area">
+        <div class="footer pdb"><div class="container"><div class="row text-right-rtl">
+            <div class="col-xl-5 col-lg-5 col-md-6 col-sm-12"><div class="single-footer-widget marbtm50"><div class="our-company-info"><div class="footer-logo"><a href="index.html"><img src="assets/aza_assert/aza-logo-transparent.png" alt="Aza Akaunting"></a></div><div class="text-box"><p>Point of sale and business management for your day-to-day work.</p></div></div></div></div>
+            <div class="col-xl-4 col-lg-4 col-md-6 col-sm-12"><div class="single-footer-widget marbtm50"><div class="title"><h3>Explore <span>Aza</span></h3></div><div class="footer-widget-links"><ul><li><a href="index.html#features">Features</a></li><li><a href="feature-details.html">All features</a></li><li><a href="index.html#pricing">Pricing</a></li><li><a href="about.html">About</a></li><li><a href="faq.html">FAQ</a></li></ul></div></div></div>
+            <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12"><div class="single-footer-widget marbtm50"><div class="title"><h3>Get <span>Started</span></h3></div><div class="text-box"><p>Choose a plan for your team and stores.</p></div><div class="footer-widget-links"><ul><li><a href="index.html#pricing">View plans</a></li><li><a href="/app/">Open Aza Akaunting</a></li></ul></div></div></div>
+        </div></div></div>
+        <div class="footer-bottom"><div class="container"><div class="bottom-inner"><div class="copyright"><p>Copyright &copy; 2026 <a href="index.html">Aza Akaunting</a>. All rights reserved.</p></div></div></div></div>
+    </footer>
+</div>
+<script src="assets/js/jquery.js"></script>
+<script src="assets/js/bootstrap.bundle.min.js"></script>
+<script src="assets/js/custom.js"></script>
+</body>
+</html>

@@ -53,7 +53,8 @@ class OSPOSRules
         }
 
         $password = $data['password'];
-        if (!$employee->login($username, $password)) {
+        $tenantCode = trim((string) ($data['tenant_code'] ?? $this->request->getPost('tenant_code') ?? ''));
+        if (!$employee->login($username, $password, $tenantCode === '' ? null : $tenantCode)) {
             $error = lang('Login.invalid_username_and_password');
 
             return false;

@@ -10,6 +10,8 @@ return [
     'cashups_desc'               => '',
     'config'                     => 'Einstellungen',
     'config_desc'                => 'Einstellungen ändern',
+    'credit_notes'               => '',
+    'credit_notes_desc'          => '',
     'customers'                  => 'Kunden',
     'customers_desc'             => 'Hinzufügen, Ändern, Löschen und Suchen',
     'employees'                  => 'Mitarbeiter',

@@ -1,7 +1,7 @@
 <?= view('partial/header') ?>
 
 <div id="title_bar" class="btn-toolbar">
-    <a href="<?= site_url('payroll') ?>" class="btn btn-default btn-sm pull-right">
+    <a href="<?= site_url('payroll') ?>" class="btn btn-primary btn-sm pull-right">
         <span class="glyphicon glyphicon-arrow-left">&nbsp;</span><?= lang('Payroll.payroll') ?>
     </a>
 </div>
@@ -12,13 +12,20 @@
             <span class="glyphicon glyphicon-list-alt">&nbsp;</span>
             <?= lang('Payroll.period') ?>: <?= esc($run->period_start) ?> &rarr; <?= esc($run->period_end) ?>
             <span class="pull-right">
-                <?= lang('Payroll.status') ?>: <strong><?= strtoupper(esc($run->status)) ?></strong>
+                <?= lang('Payroll.status') ?>:
+                <?php if ($run->status === 'paid'): ?>
+                    <span class="label label-success"><?= strtoupper(lang('Payroll.paid')) ?></span>
+                <?php elseif ($run->status === 'approved'): ?>
+                    <span class="label label-info"><?= strtoupper(lang('Payroll.approved')) ?></span>
+                <?php else: ?>
+                    <span class="label label-warning"><?= strtoupper(lang('Payroll.draft')) ?></span>
+                <?php endif; ?>
             </span>
         </h3>
     </div>
     <div class="panel-body">
         <div class="table-responsive">
-            <table class="table table-striped table-hover table-bordered" style="border-collapse:separate; border-spacing:0;">
+            <table class="table table-striped table-hover table-bordered">
                 <thead>
                     <tr style="background:#1a3a5c; color:#fff;">
                         <th style="background:#1a3a5c; color:#fff;"><?= lang('Payroll.employee') ?></th>
@@ -27,7 +34,7 @@
                         <th style="background:#1a3a5c; color:#fff;"><?= lang('Payroll.deductions') ?></th>
                         <th style="background:#1a3a5c; color:#fff;"><?= lang('Payroll.net_pay') ?></th>
                         <th style="background:#1a3a5c; color:#fff;"><?= lang('Payroll.status') ?></th>
-                        <th class="print_hide" style="background:#1a3a5c; color:#fff;"><?= lang('Common.action') ?? 'Action' ?></th>
+                        <th class="print_hide" style="background:#1a3a5c; color:#fff;"><?= lang('Common.action') ?></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -55,7 +62,7 @@
                                 <?php endif; ?>
                             </td>
                             <td class="print_hide">
-                                <a href="<?= site_url("payroll/payslip/{$item->payroll_item_id}") ?>" class="btn btn-default btn-xs" target="_blank" title="<?= lang('Payroll.print_payslip') ?>">
+                                <a href="<?= site_url("payroll/payslip/{$item->payroll_item_id}") ?>" class="btn btn-primary btn-xs" target="_blank" title="<?= lang('Payroll.print_payslip') ?>">
                                     <span class="glyphicon glyphicon-print"></span> <?= lang('Payroll.payslip') ?>
                                 </a>
                             </td>

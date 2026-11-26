@@ -10,6 +10,8 @@ return [
     'cashups_desc'               => 'Dodavanje, ažuriranje, brisanje i pretraživanje isplata.',
     'config'                     => 'Podešavanja',
     'config_desc'                => 'Promijenite konfiguraciju Aza Akaunting-a.',
+    'credit_notes'               => '',
+    'credit_notes_desc'          => '',
     'customers'                  => 'Kupci',
     'customers_desc'             => 'Dodavanje, ažuriranje, brisanje i pretraživanje kupaca.',
     'employees'                  => 'Zaposleni',

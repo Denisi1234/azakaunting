@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Libraries\AccessControlService;
+use App\Libraries\TenantContext;
+use App\Models\Traits\TenantScopedTrait;
 use CodeIgniter\Database\ResultInterface;
 use CodeIgniter\Session\Session;
 use stdClass;
@@ -13,6 +16,8 @@ use stdClass;
  */
 class Employee extends Person
 {
+    use TenantScopedTrait;
+
     public Session $session;
     protected $table            = 'Employees';
     protected $primaryKey       = 'person_id';
@@ -34,6 +39,9 @@ class Employee extends Person
         'emergency_contact_name',
         'emergency_contact_phone',
         'emergency_contact_relation',
+        'employment_status',
+        'has_login_account',
+        'organization_id',
     ];
 
     public function __construct()
@@ -59,6 +67,7 @@ class Employee extends Person
         $builder = $this->db->table('employees');
         $builder->where('employees.username', $username);
         $builder->where('employees.person_id <>', $employee_id);
+        $this->applyTenantScope($builder, 'employees');
 
         return $builder->get()->getNumRows() === 1;    // TODO: ===
     }
@@ -86,6 +95,7 @@ class Employee extends Person
     {
         $builder = $this->db->table('employees');
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder, 'employees');
 
         return $builder->countAllResults();
     }
@@ -98,6 +108,7 @@ class Employee extends Person
         $builder = $this->db->table('employees');
         $builder->where('deleted', 0);
         $builder->join('people', 'employees.person_id = people.person_id');
+        $this->applyTenantScope($builder, 'employees');
         $builder->orderBy('last_name', 'asc');
         $builder->limit($limit);
         $builder->offset($offset);
@@ -174,6 +185,7 @@ class Employee extends Person
         if ($personSaved) {
             if ($isNewEmployee) {
                 $employee_data['person_id'] = $employee_id = $person_data['person_id'];
+                $employee_data = $this->withTenantOrganization($employee_data);
                 $success                    = $this->db->table('employees')->insert($employee_data);
             } else {
                 $success = $success && $this->db->table('employees')->where('person_id', $employee_id)->update($employee_data);
@@ -273,6 +285,7 @@ class Employee extends Person
 
         $builder = $this->db->table('employees');
         $builder->join('people', 'employees.person_id = people.person_id');
+        $this->applyTenantScope($builder, 'employees');
         $builder->groupStart();
         $builder->like('first_name', $search);
         $builder->orLike('last_name', $search);
@@ -377,6 +390,7 @@ class Employee extends Person
         }
 
         $builder->join('people', 'employees.person_id = people.person_id');
+        $this->applyTenantScope($builder, 'employees');
         $builder->groupStart();
         $builder->like('first_name', $search);
         $builder->orLike('last_name', $search);
@@ -404,40 +418,101 @@ class Employee extends Person
     /**
      * Attempts to log in employee and set session. Returns boolean based on outcome.
      */
-    public function login(string $username, string $password): bool
+    public function login(string $username, string $password, ?string $tenantCode = null): bool
     {
         $builder = $this->db->table('employees');
-        $query   = $builder->getWhere(['username' => $username, 'deleted' => 0], 1);
+        $builder->select('employees.*');
+        $hasOrgTable = $this->db->tableExists('organizations') && $this->hasTenantColumn('employees');
+
+        if ($hasOrgTable) {
+            $builder->select('organizations.status AS org_status');
+            $builder->join('organizations', 'organizations.organization_id = employees.organization_id', 'left');
+            if ($tenantCode !== null && trim($tenantCode) !== '') {
+                $builder->where('organizations.tenant_code', strtolower(trim($tenantCode)));
+            }
+        }
+
+        $builder->where('employees.username', $username);
+        $builder->where('employees.deleted', 0);
+        $query = $builder->get(1);
 
         if ($query->getNumRows() === 1) {
             $row = $query->getRow();
-
-            // Compare passwords depending on the hash version
-            if ($row->hash_version === '1' && $row->password === md5($password)) {
-                $builder->where('person_id', $row->person_id);
-                $passwordHash = password_hash($password, PASSWORD_DEFAULT);
-                $updated      = $builder->update(['hash_version' => 2, 'password' => $passwordHash]);
-
-                if ($updated) {
-                    if (session_status() === PHP_SESSION_ACTIVE) {
-                        $this->session->regenerate(true);
-                    }
-                    $this->session->set('person_id', $row->person_id);
-                }
-
-                return $updated;
+            if ($hasOrgTable && ($row->org_status ?? 'active') === 'suspended') {
+                return false;
             }
-            if ($row->hash_version === '2' && password_verify($password, $row->password)) {
+
+            $orgId = (int) ($row->organization_id ?? 1);
+            $matched = false;
+
+            if ($row->hash_version === '1' && $row->password === md5($password)) {
+                $passwordHash = password_hash($password, PASSWORD_DEFAULT);
+                $matched = $this->db->table('employees')->where('person_id', $row->person_id)->update(['hash_version' => 2, 'password' => $passwordHash]);
+            } elseif ($row->hash_version === '2' && password_verify($password, $row->password)) {
+                $matched = true;
+            }
+
+            if ($matched) {
+                $account = $this->db->tableExists('user_accounts')
+                    ? $this->db->table('user_accounts')
+                        ->where('organization_id', $orgId)
+                        ->where('person_id', (int) $row->person_id)
+                        ->where('status', 'active')
+                        ->get(1)
+                        ->getRowArray()
+                    : null;
+
                 if (session_status() === PHP_SESSION_ACTIVE) {
                     $this->session->regenerate(true);
                 }
-                $this->session->set('person_id', $row->person_id);
+
+                if ($account !== null && (int) ($account['mfa_enabled'] ?? 0) === 1 && ! empty($account['mfa_secret'])) {
+                    $this->session->set([
+                        'pending_mfa_account_id' => (int) $account['account_id'],
+                        'pending_mfa_person_id'  => (int) $row->person_id,
+                        'pending_mfa_org_id'     => $orgId,
+                    ]);
+
+                    return true;
+                }
+
+                $this->completeLoginSession((int) $row->person_id, $orgId, $account ? (int) $account['account_id'] : null);
 
                 return true;
             }
         }
 
         return false;
+    }
+
+    public function completeLoginSession(int $personId, int $orgId, ?int $accountId = null): void
+    {
+        $sessionToken = '';
+        if ($this->db->tableExists('user_sessions')) {
+            $request = \Config\Services::request();
+            $sessionToken = model(UserSession::class)->recordLogin(
+                $orgId,
+                $accountId,
+                $personId,
+                $request->getIPAddress(),
+                (string) $request->getUserAgent()
+            );
+        }
+
+        if ($accountId !== null && $this->db->tableExists('user_accounts')) {
+            $this->db->table('user_accounts')->where('account_id', $accountId)->update(['last_login_at' => date('Y-m-d H:i:s')]);
+        }
+
+        $this->session->remove(['pending_mfa_account_id', 'pending_mfa_person_id', 'pending_mfa_org_id']);
+        $this->session->set('person_id', $personId);
+        $this->session->set('organization_id', $orgId);
+        if ($accountId !== null) {
+            $this->session->set('user_account_id', $accountId);
+        }
+        if ($sessionToken !== '') {
+            $this->session->set('session_token', $sessionToken);
+        }
+        TenantContext::setOrganizationId($orgId);
     }
 
     /**
@@ -473,6 +548,15 @@ class Employee extends Person
      */
     public function has_module_grant(string $permission_id, int $person_id): bool
     {
+        $accessControl = new AccessControlService($this->db);
+        if ($accessControl->isExplicitlyDenied($person_id, $permission_id)) {
+            return false;
+        }
+
+        if ($accessControl->hasEffectivePermission($person_id, $permission_id)) {
+            return true;
+        }
+
         $builder = $this->db->table('grants');
         $builder->like('permission_id', $permission_id, 'after');
         $builder->where('person_id', $person_id);
@@ -507,6 +591,15 @@ class Employee extends Person
         }
         if ($person_id === null) {
             return false;
+        }
+
+        $accessControl = new AccessControlService($this->db);
+        if ($accessControl->isExplicitlyDenied($person_id, $permission_id)) {
+            return false;
+        }
+
+        if ($accessControl->hasEffectivePermission($person_id, $permission_id)) {
+            return true;
         }
 
         $builder = $this->db->table('grants');

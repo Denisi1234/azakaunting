@@ -68,6 +68,7 @@ class Customer extends Person
     {
         $builder = $this->db->table('customers');
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder, 'customers');
 
         return $builder->countAllResults();
     }
@@ -80,6 +81,7 @@ class Customer extends Person
         $builder = $this->db->table('customers');
         $builder->join('people', 'customers.person_id = people.person_id');
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder, 'customers');
         $builder->orderBy('last_name', 'asc');
 
         if ($limit > 0) {
@@ -196,28 +198,29 @@ class Customer extends Person
             . 'ELSE sales_items.quantity_purchased * (sales_items.item_unit_price - sales_items.discount) END';
         $taxTotal = $settings['tax_included'] ? '0' : 'COALESCE(taxes.total_tax, 0)';
 
-        $builder = $this->db->table('sales AS sales');
-        $builder->select('sales.sale_id, sales.sale_time, sales.invoice_number, '
+        $salesTable = $this->db->prefixTable('sales');
+        $builder = $this->db->table('sales');
+        $builder->select($salesTable . '.sale_id, ' . $salesTable . '.sale_time, ' . $salesTable . '.invoice_number, '
             . 'GREATEST(0, ROUND(items.total_items, ' . $decimals . ') + ' . $taxTotal
             . ' + COALESCE(payments.cash_adjustment, 0) - COALESCE(payments.collected, 0)) AS balance', false);
         $builder->join('(' . $this->db->table('sales_items AS sales_items')
             ->select('sale_id, SUM(' . $itemPrice . ') AS total_items', false)
             ->groupBy('sale_id')
-            ->getCompiledSelect() . ') AS items', 'items.sale_id = sales.sale_id');
+            ->getCompiledSelect() . ') AS items', 'items.sale_id = ' . $salesTable . '.sale_id');
         $builder->join('(' . $this->db->table('sales_items_taxes')
             ->select('sale_id, SUM(item_tax_amount) AS total_tax')
             ->groupBy('sale_id')
-            ->getCompiledSelect() . ') AS taxes', 'taxes.sale_id = sales.sale_id', 'left');
+            ->getCompiledSelect() . ') AS taxes', 'taxes.sale_id = ' . $salesTable . '.sale_id', 'left');
         $duePaymentType = $this->db->escape(lang('Sales.due'));
         $builder->join('(' . $this->db->table('sales_payments AS sales_payments')
             ->select('sale_id, SUM(CASE WHEN cash_adjustment = 1 THEN payment_amount ELSE 0 END) AS cash_adjustment, SUM(CASE WHEN cash_adjustment = 0 AND payment_type != ' . $duePaymentType . ' THEN payment_amount - cash_refund ELSE 0 END) AS collected', false)
             ->groupBy('sale_id')
-            ->getCompiledSelect() . ') AS payments', 'payments.sale_id = sales.sale_id', 'left');
-        $builder->where('sales.customer_id', $customerId);
-        $builder->where('sales.sale_status', COMPLETED);
-        $builder->whereIn('sales.sale_type', [SALE_TYPE_POS, SALE_TYPE_INVOICE]);
+            ->getCompiledSelect() . ') AS payments', 'payments.sale_id = ' . $salesTable . '.sale_id', 'left');
+        $builder->where($salesTable . '.customer_id', $customerId);
+        $builder->where($salesTable . '.sale_status', COMPLETED);
+        $builder->whereIn($salesTable . '.sale_type', [SALE_TYPE_POS, SALE_TYPE_INVOICE]);
         $builder->having('balance >', 0);
-        $builder->orderBy('sales.sale_time', 'asc');
+        $builder->orderBy($salesTable . '.sale_time', 'asc');
 
         $termsDays = (int) ($this->get_info($customerId)->credit_terms_days ?? 30);
         $rows = $builder->get()->getResultArray();
@@ -293,6 +296,7 @@ class Customer extends Person
             $builder = $this->db->table('customers');
             if ($customer_id == NEW_ENTRY || !$customer_id || !$this->exists($customer_id)) {
                 $customer_data['person_id'] = $person_data['person_id'];
+                $customer_data = $this->withTenantOrganization($customer_data);
                 $success = $builder->insert($customer_data);
             } else {
                 $builder->where('person_id', $customer_id);
@@ -410,6 +414,7 @@ class Customer extends Person
 
         $builder = $this->db->table('customers');
         $builder->join('people', 'customers.person_id = people.person_id');
+        $this->applyTenantScope($builder, 'customers');
         $builder->groupStart();
         $builder->like('first_name', $search);
         $builder->orLike('last_name', $search);
@@ -509,6 +514,7 @@ class Customer extends Person
         }
 
         $builder->join('people', 'customers.person_id = people.person_id');
+        $this->applyTenantScope($builder, 'customers');
         $builder->groupStart();
         $builder->like('first_name', $search);
         $builder->orLike('last_name', $search);

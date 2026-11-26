@@ -5,6 +5,7 @@ namespace Tests\Models;
 use App\Models\Receiving;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
+use Config\Database;
 use Tests\Support\EmployeeFixtureTrait;
 use Tests\Support\ItemFixtureTrait;
 
@@ -13,19 +14,21 @@ use Tests\Support\ItemFixtureTrait;
  * correctly reverse the stock quantity change it applied via
  * Item_quantity::changeQuantity(), using the same atomic upsert as the
  * sale-checkout and sale-cancel paths.
+ *
+ * @internal
  */
-class ReceivingTest extends CIUnitTestCase
+final class ReceivingTest extends CIUnitTestCase
 {
     use DatabaseTestTrait;
     use EmployeeFixtureTrait;
     use ItemFixtureTrait;
 
+    private const LOCATION_ID = 1;
+
     protected $migrate     = true;
     protected $migrateOnce = true;
     protected $refresh     = true;
-    protected $namespace   = null;
-
-    private const LOCATION_ID = 1;
+    protected $namespace;
 
     protected function setUp(): void
     {
@@ -34,7 +37,7 @@ class ReceivingTest extends CIUnitTestCase
 
     protected function createSupplier(): int
     {
-        $db = \Config\Database::connect();
+        $db = Database::connect();
 
         $db->table('people')->insert([
             'first_name'   => 'Test',
@@ -94,7 +97,8 @@ class ReceivingTest extends CIUnitTestCase
             $employeeId,
             'test receiving',
             'REF-' . uniqid(),
-            'Cash'
+            'Cash',
+            self::LOCATION_ID,
         );
 
         $this->assertGreaterThan(0, $receivingId);

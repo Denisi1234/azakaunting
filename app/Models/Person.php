@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Traits\TenantScopedTrait;
 use CodeIgniter\Database\ResultInterface;
 use CodeIgniter\Model;
 use stdClass;
@@ -11,6 +12,8 @@ use stdClass;
  */
 class Person extends Model
 {
+    use TenantScopedTrait;
+
     protected $table = 'people';
     protected $primaryKey = 'person_id';
     protected $useAutoIncrement = true;
@@ -27,7 +30,8 @@ class Person extends Model
         'zip',
         'country',
         'comments',
-        'gender'
+        'gender',
+        'organization_id',
     ];
 
     /**
@@ -145,6 +149,7 @@ class Person extends Model
         $builder = $this->db->table('people');
 
         if ($person_id == NEW_ENTRY || !$this->exists($person_id)) {
+            $person_data = $this->withTenantOrganization($person_data);
             if ($builder->insert($person_data)) {
                 $person_data['person_id'] = $this->db->insertID();
 

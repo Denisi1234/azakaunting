@@ -50,6 +50,12 @@ class OSPOS extends BaseConfig
             foreach ($appconfig->get_all()->getResult() as $app_config) {
                 $this->settings[$app_config->key] = $app_config->value;
             }
+            
+            // Ensure sales_delivery_note_format always exists
+            if (! array_key_exists('sales_delivery_note_format', $this->settings)) {
+                $this->settings['sales_delivery_note_format'] = 'DN-%Y-{DSEQ:5}';
+            }
+            
             $this->cache->save('settings', encode_array($this->settings));
         } catch (\Exception $e) {
             $this->settings = $this->getDefaultSettings();
@@ -59,12 +65,14 @@ class OSPOS extends BaseConfig
     private function getDefaultSettings(): array
     {
         return [
-            'language'          => 'english',
-            'language_code'     => 'en',
-            'company'           => 'Home',
-            'barcode_type'      => 'Code39',
-            'invoice_enable'    => '1',
-            'work_order_enable' => '0',
+            'language'                       => 'english',
+            'language_code'                  => 'en',
+            'company'                        => 'Home',
+            'barcode_type'                   => 'Code39',
+            'invoice_enable'                 => '1',
+            'work_order_enable'              => '0',
+            'theme'                          => 'flatly',
+            'sales_delivery_note_format'     => 'DN-%Y-{DSEQ:5}',
         ];
     }
 

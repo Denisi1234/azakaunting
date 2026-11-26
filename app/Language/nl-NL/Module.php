@@ -10,6 +10,8 @@ return [
     'cashups_desc'               => 'Kasopmaak toevoegen, bijwerken, verwijderen en zoeken.',
     'config'                     => 'Configuratie',
     'config_desc'                => 'Aza Akaunting\'s configuratie wijzigen.',
+    'credit_notes'               => '',
+    'credit_notes_desc'          => '',
     'customers'                  => 'Klanten',
     'customers_desc'             => 'Klanten toevoegen, bijwerken, verwijderen en zoeken.',
     'employees'                  => 'Werknemers',

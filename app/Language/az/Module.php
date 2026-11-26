@@ -10,6 +10,8 @@ return [
     'cashups_desc'               => 'Kassa hesabatlarını əlavə et, yenilə, sil və axtar.',
     'config'                     => 'Konfiqurasiya',
     'config_desc'                => 'Aza Akaunting Konfiqurasiyasını dəyiş.',
+    'credit_notes'               => '',
+    'credit_notes_desc'          => '',
     'customers'                  => 'Müştərilər',
     'customers_desc'             => 'Əlavə et, Yenilə, Sil və Müştəriləri axtar.',
     'employees'                  => 'Əməkdaşlar',

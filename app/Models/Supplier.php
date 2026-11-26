@@ -41,6 +41,7 @@ class Supplier extends Person
     {
         $builder = $this->db->table('suppliers');
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder, 'suppliers');
 
         return $builder->countAllResults();
     }
@@ -54,6 +55,7 @@ class Supplier extends Person
         $builder->join('people', 'suppliers.person_id = people.person_id');
         $builder->where('category', $category);
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder, 'suppliers');
         $builder->orderBy('company_name', 'asc');
 
         if ($limit > 0) {
@@ -116,6 +118,7 @@ class Supplier extends Person
             $builder = $this->db->table('suppliers');
             if ($supplier_id == NEW_ENTRY || !$this->exists($supplier_id)) {
                 $supplier_data['person_id'] = $person_data['person_id'];
+                $supplier_data = $this->withTenantOrganization($supplier_data);
                 $success = $builder->insert($supplier_data);
             } else {
                 $builder->where('person_id', $supplier_id);
@@ -183,6 +186,7 @@ class Supplier extends Person
 
         $builder = $this->db->table('suppliers');
         $builder->join('people', 'suppliers.person_id = people.person_id');
+        $this->applyTenantScope($builder, 'suppliers');
         $builder->groupStart();
         $builder->like('first_name', $search);
         $builder->orLike('last_name', $search);
@@ -263,6 +267,7 @@ class Supplier extends Person
         }
 
         $builder->join('people', 'suppliers.person_id = people.person_id');
+        $this->applyTenantScope($builder, 'suppliers');
         $builder->groupStart();
         $builder->like('first_name', $search);
         $builder->orLike('last_name', $search);

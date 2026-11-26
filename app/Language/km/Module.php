@@ -10,6 +10,8 @@ return [
     'cashups_desc'               => 'បន្ថែម, កែប្រែ, លុប, រឺស្វែងរក សាច់ប្រាក់ដែលបានទទួល។',
     'config'                     => 'ការកំណត់',
     'config_desc'                => 'ផ្លាស់ប្ដូរការកំណត់របស់ Aza Akaunting។',
+    'credit_notes'               => '',
+    'credit_notes_desc'          => '',
     'customers'                  => 'អតិថិជន',
     'customers_desc'             => 'បន្ថែម, កែប្រែ, លុយ, រឺស្វែងរក អតិថិជន។',
     'employees'                  => 'បុគ្គលិក',

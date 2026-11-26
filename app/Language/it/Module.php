@@ -10,6 +10,8 @@ return [
     'cashups_desc'               => 'Aggiungi, aggiorna, elimina e cerca incassi.',
     'config'                     => 'Configurazione',
     'config_desc'                => 'Modifica Configurazione Aza Akaunting.',
+    'credit_notes'               => '',
+    'credit_notes_desc'          => '',
     'customers'                  => 'Clienti',
     'customers_desc'             => 'Aggiungi, Aggiorna, Modifica, e Ricerca Clienti.',
     'employees'                  => 'Impiegati',

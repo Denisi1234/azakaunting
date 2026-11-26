@@ -10,6 +10,8 @@ return [
     'cashups_desc'               => 'Agregar, Actualizar, Borrar y Buscar Cortes de Caja.',
     'config'                     => 'Configuración',
     'config_desc'                => 'Cambiar Configuracion de Aza Akaunting.',
+    'credit_notes'               => '',
+    'credit_notes_desc'          => '',
     'customers'                  => 'Clientes',
     'customers_desc'             => 'Agregar, Actualizar, Borrar y Buscar Clientes.',
     'employees'                  => 'Empleados',

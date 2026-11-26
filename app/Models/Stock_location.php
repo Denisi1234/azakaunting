@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Traits\TenantScopedTrait;
 use CodeIgniter\Database\ResultInterface;
 use CodeIgniter\Model;
 use CodeIgniter\Session\Session;
@@ -16,6 +17,8 @@ use CodeIgniter\Session\Session;
  */
 class Stock_location extends Model
 {
+    use TenantScopedTrait;
+
     protected $table = 'stock_locations';
     protected $primaryKey = 'location_id';
     protected $useAutoIncrement = true;
@@ -24,7 +27,8 @@ class Stock_location extends Model
         'location_name',
         'deleted',
         'is_default',
-        'sort_order'
+        'sort_order',
+        'organization_id',
     ];
 
     private Session $session;
@@ -56,6 +60,7 @@ class Stock_location extends Model
     {
         $builder = $this->db->table('stock_locations');
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder, 'stock_locations');
         $builder->orderBy('sort_order', 'ASC');
 
         return $builder->get();
@@ -73,6 +78,7 @@ class Stock_location extends Model
         $builder->where('person_id', $this->session->get('person_id'));
         $builder->like('permissions.permission_id', $moduleId, 'after');
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder, 'stock_locations');
         $builder->orderBy('stock_locations.sort_order', 'ASC');
 
         return $builder->get();

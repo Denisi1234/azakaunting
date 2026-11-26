@@ -10,6 +10,8 @@ return [
     'cashups_desc'               => 'Tambah, Perbaharui, Hapus dan Cari Uang Tunai.',
     'config'                     => 'Konfigurasi',
     'config_desc'                => 'Ubah Konfigurasi Toko.',
+    'credit_notes'               => '',
+    'credit_notes_desc'          => '',
     'customers'                  => 'Pelanggan',
     'customers_desc'             => 'Tambah, ubah, hapus, dan cari Pelanggan.',
     'employees'                  => 'Karyawan',

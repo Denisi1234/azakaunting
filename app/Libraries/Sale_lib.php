@@ -1548,9 +1548,9 @@ class Sale_lib
     }
 
     /**
-     * @return int
+     * @return int|null
      */
-    public function get_sale_id(): int
+    public function get_sale_id()
     {
         return $this->session->get('sale_id');
     }

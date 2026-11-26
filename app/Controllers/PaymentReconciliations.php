@@ -30,11 +30,12 @@ class PaymentReconciliations extends Secure_Controller
         $locations = $this->stockLocation->get_allowed_locations('sales');
 
         return view('payment_reconciliation/index', [
-            'business_date' => $businessDate,
-            'locations'     => $locations,
-            'rows'          => $this->reconciliation->getDailySummary($businessDate, array_map('intval', array_keys($locations))),
-            'success'       => $this->session->getFlashdata('success'),
-            'error'         => $this->session->getFlashdata('error'),
+            'business_date'       => $businessDate,
+            'locations'           => $locations,
+            'rows'                => $this->reconciliation->getDailySummary($businessDate, array_map('intval', array_keys($locations))),
+            'current_employee_id' => (int) $this->session->get('person_id'),
+            'success'             => $this->session->getFlashdata('success'),
+            'error'               => $this->session->getFlashdata('error'),
         ]);
     }
 
@@ -80,6 +81,13 @@ class PaymentReconciliations extends Secure_Controller
             return redirect()->to('payment_reconciliation?business_date=' . rawurlencode($businessDate));
         }
 
+        $employeeId = (int) $this->session->get('person_id');
+        if ($this->reconciliation->isCashierForDayLocationPayment($businessDate, $locationId, $paymentType, $employeeId)) {
+            $this->session->setFlashdata('error', lang('Reports.reconciliation_cashier_cannot_reconcile'));
+
+            return redirect()->to('payment_reconciliation?business_date=' . rawurlencode($businessDate));
+        }
+
         $saved = $this->reconciliation->saveCollectedAmount(
             $businessDate,
             $locationId,
@@ -87,10 +95,30 @@ class PaymentReconciliations extends Secure_Controller
             $expectedAmount,
             (float) $collectedAmount,
             $note === '' ? null : $note,
-            (int) $this->session->get('person_id')
+            $employeeId
         );
 
         $this->session->setFlashdata($saved ? 'success' : 'error', lang($saved ? 'Reports.reconciliation_saved' : 'Reports.reconciliation_save_failed'));
+
+        return redirect()->to('payment_reconciliation?business_date=' . rawurlencode($businessDate));
+    }
+
+    public function postApprove(): ResponseInterface
+    {
+        $businessDate = (string) $this->request->getPost('business_date');
+        if (! $this->isValidDate($businessDate)) {
+            $businessDate = date('Y-m-d');
+        }
+
+        $reconciliationId = (int) $this->request->getPost('reconciliation_id');
+        if ($reconciliationId <= 0) {
+            $this->session->setFlashdata('error', lang('Reports.reconciliation_invalid'));
+
+            return redirect()->to('payment_reconciliation?business_date=' . rawurlencode($businessDate));
+        }
+
+        $approved = $this->reconciliation->approve($reconciliationId, (int) $this->session->get('person_id'));
+        $this->session->setFlashdata($approved ? 'success' : 'error', lang($approved ? 'Reports.reconciliation_approved' : 'Reports.reconciliation_approve_failed'));
 
         return redirect()->to('payment_reconciliation?business_date=' . rawurlencode($businessDate));
     }

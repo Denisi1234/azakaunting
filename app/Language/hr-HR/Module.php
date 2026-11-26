@@ -10,6 +10,8 @@ return [
     'cashups_desc'               => '',
     'config'                     => 'Postavke',
     'config_desc'                => 'Promijeni postavke',
+    'credit_notes'               => '',
+    'credit_notes_desc'          => '',
     'customers'                  => 'Kupci',
     'customers_desc'             => 'Dodaj, ažuriraj, obriši ili traži kupce',
     'employees'                  => 'Radnici',

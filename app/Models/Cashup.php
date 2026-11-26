@@ -31,7 +31,9 @@ class Cashup extends Model
         'open_employee_id',
         'close_employee_id',
         'deleted',
-        'closed_amount_due'
+        'closed_amount_due',
+        'reviewed_by',
+        'reviewed_at',
     ];
 
     /**
@@ -257,5 +259,22 @@ class Cashup extends Model
         $this->db->transComplete();
 
         return $success;
+    }
+
+    public function markReviewed(int $cashupId, int $reviewerId): bool
+    {
+        $cashup = $this->asArray()->find($cashupId);
+        if ($cashup === null || ! empty($cashup['reviewed_by'])) {
+            return false;
+        }
+
+        if ((int) ($cashup['close_employee_id'] ?? 0) === $reviewerId) {
+            return false;
+        }
+
+        return $this->update($cashupId, [
+            'reviewed_by' => $reviewerId,
+            'reviewed_at' => date('Y-m-d H:i:s'),
+        ]);
     }
 }

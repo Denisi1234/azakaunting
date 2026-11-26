@@ -2,15 +2,15 @@
 
 namespace Tests\Controllers;
 
+use App\Models\Employee;
+use CodeIgniter\Config\Services;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use CodeIgniter\Test\FeatureTestTrait;
-use CodeIgniter\Config\Services;
-use App\Models\Employee;
 use Config\Database;
 use Tests\Support\DatabaseBootstrapTrait;
-use Tests\Support\ItemFixtureTrait;
 use Tests\Support\EmployeeFixtureTrait;
+use Tests\Support\ItemFixtureTrait;
 use Tests\Support\SaleFixtureTrait;
 
 /**
@@ -24,8 +24,10 @@ use Tests\Support\SaleFixtureTrait;
  * Also covers: getSearch() (the AJAX endpoint that
  * supplies every row of the Sales Takings list) was the one sibling that
  * returned the full ledger and was missing the reports_sales check.
+ *
+ * @internal
  */
-class SalesControllerTest extends CIUnitTestCase
+final class SalesControllerTest extends CIUnitTestCase
 {
     use DatabaseTestTrait;
     use DatabaseBootstrapTrait;
@@ -38,7 +40,7 @@ class SalesControllerTest extends CIUnitTestCase
     protected $migrateOnce = true;
     protected $seedOnce    = true;
     protected $refresh     = false;
-    protected $namespace   = null;
+    protected $namespace;
 
     protected function setUp(): void
     {
@@ -64,9 +66,9 @@ class SalesControllerTest extends CIUnitTestCase
     {
         return $this->createEmployee(
             first_name: 'Cashier',
-            last_name:  'NoReports',
-            email:      'cashier.' . uniqid() . '@test.com',
-            username:   'cashier_' . uniqid(),
+            last_name: 'NoReports',
+            email: 'cashier.' . uniqid() . '@test.com',
+            username: 'cashier_' . uniqid(),
             grants: [
                 ['permission_id' => 'sales', 'menu_group' => 'home'],
                 ['permission_id' => 'sales_stock', 'menu_group' => 'home'],
@@ -78,9 +80,9 @@ class SalesControllerTest extends CIUnitTestCase
     {
         return $this->createEmployee(
             first_name: 'Supervisor',
-            last_name:  'WithReports',
-            email:      'supervisor.' . uniqid() . '@test.com',
-            username:   'supervisor_' . uniqid(),
+            last_name: 'WithReports',
+            email: 'supervisor.' . uniqid() . '@test.com',
+            username: 'supervisor_' . uniqid(),
             grants: [
                 ['permission_id' => 'sales', 'menu_group' => 'home'],
                 ['permission_id' => 'sales_stock', 'menu_group' => 'home'],
@@ -93,9 +95,9 @@ class SalesControllerTest extends CIUnitTestCase
     {
         return $this->createEmployee(
             first_name: 'Cashier',
-            last_name:  'NoChangePrice',
-            email:      'cashier-nochangeprice.' . uniqid() . '@test.com',
-            username:   'cashier_nochangeprice_' . uniqid(),
+            last_name: 'NoChangePrice',
+            email: 'cashier-nochangeprice.' . uniqid() . '@test.com',
+            username: 'cashier_nochangeprice_' . uniqid(),
             grants: [
                 ['permission_id' => 'sales', 'menu_group' => 'home'],
                 ['permission_id' => 'sales_stock', 'menu_group' => 'home'],
@@ -107,9 +109,9 @@ class SalesControllerTest extends CIUnitTestCase
     {
         return $this->createEmployee(
             first_name: 'Cashier',
-            last_name:  'ChangePrice',
-            email:      'cashier-changeprice.' . uniqid() . '@test.com',
-            username:   'cashier_changeprice_' . uniqid(),
+            last_name: 'ChangePrice',
+            email: 'cashier-changeprice.' . uniqid() . '@test.com',
+            username: 'cashier_changeprice_' . uniqid(),
             grants: [
                 ['permission_id' => 'sales', 'menu_group' => 'home'],
                 ['permission_id' => 'sales_stock', 'menu_group' => 'home'],
@@ -169,7 +171,7 @@ class SalesControllerTest extends CIUnitTestCase
     public function testCashierWithoutReportsSalesCannotGetRow(): void
     {
         $cashierId = $this->createCashierEmployee();
-        $saleId = $this->createSale($cashierId);
+        $saleId    = $this->createSale($cashierId);
         $this->loginAs($cashierId);
 
         $response = $this->get('/sales/row/' . $saleId);
@@ -196,7 +198,7 @@ class SalesControllerTest extends CIUnitTestCase
     public function testCashierWithoutReportsSalesCannotGetEdit(): void
     {
         $cashierId = $this->createCashierEmployee();
-        $saleId = $this->createSale($cashierId);
+        $saleId    = $this->createSale($cashierId);
         $this->loginAs($cashierId);
 
         $response = $this->get('/sales/edit/' . $saleId);
@@ -208,7 +210,7 @@ class SalesControllerTest extends CIUnitTestCase
     public function testCashierWithoutReportsSalesCannotGetReceipt(): void
     {
         $cashierId = $this->createCashierEmployee();
-        $saleId = $this->createSale($cashierId);
+        $saleId    = $this->createSale($cashierId);
         $this->loginAs($cashierId);
 
         $response = $this->get('/sales/receipt/' . $saleId);
@@ -220,7 +222,7 @@ class SalesControllerTest extends CIUnitTestCase
     public function testCashierWithoutReportsSalesCannotGetInvoice(): void
     {
         $cashierId = $this->createCashierEmployee();
-        $saleId = $this->createSale($cashierId);
+        $saleId    = $this->createSale($cashierId);
         $this->loginAs($cashierId);
 
         $response = $this->get('/sales/invoice/' . $saleId);
@@ -232,7 +234,7 @@ class SalesControllerTest extends CIUnitTestCase
     public function testCashierWithoutReportsSalesCannotSendPdf(): void
     {
         $cashierId = $this->createCashierEmployee();
-        $saleId = $this->createSale($cashierId);
+        $saleId    = $this->createSale($cashierId);
         $this->loginAs($cashierId);
 
         $response = $this->get('/sales/sendpdf/' . $saleId);
@@ -245,7 +247,7 @@ class SalesControllerTest extends CIUnitTestCase
     public function testCashierWithoutReportsSalesCannotSendReceipt(): void
     {
         $cashierId = $this->createCashierEmployee();
-        $saleId = $this->createSale($cashierId);
+        $saleId    = $this->createSale($cashierId);
         $this->loginAs($cashierId);
 
         $response = $this->get('/sales/sendreceipt/' . $saleId);
@@ -258,18 +260,18 @@ class SalesControllerTest extends CIUnitTestCase
     public function testCashierWithoutReportsSalesCannotPostSave(): void
     {
         $cashierId = $this->createCashierEmployee();
-        $saleId = $this->createSale($cashierId);
+        $saleId    = $this->createSale($cashierId);
         $this->loginAs($cashierId);
 
         $response = $this->post('/sales/save/' . $saleId, [
-            'date'              => date('m/d/Y H:i:s'),
-            'customer_id'       => '',
-            'employee_id'       => $cashierId,
-            'comment'           => 'tampered',
-            'invoice_number'    => '',
-            'number_of_payments'=> 0,
-            'payment_type_new'  => '--',
-            'payment_amount_new'=> ''
+            'date'               => date('m/d/Y H:i:s'),
+            'customer_id'        => '',
+            'employee_id'        => $cashierId,
+            'comment'            => 'tampered',
+            'invoice_number'     => '',
+            'number_of_payments' => 0,
+            'payment_type_new'   => '--',
+            'payment_amount_new' => '',
         ]);
 
         $response->assertStatus(403);
@@ -297,7 +299,7 @@ class SalesControllerTest extends CIUnitTestCase
     public function testEmployeeWithReportsSalesCanGetRow(): void
     {
         $supervisorId = $this->createReportsSalesEmployee();
-        $saleId = $this->createSale($supervisorId);
+        $saleId       = $this->createSale($supervisorId);
         $this->loginAs($supervisorId);
 
         $response = $this->get('/sales/row/' . $saleId);
@@ -310,7 +312,7 @@ class SalesControllerTest extends CIUnitTestCase
     public function testEmployeeWithReportsSalesCanGetEdit(): void
     {
         $supervisorId = $this->createReportsSalesEmployee();
-        $saleId = $this->createSale($supervisorId);
+        $saleId       = $this->createSale($supervisorId);
         $this->loginAs($supervisorId);
 
         $response = $this->get('/sales/edit/' . $saleId);
@@ -338,8 +340,8 @@ class SalesControllerTest extends CIUnitTestCase
         $response->assertSee(lang('Sales.not_authorized'));
 
         $session = Services::session();
-        $cart = $session->get('sales_cart');
-        $this->assertEquals('5.00', $cart[1]['price']);
+        $cart    = $session->get('sales_cart');
+        $this->assertSame('5.00', $cart[1]['price']);
     }
 
     public function testCashierWithoutGrantCanEditQuantityAtSamePrice(): void
@@ -361,9 +363,9 @@ class SalesControllerTest extends CIUnitTestCase
         $response->assertStatus(200);
 
         $session = Services::session();
-        $cart = $session->get('sales_cart');
-        $this->assertEquals('3', $cart[1]['quantity']);
-        $this->assertEquals('5.00', $cart[1]['price']);
+        $cart    = $session->get('sales_cart');
+        $this->assertSame('3', $cart[1]['quantity']);
+        $this->assertSame('5.00', $cart[1]['price']);
     }
 
     public function testCashierWithGrantCanChangePrice(): void
@@ -385,8 +387,8 @@ class SalesControllerTest extends CIUnitTestCase
         $response->assertStatus(200);
 
         $session = Services::session();
-        $cart = $session->get('sales_cart');
-        $this->assertEquals('0.01', $cart[1]['price']);
+        $cart    = $session->get('sales_cart');
+        $this->assertSame('0.01', $cart[1]['price']);
     }
 
     public function testPostAddPaymentRejectsNegativeAmountTendered(): void
@@ -435,7 +437,7 @@ class SalesControllerTest extends CIUnitTestCase
     public function testCashierWithoutReportsSalesCannotUnsuspend(): void
     {
         $victimId = $this->createReportsSalesEmployee();
-        $saleId = $this->createSuspendedSale($victimId);
+        $saleId   = $this->createSuspendedSale($victimId);
 
         $cashierId = $this->createCashierEmployee();
         $this->loginAs($cashierId);
@@ -449,13 +451,13 @@ class SalesControllerTest extends CIUnitTestCase
         $this->assertFalse($result['success']);
 
         $session = Services::session();
-        $this->assertNotEquals($saleId, $session->get('sale_id'));
+        $this->assertNotSame($saleId, $session->get('sale_id'));
     }
 
     public function testEmployeeWithReportsSalesCannotUnsuspendCompletedSale(): void
     {
         $victimId = $this->createReportsSalesEmployee();
-        $saleId = $this->createSale($victimId);
+        $saleId   = $this->createSale($victimId);
 
         $supervisorId = $this->createReportsSalesEmployee();
         $this->loginAs($supervisorId);
@@ -465,13 +467,13 @@ class SalesControllerTest extends CIUnitTestCase
         ]);
 
         $session = Services::session();
-        $this->assertNotEquals($saleId, $session->get('sale_id'));
+        $this->assertNotSame($saleId, $session->get('sale_id'));
     }
 
     public function testEmployeeWithReportsSalesCanUnsuspendSale(): void
     {
         $ownerId = $this->createReportsSalesEmployee();
-        $saleId = $this->createSuspendedSale($ownerId);
+        $saleId  = $this->createSuspendedSale($ownerId);
 
         $supervisorId = $this->createReportsSalesEmployee();
         $this->loginAs($supervisorId);
@@ -481,7 +483,7 @@ class SalesControllerTest extends CIUnitTestCase
         ]);
 
         $session = Services::session();
-        $this->assertEquals($saleId, $session->get('sale_id'));
+        $this->assertSame($saleId, $session->get('sale_id'));
     }
 
     protected function createGiftcard(float $value): int
@@ -510,8 +512,8 @@ class SalesControllerTest extends CIUnitTestCase
 
     public function testCashierCannotForgeGiftcardPaymentTypeWithNegativeAmount(): void
     {
-        $cashierId = $this->createCashierEmployee();
-        $itemId = $this->createTestItem(HAS_NO_STOCK);
+        $cashierId      = $this->createCashierEmployee();
+        $itemId         = $this->createTestItem(HAS_NO_STOCK);
         $giftcardNumber = $this->createGiftcard(100.00);
         $this->loginAs($cashierId);
         $this->seedCartLine(1, '1.00', $itemId);
@@ -528,8 +530,8 @@ class SalesControllerTest extends CIUnitTestCase
 
     public function testCashierCanUseLegitimateGiftcardPayment(): void
     {
-        $cashierId = $this->createCashierEmployee();
-        $itemId = $this->createTestItem(HAS_NO_STOCK);
+        $cashierId      = $this->createCashierEmployee();
+        $itemId         = $this->createTestItem(HAS_NO_STOCK);
         $giftcardNumber = $this->createGiftcard(100.00);
         $this->loginAs($cashierId);
         $this->seedCartLine(1, '1.00', $itemId);
@@ -547,7 +549,7 @@ class SalesControllerTest extends CIUnitTestCase
     public function testCashierCannotSubmitNegativeAmountForReferenceCodePayment(): void
     {
         $cashierId = $this->createCashierEmployee();
-        $itemId = $this->createTestItem(HAS_NO_STOCK);
+        $itemId    = $this->createTestItem(HAS_NO_STOCK);
         $this->loginAs($cashierId);
         $this->seedCartLine(1, '1.00', $itemId);
 
@@ -564,7 +566,7 @@ class SalesControllerTest extends CIUnitTestCase
     public function testCashierCanUseLegitimateReferenceCodePayment(): void
     {
         $cashierId = $this->createCashierEmployee();
-        $itemId = $this->createTestItem(HAS_NO_STOCK);
+        $itemId    = $this->createTestItem(HAS_NO_STOCK);
         $this->loginAs($cashierId);
         $this->seedCartLine(1, '1.00', $itemId);
 
@@ -583,7 +585,7 @@ class SalesControllerTest extends CIUnitTestCase
     public function testCashierCannotSubmitNegativeAmountForCashPayment(): void
     {
         $cashierId = $this->createCashierEmployee();
-        $itemId = $this->createTestItem(HAS_NO_STOCK);
+        $itemId    = $this->createTestItem(HAS_NO_STOCK);
         $this->loginAs($cashierId);
         $this->seedCartLine(1, '1.00', $itemId);
 
@@ -599,7 +601,7 @@ class SalesControllerTest extends CIUnitTestCase
     public function testCashierCanUseLegitimateCashPayment(): void
     {
         $cashierId = $this->createCashierEmployee();
-        $itemId = $this->createTestItem(HAS_NO_STOCK);
+        $itemId    = $this->createTestItem(HAS_NO_STOCK);
         $this->loginAs($cashierId);
         $this->seedCartLine(1, '1.00', $itemId);
 
@@ -616,7 +618,7 @@ class SalesControllerTest extends CIUnitTestCase
     public function testPostCompleteRejectsSaleWithInsufficientPayments(): void
     {
         $cashierId = $this->createCashierEmployee();
-        $itemId = $this->createTestItem(HAS_NO_STOCK);
+        $itemId    = $this->createTestItem(HAS_NO_STOCK);
         $this->loginAs($cashierId);
         $this->seedCartLine(1, '100.00', $itemId);
         $this->withSession(array_merge($this->session, ['sale_id' => NEW_ENTRY]));
@@ -632,7 +634,7 @@ class SalesControllerTest extends CIUnitTestCase
     public function testPostCompleteAllowsZeroPaymentQuoteCompletion(): void
     {
         $cashierId = $this->createCashierEmployee();
-        $itemId = $this->createTestItem(HAS_NO_STOCK);
+        $itemId    = $this->createTestItem(HAS_NO_STOCK);
         $this->loginAs($cashierId);
         $this->seedCartLine(1, '100.00', $itemId);
         $this->withSession(array_merge($this->session, ['sale_id' => NEW_ENTRY, 'sales_mode' => 'sale_quote']));
@@ -649,7 +651,7 @@ class SalesControllerTest extends CIUnitTestCase
     public function testPostCompleteAllowsZeroPaymentInvoiceCompletion(): void
     {
         $cashierId = $this->createCashierEmployee();
-        $itemId = $this->createTestItem(HAS_NO_STOCK);
+        $itemId    = $this->createTestItem(HAS_NO_STOCK);
         $this->loginAs($cashierId);
         $this->seedCartLine(1, '100.00', $itemId);
         $this->withSession(array_merge($this->session, ['sale_id' => NEW_ENTRY, 'sales_mode' => 'sale_invoice']));
@@ -666,7 +668,7 @@ class SalesControllerTest extends CIUnitTestCase
     public function testRegisterEscapesMaliciousTaxName(): void
     {
         $cashierId = $this->createCashierEmployee();
-        $itemId = $this->createTestItem();
+        $itemId    = $this->createTestItem();
 
         Database::connect()->table('items_taxes')->insert([
             'item_id' => $itemId,
@@ -687,8 +689,8 @@ class SalesControllerTest extends CIUnitTestCase
 
     public function testPostUnsuspendRejectsNonSuspendedSaleWithoutClearingActiveCart(): void
     {
-        $employeeId = $this->createReportsSalesEmployee();
-        $itemId = $this->createTestItem(HAS_NO_STOCK);
+        $employeeId         = $this->createReportsSalesEmployee();
+        $itemId             = $this->createTestItem(HAS_NO_STOCK);
         $notSuspendedSaleId = $this->createSale($employeeId);
         $this->loginAs($employeeId);
         $this->seedCartLine(1, '1.00', $itemId);
@@ -707,8 +709,8 @@ class SalesControllerTest extends CIUnitTestCase
 
     public function testPostUnsuspendReplacesCartForValidSuspendedSale(): void
     {
-        $employeeId = $this->createReportsSalesEmployee();
-        $itemId = $this->createTestItem(HAS_NO_STOCK);
+        $employeeId      = $this->createReportsSalesEmployee();
+        $itemId          = $this->createTestItem(HAS_NO_STOCK);
         $suspendedSaleId = $this->createSuspendedSale($employeeId);
         $this->loginAs($employeeId);
         $this->seedCartLine(1, '1.00', $itemId);
@@ -721,5 +723,80 @@ class SalesControllerTest extends CIUnitTestCase
         $cart = Services::session()->get('sales_cart');
         $this->assertNotEmpty($cart);
         $this->assertNotSame($itemId, array_values($cart)[0]['item_id']);
+    }
+
+    public function testGetPdfRejectsCashierWithoutReportsSalesGrant(): void
+    {
+        $cashierId = $this->createCashierEmployee();
+        $saleId    = $this->createSale($cashierId);
+        $this->loginAs($cashierId);
+
+        $response = $this->get('/sales/pdf/' . $saleId . '/quote');
+
+        $response->assertRedirect();
+        $this->assertStringContainsString('no_access', $response->getRedirectUrl());
+    }
+
+    public function testGetPdfAcceptsAuthorizedEmployeeAndOutputsPdf(): void
+    {
+        $supervisorId = $this->createReportsSalesEmployee();
+        $saleId       = $this->createSale($supervisorId);
+        $this->loginAs($supervisorId);
+
+        $response = $this->get('/sales/pdf/' . $saleId . '/quote');
+
+        $response->assertStatus(200);
+        $this->assertSame('application/pdf', $response->response()->getHeaderLine('Content-Type'));
+        $this->assertStringStartsWith('%PDF-', (string) $response->response()->getBody());
+    }
+
+    public function testGetInvoiceAcceptsAuthorizedEmployeeWithBootstrapTableMarkup(): void
+    {
+        $supervisorId = $this->createReportsSalesEmployee();
+        $saleId       = $this->createSale($supervisorId);
+        $this->loginAs($supervisorId);
+
+        $response = $this->get('/sales/invoice/' . $saleId);
+
+        $response->assertStatus(200);
+        $body = $response->getBody();
+        $this->assertStringContainsString('ospos-doc-panel', $body);
+        $this->assertStringContainsString('id="invoice_items_table"', $body);
+        $this->assertStringContainsString('.bootstrapTable(', $body);
+        $this->assertStringNotContainsString('print_template_bar', $body);
+        $this->assertStringNotContainsString('print_templates.css', $body);
+        $this->assertStringNotContainsString('Enterprise Theme', $body);
+    }
+
+    public function testGetDeliveryNoteAcceptsAuthorizedEmployeeWithBootstrapTableMarkup(): void
+    {
+        $supervisorId = $this->createReportsSalesEmployee();
+        $saleId       = $this->createSale($supervisorId);
+        $this->loginAs($supervisorId);
+
+        $response = $this->get('/sales/delivery_note/' . $saleId);
+
+        $response->assertStatus(200);
+        $body = $response->getBody();
+        $this->assertStringContainsString('ospos-doc-panel', $body);
+        $this->assertStringContainsString('id="sales_delivery_note_items_table"', $body);
+        $this->assertStringContainsString('.bootstrapTable(', $body);
+        $this->assertStringNotContainsString('print_template_bar', $body);
+        $this->assertStringNotContainsString('print_templates.css', $body);
+    }
+
+    public function testGetReceiptAcceptsAuthorizedEmployeeWithNativeReceiptWrapper(): void
+    {
+        $supervisorId = $this->createReportsSalesEmployee();
+        $saleId       = $this->createSale($supervisorId);
+        $this->loginAs($supervisorId);
+
+        $response = $this->get('/sales/receipt/' . $saleId);
+
+        $response->assertStatus(200);
+        $body = $response->getBody();
+        $this->assertStringContainsString('receipt_wrapper', $body);
+        $this->assertStringNotContainsString('print_template_bar', $body);
+        $this->assertStringNotContainsString('print_templates.css', $body);
     }
 }

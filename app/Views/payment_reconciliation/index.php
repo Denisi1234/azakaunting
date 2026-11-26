@@ -3,6 +3,7 @@
  * @var string $business_date
  * @var array $locations
  * @var array $rows
+ * @var int $current_employee_id
  * @var string|null $success
  * @var string|null $error
  */
@@ -39,6 +40,8 @@
                     <th><?= lang('Reports.reconciliation_note') ?></th>
                     <th><?= lang('Reports.reconciled_at') ?></th>
                     <th><?= lang('Reports.reconciled_by') ?></th>
+                    <th><?= lang('Reports.reconciliation_approval_status') ?></th>
+                    <th><?= lang('Reports.reconciliation_approved_by') ?></th>
                     <th></th>
                 </tr></thead>
                 <tbody>
@@ -60,7 +63,18 @@
                             <td><?= form_input(['name' => 'note', 'form' => $formId, 'class' => 'form-control input-sm', 'maxlength' => 255, 'placeholder' => lang('Reports.reconciliation_note'), 'value' => $row['note']]) ?></td>
                             <td><?= esc($row['reconciled_at'] ?? '') ?></td>
                             <td><?= esc($row['reconciled_by'] ?? '') ?></td>
-                            <td><button class="btn btn-default btn-sm" type="submit" form="<?= esc($formId) ?>"><?= lang('Reports.save_reconciliation') ?></button></td>
+                            <td><?= esc($row['approval_status'] ?? '') ?></td>
+                            <td><?= esc($row['approved_by'] ?? '') ?></td>
+                            <td>
+                                <button class="btn btn-default btn-sm" type="submit" form="<?= esc($formId) ?>"><?= lang('Reports.save_reconciliation') ?></button>
+                                <?php if (($row['approval_status'] ?? null) === 'pending' && ! empty($row['reconciliation_id']) && ($row['reconciled_by_id'] ?? null) !== ($current_employee_id ?? 0)) : ?>
+                                    <?= form_open('payment_reconciliation/approve', ['style' => 'display:inline']) ?>
+                                        <?= form_hidden('business_date', $business_date) ?>
+                                        <?= form_hidden('reconciliation_id', (string) $row['reconciliation_id']) ?>
+                                        <button class="btn btn-success btn-sm" type="submit"><?= lang('Reports.approve_reconciliation') ?></button>
+                                    <?= form_close() ?>
+                                <?php endif; ?>
+                            </td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>

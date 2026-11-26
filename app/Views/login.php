@@ -106,6 +106,10 @@ $request = Services::request();
                 <div id="login-fields" class="w-100<?= $isNewInstall ? ' d-none' : '' ?>">
                     <?php if (empty($config['login_form']) || 'floating_labels' == ($config['login_form'])): ?>
                         <div class="form-floating mt-3">
+                            <input class="form-control" id="input-tenant-code" name="tenant_code" type="text" placeholder="Company Code (optional)">
+                            <label for="input-tenant-code">Company Code (optional)</label>
+                        </div>
+                        <div class="form-floating mt-2">
                             <input class="form-control" id="input-username" name="username" type="text" placeholder="<?= lang('Login.username') ?>" <?php if (ENVIRONMENT == "testing") echo 'value="admin"'; ?>>
                             <label for="input-username"><?= lang('Login.username') ?></label>
                         </div>
@@ -150,6 +154,13 @@ $request = Services::request();
                             <?= lang('Login.go') ?>
                         <?php endif; ?>
                     </button>
+                </div>
+                <div class="text-center mt-3">
+                    <a href="<?= site_url('register') ?>" class="small text-decoration-none">Register a New Company</a>
+                    <span class="text-muted mx-1">&middot;</span>
+                    <a href="<?= site_url('super_admin/login') ?>" class="small text-decoration-none">Platform Admin</a>
+                    <span class="text-muted mx-1">&middot;</span>
+                    <a href="<?= site_url('portal/support') ?>" class="small text-decoration-none">Support &amp; Enquiries</a>
                 </div>
                 <?= form_close() ?>
             </section>

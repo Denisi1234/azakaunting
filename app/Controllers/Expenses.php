@@ -2,9 +2,12 @@
 
 namespace App\Controllers;
 
+use App\Libraries\FinanceControlService;
+use App\Libraries\TenantContext;
 use App\Models\Expense;
 use App\Models\Expense_category;
 use CodeIgniter\HTTP\ResponseInterface;
+use Config\Database;
 use Config\OSPOS;
 
 class Expenses extends Secure_Controller
@@ -178,12 +181,18 @@ class Expenses extends Secure_Controller
             }
         }
 
+        $departmentId  = (int) $this->request->getPost('department_id', FILTER_SANITIZE_NUMBER_INT);
+        $costCentreId  = (int) $this->request->getPost('cost_centre_id', FILTER_SANITIZE_NUMBER_INT);
+        $cashAccountId = (int) $this->request->getPost('cash_account_id', FILTER_SANITIZE_NUMBER_INT);
+        $expenseAmount = (float) parse_decimals($this->request->getPost('amount'));
+        $taxAmount     = (float) parse_decimals($this->request->getPost('tax_amount'));
+
         $expenseData = [
             'date'                => $dateFormatter->format('Y-m-d H:i:s'),
             'supplier_id'         => $this->request->getPost('supplier_id') === '' ? null : $this->request->getPost('supplier_id', FILTER_SANITIZE_NUMBER_INT),
             'supplier_tax_code'   => $this->request->getPost('supplier_tax_code', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
-            'amount'              => parse_decimals($this->request->getPost('amount')),
-            'tax_amount'          => parse_decimals($this->request->getPost('tax_amount')),
+            'amount'              => $expenseAmount,
+            'tax_amount'          => $taxAmount,
             'payment_type'        => $this->request->getPost('payment_type', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
             'expense_category_id' => $expenseCategoryId,
             'description'         => $this->request->getPost('description', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
@@ -191,7 +200,55 @@ class Expenses extends Secure_Controller
             'deleted'             => $this->request->getPost('deleted') !== null,
         ];
 
+        $organizationId = TenantContext::currentOrganizationId();
+        $financeControl = new FinanceControlService();
+
+        if ($departmentId > 0 || $costCentreId > 0) {
+            $budgetCheck = $financeControl->verifyBudget(
+                $organizationId,
+                $dateFormatter->format('Y-m-d'),
+                $departmentId > 0 ? $departmentId : null,
+                $costCentreId > 0 ? $costCentreId : null,
+                null,
+                $expenseAmount + $taxAmount,
+            );
+            if (! empty($budgetCheck['blocked'])) {
+                return $this->response->setJSON(['success' => false, 'message' => $budgetCheck['note'], 'id' => NEW_ENTRY]);
+            }
+        }
+
+        $limitCheck = $financeControl->evaluateSpendingLimit(
+            $organizationId,
+            'expense',
+            $departmentId > 0 ? $departmentId : null,
+            $expenseAmount + $taxAmount,
+        );
+
+        $db = Database::connect();
+        if ($db->fieldExists('department_id', 'expenses')) {
+            $expenseData['department_id']   = $departmentId > 0 ? $departmentId : null;
+            $expenseData['cost_centre_id']  = $costCentreId > 0 ? $costCentreId : null;
+            $expenseData['cash_account_id'] = $cashAccountId > 0 ? $cashAccountId : null;
+            if (! empty($limitCheck['requires_approval'])) {
+                $expenseData['approval_status'] = 'pending_approval';
+            }
+        }
+
         if ($this->expense->save_value($expenseData, $expenseId)) {
+            $savedId = $expenseId === NEW_ENTRY ? (int) $expenseData['expense_id'] : $expenseId;
+            if (! empty($limitCheck['requires_approval'])) {
+                $financeControl->requestPaymentAuthorization($organizationId, (int) $employeeId, [
+                    'source_type'     => 'expense',
+                    'source_id'       => $savedId,
+                    'cash_account_id' => $cashAccountId > 0 ? $cashAccountId : null,
+                    'department_id'   => $departmentId > 0 ? $departmentId : null,
+                    'cost_centre_id'  => $costCentreId > 0 ? $costCentreId : null,
+                    'amount'          => $expenseAmount + $taxAmount,
+                    'payment_method'  => (string) ($expenseData['payment_type'] ?? 'Cash'),
+                    'description'     => 'Expense #' . $savedId . ': ' . ($limitCheck['note'] ?? 'Approval required'),
+                ]);
+            }
+
             if ($expenseId === NEW_ENTRY) {
                 return $this->response->setJSON(['success' => true, 'message' => lang('Expenses.successful_adding'), 'id' => $expenseData['expense_id']]);
             }

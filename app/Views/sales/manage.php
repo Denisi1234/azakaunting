@@ -50,6 +50,7 @@
             pageSize: <?= $config['lines_per_page'] ?>,
             uniqueId: 'sale_id',
             onLoadSuccess: function(response) {
+                $("#table a[href*='sales/edit']").removeClass('modal-dlg');
                 if ($("#table tbody tr").length > 1) {
                     $("#payment_summary").html(response.payment_summary);
                     $("#table tbody tr:last td:first").html("");

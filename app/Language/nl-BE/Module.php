@@ -10,6 +10,8 @@ return [
     'cashups_desc'               => 'Zoek, bewerk, verwijder en voeg cashups toe.',
     'config'                     => 'Configuratie',
     'config_desc'                => 'Globale configuratie aanpassen.',
+    'credit_notes'               => '',
+    'credit_notes_desc'          => '',
     'customers'                  => 'Klanten',
     'customers_desc'             => 'Zoek, bewerk, verwijder en voeg klanten toe.',
     'employees'                  => 'Werknemers',

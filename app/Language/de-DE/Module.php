@@ -10,6 +10,8 @@ return [
     'cashups_desc'               => 'Hinzufügen, Ändern, Löschen und Suchen von Auszahlungen.',
     'config'                     => 'Einstellungen',
     'config_desc'                => 'Ändere Aza Akaunting Konfiguration.',
+    'credit_notes'               => '',
+    'credit_notes_desc'          => '',
     'customers'                  => 'Kunden',
     'customers_desc'             => 'Hinzufügen, Ändern, Löschen und Suchen von Kunden.',
     'employees'                  => 'Mitarbeiter',

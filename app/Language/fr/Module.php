@@ -10,6 +10,8 @@ return [
     'cashups_desc'               => 'Ajout, mise à jour, suppression et recherche d\'encaissements.',
     'config'                     => 'Paramètres',
     'config_desc'                => 'Paramètres de la boutique.',
+    'credit_notes'               => '',
+    'credit_notes_desc'          => '',
     'customers'                  => 'Clients',
     'customers_desc'             => 'Ajouter, Éditer, Supprimer, et Chercher des clients.',
     'employees'                  => 'Employés',

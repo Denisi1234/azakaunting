@@ -10,6 +10,8 @@ return [
     'cashups_desc'               => '',
     'config'                     => 'Bolt beállítás',
     'config_desc'                => 'Bolt beállításainak módosítása',
+    'credit_notes'               => '',
+    'credit_notes_desc'          => '',
     'customers'                  => 'Vevők',
     'customers_desc'             => 'Vevők hozzáadása, módosítása, törlése és keresése',
     'employees'                  => 'Dolgozók',

@@ -10,6 +10,8 @@ return [
     'cashups_desc'               => '',
     'config'                     => '',
     'config_desc'                => '',
+    'credit_notes'               => '',
+    'credit_notes_desc'          => '',
     'customers'                  => '',
     'customers_desc'             => '',
     'employees'                  => '',

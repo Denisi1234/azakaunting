@@ -10,6 +10,8 @@ return [
     'cashups_desc'               => 'Ongeza, Sasisha, Futa, na Tafuta Fedha Taslimu.',
     'config'                     => 'Mipangilio',
     'config_desc'                => 'Badilisha Mipangilio ya Aza Akaunting.',
+    'credit_notes'               => '',
+    'credit_notes_desc'          => '',
     'customers'                  => 'Wateja',
     'customers_desc'             => 'Ongeza, Sasisha, Futa, na Tafuta Wateja.',
     'employees'                  => 'Wafanyakazi',

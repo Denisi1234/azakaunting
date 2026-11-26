@@ -10,6 +10,8 @@ return [
     'cashups_desc'               => 'הוספה, עדכון, מחיקה וחיפוש בקופת מזומן.',
     'config'                     => 'הגדרות',
     'config_desc'                => 'שנה הגדרות Aza Akaunting\'s .',
+    'credit_notes'               => '',
+    'credit_notes_desc'          => '',
     'customers'                  => 'לקוחות',
     'customers_desc'             => 'הוספה, עדכון, מחיקה וחיפוש לקוחות.',
     'employees'                  => 'עובדים',

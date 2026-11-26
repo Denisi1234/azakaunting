@@ -1,7 +1,7 @@
 <?= view('partial/header') ?>
 
 <div id="title_bar" class="btn-toolbar">
-    <a href="<?= site_url('payroll') ?>" class="btn btn-default btn-sm pull-right">
+    <a href="<?= site_url('payroll') ?>" class="btn btn-primary btn-sm pull-right">
         <span class="glyphicon glyphicon-arrow-left">&nbsp;</span><?= lang('Payroll.payroll') ?>
     </a>
 </div>
@@ -21,7 +21,7 @@
                     <th><?= lang('Payroll.allowances') ?></th>
                     <th><?= lang('Payroll.deductions') ?></th>
                     <th><?= lang('Payroll.notes') ?></th>
-                    <th><?= lang('Common.action') ?? 'Action' ?></th>
+                    <th><?= lang('Common.action') ?></th>
                 </tr>
             </thead>
             <tbody>

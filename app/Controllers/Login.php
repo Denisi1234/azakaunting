@@ -3,7 +3,9 @@
 namespace App\Controllers;
 
 use App\Libraries\MY_Migration;
+use App\Libraries\TotpService;
 use App\Models\Employee;
+use App\Models\UserAccount;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\Model;
@@ -80,7 +82,46 @@ class Login extends BaseController
 
                 return view('login', $data);
             }
+
+            if ((int) session()->get('pending_mfa_account_id') > 0) {
+                return redirect()->to('login/mfa');
+            }
         }
+
+        return redirect()->to('home');
+    }
+
+    public function getMfa(): string|RedirectResponse
+    {
+        if ((int) session()->get('pending_mfa_account_id') <= 0) {
+            return redirect()->to('login');
+        }
+
+        return view('login_mfa', [
+            'error' => session()->getFlashdata('error'),
+        ]);
+    }
+
+    public function postMfa(): RedirectResponse
+    {
+        $accountId = (int) session()->get('pending_mfa_account_id');
+        $personId = (int) session()->get('pending_mfa_person_id');
+        $orgId = (int) session()->get('pending_mfa_org_id');
+        $code = (string) $this->request->getPost('mfa_code');
+
+        if ($accountId <= 0 || $personId <= 0) {
+            return redirect()->to('login');
+        }
+
+        $account = model(UserAccount::class)->asArray()->find($accountId);
+        $totp = new TotpService();
+        if ($account === null || ! $totp->verifyCode((string) ($account['mfa_secret'] ?? ''), $code)) {
+            session()->setFlashdata('error', 'Invalid authentication code.');
+
+            return redirect()->to('login/mfa');
+        }
+
+        model(Employee::class)->completeLoginSession($personId, $orgId, $accountId);
 
         return redirect()->to('home');
     }

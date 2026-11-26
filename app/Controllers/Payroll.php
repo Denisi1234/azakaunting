@@ -2,18 +2,21 @@
 
 namespace App\Controllers;
 
+use App\Libraries\AccountingPostingService;
 use App\Models\Employee;
 use App\Models\Expense;
 use App\Models\Expense_category;
 use App\Models\Payroll_item;
 use App\Models\Payroll_run;
 use App\Models\Salary_structure;
-use App\Models\Timeclock;
+use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
+use Config\Database;
 
 class Payroll extends Secure_Controller
 {
+    private BaseConnection $db;
     private Payroll_run $payrollRun;
     private Payroll_item $payrollItem;
     private Salary_structure $salaryStructure;
@@ -25,18 +28,20 @@ class Payroll extends Secure_Controller
     {
         parent::__construct('payroll');
 
-        $this->payrollRun       = model(Payroll_run::class);
-        $this->payrollItem      = model(Payroll_item::class);
-        $this->salaryStructure  = model(Salary_structure::class);
-        $this->employee         = model(Employee::class);
-        $this->expense          = model(Expense::class);
-        $this->expenseCategory  = model(Expense_category::class);
+        $this->db              = Database::connect();
+        $this->payrollRun      = model(Payroll_run::class);
+        $this->payrollItem     = model(Payroll_item::class);
+        $this->salaryStructure = model(Salary_structure::class);
+        $this->employee        = model(Employee::class);
+        $this->expense         = model(Expense::class);
+        $this->expenseCategory = model(Expense_category::class);
     }
 
     public function getIndex(): string
     {
-        $data['table_headers'] = get_payroll_manage_table_headers();
+        $data['table_headers']   = get_payroll_manage_table_headers();
         $data['controller_name'] = 'payroll';
+
         return view('payroll/manage', $data);
     }
 
@@ -49,7 +54,7 @@ class Payroll extends Secure_Controller
         $order  = $this->request->getGet('order', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?? 'desc';
 
         $builder = $this->db->table('payroll_runs');
-        if (!empty($search)) {
+        if (! empty($search)) {
             $builder->groupStart()
                 ->like('notes', $search)
                 ->orLike('status', $search)
@@ -60,6 +65,7 @@ class Payroll extends Secure_Controller
         $rows  = $builder->orderBy($sort, $order)->limit($limit, $offset)->get()->getResult();
 
         $dataRows = [];
+
         foreach ($rows as $r) {
             $stats = $this->db->table('payroll_items')
                 ->selectCount('payroll_item_id', 'emp_count')
@@ -76,7 +82,7 @@ class Payroll extends Secure_Controller
             };
 
             $actions = '<div class="btn-group">';
-            $actions .= '<a href="' . site_url("payroll/items/{$r->payroll_run_id}") . '" class="btn btn-default btn-xs" title="' . lang('Payroll.view_items') . '"><span class="glyphicon glyphicon-list"></span> ' . lang('Payroll.view_items') . '</a>';
+            $actions .= '<a href="' . site_url("payroll/items/{$r->payroll_run_id}") . '" class="btn btn-primary btn-xs" title="' . lang('Payroll.view_items') . '"><span class="glyphicon glyphicon-list"></span> ' . lang('Payroll.view_items') . '</a>';
             if ($r->status === 'draft') {
                 $actions .= '<button onclick="runApprove(' . $r->payroll_run_id . ')" class="btn btn-info btn-xs"><span class="glyphicon glyphicon-ok"></span> ' . lang('Payroll.approve') . '</button>';
             } elseif ($r->status === 'approved') {
@@ -101,6 +107,7 @@ class Payroll extends Secure_Controller
     public function getView(int $runId = NEW_ENTRY): string
     {
         $data['run_info'] = $this->payrollRun->get_info($runId);
+
         return view('payroll/form', $data);
     }
 
@@ -125,12 +132,13 @@ class Payroll extends Secure_Controller
 
             // Auto-populate payslips from salary structures
             $employees = $this->employee->get_all()->getResult();
+
             foreach ($employees as $emp) {
                 if ($emp->deleted) {
                     continue;
                 }
 
-                $struct = $this->salaryStructure->get_info($emp->person_id);
+                $struct      = $this->salaryStructure->get_info($emp->person_id);
                 $basicSalary = (float) $struct->basic_salary;
                 $allowances  = (float) $struct->allowances;
                 $deductions  = (float) $struct->deductions;
@@ -176,6 +184,7 @@ class Payroll extends Secure_Controller
         }
 
         $this->payrollRun->save_value($runData, $runId);
+
         return redirect()->to('payroll');
     }
 
@@ -183,6 +192,7 @@ class Payroll extends Secure_Controller
     {
         $data['run']   = $this->payrollRun->get_info($runId);
         $data['items'] = $this->payrollItem->get_by_run($runId)->getResult();
+
         return view('payroll/items', $data);
     }
 
@@ -196,8 +206,10 @@ class Payroll extends Secure_Controller
             ];
             $this->payrollRun->save_value($data, $runId);
             $this->db->table('payroll_items')->where('payroll_run_id', $runId)->update(['status' => 'approved']);
+
             return $this->response->setJSON(['success' => true, 'message' => lang('Payroll.successful_updating')]);
         }
+
         return $this->response->setJSON(['success' => false, 'message' => 'Run cannot be approved']);
     }
 
@@ -205,7 +217,7 @@ class Payroll extends Secure_Controller
     {
         $run = $this->payrollRun->get_info($runId);
         if ($run->status === 'approved' || $run->status === 'draft') {
-            $now = date('Y-m-d H:i:s');
+            $now  = date('Y-m-d H:i:s');
             $data = [
                 'status'  => 'paid',
                 'paid_at' => $now,
@@ -223,45 +235,53 @@ class Payroll extends Secure_Controller
 
             if ($totalNet > 0) {
                 // Ensure Wages category exists
-                $cat = $this->db->table('expense_categories')->like('category_name', 'Payroll')->orLike('category_name', 'Wages')->get()->getRow();
+                $cat   = $this->db->table('expense_categories')->like('category_name', 'Payroll')->orLike('category_name', 'Wages')->get()->getRow();
                 $catId = $cat->expense_category_id ?? 1;
 
+                $actorId     = (int) (session('person_id') ?? 1);
+                $periodLabel = "{$run->period_start} to {$run->period_end}";
                 $expenseData = [
                     'date'                => date('Y-m-d H:i:s'),
                     'amount'              => $totalNet,
                     'payment_type'        => 'Cash',
                     'expense_category_id' => $catId,
-                    'description'         => "Payroll Run #{$runId} ({$run->period_start} to {$run->period_end})",
-                    'employee_id'         => session('person_id') ?? 1,
+                    'description'         => "Payroll Run #{$runId} ({$periodLabel})",
+                    'employee_id'         => $actorId,
                     'deleted'             => 0,
+                    '__skip_gl'           => true,
                 ];
                 $this->expense->save_value($expenseData);
+                (new AccountingPostingService($this->db))->postPayrollRun($runId, (float) $totalNet, $actorId, $periodLabel);
             }
 
             return $this->response->setJSON(['success' => true, 'message' => lang('Payroll.successful_updating')]);
         }
+
         return $this->response->setJSON(['success' => false, 'message' => 'Run cannot be marked as paid']);
     }
 
     public function getPayslip(int $itemId): string
     {
         $data['item'] = $this->payrollItem->get_info($itemId);
+
         return view('payroll/payslip', $data);
     }
 
     public function postDelete(): ResponseInterface
     {
         $ids = $this->request->getPost('ids', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
-        if (!empty($ids) && $this->payrollRun->delete_list($ids)) {
+        if (! empty($ids) && $this->payrollRun->delete_list($ids)) {
             return $this->response->setJSON(['success' => true, 'message' => lang('Payroll.successful_deleted')]);
         }
+
         return $this->response->setJSON(['success' => false, 'message' => 'Could not delete']);
     }
 
     public function getReport(): string
     {
-        $runs = $this->payrollRun->orderBy('payroll_run_id', 'desc')->get()->getResult();
+        $runs    = $this->payrollRun->orderBy('payroll_run_id', 'desc')->get()->getResult();
         $summary = [];
+
         foreach ($runs as $r) {
             $stats = $this->db->table('payroll_items')
                 ->selectCount('payroll_item_id', 'emp_count')
@@ -279,6 +299,7 @@ class Payroll extends Secure_Controller
         }
 
         $data['summary'] = $summary;
+
         return view('payroll/report', $data);
     }
 }

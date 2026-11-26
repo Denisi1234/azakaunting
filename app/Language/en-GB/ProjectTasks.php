@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'add_task'             => 'Add Task',
+    'billable'             => 'Billable',
+    'billed'               => 'Billed',
+    'date'                 => 'Date',
+    'delete_failed'        => 'Failed to delete task.',
+    'deleted'              => 'Task deleted.',
+    'description'          => 'Description',
+    'edit_task'            => 'Edit Task',
+    'employee'             => 'Employee',
+    'generate_invoice'     => 'Generate Invoice',
+    'hours'                => 'Hours',
+    'invalid_task_data'    => 'Invalid task data.',
+    'invoice_created'      => 'Invoice created from billable tasks.',
+    'invoice_failed'       => 'Failed to create invoice.',
+    'manage'               => 'Project Tasks',
+    'no_tasks'             => 'No tasks found.',
+    'no_unbilled_tasks'    => 'No unbilled billable tasks found.',
+    'rate'                 => 'Hourly Rate',
+    'save_failed'          => 'Failed to save task.',
+    'save_success'         => 'Task saved successfully.',
+    'tasks'                => 'Tasks',
+    'amount'               => 'Amount',
+];

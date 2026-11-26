@@ -10,6 +10,8 @@ return [
     'cashups_desc'               => 'افزودن ، به روزرسانی ، حذف و جستجوی نقدی.',
     'config'                     => 'پیکربندی',
     'config_desc'                => 'پیکربندی اوسپوس را تغییر دهید.',
+    'credit_notes'               => '',
+    'credit_notes_desc'          => '',
     'customers'                  => 'مشتریان',
     'customers_desc'             => 'افزودن ، به روزرسانی ، حذف و جستجوی مشتریان.',
     'employees'                  => 'کارمندان',

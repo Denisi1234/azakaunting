@@ -10,6 +10,8 @@ return [
     'cashups_desc'               => 'Добавление, обновление, удаление и поиск кассовых смен.',
     'config'                     => 'Конфигурация',
     'config_desc'                => 'Настройка конфигурации Aza Akaunting.',
+    'credit_notes'               => '',
+    'credit_notes_desc'          => '',
     'customers'                  => 'Клиенты',
     'customers_desc'             => 'Добавление, обновление, удаление и поиск клиентов.',
     'employees'                  => 'Сотрудники',

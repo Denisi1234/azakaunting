@@ -253,6 +253,10 @@ class Config extends Secure_Controller
         $data['currencies']               = $this->currency->get_all()->getResultArray();
         $data['dbVersion']                = mysqli_get_server_info($this->db->getConnection());
 
+        // Pre-fill invoice/quote configuration with professional defaults when unset,
+        // so the form is ready to edit instead of showing empty fields.
+        $data['config'] = array_merge($this->_infoDefaults(), $this->_localeDefaults(), $this->_invoiceQuoteDefaults(), $data['config']);
+
         // Load all the license statements, they are already XSS cleaned in the private function
         $data['licenses'] = $this->_licenses();
 
@@ -552,86 +556,11 @@ class Config extends Secure_Controller
      */
     public function postSaveLocale(): ResponseInterface
     {
-        $customPaymentMethodsPost  = $this->request->getPost('custom_payment_methods');
-        $customPaymentMethodsInput = trim((string) $customPaymentMethodsPost);
-        $customPaymentMethods      = $customPaymentMethodsPost === null
-            ? getCustomPaymentMethods()
-            : ($customPaymentMethodsInput === '' ? [] : array_values(array_map('trim', explode(',', $customPaymentMethodsInput))));
-        $reservedPaymentMethods = array_map('strtolower', [
-            lang('Sales.cash'), lang('Sales.debit'), lang('Sales.credit'), lang('Sales.due'),
-            lang('Sales.check'), lang('Sales.upi'), lang('Sales.bank_transfer'), lang('Sales.wallet'),
-            lang('Sales.giftcard'), lang('Sales.rewards'), lang('Sales.cash_adjustment'),
-            lang('Sales.cash_deposit'), lang('Sales.credit_deposit'),
-        ]);
-
-        if (count($customPaymentMethods) > 10) {
-            return $this->response->setJSON(['success' => false, 'message' => lang('Config.custom_payment_methods_invalid')]);
-        }
-
-        $normalizedMethods = [];
-
-        foreach ($customPaymentMethods as $paymentMethod) {
-            $normalizedMethod    = strtolower($paymentMethod);
-            $paymentMethodLength = preg_match_all('/./us', $paymentMethod);
-            if ($paymentMethod === '' || $paymentMethodLength === false || $paymentMethodLength > 40
-                                      || ! preg_match('/^[\pL\pN][\pL\pN\s.&()\/-]{0,39}$/u', $paymentMethod)
-                                      || in_array($normalizedMethod, $reservedPaymentMethods, true)
-                                      || in_array($normalizedMethod, $normalizedMethods, true)) {
-                return $this->response->setJSON(['success' => false, 'message' => lang('Config.custom_payment_methods_invalid')]);
-            }
-
-            $normalizedMethods[] = $normalizedMethod;
-        }
-
-        $rules = [
-            'payment_reference_code_min' => 'required|integer|greater_than[0]',
-            'payment_reference_code_max' => 'required|integer|gte_field[payment_reference_code_min]',
-        ];
-        if (! $this->validate($rules)) {
-            $errors = $this->validator->getErrors();
-
-            return $this->response->setJSON(['success' => false, 'message' => reset($errors)]);
-        }
-
-        $language = $this->request->getPost('language');
-        if (! in_array($language, array_keys(get_languages()), true)) {
-            return $this->response->setJSON(['success' => false, 'message' => 'Invalid language']);
-        }
-
-        $exploded        = explode(':', $language);
-        $currency_symbol = $this->request->getPost('currency_symbol');
         $batch_save_data = [
-            'currency_symbol'            => htmlspecialchars($currency_symbol ?? ''),
-            'currency_code'              => $this->request->getPost('currency_code'),
-            'language_code'              => $exploded[0],
-            'language'                   => $exploded[1],
-            'timezone'                   => $this->request->getPost('timezone'),
-            'dateformat'                 => $this->request->getPost('dateformat'),
-            'timeformat'                 => $this->request->getPost('timeformat'),
-            'thousands_separator'        => $this->request->getPost('thousands_separator') !== null,
-            'number_locale'              => $this->request->getPost('number_locale'),
-            'currency_decimals'          => $this->request->getPost('currency_decimals', FILTER_SANITIZE_NUMBER_INT),
-            'tax_decimals'               => $this->request->getPost('tax_decimals', FILTER_SANITIZE_NUMBER_INT),
-            'quantity_decimals'          => $this->request->getPost('quantity_decimals', FILTER_SANITIZE_NUMBER_INT),
-            'country_codes'              => htmlspecialchars($this->request->getPost('country_codes')),
-            'payment_options_order'      => $this->request->getPost('payment_options_order'),
-            'custom_payment_methods'     => json_encode($customPaymentMethods, JSON_UNESCAPED_UNICODE),
-            'payment_reference_code_min' => $this->request->getPost('payment_reference_code_min', FILTER_SANITIZE_NUMBER_INT),
-            'payment_reference_code_max' => $this->request->getPost('payment_reference_code_max', FILTER_SANITIZE_NUMBER_INT),
-            'date_or_time_format'        => $this->request->getPost('date_or_time_format') !== null,
-            'cash_decimals'              => $this->request->getPost('cash_decimals', FILTER_SANITIZE_NUMBER_INT),
-            'cash_rounding_code'         => $this->request->getPost('cash_rounding_code'),
-            'financial_year'             => $this->request->getPost('financial_year', FILTER_SANITIZE_NUMBER_INT),
+            'timezone' => $this->request->getPost('timezone'),
         ];
-
-        $this->db->transStart();
 
         $success = $this->appconfig->batch_save($batch_save_data);
-        $success = $this->save_currencies($this->request->getPost()) && $success;
-
-        $this->db->transComplete();
-
-        $success = $success && $this->db->transStatus();
 
         return $this->response->setJSON(['success' => $success, 'message' => lang('Config.saved_' . ($success ? '' : 'un') . 'successfully')]);
     }
@@ -1211,6 +1140,61 @@ class Config extends Secure_Controller
             'success' => $success,
             'message' => lang('Config.saved_' . ($success ? '' : 'un') . 'successfully'),
         ]);
+    }
+
+    /**
+     * Professional defaults for the store information section (company,
+     * address, contact details, return policy). Keys are only applied when
+     * not already saved, so the user can edit the pre-filled values.
+     */
+    private function _infoDefaults(): array
+    {
+        return [
+            'company'     => 'Home',
+            'address'     => "123 Business Avenue\nCity, State 12345\nCountry",
+            'phone'       => '+1-555-123-4567',
+            'email'       => 'info@example.com',
+            'fax'         => '',
+            'website'     => 'https://example.com',
+            'return_policy' => "Returns are accepted within 30 days of the purchase date, provided the items are unused, undamaged and in their original packaging.\nRefunds are issued to the original payment method within 5-7 business days after receipt.\nCustom or personalized items are non-refundable.",
+        ];
+    }
+
+    /**
+     * Professional defaults for the localization section. Keys are only applied
+     * when not already saved, so the user can edit the pre-filled values.
+     */
+    private function _localeDefaults(): array
+    {
+        return [
+            'timezone' => 'Africa/Dar_es_Salaam',
+        ];
+    }
+
+    /**
+     * Professional defaults for invoice/quote configuration. Keys are only
+     * applied when not already saved, so the user can edit the pre-filled values.
+     */
+    private function _invoiceQuoteDefaults(): array
+    {
+        return [
+            'invoice_enable'              => 1,
+            'invoice_type'                => 'invoice',
+            'sales_invoice_format'        => 'Invoice {INV}',
+            'sales_quote_format'          => 'Quote {QUO}',
+            'recv_invoice_format'         => 'PO {PO}',
+            'invoice_default_comments'    => "Payment is due within 30 days of invoice date.\nThank you for your business.",
+            'invoice_email_message'       => "Hello,\n\nPlease find attached your invoice {INV} for the amount of {AMOUNT}.\nPayment is due within 30 days of invoice date.\n\nThank you for your business.",
+            'line_sequence'                => '1',
+            'last_used_invoice_number'    => 1,
+            'last_used_quote_number'      => 1,
+            'quote_default_comments'      => "This quote is valid for 30 days from the date below.",
+            'quote_payment_details'       => "Payment is due within 30 days of invoice date.\nBank transfer details are available on request.",
+            'quote_terms_and_conditions'  => "All prices are in the agreed currency and exclude taxes unless stated otherwise.\nThis quote is valid for 30 days from the date below.",
+            'work_order_enable'           => 0,
+            'work_order_format'           => 'WO {WO}',
+            'last_used_work_order_number' => 1,
+        ];
     }
 
     /**

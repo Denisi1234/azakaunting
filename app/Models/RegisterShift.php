@@ -21,10 +21,15 @@ class RegisterShift extends Model
         'cash_variance',
         'opening_note',
         'closing_note',
+        'opening_witness_id',
+        'closing_witness_id',
+        'variance_approval_status',
+        'variance_approved_by',
+        'variance_approved_at',
         'active_key',
     ];
 
-    public function getActive(int $employeeId, int $locationId): ?object
+    public function getActive(int $employeeId, int $locationId): ?array
     {
         return $this->asArray()->where('employee_id', $employeeId)
             ->where('location_id', $locationId)
@@ -46,7 +51,7 @@ class RegisterShift extends Model
     public function getExpectedCash(int $shiftId): float
     {
         $cashSales = $this->db->table('sales_payments')
-            ->selectSum('payment_amount - cash_refund', 'amount', false)
+            ->select('SUM(payment_amount - cash_refund) AS amount', false)
             ->join('sales', 'sales.sale_id = sales_payments.sale_id')
             ->where('sales.register_shift_id', $shiftId)
             ->where('sales_payments.payment_type', lang('Sales.cash'))
@@ -62,8 +67,12 @@ class RegisterShift extends Model
         return (float) $shift['opening_cash'] + (float) ($cashSales->amount ?? 0) + (float) ($movements->amount ?? 0);
     }
 
-    public function openShift(int $employeeId, int $locationId, float $openingCash, ?string $note): int|false
+    public function openShift(int $employeeId, int $locationId, float $openingCash, ?string $note, ?int $witnessId = null): int|false
     {
+        if ($witnessId !== null && $witnessId === $employeeId) {
+            return false;
+        }
+
         $this->db->transBegin();
         $activeKey = $employeeId . ':' . $locationId;
         $active = $this->db->table('register_shifts')
@@ -78,12 +87,13 @@ class RegisterShift extends Model
         }
 
         $this->insert([
-            'employee_id'  => $employeeId,
-            'location_id'  => $locationId,
-            'opened_at'    => date('Y-m-d H:i:s'),
-            'opening_cash' => $openingCash,
-            'opening_note' => $note,
-            'active_key'   => $activeKey,
+            'employee_id'        => $employeeId,
+            'location_id'        => $locationId,
+            'opened_at'          => date('Y-m-d H:i:s'),
+            'opening_cash'       => $openingCash,
+            'opening_note'       => $note,
+            'opening_witness_id' => $witnessId,
+            'active_key'         => $activeKey,
         ]);
         $shiftId = (int) $this->getInsertID();
         $this->db->transComplete();
@@ -91,8 +101,12 @@ class RegisterShift extends Model
         return $this->db->transStatus() ? $shiftId : false;
     }
 
-    public function closeShift(int $shiftId, int $employeeId, float $closingCash, ?string $note): bool
+    public function closeShift(int $shiftId, int $employeeId, float $closingCash, ?string $note, ?int $witnessId = null): bool
     {
+        if ($witnessId !== null && $witnessId === $employeeId) {
+            return false;
+        }
+
         $this->db->transBegin();
         $table = $this->db->prefixTable('register_shifts');
         $lockedShift = $this->db->query(
@@ -107,25 +121,58 @@ class RegisterShift extends Model
         }
 
         $expectedCash = $this->getExpectedCash($shiftId);
+        $variance = $closingCash - $expectedCash;
+        $hasVariance = abs(round($variance, 2)) > 0.0;
+        $now = date('Y-m-d H:i:s');
         $this->db->table('register_shifts')
             ->where('register_shift_id', $shiftId)
             ->where('active_key IS NOT NULL', null, false)
             ->update([
-                'closed_at'     => date('Y-m-d H:i:s'),
-                'closed_by'     => $employeeId,
-                'closing_cash'  => $closingCash,
-                'expected_cash' => $expectedCash,
-                'cash_variance' => $closingCash - $expectedCash,
-                'closing_note'  => $note,
-                'active_key'    => null,
+                'closed_at'                => $now,
+                'closed_by'                => $employeeId,
+                'closing_cash'             => $closingCash,
+                'expected_cash'            => $expectedCash,
+                'cash_variance'            => $variance,
+                'closing_note'             => $note,
+                'closing_witness_id'       => $witnessId,
+                'variance_approval_status' => $hasVariance ? 'pending' : 'approved',
+                'variance_approved_by'     => $hasVariance ? null : $employeeId,
+                'variance_approved_at'     => $hasVariance ? null : $now,
+                'active_key'               => null,
             ]);
         $this->db->transComplete();
 
         return $this->db->transStatus();
     }
 
-    public function addMovement(int $shiftId, int $employeeId, string $type, float $amount, string $reason): bool
+    public function approveVariance(int $shiftId, int $approverId): bool
     {
+        $shift = $this->asArray()->find($shiftId);
+        if ($shift === null || $shift['active_key'] !== null || ($shift['variance_approval_status'] ?? 'pending') === 'approved') {
+            return false;
+        }
+
+        if ((int) $shift['employee_id'] === $approverId || (int) $shift['closed_by'] === $approverId) {
+            return false;
+        }
+
+        return $this->update($shiftId, [
+            'variance_approval_status' => 'approved',
+            'variance_approved_by'     => $approverId,
+            'variance_approved_at'     => date('Y-m-d H:i:s'),
+        ]);
+    }
+
+    public function addMovement(int $shiftId, int $employeeId, string $type, float $amount, string $reason, string $category = 'regular', ?string $referenceNo = null): bool
+    {
+        if (! in_array($category, ['regular', 'safe_drop', 'cash_in_transit'], true)) {
+            return false;
+        }
+
+        if ($category !== 'regular') {
+            $type = 'out';
+        }
+
         if (! in_array($type, ['in', 'out'], true) || $amount <= 0 || trim($reason) === '') {
             return false;
         }
@@ -143,6 +190,8 @@ class RegisterShift extends Model
             'register_shift_id' => $shiftId,
             'employee_id'       => $employeeId,
             'movement_type'     => $type,
+            'movement_category' => $category,
+            'reference_no'      => $referenceNo !== null && trim($referenceNo) !== '' ? trim($referenceNo) : null,
             'amount'            => $amount,
             'reason'            => trim($reason),
             'created_at'        => date('Y-m-d H:i:s'),

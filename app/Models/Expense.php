@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Libraries\AccountingPostingService;
+use App\Models\Traits\TenantScopedTrait;
 use CodeIgniter\Database\ResultInterface;
 use CodeIgniter\Model;
 use Config\OSPOS;
@@ -12,6 +14,8 @@ use stdClass;
  */
 class Expense extends Model
 {
+    use TenantScopedTrait;
+
     protected $table = 'expenses';
     protected $primaryKey = 'expense_id';
     protected $useAutoIncrement = true;
@@ -26,7 +30,8 @@ class Expense extends Model
         'deleted',
         'supplier_tax_code',
         'tax_amount',
-        'supplier_id'
+        'supplier_id',
+        'organization_id',
     ];
 
     /**
@@ -144,6 +149,7 @@ class Expense extends Model
         $builder->groupEnd();
 
         $builder->where('expenses.deleted', $filters['is_deleted']);
+        $this->applyTenantScope($builder, 'expenses');
 
         if (empty($config['date_or_time_format'])) {
             $builder->where('DATE_FORMAT(expenses.date, "%Y-%m-%d") BETWEEN ' . $this->db->escape($filters['start_date']) . ' AND ' . $this->db->escape($filters['end_date']));
@@ -261,21 +267,34 @@ class Expense extends Model
      */
     public function save_value(array &$expense_data, int $expense_id = NEW_ENTRY): bool
     {
+        $skipGl = ! empty($expense_data['__skip_gl']);
+        unset($expense_data['__skip_gl']);
+
         $builder = $this->db->table('expenses');
+        $saved   = false;
+        $targetId = $expense_id;
 
         if ($expense_id == NEW_ENTRY || !$this->exists($expense_id)) {
+            $expense_data = $this->withTenantOrganization($expense_data);
             if ($builder->insert($expense_data)) {
                 $expense_data['expense_id'] = $this->db->insertID();
-
-                return true;
+                $targetId                   = (int) $expense_data['expense_id'];
+                $saved                      = true;
             }
-
-            return false;
+        } else {
+            $builder->where('expense_id', $expense_id);
+            $saved = $builder->update($expense_data);
         }
 
-        $builder->where('expense_id', $expense_id);
+        if ($saved && ! $skipGl && $targetId > 0) {
+            $approvalStatus = (string) ($expense_data['approval_status'] ?? 'approved');
+            $isDeleted      = ! empty($expense_data['deleted']);
+            if (! $isDeleted && $approvalStatus !== 'pending_approval' && $approvalStatus !== 'rejected') {
+                (new AccountingPostingService($this->db))->postExpense($targetId, (int) ($expense_data['employee_id'] ?? 1));
+            }
+        }
 
-        return $builder->update($expense_data);
+        return $saved;
     }
 
     /**
@@ -292,7 +311,15 @@ class Expense extends Model
 
         $success &= $this->db->transStatus();
 
-        return $success;
+        if ($success) {
+            $postingService = new AccountingPostingService($this->db);
+            $actorId        = (int) (session('person_id') ?? 1);
+            foreach ($expense_ids as $expenseId) {
+                $postingService->reverseExpensePosting((int) $expenseId, $actorId);
+            }
+        }
+
+        return (bool) $success;
     }
 
     /**

@@ -10,6 +10,8 @@ return [
     'cashups_desc'               => 'Lägg till, uppdatera, ta bort och sök i dagskassor.',
     'config'                     => 'Konfiguration',
     'config_desc'                => 'Ändra Aza Akaunting\'s konfiguration.',
+    'credit_notes'               => '',
+    'credit_notes_desc'          => '',
     'customers'                  => 'Kunder',
     'customers_desc'             => 'Lägg till, uppdatera, ta bort och sök kunder.',
     'employees'                  => 'Anställda',

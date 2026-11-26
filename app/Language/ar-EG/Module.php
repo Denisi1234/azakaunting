@@ -10,6 +10,8 @@ return [
     'cashups_desc'               => 'إضافة، تعديل، حذف، وبحث بالصندوق النقدي.',
     'config'                     => 'إعدادات الشركة',
     'config_desc'                => 'تغيير إعدادات الشركة.',
+    'credit_notes'               => '',
+    'credit_notes_desc'          => '',
     'customers'                  => 'العملاء',
     'customers_desc'             => 'إضافة، تحديث ، بحث و حذف العملاء.',
     'employees'                  => 'الموظفين',

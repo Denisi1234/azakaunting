@@ -2,6 +2,7 @@
 
 return [
     'all'                                     => 'All',
+    'approve_reconciliation'                  => 'Approve',
     'authority'                               => 'Authority',
     'canceled'                                => 'Cancelled',
     'categories'                              => 'Categories',
@@ -92,6 +93,11 @@ return [
     'receivings'                              => 'Receivings',
     'reconciled_at'                              => 'Last reconciled',
     'reconciled_by'                              => 'Reconciled by',
+    'reconciliation_approval_status'             => 'Approval status',
+    'reconciliation_approve_failed'              => 'The reconciliation could not be approved.',
+    'reconciliation_approved'                    => 'Payment reconciliation approved.',
+    'reconciliation_approved_by'                 => 'Approved by',
+    'reconciliation_cashier_cannot_reconcile'    => 'The cashier who processed sales cannot reconcile the same payments.',
     'reconciliation_help'                        => 'Compare each recorded tender total with the amount shown on the provider or bank statement. Variance is recalculated from current sales.',
     'reconciliation_invalid'                     => 'Enter a valid date, allowed location, payment method, and collected amount.',
     'reconciliation_no_payments'                 => 'There are no completed POS payments for this date and location.',

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Traits\TenantScopedTrait;
 use CodeIgniter\Database\RawSql;
 use CodeIgniter\Database\ResultInterface;
 use CodeIgniter\Model;
@@ -18,6 +19,7 @@ use stdClass;
  */
 class Item extends Model
 {
+    use TenantScopedTrait;
 
     public const ALLOWED_SUGGESTIONS_COLUMNS = ['name', 'item_number', 'description', 'cost_price', 'unit_price'];
     public const ALLOWED_SUGGESTIONS_COLUMNS_WITH_EMPTY = ['', 'name', 'item_number', 'description', 'cost_price', 'unit_price'];
@@ -421,6 +423,7 @@ class Item extends Model
         }
 
         $idBuilder->where('items.deleted', $filters['is_deleted']);
+        $this->applyTenantScope($idBuilder, 'items');
 
         if ($filters['empty_upc']) {
             $idBuilder->where('item_number', null);
@@ -575,6 +578,7 @@ class Item extends Model
         }
 
         $builder->where('items.deleted', 0);
+        $this->applyTenantScope($builder, 'items');
 
         // Order by name of item
         $builder->orderBy('items.name', 'asc');
@@ -653,6 +657,7 @@ class Item extends Model
 
         if (!$include_deleted) {
             $builder->where('items.deleted', 0);
+        $this->applyTenantScope($builder, 'items');
         }
 
         // Limit to only 1 so there is a result in case two are returned
@@ -732,6 +737,7 @@ class Item extends Model
         $builder = $this->db->table('items');
 
         if ($item_id < 1 || !$this->exists($item_id, true)) {
+            $item_data = $this->withTenantOrganization($item_data);
             if ($builder->insert($item_data)) {
                 $item_data['item_id'] = (int)$this->db->insertID();
                 if ($item_id < 1) {

@@ -10,6 +10,8 @@ return [
     'cashups_desc'               => '',
     'config'                     => 'Nastavení',
     'config_desc'                => 'Změnit nastavení Aza Akaunting.',
+    'credit_notes'               => '',
+    'credit_notes_desc'          => '',
     'customers'                  => 'Zákazníci',
     'customers_desc'             => 'Slouží k přidání, úpravě, mazání a hledání zákazníků.',
     'employees'                  => 'Uživatelé',

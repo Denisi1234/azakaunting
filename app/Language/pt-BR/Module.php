@@ -10,6 +10,8 @@ return [
     'cashups_desc'               => 'Adicione, atualize, exclua e pesquise as liquidações.',
     'config'                     => 'Configurações',
     'config_desc'                => 'Alterar configurações do sistema.',
+    'credit_notes'               => '',
+    'credit_notes_desc'          => '',
     'customers'                  => 'Clientes',
     'customers_desc'             => 'Adicionar, atualizar,  excluir e Pesquisar clientes.',
     'employees'                  => 'Funcionários',

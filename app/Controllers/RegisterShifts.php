@@ -51,6 +51,8 @@ class RegisterShifts extends Secure_Controller
         $openingCashRaw = trim((string) $this->request->getPost('opening_cash'));
         $openingCash = parse_decimals($openingCashRaw);
         $note = trim((string) $this->request->getPost('opening_note', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
+        $witnessRaw = (int) $this->request->getPost('opening_witness_id');
+        $witnessId = $witnessRaw > 0 ? $witnessRaw : null;
 
         if (! $this->stockLocation->is_allowed_location($locationId, 'sales') || $openingCashRaw === '' || $openingCash === false || $openingCash < 0) {
             $this->session->setFlashdata('error', lang('Sales.shift_open_invalid'));
@@ -58,7 +60,7 @@ class RegisterShifts extends Secure_Controller
             return redirect()->to('register_shifts');
         }
 
-        if ($this->registerShift->openShift($employeeId, $locationId, $openingCash, $note === '' ? null : $note) === false) {
+        if ($this->registerShift->openShift($employeeId, $locationId, $openingCash, $note === '' ? null : $note, $witnessId) === false) {
             $this->session->setFlashdata('error', lang('Sales.shift_already_open'));
 
             return redirect()->to('register_shifts');
@@ -78,6 +80,8 @@ class RegisterShifts extends Secure_Controller
         $closingCashRaw = trim((string) $this->request->getPost('closing_cash'));
         $closingCash = parse_decimals($closingCashRaw);
         $note = trim((string) $this->request->getPost('closing_note', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
+        $witnessRaw = (int) $this->request->getPost('closing_witness_id');
+        $witnessId = $witnessRaw > 0 ? $witnessRaw : null;
 
         if ($activeShift === null || $closingCashRaw === '' || $closingCash === false || $closingCash < 0) {
             $this->session->setFlashdata('error', lang('Sales.shift_close_invalid'));
@@ -85,7 +89,7 @@ class RegisterShifts extends Secure_Controller
             return redirect()->to('register_shifts');
         }
 
-        if (! $this->registerShift->closeShift((int) $activeShift['register_shift_id'], $employeeId, $closingCash, $note === '' ? null : $note)) {
+        if (! $this->registerShift->closeShift((int) $activeShift['register_shift_id'], $employeeId, $closingCash, $note === '' ? null : $note, $witnessId)) {
             $this->session->setFlashdata('error', lang('Sales.shift_close_invalid'));
 
             return redirect()->to('register_shifts');
@@ -102,12 +106,14 @@ class RegisterShifts extends Secure_Controller
         $activeShift = $this->registerShift->getActive($employeeId, $locationId);
         $amount = parse_decimals(trim((string) $this->request->getPost('amount')));
         $type = (string) $this->request->getPost('movement_type');
+        $category = (string) ($this->request->getPost('movement_category') ?? 'regular');
+        $referenceNo = trim((string) $this->request->getPost('reference_no', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
         $reason = trim((string) $this->request->getPost('reason', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
 
         if (
             $activeShift === null
             || $amount === false
-            || ! $this->registerShift->addMovement((int) $activeShift['register_shift_id'], $employeeId, $type, $amount, $reason)
+            || ! $this->registerShift->addMovement((int) $activeShift['register_shift_id'], $employeeId, $type, $amount, $reason, $category, $referenceNo === '' ? null : $referenceNo)
         ) {
             $this->session->setFlashdata('error', lang('Sales.shift_movement_invalid'));
 
@@ -115,6 +121,22 @@ class RegisterShifts extends Secure_Controller
         }
 
         $this->session->setFlashdata('success', lang('Sales.shift_movement_saved'));
+
+        return redirect()->to('register_shifts');
+    }
+
+    public function postApproveVariance(): ResponseInterface
+    {
+        $employeeId = (int) $this->session->get('person_id');
+        if (! $this->employee->has_grant('reports_sales', $employeeId)) {
+            $this->session->setFlashdata('error', lang('Sales.shift_variance_approve_failed'));
+
+            return redirect()->to('register_shifts');
+        }
+
+        $shiftId = (int) $this->request->getPost('register_shift_id');
+        $approved = $shiftId > 0 && $this->registerShift->approveVariance($shiftId, $employeeId);
+        $this->session->setFlashdata($approved ? 'success' : 'error', lang($approved ? 'Sales.shift_variance_approved' : 'Sales.shift_variance_approve_failed'));
 
         return redirect()->to('register_shifts');
     }

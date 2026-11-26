@@ -10,6 +10,8 @@ return [
     'cashups_desc'               => 'Cashups, Güncelleme, Silme ve Arama.',
     'config'                     => 'Yapılandırma',
     'config_desc'                => 'Yapılandırma bilgisi görme ve düzenleme.',
+    'credit_notes'               => '',
+    'credit_notes_desc'          => '',
     'customers'                  => 'Müşteriler',
     'customers_desc'             => 'Ekleme, değiştirme, silme ve arama.',
     'employees'                  => 'Personeller',

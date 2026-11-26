@@ -17,6 +17,13 @@
  */
 ?>
 
+<?php if (! service('request')->isAJAX()): ?>
+<?= view('partial/header') ?>
+<div class="container-fluid" style="max-width: 820px; margin-top: 20px;">
+    <div class="panel panel-default">
+        <div class="panel-heading"><h3 class="panel-title">Edit Sale</h3></div>
+        <div class="panel-body">
+<?php endif; ?>
 <div id="required_fields_message"><?= lang('Common.fields_required_message') ?></div>
 <ul id="error_message_box" class="error_message_box"></ul>
 
@@ -274,3 +281,26 @@
         }, form_support.error));
     });
 </script>
+
+<?php if (! service('request')->isAJAX()): ?>
+            <script type="text/javascript">
+                if (typeof table_support !== 'undefined' && !table_support.options) {
+                    table_support.query_params = function() { return {}; };
+                    table_support.handle_submit = function(resource, response) {
+                        if (response && response.success) {
+                            window.location.href = "<?= site_url('sales/manage') ?>";
+                        } else if (response && response.message) {
+                            $.notify(response.message, { type: 'danger' });
+                        }
+                    };
+                }
+            </script>
+            <div class="text-right" style="margin-top: 16px; padding-top: 12px; border-top: 1px solid #e2e8f0;">
+                <a href="<?= site_url('sales/manage') ?>" class="btn btn-default">Back</a>
+                <button type="button" class="btn btn-primary" onclick="$('#sales_edit_form').submit();">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+<?= view('partial/footer') ?>
+<?php endif; ?>

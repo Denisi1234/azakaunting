@@ -8,11 +8,11 @@ use App\Libraries\Token_lib;
 use App\Models\Inventory;
 use App\Models\Item;
 use App\Models\Item_kit;
+use App\Models\PurchaseOrder;
 use App\Models\Receiving;
 use App\Models\Stock_location;
 use App\Models\StockTransfer;
 use App\Models\Supplier;
-use App\Models\PurchaseOrder;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\OSPOS;
@@ -214,7 +214,16 @@ class Receivings extends Secure_Controller
         $receiving_quantity = filter_var($raw_receiving_quantity, FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION);
 
         if ($this->validate($validation_rule)) {
-            $this->receiving_lib->edit_item($item_id, $description, $serialnumber, $quantity, $discount, $discount_type, $price, $receiving_quantity);
+            $this->receiving_lib->edit_item(
+                $item_id,
+                (string) $description,
+                (string) $serialnumber,
+                (float) $quantity,
+                (float) $discount,
+                $discount_type !== null && $discount_type !== '' ? (int) $discount_type : null,
+                (float) $price,
+                (float) $receiving_quantity,
+            );
         } else {
             $data['error'] = lang('Receivings.error_editing_item');
         }
@@ -226,6 +235,8 @@ class Receivings extends Secure_Controller
      * Edit a receiving. Used in app/Controllers/Receivings.php
      *
      * @noinspection PhpUnused
+     *
+     * @param mixed $receiving_id
      */
     public function getEdit($receiving_id): string
     {
@@ -265,6 +276,8 @@ class Receivings extends Secure_Controller
      * Deletes an item from the current receiving. Used in app/Views/receivings/receiving.php
      *
      * @noinspection PhpUnused
+     *
+     * @param mixed $item_number
      */
     public function getDeleteItem($item_number): string
     {
@@ -324,19 +337,19 @@ class Receivings extends Secure_Controller
         $data['payment_type']         = $this->request->getPost('payment_type', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
         $data['show_stock_locations'] = $this->stock_location->showLocations('receivings');
         $data['stock_location']       = $this->receiving_lib->get_stock_source();
-        $purchaseOrderId = $this->receiving_lib->getPurchaseOrderId();
+        $purchaseOrderId              = $this->receiving_lib->getPurchaseOrderId();
         if ($this->request->getPost('amount_tendered') !== null) {
-            $data['amount_tendered'] = parse_decimals($this->request->getPost('amount_tendered'));
-            $data['amount_change']   = to_currency($data['amount_tendered'] - $data['total']);
+            $data['amount_tendered'] = (float) parse_decimals($this->request->getPost('amount_tendered'));
+            $data['amount_change']   = to_currency($data['amount_tendered'] - (float) $data['total']);
         }
 
-        $employeeId      = $this->employee->get_logged_in_employee_info()->person_id;
-        $employeeInfo    = $this->employee->get_info($employeeId);
+        $employeeId       = $this->employee->get_logged_in_employee_info()->person_id;
+        $employeeInfo     = $this->employee->get_info($employeeId);
         $data['employee'] = $employeeInfo->first_name . ' ' . $employeeInfo->last_name;
 
         $supplierId = $this->receiving_lib->get_supplier();
         if ($supplierId !== -1) {
-            $supplierInfo            = $this->supplier->get_info($supplierId);
+            $supplierInfo             = $this->supplier->get_info($supplierId);
             $data['supplier']         = $supplierInfo->company_name;    // TODO: duplicated code
             $data['first_name']       = $supplierInfo->first_name;
             $data['last_name']        = $supplierInfo->last_name;
@@ -350,8 +363,8 @@ class Receivings extends Secure_Controller
         }
 
         // SAVE receiving to database
-        $discrepancyInput = $this->request->getPost('purchase_order_discrepancy', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
-        $purchaseOrderDiscrepancy = is_string($discrepancyInput) ? trim($discrepancyInput) : '';
+        $discrepancyInput                   = $this->request->getPost('purchase_order_discrepancy', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+        $purchaseOrderDiscrepancy           = is_string($discrepancyInput) ? trim($discrepancyInput) : '';
         $data['purchase_order_discrepancy'] = $purchaseOrderDiscrepancy;
         if ($purchaseOrderId !== null
             && model(PurchaseOrder::class)->requiresDiscrepancyReason($purchaseOrderId, $data['cart'])
@@ -387,11 +400,11 @@ class Receivings extends Secure_Controller
 
     public function postSavePurchaseOrder(): RedirectResponse
     {
-        $supplierId = $this->receiving_lib->get_supplier();
-        $locationId = $this->receiving_lib->get_stock_source();
-        $employeeId = $this->employee->get_logged_in_employee_info()->person_id;
+        $supplierId        = $this->receiving_lib->get_supplier();
+        $locationId        = $this->receiving_lib->get_stock_source();
+        $employeeId        = $this->employee->get_logged_in_employee_info()->person_id;
         $expectedDateInput = $this->request->getPost('expected_date');
-        $expectedDate = null;
+        $expectedDate      = null;
 
         if ($expectedDateInput !== null && ! is_string($expectedDateInput)) {
             $this->session->setFlashdata('error', lang('Receivings.purchase_order_invalid_date'));
@@ -425,7 +438,16 @@ class Receivings extends Secure_Controller
             $locationId,
             $employeeId,
             $this->receiving_lib->get_comment(),
-            $expectedDate
+            $expectedDate,
+            [
+                'supplier_reference'   => $this->request->getPost('supplier_reference', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
+                'payment_terms'        => $this->request->getPost('payment_terms', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
+                'delivery_location_id' => $this->request->getPost('delivery_location_id', FILTER_SANITIZE_NUMBER_INT),
+                'shipping_cost'        => $this->request->getPost('shipping_cost', FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION),
+                'tax'                  => $this->request->getPost('tax', FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION),
+                'discount'             => $this->request->getPost('discount', FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION),
+                'discount_type'        => $this->request->getPost('discount_type', FILTER_SANITIZE_NUMBER_INT),
+            ],
         );
 
         if ($purchaseOrderId < 1) {
@@ -437,7 +459,7 @@ class Receivings extends Secure_Controller
         $this->receiving_lib->clear_all();
         $this->session->setFlashdata('success', lang('Receivings.purchase_order_created'));
 
-        return redirect()->to('purchase_orders');
+        return redirect()->to(site_url('purchase_orders/view/' . $purchaseOrderId));
     }
 
     /**
@@ -446,9 +468,9 @@ class Receivings extends Secure_Controller
      * @throws ReflectionException
      * @noinspection PhpUnused
      */
-    public function postRequisitionComplete(): string|RedirectResponse
+    public function postRequisitionComplete(): RedirectResponse|string
     {
-        $sourceLocationId = (int) $this->receiving_lib->get_stock_source();
+        $sourceLocationId      = (int) $this->receiving_lib->get_stock_source();
         $destinationLocationId = (int) $this->receiving_lib->get_stock_destination();
         if ($this->receiving_lib->get_mode() === 'requisition'
             && $sourceLocationId !== $destinationLocationId
@@ -459,7 +481,7 @@ class Receivings extends Secure_Controller
                 $sourceLocationId,
                 $destinationLocationId,
                 (int) $this->employee->get_logged_in_employee_info()->person_id,
-                $this->receiving_lib->get_comment()
+                $this->receiving_lib->get_comment(),
             );
             if ($transferId > 0) {
                 $this->receiving_lib->clear_all();
@@ -478,23 +500,25 @@ class Receivings extends Secure_Controller
      * Gets the receipt for a receiving. Used in app/Views/receivings/form.php
      *
      * @noinspection PhpUnused
+     *
+     * @param mixed $receiving_id
      */
     public function getReceipt($receiving_id): string
     {
         $receiving_info = $this->receiving->get_info($receiving_id)->getRowArray();
         $this->receiving_lib->copy_entire_receiving($receiving_id);
-        $data['cart']                 = $this->receiving_lib->get_cart();
-        $data['total']                = $this->receiving_lib->get_total();
-        $data['mode']                 = $this->receiving_lib->get_mode();
-        $data['transaction_time']     = to_datetime(strtotime($receiving_info['receiving_time']));
-        $data['show_stock_locations'] = $this->stock_location->showLocations('receivings');
-        $data['payment_type']         = $receiving_info['payment_type'];
-        $data['reference']            = $this->receiving_lib->get_reference();
+        $data['cart']                       = $this->receiving_lib->get_cart();
+        $data['total']                      = $this->receiving_lib->get_total();
+        $data['mode']                       = $this->receiving_lib->get_mode();
+        $data['transaction_time']           = to_datetime(strtotime($receiving_info['receiving_time']));
+        $data['show_stock_locations']       = $this->stock_location->showLocations('receivings');
+        $data['payment_type']               = $receiving_info['payment_type'];
+        $data['reference']                  = $this->receiving_lib->get_reference();
         $data['purchase_order_discrepancy'] = $receiving_info['purchase_order_discrepancy'] ?? null;
-        $data['receiving_id']         = 'RECV ' . $receiving_id;
-        $data['barcode']              = $this->barcode_lib->generate_receipt_barcode($data['receiving_id']);
-        $employee_info                = $this->employee->get_info($receiving_info['employee_id']);
-        $data['employee']             = $employee_info->first_name . ' ' . $employee_info->last_name;
+        $data['receiving_id']               = 'RECV ' . $receiving_id;
+        $data['barcode']                    = $this->barcode_lib->generate_receipt_barcode($data['receiving_id']);
+        $employee_info                      = $this->employee->get_info($receiving_info['employee_id']);
+        $data['employee']                   = $employee_info->first_name . ' ' . $employee_info->last_name;
 
         $supplier_id = $this->receiving_lib->get_supplier();    // TODO: Duplicated code
         if ($supplier_id !== -1) {
@@ -522,9 +546,9 @@ class Receivings extends Secure_Controller
 
     private function _reload(array $data = []): string    // TODO: Hungarian notation
     {
-        $data['error'] = $data['error'] ?? $this->session->getFlashdata('error');
-        $data['success'] = $data['success'] ?? $this->session->getFlashdata('success');
-        $purchaseOrderDiscrepancy = $this->request->getPost('purchase_order_discrepancy', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+        $data['error'] ??= $this->session->getFlashdata('error');
+        $data['success'] ??= $this->session->getFlashdata('success');
+        $purchaseOrderDiscrepancy           = $this->request->getPost('purchase_order_discrepancy', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
         $data['purchase_order_discrepancy'] = $data['purchase_order_discrepancy']
             ?? (is_string($purchaseOrderDiscrepancy) ? $purchaseOrderDiscrepancy : '');
         $data['cart']                 = $this->receiving_lib->get_cart();

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Libraries\AccountingPostingService;
+use App\Models\Traits\TenantScopedTrait;
 use CodeIgniter\Database\ResultInterface;
 use CodeIgniter\Model;
 use Config\OSPOS;
@@ -12,6 +14,8 @@ use ReflectionException;
  */
 class Receiving extends Model
 {
+    use TenantScopedTrait;
+
     protected $table = 'receivings';
     protected $primaryKey = 'receiving_id';
     protected $useAutoIncrement = true;
@@ -26,7 +30,8 @@ class Receiving extends Model
         'reference',
         'purchase_order_id',
         'purchase_order_receipt_token',
-        'purchase_order_discrepancy'
+        'purchase_order_discrepancy',
+        'organization_id',
     ];
 
     /**
@@ -140,6 +145,7 @@ class Receiving extends Model
         $receivingsData['purchase_order_id'] = $purchaseOrderId;
         $receivingsData['purchase_order_receipt_token'] = $purchaseOrderId === null ? null : $receiptToken;
         $receivingsData['purchase_order_discrepancy'] = $purchaseOrderId === null ? null : $purchaseOrderDiscrepancy;
+        $receivingsData = $this->withTenantOrganization($receivingsData);
 
         $builder = $this->db->table('receivings');
         $builder->insert($receivingsData);
@@ -209,7 +215,13 @@ class Receiving extends Model
 
         $this->db->transComplete();
 
-        return $this->db->transStatus() ? $receivingId : -1;
+        if (! $this->db->transStatus()) {
+            return -1;
+        }
+
+        (new AccountingPostingService($this->db))->postReceiving($receivingId, $employeeId);
+
+        return $receivingId;
     }
 
 
@@ -279,7 +291,13 @@ class Receiving extends Model
         // Execute transaction
         $this->db->transComplete();
 
-        return $this->db->transStatus();
+        if (! $this->db->transStatus()) {
+            return false;
+        }
+
+        (new AccountingPostingService($this->db))->reverseReceivingPosting($receiving_id, $employee_id);
+
+        return true;
     }
 
     /**
