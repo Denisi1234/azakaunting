@@ -179,10 +179,11 @@
         }
     </style>
     <!-- Favicon -->
-    <link rel="apple-touch-icon" sizes="180x180" href="assets/aza_assert/aza_kaunting logo.jpeg">
-    <link rel="icon" type="image/png" href="assets/aza_assert/aza_kaunting logo.jpeg" sizes="32x32">
-    <link rel="icon" type="image/png" href="assets/aza_assert/aza_kaunting logo.jpeg" sizes="16x16">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/aza_assert/aza-app-logo.png">
+    <link rel="icon" type="image/png" href="assets/aza_assert/aza-app-logo.png" sizes="32x32">
+    <link rel="icon" type="image/png" href="assets/aza_assert/aza-app-logo.png" sizes="16x16">
 
+    <link rel="stylesheet" href="assets/css/mobile-clean.css">
 </head>
 
 <body id="home">
@@ -198,8 +199,7 @@
                         <div class="header-style3-bottom__left">
 <div class="main-logo-box">
                             <a href="index.html">
-                                <img src="assets/aza_assert/aza_kaunting logo.jpeg" alt="Aza Akaunting" title="Aza Akaunting" style="width: 200px; height: auto; max-height: 60px;">
-                            </a>
+                                <img src="assets/aza_assert/aza-app-logo.png" alt="Aza Akaunting" title="Aza Akaunting" style="height: 64px; width: auto; display: inline-block;"><span class="aza-brand-wordmark">Aza Akaunting</span></a>
                         </div>
                         </div>
 
@@ -207,15 +207,13 @@
                             <div class="nav-outer style3 clearfix">
 
                                 <!--Mobile Navigation Toggler-->
-                                <div class="mobile-nav-toggler">
-                                    <div class="inner">
+                                <button type="button" class="mobile-nav-toggler" aria-label="Open menu"><div class="inner">
                                         <span class="icon-bar"></span>
                                         <span class="icon-bar"></span>
                                         <span class="icon-bar"></span>
-                                    </div>
-                                </div>
+                                    </div></button>
                                 <!-- Main Menu -->
-                                <nav class="main-menu style3 navbar-expand-md navbar-light"><div class="collapse navbar-collapse show clearfix" id="navbarSupportedContent"><ul class="navigation clearfix"><li class="current"><a href="index.html"><span>Home</span></a></li><li class="aza-has-mega dropdown"><a href="feature-details.html"><span>Products &amp; Solutions <i class="fa fa-angle-down aza-caret"></i></span></a></li><li><a href="index.html#pricing"><span>Pricing</span></a></li><li><a href="about.html"><span>About</span></a></li><li><a href="faq.html"><span>FAQ</span></a></li></ul></div></nav>
+                                <nav class="main-menu style3 navbar-expand-md navbar-light"><div class="collapse navbar-collapse show clearfix" id="navbarSupportedContent"><ul class="navigation clearfix"><li class="current"><a href="index.html"><span>Home</span></a></li><li class="aza-has-mega dropdown"><a href="feature-details.html"><span>Products &amp; Solutions <i class="fa fa-angle-down aza-caret"></i></span></a></li><li><a href="index.html#pricing"><span>Pricing</span></a></li><li><a href="faq.html"><span>FAQ</span></a></li></ul></div></nav>
                                 <!-- Main Menu End-->
 
                             </div>
@@ -223,11 +221,11 @@
 
                         <div class="header-style3-bottom__right">
                             <div class="header-style3-bottom__right-button" style="display: flex; align-items: center; gap: 14px;">
-                                <a href="/app/" class="aza-header-login-link">Log in</a>
-                                <a class="btn-one style2" href="/app/">
+                                <a href="http://localhost:8080/login" class="aza-header-login-link">Sign in</a>
+                                <a class="btn-one style2" href="http://localhost:8080/signup">
                                     <span class="border-box"></span>
                                     <span class="bg bg--gradient"></span>
-                                    <span class="txt">Get started<i class="icon-left-arrow arrow"></i></span>
+                                    <span class="txt">Sign up<i class="icon-left-arrow arrow"></i></span>
                                 </a>
                             </div>
                         </div>
@@ -243,7 +241,7 @@
                         <!--Logo-->
                         <div class="logo float-left">
                             <a href="index.html" class="img-responsive">
-                                <img src="assets/aza_assert/aza_kaunting logo.jpeg" alt="" title="">
+                                <img src="assets/aza_assert/aza-app-logo.png" alt="" title="">
                             </a>
                         </div>
                         <!--Right Col-->
@@ -263,11 +261,9 @@
                 <div class="menu-backdrop"></div>
                 <div class="close-btn"><span class="icon fa fa-times-circle"></span></div>
                 <nav class="menu-box">
-                    <div class="nav-logo"><a href="index.html"><img src="assets/aza_assert/aza_kaunting logo.jpeg"
+                    <div class="nav-logo"><a href="index.html"><img src="assets/aza_assert/aza-app-logo.png"
                                 alt="" title=""></a></div>
-                    <div class="menu-outer">
-                        <!--Here Menu Will Come Automatically Via Javascript / Same Menu as in Header-->
-                    </div>
+                    <div class="menu-outer"></div><div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; border-top: 1px solid #e5e5e5; margin-top: 12px;"><a href="http://localhost:8080/signup" style="display:block; text-align:center; padding:10px 14px; border-radius:6px; background:#1e3a5f; color:#ffffff; font-weight:600;">Sign up</a><a href="http://localhost:8080/login" style="display:block; text-align:center; padding:10px 14px; border-radius:6px; border:1px solid #cbd5e1; color:#1e3a5f; font-weight:600;">Sign in</a></div>
                 </nav>
             </div>
             <!-- End Mobile Menu -->
@@ -280,17 +276,18 @@
                 <div class="row align-items-center justify-content-between">
                     <div class="col-xl-5 col-lg-5">
                         <h1 class="clean-hero-title">
-                            Accounting, POS, and <span>inventory</span> in one place.
+                            <span>POS</span> &amp; Accounting in One Place.
                         </h1>
                         <p class="clean-hero-desc">
-                            Aza Akaunting brings double-entry bookkeeping, counter sales, invoicing, supplier bills, stock control, and payroll together so your daily numbers always match.
+                            Scan items at checkout, track stock and shifts, and see your daily profit automatically.
                         </p>
                         <div class="clean-hero-actions">
-                            <a class="btn-one style2" href="/app/">
+                            <a class="btn-one style2" href="http://localhost:8080/signup">
                                 <span class="border-box"></span>
                                 <span class="bg bg--gradient"></span>
-                                <span class="txt">Get started<i class="icon-left-arrow arrow"></i></span>
+                                <span class="txt">Sign up<i class="icon-left-arrow arrow"></i></span>
                             </a>
+                            <a href="http://localhost:8080/login" class="aza-header-login-link" style="font-weight: 600;">Sign in &rarr;</a>
                         </div>
                     </div>
                     <div class="col-xl-7 col-lg-7">
@@ -311,12 +308,12 @@
                         <div class="about-style3__content" style="padding-left: 0; max-width: 100%;">
                             <div class="sec-title">
                                 <div class="sub-title">
-                                    <h3>One connected workspace</h3>
+                                    <h3>Built for busy shop counters</h3>
                                 </div>
-                                <h2><span>Tools for everyday business</span><br>Sales, stock, and reports in one system.</h2>
+                                <h2><span>From the barcode scanner</span><br>straight to your daily profit.</h2>
                             </div>
                             <div class="inner-content">
-                                <h2>Keep the moving parts of your business in one place.</h2>
+                                <h2>No more copying receipts into spreadsheets at closing time.</h2>
                                 <div class="row">
                                     <div class="col-xl-6 col-lg-6 col-md-6">
                                         <div class="single-box">
@@ -324,7 +321,7 @@
                                                 <span class="icon-decision-making"></span>
                                             </div>
                                             <div class="text">
-                                                <p>Record sales, keep stock up to date, and understand how your business is performing.</p>
+                                                <p>Scan items at checkout, hand over exact change, and see what sold and what is left in stock at the end of every shift.</p>
                                             </div>
                                         </div>
                                     </div>
@@ -334,14 +331,14 @@
                                                 <span class="icon-discussion"></span>
                                             </div>
                                             <div class="text">
-                                                <p>Keep customer, supplier, and product information close at hand as your team works.</p>
+                                                <p>Send VAT-ready invoices to credit customers, record partial cash or bank payments, and see who still owes your shop money.</p>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
 
                                 <div class="about-style3__content__signature-box">
-                                    <a class="btn-one style2" href="/app/"><span class="border-box"></span><span class="bg bg--gradient"></span><span class="txt">Open Aza Akaunting<i class="icon-left-arrow arrow"></i></span></a>
+                                    <a class="btn-one style2" href="http://localhost:8080/signup"><span class="border-box"></span><span class="bg bg--gradient"></span><span class="txt">Sign up<i class="icon-left-arrow arrow"></i></span></a>
                                 </div>
                             </div>
                         </div>
@@ -355,14 +352,14 @@
             <div class="container">
                 <div class="sec-title-style2 text-center">
                     <div class="icon"><span class="icon-decision-making"></span></div>
-                    <h2><span>Professional Accounting &amp; ERP</span> for the whole operation</h2>
-                    <p>From double-entry General Ledger, Trial Balance, and Cash Flow Statements to Point of Sale, 3-Way Bill Matching, Landed Costs, and Fixed Asset Depreciation.</p>
+                    <h2><span>Verified POS &amp; Accounting</span> for your whole operation</h2>
+                    <p>From fast barcode checkout, shift drawer counts, and VAT-ready invoicing to balanced double-entry General Ledger, Trial Balance, and Profit &amp; Loss.</p>
                 </div>
                 <div class="home-feature-grid">
-                    <a href="feature-accounting.html" class="single-features-style2 single-features-style2--instyle3"><div class="icon"><img src="assets/images/icon/features/features-v2-4.png" alt=""><div class="round-box"></div></div><div class="inner-title"><h3>Accounting &amp; General Ledger</h3><p>Double-entry Chart of Accounts, Manual Journals, Trial Balance, P&amp;L, Balance Sheet, Cash Flow, and Period Locking.</p><span>Explore accounting <i class="icon-left-arrow"></i></span></div></a>
-                    <a href="feature-pos-sales.html" class="single-features-style2 single-features-style2--instyle3"><div class="icon"><img src="assets/images/icon/features/features-v2-1.png" alt=""><div class="round-box"></div></div><div class="inner-title"><h3>Receivables, Invoicing &amp; POS</h3><p>Quotes, Work Orders, Proforma &amp; Tax Invoices, Delivery Notes, Credit Notes, AR Aging, and multi-tender POS.</p><span>Explore sales &amp; AR <i class="icon-left-arrow"></i></span></div></a>
-                    <a href="feature-purchasing-bills.html" class="single-features-style2 single-features-style2--instyle3"><div class="icon"><img src="assets/images/icon/features/features-v2-2.png" alt=""><div class="round-box"></div></div><div class="inner-title"><h3>Payables, 3-Way Match &amp; Stock</h3><p>Purchase Orders, GRNs, 3-Way Bill Matching, Landed Cost Allocation, Debit Notes, and Multi-Store Transfers.</p><span>Explore payables &amp; stock <i class="icon-left-arrow"></i></span></div></a>
-                    <a href="feature-fixed-assets.html" class="single-features-style2 single-features-style2--instyle3"><div class="icon"><img src="assets/images/icon/features/features-v2-3.png" alt=""><div class="round-box"></div></div><div class="inner-title"><h3>Assets, Projects, Tax &amp; Portals</h3><p>Automated Asset Depreciation, Billable Project Timesheets, Payroll, 1099/W-9 Compliance, and Client/Vendor Portals.</p><span>Explore all 12 modules <i class="icon-left-arrow"></i></span></div></a>
+                    <a href="feature-pos-sales.html" class="single-features-style2 single-features-style2--instyle3"><div class="icon"><img src="assets/images/icon/features/features-v2-1.png" alt=""><div class="round-box"></div></div><div class="inner-title"><h3>Supermarket POS &amp; Shifts</h3><p>Bluetooth HID &amp; camera scanning, 1-click Pay &amp; Complete, Change Due receipts, returns, and TZS shift close counts.</p><span>Explore POS <i class="icon-left-arrow"></i></span></div></a>
+                    <a href="feature-invoicing-docs.html" class="single-features-style2 single-features-style2--instyle3"><div class="icon"><img src="assets/images/icon/features/features-v2-4.png" alt=""><div class="round-box"></div></div><div class="inner-title"><h3>Invoicing, Payments &amp; AR</h3><p>Proforma quotes, corporate VAT invoices, partial invoice payments, synced Payment Receipts, and AR ageing.</p><span>Explore invoicing <i class="icon-left-arrow"></i></span></div></a>
+                    <a href="feature-purchasing-bills.html" class="single-features-style2 single-features-style2--instyle3"><div class="icon"><img src="assets/images/icon/features/features-v2-2.png" alt=""><div class="round-box"></div></div><div class="inner-title"><h3>Inventory, Purchasing &amp; Expenses</h3><p>Stocked, non-inventory, service, and bundle items, purchase orders, receivings, stock transfers, and expense tracking.</p><span>Explore stock &amp; AP <i class="icon-left-arrow"></i></span></div></a>
+                    <a href="feature-accounting.html" class="single-features-style2 single-features-style2--instyle3"><div class="icon"><img src="assets/images/icon/features/features-v2-3.png" alt=""><div class="round-box"></div></div><div class="inner-title"><h3>Double-Entry Accounting &amp; Payroll</h3><p>Chart of Accounts, Trial Balance, Accrual P&amp;L with 1-click GL drill-down, Period Locking, Fixed Assets, and Payroll.</p><span>Explore accounting <i class="icon-left-arrow"></i></span></div></a>
                 </div>
             </div>
         </section>
@@ -378,14 +375,14 @@
                     <div class="col-xl-6 col-lg-6 col-md-6">
                         <div class="single-price-box single-price-box--style2">
                             <div class="table-header"><div class="package"><h2><span class="text">TZS</span> 25,000 <span class="text">/ month</span></h2><h3>4 User Plan</h3></div></div>
-                            <div class="button-box text-center"><a class="btn-one" href="/app/"><span class="txt">GET STARTED</span></a></div>
+                            <div class="button-box text-center"><a class="btn-one" href="http://localhost:8080/signup?plan=4-user"><span class="txt">Sign up</span></a></div>
                             <div class="price-list"><ul><li>All Aza Akaunting features</li><li>Up to 4 users</li><li>Up to 2 stores</li><li>Point of sale, inventory, and reports</li><li>Payroll, projects, and expenses</li></ul></div>
                         </div>
                     </div>
                     <div class="col-xl-6 col-lg-6 col-md-6">
                         <div class="single-price-box single-price-box--style2">
                             <div class="table-header"><div class="package"><h2><span class="text">TZS</span> 40,000 <span class="text">/ month</span></h2><h3>6 User Plan</h3></div></div>
-                            <div class="button-box text-center"><a class="btn-one" href="/app/"><span class="txt">GET STARTED</span></a></div>
+                            <div class="button-box text-center"><a class="btn-one" href="http://localhost:8080/signup?plan=6-user"><span class="txt">Sign up</span></a></div>
                             <div class="price-list"><ul><li>All Aza Akaunting features</li><li>Up to 6 users</li><li>Up to 4 stores</li><li>Point of sale, inventory, and reports</li><li>Payroll, projects, and expenses</li></ul></div>
                         </div>
                     </div>
@@ -405,18 +402,17 @@
                                 <div class="col-xl-6 col-lg-6 col-md-6">
                                     <div class="features-style1__title">
                                         <div class="sec-title">
-                                            <h2><span>Made for business</span><br>Built around your<br>daily work.</h2>
+                                            <h2><span>Made for shop owners</span><br>Simple for cashiers,<br>clear for accountants.</h2>
                                         </div>
                                         <div class="inner-content">
                                             <div class="text">
-                                                <p>Keep sales, inventory, and customer information connected as you work. Review activity and make informed decisions for your business.</p>
+                                                <p>Your cashiers get a fast register with quick-cash buttons and clear change due. You get live stock counts, shift cash reconciliation, and balanced Profit &amp; Loss reports.</p>
                                             </div>
                                             <div class="button">
-                                                <a class="btn-one" href="/app/">
+                                                <a class="btn-one" href="http://localhost:8080/signup">
                                                     <span class="border-box"></span>
                                                     <span class="bg bg--white"></span>
-                                                    <span class="txt">
-                                                        Explore the app<i class="icon-left-arrow arrow"></i>
+                                                    <span class="txt">Sign up<i class="icon-left-arrow arrow"></i>
                                                     </span>
                                                 </a>
                                             </div>
@@ -433,8 +429,8 @@
                                                         <span class="icon-networking"></span>
                                                     </div>
                                                     <div class="text">
-                                                        <h3>Point of <span>Sale<br>&amp; Payments.</span></h3>
-                                                        <p>Serve customers and record each transaction.</p>
+                                                        <h3>Fast <span>Checkout<br>&amp; Receipts.</span></h3>
+                                                        <p>Scan with a Bluetooth scanner or camera, complete cash sales in one click, and print Change Due.</p>
                                                     </div>
                                                 </div>
                                             </li>
@@ -444,8 +440,8 @@
                                                         <span class="icon-browser"></span>
                                                     </div>
                                                     <div class="text">
-                                                        <h3>Inventory <span>Control<br>&amp; Tracking.</span></h3>
-                                                        <p>Keep product and stock information organized.</p>
+                                                        <h3>Stock <span>&amp; Supplier<br>Control.</span></h3>
+                                                        <p>Receive supplier stock, track quantities across stores, and log shop expenses as they happen.</p>
                                                     </div>
                                                 </div>
                                             </li>
@@ -455,8 +451,8 @@
                                                         <span class="icon-online-shop"></span>
                                                     </div>
                                                     <div class="text">
-                                                        <h3>Useful <span>Reports<br>&amp; Insights.</span></h3>
-                                                        <p>Review clear summaries of business activity.</p>
+                                                        <h3>Daily <span>Sales &amp;<br>Profit Reports.</span></h3>
+                                                        <p>Close shifts with a TZS bill counter and click any Profit &amp; Loss line to inspect the ledger.</p>
                                                     </div>
                                                 </div>
                                             </li>
@@ -473,14 +469,7 @@
         </section>
         <!--End Features Style1 Area-->
 
-        <footer class="footer-area">
-            <div class="footer pdb"><div class="container"><div class="row text-right-rtl">
-                <div class="col-xl-5 col-lg-5 col-md-6 col-sm-12"><div class="single-footer-widget marbtm50"><div class="our-company-info"><div class="footer-logo"><a href="index.html"><img src="assets/aza_assert/aza_kaunting logo.jpeg" alt="Aza Akaunting" style="width: 150px; height: 150px;"></a></div><div class="text-box"><p>Point of sale and business management for your day-to-day work.</p></div></div></div></div>
-                <div class="col-xl-4 col-lg-4 col-md-6 col-sm-12"><div class="single-footer-widget marbtm50"><div class="title"><h3>Explore <span>Aza</span></h3></div><div class="footer-widget-links"><ul><li><a href="index.html#features">Features</a></li><li><a href="feature-details.html">All features</a></li><li><a href="index.html#pricing">Pricing</a></li><li><a href="about.html">About</a></li><li><a href="faq.html">FAQ</a></li></ul></div></div></div>
-                <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12"><div class="single-footer-widget marbtm50"><div class="title"><h3>Get <span>Started</span></h3></div><div class="text-box"><p>Choose a plan for your team and stores.</p></div><div class="footer-widget-links"><ul><li><a href="index.html#pricing">View plans</a></li><li><a href="/app/">Open Aza Akaunting</a></li></ul></div></div></div>
-            </div></div></div>
-            <div class="footer-bottom"><div class="container"><div class="bottom-inner"><div class="copyright"><p>Copyright &copy; 2026 <a href="index.html">Aza Akaunting</a>. All rights reserved.</p></div></div></div></div>
-        </footer>
+        <div id="shared-footer"></div>
 
 
         <button class="scroll-top scroll-to-target" data-target="html">
@@ -497,6 +486,7 @@
 
 
 
+    <script src="assets/js/shared-footer.js"></script>
 </body>
 
 </html>

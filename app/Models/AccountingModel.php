@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Libraries\AccountingPostingService;
 use App\Libraries\TenantContext;
 use CodeIgniter\Model;
+use Config\OSPOS;
 use DateTimeImmutable;
 
 class AccountingModel extends Model
@@ -415,20 +416,28 @@ class AccountingModel extends Model
         $prefix = $this->db->getPrefix();
 
         $salesCashRow = $this->db->query("
-            SELECT IFNULL(SUM(sp.payment_amount - sp.cash_refund), 0) AS cash_in
+            SELECT IFNULL(SUM(sp.payment_amount - COALESCE(sp.cash_refund, 0)), 0) AS cash_in
             FROM {$prefix}sales_payments sp
             JOIN {$prefix}sales s ON s.sale_id = sp.sale_id
             WHERE s.sale_status = 0
-              AND sp.payment_type != 'Due'
-              AND DATE(s.sale_time) BETWEEN ? AND ?
+              AND COALESCE(sp.cash_adjustment, 0) = 0
+              AND LOWER(TRIM(sp.payment_type)) NOT LIKE '%due%'
+              AND DATE(COALESCE(sp.payment_time, s.sale_time)) BETWEEN ? AND ?
         ", [$startDate, $endDate])->getRowArray();
         $receiptsFromCustomers = (float) ($salesCashRow['cash_in'] ?? 0);
 
         $paymentReceiptsRow = $this->db->query("
-            SELECT IFNULL(SUM(payment_amount), 0) AS receipt_in
-            FROM {$prefix}payment_receipts
-            WHERE status = 'confirmed'
-              AND payment_date BETWEEN ? AND ?
+            SELECT IFNULL(SUM(pr.payment_amount), 0) AS receipt_in
+            FROM {$prefix}payment_receipts pr
+            WHERE pr.status = 'confirmed'
+              AND pr.payment_date BETWEEN ? AND ?
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM {$prefix}sales_payments sp
+                  WHERE pr.receipt_number IS NOT NULL
+                    AND pr.receipt_number != ''
+                    AND sp.reference_code = pr.receipt_number
+              )
         ", [$startDate, $endDate])->getRowArray();
         $receiptsFromCustomers += (float) ($paymentReceiptsRow['receipt_in'] ?? 0);
 
@@ -644,23 +653,61 @@ class AccountingModel extends Model
 
     public function getAgingSummary(string $asOfDate): array
     {
-        $asOfDate = $this->isValidDate($asOfDate) ? $asOfDate : date('Y-m-d');
-        $prefix   = $this->db->getPrefix();
+        $asOfDate    = $this->isValidDate($asOfDate) ? $asOfDate : date('Y-m-d');
+        $prefix      = $this->db->getPrefix();
+        $hasSalesOrg = $this->db->fieldExists('organization_id', 'sales');
+        $taxIncluded = ! empty(config(OSPOS::class)->settings['tax_included']);
+        $taxSql      = $taxIncluded
+            ? '0'
+            : "COALESCE((SELECT SUM(st.sale_tax_amount) FROM {$prefix}sales_taxes st WHERE st.sale_id = s.sale_id), 0)";
+
+        $arParams = [$asOfDate, $asOfDate];
+        $arOrgSql = '';
+        if ($hasSalesOrg) {
+            $arOrgSql   = ' AND s.organization_id = ?';
+            $arParams[] = TenantContext::currentOrganizationId();
+        }
 
         $arRows = $this->db->query("
             SELECT
-                s.sale_id,
-                DATE(s.sale_time) AS doc_date,
-                DATEDIFF(?, DATE(s.sale_time)) AS days_past,
-                SUM(sp.payment_amount) AS balance
-            FROM {$prefix}sales_payments sp
-            JOIN {$prefix}sales s ON s.sale_id = sp.sale_id
-            WHERE sp.payment_type = 'Due'
-              AND s.sale_status = 0
-              AND DATE(s.sale_time) <= ?
-            GROUP BY s.sale_id, DATE(s.sale_time)
-            HAVING balance > 0
-        ", [$asOfDate, $asOfDate])->getResultArray();
+                inv.sale_id,
+                inv.doc_date,
+                inv.days_past,
+                GREATEST(0, ROUND(inv.invoice_total - inv.paid_amount, 2)) AS balance
+            FROM (
+                SELECT
+                    s.sale_id,
+                    DATE(s.sale_time) AS doc_date,
+                    DATEDIFF(?, DATE(s.sale_time)) AS days_past,
+                    ROUND(
+                        COALESCE((
+                            SELECT SUM(
+                                CASE WHEN si.discount_type = 0
+                                    THEN si.quantity_purchased * si.item_unit_price * (1 - si.discount / 100)
+                                    ELSE si.quantity_purchased * (si.item_unit_price - si.discount)
+                                END
+                            ) FROM {$prefix}sales_items si WHERE si.sale_id = s.sale_id
+                        ), 0)
+                        + {$taxSql},
+                        2
+                    ) AS invoice_total,
+                    ROUND(
+                        COALESCE((
+                            SELECT SUM(sp.payment_amount - COALESCE(sp.cash_refund, 0))
+                            FROM {$prefix}sales_payments sp
+                            WHERE sp.sale_id = s.sale_id
+                              AND COALESCE(sp.cash_adjustment, 0) = 0
+                              AND LOWER(TRIM(sp.payment_type)) NOT LIKE '%due%'
+                        ), 0),
+                        2
+                    ) AS paid_amount
+                FROM {$prefix}sales s
+                WHERE s.sale_status = 0
+                  AND COALESCE(s.sale_type, 0) != 4
+                  AND DATE(s.sale_time) <= ?{$arOrgSql}
+            ) AS inv
+            WHERE (inv.invoice_total - inv.paid_amount) > 0.01
+        ", $arParams)->getResultArray();
 
         $apRows = $this->db->query("
             SELECT

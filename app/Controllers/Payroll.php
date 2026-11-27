@@ -302,4 +302,186 @@ class Payroll extends Secure_Controller
 
         return view('payroll/report', $data);
     }
+
+    public function getCompliance(): string
+    {
+        $rows = [];
+        if ($this->db->tableExists('payroll_compliance_settings')) {
+            if ($this->db->table('payroll_compliance_settings')->countAllResults() === 0) {
+                $now = date('Y-m-d H:i:s');
+                $this->db->table('payroll_compliance_settings')->insertBatch([
+                    ['organization_id' => 1, 'code' => 'SDL', 'name' => 'Skills & Development Levy (SDL)', 'employee_rate_pct' => 0, 'employer_rate_pct' => 3.5, 'is_active' => 1, 'notes' => 'Employer statutory levy', 'updated_at' => $now],
+                    ['organization_id' => 1, 'code' => 'WCF', 'name' => 'Workers Compensation Fund (WCF)', 'employee_rate_pct' => 0, 'employer_rate_pct' => 0.5, 'is_active' => 1, 'notes' => 'Employer statutory contribution', 'updated_at' => $now],
+                    ['organization_id' => 1, 'code' => 'NSSF', 'name' => 'National Social Security Fund (NSSF)', 'employee_rate_pct' => 10, 'employer_rate_pct' => 10, 'is_active' => 1, 'notes' => 'Social security fund', 'updated_at' => $now],
+                ]);
+            }
+            $rows = $this->db->table('payroll_compliance_settings')->orderBy('code', 'ASC')->get()->getResultArray();
+        }
+
+        return view('payroll/compliance', [
+            'section' => 'compliance',
+            'rows'    => $rows,
+            'success' => $this->session->getFlashdata('success'),
+            'error'   => $this->session->getFlashdata('error'),
+        ]);
+    }
+
+    public function postSaveCompliance()
+    {
+        $this->db->table('payroll_compliance_settings')->insert([
+            'organization_id'   => 1,
+            'code'              => strtoupper(trim((string) $this->request->getPost('code', FILTER_SANITIZE_FULL_SPECIAL_CHARS))),
+            'name'              => trim((string) $this->request->getPost('name', FILTER_SANITIZE_FULL_SPECIAL_CHARS)),
+            'employee_rate_pct' => max(0.0, (float) $this->request->getPost('employee_rate_pct')),
+            'employer_rate_pct' => max(0.0, (float) $this->request->getPost('employer_rate_pct')),
+            'is_active'         => 1,
+            'notes'             => trim((string) $this->request->getPost('notes', FILTER_SANITIZE_FULL_SPECIAL_CHARS)) ?: null,
+            'updated_at'        => date('Y-m-d H:i:s'),
+        ]);
+        $this->session->setFlashdata('success', 'Compliance setting saved.');
+
+        return redirect()->to('payroll/compliance');
+    }
+
+    public function getPaye(): string
+    {
+        $rows = [];
+        if ($this->db->tableExists('payroll_paye_brackets')) {
+            if ($this->db->table('payroll_paye_brackets')->countAllResults() === 0) {
+                $this->db->table('payroll_paye_brackets')->insertBatch([
+                    ['organization_id' => 1, 'min_income' => 0, 'max_income' => 270000, 'fixed_amount' => 0, 'rate_pct' => 0, 'is_active' => 1],
+                    ['organization_id' => 1, 'min_income' => 270001, 'max_income' => 520000, 'fixed_amount' => 0, 'rate_pct' => 8, 'is_active' => 1],
+                    ['organization_id' => 1, 'min_income' => 520001, 'max_income' => 760000, 'fixed_amount' => 20000, 'rate_pct' => 20, 'is_active' => 1],
+                    ['organization_id' => 1, 'min_income' => 760001, 'max_income' => 1000000, 'fixed_amount' => 68000, 'rate_pct' => 25, 'is_active' => 1],
+                    ['organization_id' => 1, 'min_income' => 1000001, 'max_income' => null, 'fixed_amount' => 128000, 'rate_pct' => 30, 'is_active' => 1],
+                ]);
+            }
+            $rows = $this->db->table('payroll_paye_brackets')->orderBy('min_income', 'ASC')->get()->getResultArray();
+        }
+
+        return view('payroll/compliance', [
+            'section' => 'paye',
+            'rows'    => $rows,
+            'success' => $this->session->getFlashdata('success'),
+            'error'   => $this->session->getFlashdata('error'),
+        ]);
+    }
+
+    public function postSavePaye()
+    {
+        $maxRaw = $this->request->getPost('max_income');
+        $this->db->table('payroll_paye_brackets')->insert([
+            'organization_id' => 1,
+            'min_income'      => max(0.0, (float) $this->request->getPost('min_income')),
+            'max_income'      => ($maxRaw !== null && $maxRaw !== '') ? max(0.0, (float) $maxRaw) : null,
+            'fixed_amount'    => max(0.0, (float) $this->request->getPost('fixed_amount')),
+            'rate_pct'        => max(0.0, (float) $this->request->getPost('rate_pct')),
+            'is_active'       => 1,
+        ]);
+        $this->session->setFlashdata('success', 'PAYE bracket saved.');
+
+        return redirect()->to('payroll/paye');
+    }
+
+    public function getHealthInsurance(): string
+    {
+        $rows = [];
+        if ($this->db->tableExists('payroll_health_schemes')) {
+            if ($this->db->table('payroll_health_schemes')->countAllResults() === 0) {
+                $this->db->table('payroll_health_schemes')->insert([
+                    'organization_id'   => 1,
+                    'scheme_name'       => 'NHIF (National Health Insurance Fund)',
+                    'employee_rate_pct' => 3.0,
+                    'employer_rate_pct' => 3.0,
+                    'fixed_amount'      => 0,
+                    'is_active'         => 1,
+                ]);
+            }
+            $rows = $this->db->table('payroll_health_schemes')->orderBy('scheme_name', 'ASC')->get()->getResultArray();
+        }
+
+        return view('payroll/compliance', [
+            'section' => 'health',
+            'rows'    => $rows,
+            'success' => $this->session->getFlashdata('success'),
+            'error'   => $this->session->getFlashdata('error'),
+        ]);
+    }
+
+    public function postSaveHealthScheme()
+    {
+        $this->db->table('payroll_health_schemes')->insert([
+            'organization_id'   => 1,
+            'scheme_name'       => trim((string) $this->request->getPost('scheme_name', FILTER_SANITIZE_FULL_SPECIAL_CHARS)),
+            'employee_rate_pct' => max(0.0, (float) $this->request->getPost('employee_rate_pct')),
+            'employer_rate_pct' => max(0.0, (float) $this->request->getPost('employer_rate_pct')),
+            'fixed_amount'      => max(0.0, (float) $this->request->getPost('fixed_amount')),
+            'is_active'         => 1,
+        ]);
+        $this->session->setFlashdata('success', 'Health insurance scheme saved.');
+
+        return redirect()->to('payroll/healthInsurance');
+    }
+
+    public function getReturns(): string
+    {
+        $rows = $this->db->tableExists('payroll_statutory_returns')
+            ? $this->db->table('payroll_statutory_returns')->orderBy('return_id', 'DESC')->get()->getResultArray()
+            : [];
+
+        return view('payroll/compliance', [
+            'section' => 'returns',
+            'rows'    => $rows,
+            'success' => $this->session->getFlashdata('success'),
+            'error'   => $this->session->getFlashdata('error'),
+        ]);
+    }
+
+    public function postSaveReturn()
+    {
+        $this->db->table('payroll_statutory_returns')->insert([
+            'organization_id' => 1,
+            'return_type'     => (string) ($this->request->getPost('return_type') ?: 'PAYE'),
+            'pay_period'      => (string) ($this->request->getPost('pay_period') ?: date('Y-m')),
+            'total_amount'    => max(0.0, (float) $this->request->getPost('total_amount')),
+            'reference_no'    => trim((string) $this->request->getPost('reference_no', FILTER_SANITIZE_FULL_SPECIAL_CHARS)) ?: null,
+            'status'          => 'draft',
+            'created_at'      => date('Y-m-d H:i:s'),
+        ]);
+        $this->session->setFlashdata('success', 'Payroll return saved.');
+
+        return redirect()->to('payroll/returns');
+    }
+
+    public function postFileReturn()
+    {
+        $id = (int) $this->request->getPost('return_id');
+        if ($id > 0) {
+            $this->db->table('payroll_statutory_returns')->where('return_id', $id)->update([
+                'status'   => 'filed',
+                'filed_at' => date('Y-m-d H:i:s'),
+            ]);
+            $this->session->setFlashdata('success', 'Statutory return marked as filed.');
+        }
+
+        return redirect()->to('payroll/returns');
+    }
+
+    public function getAccountingSettings(): string
+    {
+        $rows = $this->db->tableExists('accounting_resource_settings')
+            ? $this->db->table('accounting_resource_settings')->like('resource_key', 'payroll')->orLike('resource_key', 'tax')->get()->getResultArray()
+            : [];
+        $coa = $this->db->tableExists('chart_of_accounts')
+            ? $this->db->table('chart_of_accounts')->orderBy('account_code', 'ASC')->get()->getResultArray()
+            : [];
+
+        return view('payroll/compliance', [
+            'section'      => 'accounting',
+            'rows'         => $rows,
+            'coa_accounts' => $coa,
+            'success'      => $this->session->getFlashdata('success'),
+            'error'        => $this->session->getFlashdata('error'),
+        ]);
+    }
 }

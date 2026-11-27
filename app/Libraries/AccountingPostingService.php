@@ -11,10 +11,31 @@ use Throwable;
 class AccountingPostingService
 {
     private BaseConnection $db;
+    private ?string $lastError = null;
+    private array $lastResult  = [];
 
     public function __construct(?BaseConnection $db = null)
     {
         $this->db = $db ?? Database::connect();
+    }
+
+    public function getLastError(): ?string
+    {
+        return $this->lastError;
+    }
+
+    public function getLastResult(): array
+    {
+        return $this->lastResult;
+    }
+
+    private function fail(string $code, string $message): int
+    {
+        $this->lastError  = $message;
+        $this->lastResult = ['success' => false, 'code' => $code, 'message' => $message];
+        log_message('warning', '[AccountingPostingService] {code}: {message}', ['code' => $code, 'message' => $message]);
+
+        return -1;
     }
 
     public function isLedgerReady(): bool
@@ -24,20 +45,94 @@ class AccountingPostingService
             && $this->db->tableExists('journal_entry_lines');
     }
 
-    public function postCompletedSale(int $saleId, int $employeeId): int
+    public function resolveResourceAccount(
+        int $organizationId,
+        string $resourceKey,
+        string $fallbackCode,
+        string $fallbackName,
+        string $type,
+        string $normalBalance,
+        string $subType = ''
+    ): int {
+        if ($this->db->tableExists('accounting_resource_settings')) {
+            $mapped = $this->db->table('accounting_resource_settings')
+                ->select('default_account_id')
+                ->where('organization_id', $organizationId)
+                ->where('resource_key', $resourceKey)
+                ->get()
+                ->getRowArray();
+            if (! empty($mapped['default_account_id'])) {
+                return (int) $mapped['default_account_id'];
+            }
+        }
+
+        return $this->ensureAccount($organizationId, $fallbackCode, $fallbackName, $type, $normalBalance, $subType);
+    }
+
+    public function reverseSourceEntry(int $organizationId, string $sourceType, int $sourceId, int $employeeId, string $reason = 'Voided transaction'): int
     {
-        if ($saleId < 1 || ! $this->isLedgerReady()) {
+        if ($sourceId < 1 || ! $this->isLedgerReady()) {
             return -1;
+        }
+
+        $origId = $this->findBySource($organizationId, $sourceType, $sourceId);
+        if ($origId < 1) {
+            return -1;
+        }
+
+        $alreadyReversed = $this->findBySource($organizationId, $sourceType . '_reversal', $sourceId);
+        if ($alreadyReversed > 0) {
+            return $alreadyReversed;
+        }
+
+        $origLines = $this->db->table('journal_entry_lines')
+            ->where('journal_entry_id', $origId)
+            ->get()
+            ->getResultArray();
+        if ($origLines === []) {
+            return -1;
+        }
+
+        $revLines = [];
+        foreach ($origLines as $line) {
+            $revLines[] = [
+                'account_id'  => (int) $line['account_id'],
+                'debit'       => round((float) ($line['credit'] ?? 0), 4),
+                'credit'      => round((float) ($line['debit'] ?? 0), 4),
+                'description' => 'Reversal: ' . ($line['description'] ?? $reason),
+            ];
+        }
+
+        return $this->postEntry(
+            $organizationId,
+            date('Y-m-d'),
+            $sourceType . '_reversal',
+            $sourceId,
+            'Reversal (' . $reason . ') for ' . $sourceType . ' #' . $sourceId,
+            $revLines,
+            $employeeId,
+        );
+    }
+
+    public function postCompletedSale(int $saleId, int $employeeId, int $excludePaymentId = 0): int
+    {
+        $this->lastError  = null;
+        $this->lastResult = [];
+
+        if ($saleId < 1 || ! $this->isLedgerReady()) {
+            return $this->fail('ledger_not_ready', 'Invalid sale ID or ledger tables are not ready.');
         }
 
         $sale = $this->db->table('sales')->where('sale_id', $saleId)->get()->getRowArray();
         if ($sale === null || (int) $sale['sale_status'] !== COMPLETED) {
-            return -1;
+            return $this->fail('sale_not_completed', "Sale #{$saleId} not found or not in COMPLETED status.");
         }
 
         $orgId = (int) ($sale['organization_id'] ?? TenantContext::getOrganizationId());
         $existing = $this->findBySource($orgId, 'sale', $saleId);
         if ($existing > 0) {
+            $this->lastResult = ['success' => true, 'code' => 'already_posted', 'journal_entry_id' => $existing];
+
             return $existing;
         }
 
@@ -48,7 +143,7 @@ class AccountingPostingService
             ->get()
             ->getResultArray();
         if ($items === []) {
-            return -1;
+            return $this->fail('empty_sale_items', "Sale #{$saleId} has no line items to post.");
         }
 
         $netSales = 0.0;
@@ -75,10 +170,14 @@ class AccountingPostingService
         $netSales = round($netSales, 4);
         $grossTotal = round($netSales + $taxTotal, 4);
         if (abs($grossTotal) < 0.001) {
-            return -1;
+            return $this->fail('zero_gross_total', "Sale #{$saleId} has a zero gross total.");
         }
 
-        $payments = $this->db->table('sales_payments')->where('sale_id', $saleId)->get()->getResultArray();
+        $paymentsQuery = $this->db->table('sales_payments')->where('sale_id', $saleId);
+        if ($excludePaymentId > 0) {
+            $paymentsQuery->where('payment_id !=', $excludePaymentId);
+        }
+        $payments = $paymentsQuery->get()->getResultArray();
         $cashPaid = 0.0;
         $bankPaid = 0.0;
         $arDue = 0.0;
@@ -106,13 +205,15 @@ class AccountingPostingService
         $ref = (string) ($sale['invoice_number'] ?: ('SALE-' . $saleId));
         $entryDate = substr((string) ($sale['sale_time'] ?? date('Y-m-d')), 0, 10);
 
-        $cashId = $this->ensureAccount($orgId, '1000', 'Cash on Hand', 'asset', 'debit', 'cash');
-        $bankId = $this->ensureAccount($orgId, '1010', 'Bank & Digital Accounts', 'asset', 'debit', 'bank');
-        $arId   = $this->ensureAccount($orgId, '1100', 'Accounts Receivable', 'asset', 'debit', 'ar');
-        $revId  = $this->ensureAccount($orgId, $isReturn ? '4100' : '4000', $isReturn ? 'Sales Returns & Allowances' : 'Sales Revenue', 'revenue', $isReturn ? 'debit' : 'credit');
-        $taxId  = $this->ensureAccount($orgId, '2100', 'Sales Tax Payable', 'liability', 'credit', 'tax');
-        $cogsId = $this->ensureAccount($orgId, '5000', 'Cost of Goods Sold', 'expense', 'debit');
-        $invId  = $this->ensureAccount($orgId, '1200', 'Merchandise Inventory', 'asset', 'debit', 'inventory');
+        $cashId = $this->resolveResourceAccount($orgId, 'cash_on_hand', '1000', 'Cash on Hand', 'asset', 'debit', 'cash');
+        $bankId = $this->resolveResourceAccount($orgId, 'bank_account', '1010', 'Bank & Digital Accounts', 'asset', 'debit', 'bank');
+        $arId   = $this->resolveResourceAccount($orgId, 'accounts_receivable', '1100', 'Accounts Receivable', 'asset', 'debit', 'ar');
+        $revId  = $isReturn
+            ? $this->ensureAccount($orgId, '4100', 'Sales Returns & Allowances', 'revenue', 'debit')
+            : $this->resolveResourceAccount($orgId, 'sales_revenue', '4000', 'Sales Revenue', 'revenue', 'credit');
+        $taxId  = $this->resolveResourceAccount($orgId, 'tax_payable', '2100', 'Sales Tax Payable', 'liability', 'credit', 'tax');
+        $cogsId = $this->resolveResourceAccount($orgId, 'cogs', '5000', 'Cost of Goods Sold', 'expense', 'debit');
+        $invId  = $this->resolveResourceAccount($orgId, 'inventory', '1200', 'Merchandise Inventory', 'asset', 'debit', 'inventory');
 
         $lines = [];
         $absCash = abs($cashPaid);
@@ -195,6 +296,147 @@ class AccountingPostingService
         return $this->reverseEntry($orgId, $originalId, $employeeId, $reason);
     }
 
+    public function postInvoicePayment(
+        int $saleId,
+        int $paymentId,
+        float $amount,
+        string $paymentType,
+        int $employeeId,
+        ?string $paymentDate = null,
+    ): int {
+        $this->lastError  = null;
+        $this->lastResult = [];
+
+        $amount = round($amount, 4);
+        if ($saleId < 1 || $amount <= 0 || ! $this->isLedgerReady()) {
+            return $this->fail('invalid_invoice_payment', 'Invalid invoice payment parameters or ledger tables are not ready.');
+        }
+
+        if (str_contains(strtolower(trim($paymentType)), 'due')) {
+            return -1;
+        }
+
+        $sale = $this->db->table('sales')->where('sale_id', $saleId)->get()->getRowArray();
+        if ($sale === null || (int) $sale['sale_status'] !== COMPLETED) {
+            return $this->fail('sale_not_completed', "Sale #{$saleId} not found or not completed.");
+        }
+
+        $orgId = (int) ($sale['organization_id'] ?? TenantContext::getOrganizationId());
+
+        if ($this->findBySource($orgId, 'sale', $saleId) < 1) {
+            $this->postCompletedSale($saleId, $employeeId, $paymentId);
+        }
+
+        if ($paymentId > 0) {
+            $existing = $this->findBySource($orgId, 'invoice_payment', $paymentId);
+            if ($existing > 0) {
+                $this->lastResult = ['success' => true, 'code' => 'already_posted', 'journal_entry_id' => $existing];
+
+                return $existing;
+            }
+        }
+
+        $isCash     = str_contains(strtolower($paymentType), 'cash');
+        $drAccount  = $isCash
+            ? $this->resolveResourceAccount($orgId, 'cash_on_hand', '1000', 'Cash on Hand', 'asset', 'debit', 'cash')
+            : $this->resolveResourceAccount($orgId, 'bank_account', '1010', 'Bank & Digital Accounts', 'asset', 'debit', 'bank');
+        $arAccount  = $this->resolveResourceAccount($orgId, 'accounts_receivable', '1100', 'Accounts Receivable', 'asset', 'debit', 'ar');
+        $customerId = ! empty($sale['customer_id']) ? (int) $sale['customer_id'] : null;
+        $invoiceRef = (string) ($sale['invoice_number'] ?: ('SALE-' . $saleId));
+        $entryDate  = $paymentDate !== null && trim($paymentDate) !== ''
+            ? substr(trim($paymentDate), 0, 10)
+            : date('Y-m-d');
+
+        return $this->postBalancedJournal([
+            'organization_id' => $orgId,
+            'entry_date'      => $entryDate,
+            'description'     => sprintf('Invoice Payment (%s) for %s', $paymentType, $invoiceRef),
+            'reference'       => $invoiceRef,
+            'entry_type'      => 'auto_ar',
+            'source_type'     => 'invoice_payment',
+            'source_id'       => $paymentId > 0 ? $paymentId : $saleId,
+            'currency_code'   => $this->resolveSaleCurrency($sale),
+            'created_by'      => $employeeId,
+            'lines'           => [
+                [
+                    'account_id' => $drAccount,
+                    'debit'      => $amount,
+                    'credit'     => 0,
+                    'memo'       => sprintf('Payment collected (%s) for %s', $paymentType, $invoiceRef),
+                ],
+                [
+                    'account_id' => $arAccount,
+                    'debit'      => 0,
+                    'credit'     => $amount,
+                    'memo'       => sprintf('AR settlement for %s', $invoiceRef),
+                    'party_type' => 'customer',
+                    'party_id'   => $customerId,
+                ],
+            ],
+        ]);
+    }
+
+    public function syncUnpostedCompletedSales(
+        int $organizationId,
+        int $employeeId,
+        ?string $startDate = null,
+        ?string $endDate = null,
+    ): int {
+        if (! $this->isLedgerReady() || ! $this->db->fieldExists('source_type', 'journal_entries')) {
+            return 0;
+        }
+
+        $prefix      = $this->db->getPrefix();
+        $hasSalesOrg = $this->db->fieldExists('organization_id', 'sales');
+        $hasJeOrg    = $this->db->fieldExists('organization_id', 'journal_entries');
+
+        $params = [COMPLETED];
+        $where  = ['s.sale_status = ?'];
+
+        if ($hasSalesOrg) {
+            $where[]  = 's.organization_id = ?';
+            $params[] = $organizationId;
+        }
+        if ($startDate !== null && trim($startDate) !== '') {
+            $where[]  = 'DATE(s.sale_time) >= ?';
+            $params[] = substr(trim($startDate), 0, 10);
+        }
+        if ($endDate !== null && trim($endDate) !== '') {
+            $where[]  = 'DATE(s.sale_time) <= ?';
+            $params[] = substr(trim($endDate), 0, 10);
+        }
+
+        $jeOrgClause = '';
+        if ($hasJeOrg) {
+            $jeOrgClause = ' AND je.organization_id = ?';
+            $params[]    = $organizationId;
+        }
+
+        $sql = "SELECT s.sale_id
+            FROM {$prefix}sales s
+            WHERE " . implode(' AND ', $where) . "
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM {$prefix}journal_entries je
+                  WHERE je.source_type = 'sale'
+                    AND je.source_id = s.sale_id
+                    AND je.status = 'posted'{$jeOrgClause}
+              )
+            ORDER BY s.sale_id ASC";
+
+        $rows   = $this->db->query($sql, $params)->getResultArray();
+        $posted = 0;
+
+        foreach ($rows as $row) {
+            $jeId = $this->postCompletedSale((int) $row['sale_id'], $employeeId);
+            if ($jeId > 0) {
+                $posted++;
+            }
+        }
+
+        return $posted;
+    }
+
     public function postPaymentReceipt(int $receiptId, int $employeeId): int
     {
         if ($receiptId < 1 || ! $this->isLedgerReady() || ! $this->db->tableExists('payment_receipts')) {
@@ -217,10 +459,12 @@ class AccountingPostingService
             return -1;
         }
 
-        $method = strtolower((string) ($receipt['payment_method'] ?? ''));
-        $isCash = str_contains($method, 'cash');
-        $cashBankId = $this->ensureAccount($orgId, $isCash ? '1000' : '1010', $isCash ? 'Cash on Hand' : 'Bank & Digital Accounts', 'asset', 'debit', $isCash ? 'cash' : 'bank');
-        $arId       = $this->ensureAccount($orgId, '1100', 'Accounts Receivable', 'asset', 'debit', 'ar');
+        $method     = strtolower((string) ($receipt['payment_method'] ?? ''));
+        $isCash     = str_contains($method, 'cash');
+        $cashBankId = $isCash
+            ? $this->resolveResourceAccount($orgId, 'cash_on_hand', '1000', 'Cash on Hand', 'asset', 'debit', 'cash')
+            : $this->resolveResourceAccount($orgId, 'bank_account', '1010', 'Bank & Digital Accounts', 'asset', 'debit', 'bank');
+        $arId       = $this->resolveResourceAccount($orgId, 'accounts_receivable', '1100', 'Accounts Receivable', 'asset', 'debit', 'ar');
         $ref        = (string) ($receipt['receipt_number'] ?: ('RC-' . $receiptId));
         $customerId = ! empty($receipt['customer_id']) ? (int) $receipt['customer_id'] : null;
 

@@ -170,14 +170,16 @@
         <?php if (!empty($sale_info['email'])): ?>
             $('#send_invoice').click(function(event) {
                 if (confirm("<?= lang('Sales.invoice_confirm') . ' ' . $sale_info['email'] ?>")) {
-                    $.get("<?= esc("$controller_name/sendPdf/" . $sale_info['sale_id']) ?>",
+                    $.get("<?= esc(site_url($controller_name . '/sendPdf/' . $sale_info['sale_id'])) ?>",
                         function(response) {
-                            BootstrapDialog.closeAll();
+                            if (typeof BootstrapDialog !== 'undefined') {
+                                BootstrapDialog.closeAll();
+                            }
                             $.notify({
                                 message: response.message
                             }, {
                                 type: response.success ? 'success' : 'danger'
-                            })
+                            });
                         }, 'json'
                     );
                 }
@@ -193,11 +195,11 @@
         };
 
         $('#customer_name').autocomplete({
-            source: "<?= 'customers/suggest' ?>",
+            source: "<?= esc(site_url('customers/suggest')) ?>",
             minChars: 0,
             delay: 15,
             cacheLength: 1,
-            appendTo: '.modal-content',
+            appendTo: $('.modal-content').length ? '.modal-content' : 'body',
             select: fill_value_customer,
             focus: fill_value_customer
         });
@@ -209,11 +211,11 @@
         };
 
         $('#employee_name').autocomplete({
-            source: "<?= 'employees/suggest' ?>",
+            source: "<?= esc(site_url('employees/suggest')) ?>",
             minChars: 0,
             delay: 15,
             cacheLength: 1,
-            appendTo: '.modal-content',
+            appendTo: $('.modal-content').length ? '.modal-content' : 'body',
             select: fill_value_employee,
             focus: fill_value_employee
         });
@@ -233,25 +235,43 @@
         });
 
         $('button#delete').click(function() {
-            dialog_support.hide();
+            if (typeof dialog_support !== 'undefined') {
+                dialog_support.hide();
+            }
             table_support.do_delete("<?= esc($controller_name); ?>", <?= $sale_info['sale_id'] ?>);
         });
 
         $('button#restore').click(function() {
-            dialog_support.hide();
+            if (typeof dialog_support !== 'undefined') {
+                dialog_support.hide();
+            }
             table_support.do_restore("<?= esc($controller_name) ?>", <?= $sale_info['sale_id'] ?>);
         });
+
+        const isStandaloneEdit = <?= service('request')->isAJAX() ? 'false' : 'true' ?>;
 
         $('#sales_edit_form').validate($.extend({
             submitHandler: function(form) {
                 $(form).ajaxSubmit({
                     success: function(response) {
-                        dialog_support.hide();
+                        if (isStandaloneEdit) {
+                            if (response && response.success) {
+                                $.notify({ message: response.message || 'Sale updated.' }, { type: 'success' });
+                                window.location.href = "<?= esc(! empty($sale_info['invoice_number']) ? site_url('sales/invoice/' . $sale_info['sale_id']) : site_url('sales/manage')) ?>";
+                            } else {
+                                $.notify({ message: (response && response.message) || 'Unable to update sale.' }, { type: 'danger' });
+                            }
+                            return;
+                        }
+
+                        if (typeof dialog_support !== 'undefined') {
+                            dialog_support.hide();
+                        }
                         table_support.handle_submit("<?= esc($controller_name) ?>", response);
 
                         const params = $.param(table_support.query_params());
-                        $.get("<?= $controller_name; ?>/search?" + params, function(response) {
-                            $("#payment_summary").html(response.payment_summary);
+                        $.get("<?= esc(site_url($controller_name . '/search')) ?>?" + params, function(searchResponse) {
+                            $("#payment_summary").html(searchResponse.payment_summary);
                         }, 'json');
                     },
                     dataType: 'json'
@@ -263,7 +283,7 @@
             rules: {
                 invoice_number: {
                     remote: {
-                        url: "<?= esc("$controller_name/checkInvoiceNumber") ?>",
+                        url: "<?= esc(site_url($controller_name . '/checkInvoiceNumber')) ?>",
                         type: 'POST',
                         data: {
                             'sale_id': <?= $sale_info['sale_id'] ?>,
@@ -278,7 +298,7 @@
             messages: {
                 invoice_number: "<?= lang('Sales.invoice_number_duplicate') ?>"
             }
-        }, form_support.error));
+        }, typeof form_support !== 'undefined' ? form_support.error : {}));
     });
 </script>
 

@@ -51,6 +51,26 @@
             </div>
 
             <div class="form-group form-group-sm">
+                <?= form_label('Official Stamp', 'company_stamp', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
+                <div class="col-xs-9 col-sm-6 col-md-5 col-lg-4">
+                    <div class="fileinput <?= ! empty($stamp_exists) ? 'fileinput-exists' : 'fileinput-new' ?>" data-provides="fileinput">
+                        <div class="fileinput-new thumbnail" style="width: 160px; height: 120px;"></div>
+                        <div class="fileinput-preview fileinput-exists thumbnail" style="max-width: 160px; max-height: 120px;">
+                            <img alt="Official Stamp" src="<?= esc($stamp_src ?? '', 'attr') ?>" style="max-height: 100%; max-width: 100%;">
+                        </div>
+                        <div>
+                            <span class="btn btn-default btn-sm btn-file">
+                                <span class="fileinput-new"><?= lang('Config.company_select_image') ?></span>
+                                <span class="fileinput-exists"><?= lang('Config.company_change_image') ?></span>
+                                <input type="file" name="company_stamp" accept="image/*">
+                            </span>
+                            <a href="#" class="btn btn-default btn-sm fileinput-exists" data-dismiss="fileinput"><?= lang('Config.company_remove_image') ?></a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group form-group-sm">
                 <?= form_label(lang('Config.address'), 'address', ['class' => 'control-label col-xs-3 col-sm-2 text-danger required']) ?>
                 <div class="col-xs-9 col-sm-6 col-md-5 col-lg-4">
                     <?= form_textarea([

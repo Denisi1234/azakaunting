@@ -49,6 +49,13 @@ class PaymentReceipt extends Model
     public function get_info(int $receipt_id): ?object
     {
         $builder = $this->db->table('payment_receipts');
+        $builder->select(
+            'payment_receipts.*, '
+            . 'customer.first_name AS customer_first_name, customer.last_name AS customer_last_name, '
+            . 'customer.email AS email, customer.phone_number AS phone_number, customer.address_1 AS address_1, '
+            . 'receivedBy.first_name AS received_by_first_name, receivedBy.last_name AS received_by_last_name, '
+            . 'createdBy.first_name AS created_by_first_name, createdBy.last_name AS created_by_last_name',
+        );
         $builder->join('people AS customer', 'payment_receipts.customer_id = customer.person_id', 'LEFT');
         $builder->join('people AS receivedBy', 'payment_receipts.received_by = receivedBy.person_id', 'LEFT');
         $builder->join('people AS createdBy', 'payment_receipts.created_by = createdBy.person_id', 'LEFT');
@@ -57,9 +64,9 @@ class PaymentReceipt extends Model
         $result = $builder->get()->getRow();
 
         if ($result) {
-            $result->customer_name    = $result->first_name && $result->last_name ? $result->first_name . ' ' . $result->last_name : '';
-            $result->received_by_name = $result->receivedBy->first_name && $result->receivedBy->last_name ? $result->receivedBy->first_name . ' ' . $result->receivedBy->last_name : '';
-            $result->created_by_name  = $result->createdBy->first_name && $result->createdBy->last_name ? $result->createdBy->first_name . ' ' . $result->createdBy->last_name : '';
+            $result->customer_name    = trim(($result->customer_first_name ?? '') . ' ' . ($result->customer_last_name ?? ''));
+            $result->received_by_name = trim(($result->received_by_first_name ?? '') . ' ' . ($result->received_by_last_name ?? ''));
+            $result->created_by_name  = trim(($result->created_by_first_name ?? '') . ' ' . ($result->created_by_last_name ?? ''));
         }
 
         return $result;
@@ -104,34 +111,50 @@ class PaymentReceipt extends Model
      */
     public function save_value(array $receipt_data): int
     {
-        $config = config(OSPOS::class)->settings;
+        $isUpdate = isset($receipt_data['receipt_id']) && (int) $receipt_data['receipt_id'] > 0;
+        $now      = date('Y-m-d H:i:s');
+
+        $receipt_data['payment_date']    ??= date('Y-m-d');
+        $receipt_data['deposit_account'] ??= '';
+        $receipt_data['status']          ??= 'confirmed';
+        $receipt_data['updated_at']       = $now;
 
         $this->db->transStart();
 
-        $receipt_data['created_at'] = date('Y-m-d H:i:s');
-        $receipt_data['payment_date'] ??= date('Y-m-d');
-
         $builder = $this->db->table('payment_receipts');
 
-        if (isset($receipt_data['receipt_id']) && $receipt_data['receipt_id'] !== NEW_ENTRY) {
-            $builder->where('receipt_id', $receipt_data['receipt_id']);
-            $builder->update($receipt_data);
+        if ($isUpdate) {
+            $receiptId = (int) $receipt_data['receipt_id'];
+            $existing  = $builder->where('receipt_id', $receiptId)->get()->getRowArray();
+            $builder->where('receipt_id', $receiptId)->update($receipt_data);
+            $receiptNumber = (string) ($receipt_data['receipt_number'] ?? $existing['receipt_number'] ?? ('RC-' . $receiptId));
         } else {
-            if (! isset($receipt_data['receipt_number'])) {
+            unset($receipt_data['receipt_id']);
+            $receipt_data['created_at'] ??= $now;
+            $receipt_data['created_by'] ??= (int) ($receipt_data['received_by'] ?? 1);
+            if (empty($receipt_data['receipt_number'])) {
                 $receipt_data['receipt_number'] = $this->generate_unique_receipt_number();
             }
-            $success = $builder->insert($receipt_data);
+            $receiptNumber = (string) $receipt_data['receipt_number'];
+            $success       = $builder->insert($receipt_data);
             if ($success === false) {
                 $this->db->transRollback();
 
                 return -1;
             }
+            $receiptId = (int) $this->db->insertID();
         }
 
-        $receiptId = (int) ($receipt_data['receipt_id'] ?? $this->db->insertID());
-
-        if (isset($receipt_data['invoice_reference']) && ! empty($receipt_data['invoice_reference'])) {
-            $this->update_invoice_balance($receipt_data['invoice_reference'], $receipt_data['payment_amount']);
+        $linkedSaleId = null;
+        if (($receipt_data['status'] ?? 'confirmed') === 'confirmed' && ! empty($receipt_data['invoice_reference'])) {
+            $linkedSaleId = $this->applyReceiptToInvoice(
+                (string) $receipt_data['invoice_reference'],
+                (float) ($receipt_data['payment_amount'] ?? 0),
+                (string) ($receipt_data['payment_method'] ?? 'Cash'),
+                (string) $receipt_data['payment_date'],
+                (int) ($receipt_data['received_by'] ?? 1),
+                $receiptNumber,
+            );
         }
 
         $this->db->transComplete();
@@ -141,37 +164,62 @@ class PaymentReceipt extends Model
         }
 
         if (($receipt_data['status'] ?? 'confirmed') === 'confirmed') {
-            (new AccountingPostingService($this->db))->postPaymentReceipt(
-                $receiptId,
-                (int) ($receipt_data['received_by'] ?? 1),
-            );
+            $postingService = new AccountingPostingService($this->db);
+            $actorId        = (int) ($receipt_data['received_by'] ?? 1);
+            if ($linkedSaleId !== null && $linkedSaleId > 0) {
+                $postingService->postCompletedSale($linkedSaleId, $actorId);
+            }
+            $postingService->postPaymentReceipt($receiptId, $actorId);
         }
 
         return $receiptId;
     }
 
-    /**
-     * Update invoice balance after receipt creation
-     */
-    private function update_invoice_balance(string $invoiceReference, float $paymentAmount): void
-    {
-        $config = config(OSPOS::class)->settings;
-
-        $lockSuffix = $this->db->DBDriver === 'MySQLi' ? ' FOR UPDATE' : '';
-
-        $sql = 'SELECT sale_id, ROUND(SUM(sale_payment_amount - cash_refund), ' . $config['currency_decimals'] . ') AS amount_due ' .
-            'FROM ' . $this->db->prefixTable('sales_payments') .
-            'WHERE sale_id IN (SELECT sale_id FROM ' . $this->db->prefixTable('sales') .
-            'WHERE invoice_number = ? ' . $lockSuffix . ') ' .
-            'GROUP BY sale_id';
-
-        $payments = $this->db->query($sql, [$invoiceReference])->getResultArray();
-
-        foreach ($payments as $payment) {
-            $newBalance = max(0, $payment['amount_due'] - $paymentAmount);
-            $this->db->query('UPDATE ' . $this->db->prefixTable('sales') . ' SET balance = ? WHERE sale_id = ?', [$newBalance, $payment['sale_id']]);
-            $paymentAmount = max(0, $paymentAmount - $payment['amount_due']);
+    private function applyReceiptToInvoice(
+        string $invoiceReference,
+        float $paymentAmount,
+        string $paymentMethod,
+        string $paymentDate,
+        int $receivedBy,
+        string $receiptNumber,
+    ): ?int {
+        $invoiceReference = trim($invoiceReference);
+        if ($invoiceReference === '' || $paymentAmount <= 0) {
+            return null;
         }
+
+        $sale = $this->db->table('sales')
+            ->where('invoice_number', $invoiceReference)
+            ->where('sale_status', COMPLETED)
+            ->orderBy('sale_id', 'DESC')
+            ->get(1)
+            ->getRowArray();
+
+        if ($sale === null) {
+            return null;
+        }
+
+        $saleId   = (int) $sale['sale_id'];
+        $refCode  = mb_substr($receiptNumber, 0, 40);
+        $existing = $this->db->table('sales_payments')
+            ->where('sale_id', $saleId)
+            ->where('reference_code', $refCode)
+            ->countAllResults();
+
+        if ($existing === 0) {
+            $this->db->table('sales_payments')->insert([
+                'sale_id'         => $saleId,
+                'payment_type'    => mb_substr($paymentMethod, 0, 40),
+                'payment_amount'  => round($paymentAmount, 2),
+                'cash_refund'     => 0,
+                'cash_adjustment' => CASH_ADJUSTMENT_FALSE,
+                'employee_id'     => $receivedBy,
+                'payment_time'    => substr($paymentDate, 0, 10) . ' ' . date('H:i:s'),
+                'reference_code'  => $refCode,
+            ]);
+        }
+
+        return $saleId;
     }
 
     /**
@@ -226,8 +274,9 @@ class PaymentReceipt extends Model
         $decimals = totals_decimals();
 
         $builder = $this->db->table('payment_receipts AS pr');
-        $builder->select('pr.receipt_id, pr.receipt_number, pr.customer_id, pr.payment_date, pr.payment_amount, pr.payment_method, pr.status, pr.invoice_reference, pr.transaction_reference');
+        $builder->select('pr.receipt_id, pr.receipt_number, pr.customer_id, pr.payment_date, pr.payment_amount, pr.payment_method, pr.status, pr.invoice_reference, pr.transaction_reference, TRIM(CONCAT(COALESCE(customer.first_name, ""), " ", COALESCE(customer.last_name, ""))) AS customer_name', false);
         $builder->join('people AS customer', 'pr.customer_id = customer.person_id', 'LEFT');
+        $builder->where('pr.deleted', 0);
 
         if (! empty($filters['start_date']) && ! empty($filters['end_date'])) {
             $where = 'pr.payment_date BETWEEN ' . $this->db->escape($filters['start_date']) . ' AND ' . $this->db->escape($filters['end_date']);

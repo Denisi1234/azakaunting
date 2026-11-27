@@ -94,7 +94,7 @@
     <div class="panel panel-default">
         <div class="panel-heading"><strong>Active Budgets vs Actual Utilization</strong></div>
         <div class="panel-body">
-            <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-pagination="true">
+            <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-export-types="['json', 'xml', 'csv', 'txt', 'sql', 'excel', 'pdf']" data-pagination="true">
                 <thead>
                     <tr>
                         <th>Code</th>
@@ -217,7 +217,7 @@
     <div class="panel panel-default">
         <div class="panel-heading"><strong>Configured Currencies</strong></div>
         <div class="panel-body">
-            <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-pagination="true">
+            <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-export-types="['json', 'xml', 'csv', 'txt', 'sql', 'excel', 'pdf']" data-pagination="true">
                 <thead><tr><th>Code</th><th>Currency</th><th>Symbol</th><th class="text-right">Exchange Rate</th><th>Base Currency</th></tr></thead>
                 <tbody>
                     <?php foreach ($currencies as $c): ?>
@@ -317,7 +317,7 @@
     <div class="panel panel-default">
         <div class="panel-heading"><strong>Payment Authorization Queue (Approval + Execution with Segregation of Duties)</strong></div>
         <div class="panel-body">
-            <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-pagination="true">
+            <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-export-types="['json', 'xml', 'csv', 'txt', 'sql', 'excel', 'pdf']" data-pagination="true">
                 <thead>
                     <tr>
                         <th>Auth #</th>

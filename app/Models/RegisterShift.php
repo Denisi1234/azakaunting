@@ -50,10 +50,12 @@ class RegisterShift extends Model
 
     public function getExpectedCash(int $shiftId): float
     {
+        $salesPaymentsTable = $this->db->prefixTable('sales_payments');
         $cashSales = $this->db->table('sales_payments')
-            ->select('SUM(payment_amount - cash_refund) AS amount', false)
+            ->select("SUM({$salesPaymentsTable}.payment_amount - COALESCE({$salesPaymentsTable}.cash_refund, 0)) AS amount", false)
             ->join('sales', 'sales.sale_id = sales_payments.sale_id')
             ->where('sales.register_shift_id', $shiftId)
+            ->where('sales.sale_status', COMPLETED)
             ->where('sales_payments.payment_type', lang('Sales.cash'))
             ->get()
             ->getRow();

@@ -132,6 +132,8 @@ class Items extends Secure_Controller
             'search_custom'     => false,
             'is_deleted'        => false,
             'temporary'         => false,
+            'stock_type'        => $this->request->getGet('stock_type'),
+            'item_type'         => $this->request->getGet('item_type'),
             'definition_ids'    => $definitionIds
         ];
 

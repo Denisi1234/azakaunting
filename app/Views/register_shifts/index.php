@@ -69,6 +69,18 @@
                     <div class="col-md-6">
                         <h4><?= lang('Sales.shift_close') ?></h4>
                         <?= form_open('register_shifts/close', ['class' => 'form-horizontal']) ?>
+                            <div class="well well-sm" style="margin-bottom: 10px;">
+                                <strong class="small">Quick Denomination Counter (TZS)</strong>
+                                <div class="row" style="margin-top: 6px;">
+                                    <?php foreach ([10000, 5000, 2000, 1000, 500] as $denom): ?>
+                                        <div class="col-xs-4" style="margin-bottom: 6px;">
+                                            <label class="small text-muted" style="margin-bottom: 2px;"><?= number_format($denom) ?></label>
+                                            <input type="number" min="0" step="1" class="form-control input-sm denom-qty" data-denom="<?= $denom ?>" placeholder="0">
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
+                                <div class="small text-muted">Variance preview: <strong id="shift_variance_preview">0.00</strong></div>
+                            </div>
                             <div class="form-group">
                                 <?= form_label(lang('Sales.shift_counted_cash'), 'closing_cash', ['class' => 'control-label col-sm-4']) ?>
                                 <div class="col-sm-8"><?= form_input(['name' => 'closing_cash', 'id' => 'closing_cash', 'class' => 'form-control', 'type' => 'number', 'min' => '0', 'step' => '0.01', 'required' => true]) ?></div>
@@ -79,6 +91,32 @@
                             </div>
                             <button class="btn btn-primary" type="submit"><?= lang('Sales.shift_close') ?></button>
                         <?= form_close() ?>
+                        <script>
+                        (function() {
+                            const expectedCash = <?= json_encode((float) ($expected_cash ?? 0)) ?>;
+                            const closingInput = document.getElementById('closing_cash');
+                            const previewEl = document.getElementById('shift_variance_preview');
+                            const updateVariance = function() {
+                                const counted = parseFloat(closingInput.value || '0') || 0;
+                                const diff = counted - expectedCash;
+                                previewEl.textContent = (diff >= 0 ? '+' : '') + diff.toFixed(2);
+                                previewEl.style.color = Math.abs(diff) < 0.01 ? '#15803d' : '#b91c1c';
+                            };
+                            document.querySelectorAll('.denom-qty').forEach(function(el) {
+                                el.addEventListener('input', function() {
+                                    let sum = 0;
+                                    document.querySelectorAll('.denom-qty').forEach(function(item) {
+                                        sum += (parseInt(item.value || '0', 10) || 0) * parseInt(item.dataset.denom, 10);
+                                    });
+                                    closingInput.value = sum.toFixed(2);
+                                    updateVariance();
+                                });
+                            });
+                            if (closingInput) {
+                                closingInput.addEventListener('input', updateVariance);
+                            }
+                        })();
+                        </script>
                     </div>
                 </div>
 

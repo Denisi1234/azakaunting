@@ -146,7 +146,7 @@ class Sale extends Model
             $count_only = false;
         }
 
-        $config    = config(OSPOS::class)->settings;
+        $config        = config(OSPOS::class)->settings;
         $db_prefix = $this->db->getPrefix();
         $decimals  = totals_decimals();
 
@@ -492,6 +492,7 @@ class Sale extends Model
         $success = $builder->update($update_data);
 
         // Touch payment only if update sale is successful and there is a payments object otherwise the result would be to delete all the payments associated to the sale
+        $insertedPayments = [];
         if ($success && ! empty($sale_data['payments'])) {
             // Run these queries as a transaction, we want to make sure we do all or nothing
     
@@ -517,9 +518,17 @@ class Sale extends Model
                         'cash_refund'     => $cash_refund,
                         'cash_adjustment' => $cash_adjustment,
                         'employee_id'     => $employee_id,
-                        'reference_code'  => $payment['reference_code'] ?? null,
+                        'reference_code'  => (string) ($payment['reference_code'] ?? ''),
                     ];
                     $success = $builder->insert($sales_payments_data);
+                    if ($success) {
+                        $insertedPayments[] = [
+                            'payment_id'     => (int) $this->db->insertID(),
+                            'payment_type'   => (string) $payment_type,
+                            'payment_amount' => round((float) $payment_amount - (float) $cash_refund, 4),
+                            'employee_id'    => (int) $employee_id,
+                        ];
+                    }
                 } elseif ($payment_id !== NEW_ENTRY) {
                     if ($payment_amount !== 0) {
                         // Update existing payment transactions (payment_type only)
@@ -554,7 +563,7 @@ class Sale extends Model
      */
      public function save_value(
          int|null $saleId,
-         string &$saleStatus,
+         int|string &$saleStatus,
          array &$items,
          int $customerId,
          int $employeeId,
@@ -568,7 +577,8 @@ class Sale extends Model
          ?array &$salesTaxes,
          array $quoteDetails = [],
      ): int {    // TODO: this method returns the sale_id but the override is expecting it to return a bool. The signature needs to be reworked.  Generally when there are more than 3 maybe 4 parameters, there's a good chance that an object needs to be passed rather than so many params.
-        $config    = config(OSPOS::class)->settings;
+        $config        = config(OSPOS::class)->settings;
+        $saleStatusInt = (int) $saleStatus;
         $attribute = model(Attribute::class);
         $customer  = model(Customer::class);
         $giftcard  = model(Giftcard::class);
@@ -619,7 +629,7 @@ class Sale extends Model
 
         $creditLimit = null;
         $previousOutstanding = 0.0;
-        if ($saleStatus === COMPLETED && in_array($saleType, [SALE_TYPE_POS, SALE_TYPE_INVOICE], true) && $salesData['customer_id'] !== null) {
+        if ($saleStatusInt === COMPLETED && in_array($saleType, [SALE_TYPE_POS, SALE_TYPE_INVOICE], true) && $salesData['customer_id'] !== null) {
             $lockSuffix = $this->db->DBDriver === 'MySQLi' ? ' FOR UPDATE' : '';
             $customerRow = $this->db->query(
                 'SELECT credit_limit FROM ' . $this->db->prefixTable('customers') . ' WHERE person_id = ?' . $lockSuffix,
@@ -632,7 +642,7 @@ class Sale extends Model
             }
         }
 
-        if ($saleId !== NEW_ENTRY) {
+        if ($saleId !== null && $saleId !== NEW_ENTRY) {
             $this->clear_suspended_sale_detail($saleId);
         }
 
@@ -713,7 +723,7 @@ class Sale extends Model
             $builder = $this->db->table('sales_items');
             $builder->insert($salesItemsData);
 
-            if ($curItemInfo->stock_type === HAS_STOCK && $saleStatus === COMPLETED) {    // TODO: === ?
+            if ($curItemInfo->stock_type === HAS_STOCK && $saleStatusInt === COMPLETED) {
                 // Update stock quantity if item type is a standard stock item and the sale is a standard sale
                 if (! $itemQuantity->changeQuantity(
                     $itemData['item_id'],
@@ -752,9 +762,9 @@ class Sale extends Model
             $this->save_sales_items_taxes($saleId, $salesTaxes[1]);
         }
 
-        if ($config['dinner_table_enable']) {
+        if ($config['dinner_table_enable'] && $dinnerTableId !== null) {
             $dinnerTable = model(Dinner_table::class);
-            if ($saleStatus === COMPLETED) {    // TODO: === ?
+            if ($saleStatusInt === COMPLETED) {
                 $dinnerTable->release($dinnerTableId);
             } else {
                 $dinnerTable->occupy($dinnerTableId);
@@ -783,7 +793,7 @@ class Sale extends Model
             return -1;
         }
 
-        if ($saleStatus === COMPLETED) {
+        if ($saleStatusInt === COMPLETED) {
             (new AccountingPostingService($this->db))->postCompletedSale($saleId, $employeeId);
         }
 
@@ -1315,17 +1325,17 @@ class Sale extends Model
     /**
      * Gets the dinner table for the selected sale
      */
-     public function get_dinner_table(int $sale_id)    // TODO: this is returning null or the table_id.  We can keep it this way but multiple return types can't be declared until PHP 8.x
-     {
-         if ($sale_id === NEW_ENTRY || $sale_id === null) {
-             return null;
-         }
+    public function get_dinner_table(int $saleId): ?int
+    {
+        if ($saleId === NEW_ENTRY) {
+            return null;
+        }
 
-         $builder = $this->db->table('sales');
-         $builder->where('sale_id', $sale_id);
+        $sale = $this->db->table('sales')->where('sale_id', $saleId)->get()->getRow();
+        $dinnerTableId = $sale->dinner_table_id ?? null;
 
-         return $builder->get()->getRow()->dinner_table_id;
-     }
+        return $dinnerTableId === null ? null : (int) $dinnerTableId;
+    }
 
     /**
      * Gets the sale type for the selected sale
@@ -1470,7 +1480,7 @@ class Sale extends Model
      * Removes a selected sale from the sales table.
      * This function should only be called for suspended sales that are being restored to the current cart
      */
-    public function delete_suspended_sale(int $sale_id): bool
+    public function delete_suspended_sale(int $saleId): bool
     {
         // Run these queries as a transaction, we want to make sure we do all or nothing
 
@@ -1478,12 +1488,13 @@ class Sale extends Model
         $config = config(OSPOS::class)->settings;
 
         if ($config['dinner_table_enable']) {
-            $dinner_table    = model(Dinner_table::class);
-            $dinner_table_id = $this->get_dinner_table($sale_id);
-            $dinner_table->release($dinner_table_id);
+            $dinnerTableId = $this->get_dinner_table($saleId);
+            if ($dinnerTableId !== null) {
+                model(Dinner_table::class)->release($dinnerTableId);
+            }
         }
 
-        $this->update_sale_status($sale_id, CANCELED);
+        $this->update_sale_status($saleId, CANCELED);
 
         $this->db->transComplete();
 
@@ -1494,29 +1505,25 @@ class Sale extends Model
      * This clears the sales detail for a given sale_id before the detail is re-saved.
      * This allows us to reuse the same sale_id
      */
-     public function clear_suspended_sale_detail(int|null $sale_id): bool
-     {
- 
+    public function clear_suspended_sale_detail(?int $saleId): bool
+    {
+        if ($saleId === null || $saleId === NEW_ENTRY) {
+            return true;
+        }
+
         $this->db->transStart();
-         $config = config(OSPOS::class)->settings;
+        $config = config(OSPOS::class)->settings;
 
-         if ($config['dinner_table_enable']) {
-             $dinner_table    = model(Dinner_table::class);
-             $dinner_table_id = $this->get_dinner_table($sale_id);
-             $dinner_table->release($dinner_table_id);
-         }
+        if ($config['dinner_table_enable']) {
+            $dinnerTableId = $this->get_dinner_table($saleId);
+            if ($dinnerTableId !== null) {
+                model(Dinner_table::class)->release($dinnerTableId);
+            }
+        }
 
-         $builder = $this->db->table('sales_payments');
-         $builder->delete(['sale_id' => $sale_id]);
-
-         $builder = $this->db->table('sales_items_taxes');
-         $builder->delete(['sale_id' => $sale_id]);
-
-         $builder = $this->db->table('sales_items');
-        $builder->delete(['sale_id' => $sale_id]);
-
-        $builder = $this->db->table('sales_taxes');
-        $builder->delete(['sale_id' => $sale_id]);
+        foreach (['sales_payments', 'sales_items_taxes', 'sales_items', 'sales_taxes'] as $table) {
+            $this->db->table($table)->delete(['sale_id' => $saleId]);
+        }
 
         $this->db->transComplete();
 

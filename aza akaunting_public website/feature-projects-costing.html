@@ -21,9 +21,9 @@
     <link rel="stylesheet" href="assets/css/module-css/footer-section.css">
     <link rel="stylesheet" href="assets/css/style.css">
     <link rel="stylesheet" href="assets/css/responsive.css">
-    <link rel="apple-touch-icon" sizes="180x180" href="assets/images/favicon/aza_kaunting logo.jpeg">
-    <link rel="icon" type="image/png" href="assets/images/favicon/aza_kaunting logo.jpeg" sizes="32x32">
-    <link rel="icon" type="image/png" href="assets/images/favicon/aza_kaunting logo.jpeg" sizes="16x16">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/aza_assert/aza-app-logo.png">
+    <link rel="icon" type="image/png" href="assets/aza_assert/aza-app-logo.png" sizes="32x32">
+    <link rel="icon" type="image/png" href="assets/aza_assert/aza-app-logo.png" sizes="16x16">
     <style>
         .boxed_wrapper { overflow: visible !important; overflow-x: clip !important; }
         .service-details-area { padding: 50px 0 110px; overflow: visible !important; }
@@ -53,6 +53,8 @@
         .feature-pager a:hover { color: var(--thm-base); }
         @media (max-width: 991px) { .feature-sidebar { margin-bottom: 40px; } }
     </style>
+    <link rel="stylesheet" href="assets/css/feature-clean.css">
+    <link rel="stylesheet" href="assets/css/mobile-clean.css">
 </head>
 
 <body>
@@ -63,19 +65,18 @@
                 <div class="outer-box">
                     <div class="header-style3-bottom__left">
                         <div class="main-logo-box">
-                            <a href="index.html"><img src="assets/aza_assert/aza_kaunting logo.jpeg" alt="Aza Akaunting" title="Aza Akaunting"></a>
+                            <a href="index.html"><img src="assets/aza_assert/aza-app-logo.png" alt="Aza Akaunting" title="Aza Akaunting"><span class="aza-brand-wordmark">Aza Akaunting</span></a>
                         </div>
                     </div>
                     <div class="header-style3-bottom__middle">
                         <div class="nav-outer style3 clearfix">
-                            <div class="mobile-nav-toggler"><div class="inner"><span class="icon-bar"></span><span class="icon-bar"></span><span class="icon-bar"></span></div></div>
+                            <button type="button" class="mobile-nav-toggler" aria-label="Open menu"><div class="inner"><span class="icon-bar"></span><span class="icon-bar"></span><span class="icon-bar"></span></div></button>
                             <nav class="main-menu style3 navbar-expand-md navbar-light">
                                 <div class="collapse navbar-collapse show clearfix" id="navbarSupportedContent">
                                     <ul class="navigation clearfix">
                                         <li><a href="index.html"><span>Home</span></a></li>
                                         <li class="aza-has-mega dropdown current"><a href="feature-details.html"><span>Products &amp; Solutions <i class="fa fa-angle-down aza-caret"></i></span></a></li>
                                         <li><a href="index.html#pricing"><span>Pricing</span></a></li>
-                                        <li><a href="about.html"><span>About</span></a></li>
                                         <li><a href="faq.html"><span>FAQ</span></a></li>
                                     </ul>
                                 </div>
@@ -84,8 +85,8 @@
                     </div>
                     <div class="header-style3-bottom__right">
                         <div class="header-style3-bottom__right-button" style="display: flex; align-items: center; gap: 14px;">
-                            <a href="/app/" class="aza-header-login-link">Log in</a>
-                            <a class="btn-one style2" href="/app/"><span class="border-box"></span><span class="bg bg--gradient"></span><span class="txt">Get started<i class="icon-left-arrow arrow"></i></span></a>
+                            <a href="http://localhost:8080/login" class="aza-header-login-link">Sign in</a>
+                            <a class="btn-one style2" href="http://localhost:8080/signup"><span class="border-box"></span><span class="bg bg--gradient"></span><span class="txt">Sign up<i class="icon-left-arrow arrow"></i></span></a>
                         </div>
                     </div>
                 </div>
@@ -96,7 +97,7 @@
             <div class="close-btn"><span class="icon fa fa-times-circle"></span></div>
             <nav class="menu-box">
                 <div class="nav-logo"><a href="index.html"><img src="assets/aza_assert/aza-logo-transparent.png" alt="" title=""></a></div>
-                <div class="menu-outer"></div>
+                <div class="menu-outer"></div><div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; border-top: 1px solid #e5e5e5; margin-top: 12px;"><a href="http://localhost:8080/signup" style="display:block; text-align:center; padding:10px 14px; border-radius:6px; background:#1e3a5f; color:#ffffff; font-weight:600;">Sign up</a><a href="http://localhost:8080/login" style="display:block; text-align:center; padding:10px 14px; border-radius:6px; border:1px solid #cbd5e1; color:#1e3a5f; font-weight:600;">Sign in</a></div>
             </nav>
         </div>
     </header>
@@ -108,18 +109,18 @@
                     <aside class="feature-sidebar">
                         <div class="sidebar-title"><h3>Accounting &amp; Modules</h3></div>
                         <ul class="feature-nav-list">
-                            <li><a href="feature-accounting.html">1. Double-Entry Accounting &amp; GL</a></li>
-                            <li><a href="feature-pos-sales.html">2. POS, Shifts &amp; Price Approvals</a></li>
-                            <li><a href="feature-invoicing-docs.html">3. Quotes, Invoices &amp; Credit Notes</a></li>
-                            <li><a href="feature-purchasing-bills.html">4. Purchase Orders &amp; 3-Way Match</a></li>
-                            <li><a href="feature-items-barcodes.html">5. Items, Kits, Attributes &amp; Barcodes</a></li>
-                            <li><a href="feature-inventory-transfers.html">6. Multi-Store Stock &amp; Transfers</a></li>
-                            <li><a href="feature-banking-expenses.html">7. Banking, Cashups &amp; Expenses</a></li>
-                            <li><a href="feature-customers-loyalty.html">8. Customers, Credit &amp; Loyalty</a></li>
-                            <li><a href="feature-payroll-hr.html">9. Employees, Timeclock &amp; Payroll</a></li>
-                            <li class="active"><a href="feature-projects-costing.html">10. Projects, Tasks &amp; Timesheets</a></li>
-                            <li><a href="feature-fixed-assets.html">11. Fixed Assets &amp; Depreciation</a></li>
-                            <li><a href="feature-taxes-portals.html">12. Taxes, Portals &amp; Audit Reports</a></li>
+                            <li><a href="feature-accounting.html">Double-Entry Accounting &amp; GL</a></li>
+                            <li><a href="feature-pos-sales.html">POS, Shifts &amp; Price Approvals</a></li>
+                            <li><a href="feature-invoicing-docs.html">Quotes, Invoices &amp; Credit Notes</a></li>
+                            <li><a href="feature-purchasing-bills.html">Purchase Orders &amp; Supplier Bills</a></li>
+                            <li><a href="feature-items-barcodes.html">Items, Kits, Attributes &amp; Barcodes</a></li>
+                            <li><a href="feature-inventory-transfers.html">Multi-Store Stock &amp; Transfers</a></li>
+                            <li><a href="feature-banking-expenses.html">Banking, Cashups &amp; Expenses</a></li>
+                            <li><a href="feature-customers-loyalty.html">Customers, Credit &amp; Loyalty</a></li>
+                            <li><a href="feature-payroll-hr.html">Employees, Timeclock &amp; Payroll</a></li>
+                            <li class="active"><a href="feature-projects-costing.html">Projects, Tasks &amp; Timesheets</a></li>
+                            <li><a href="feature-fixed-assets.html">Fixed Assets &amp; Depreciation</a></li>
+                            <li><a href="feature-taxes-portals.html">Taxes, Portals &amp; Audit Reports</a></li>
                         </ul>
                     </aside>
                 </div>
@@ -129,7 +130,7 @@
                         <div class="service-deatlis-text-box">
                             <article class="text-holder">
                                 <div class="inner-title">
-                                    <h3>10. Projects, Tasks, Timesheets &amp; <span>Job Costing</span></h3>
+                                    <h3>Projects, Tasks, Timesheets &amp; <span>Job Costing</span></h3>
                                 </div>
                                 <div class="text">
                                     <p>Track client engagements, construction/service contracts, billable labor, and direct material expenses with our Project Management & Job Costing module.</p>
@@ -182,17 +183,11 @@
         </div>
     </section>
 
-    <footer class="footer-area">
-        <div class="footer pdb"><div class="container"><div class="row text-right-rtl">
-            <div class="col-xl-5 col-lg-5 col-md-6 col-sm-12"><div class="single-footer-widget marbtm50"><div class="our-company-info"><div class="footer-logo"><a href="index.html"><img src="assets/aza_assert/aza-logo-transparent.png" alt="Aza Akaunting"></a></div><div class="text-box"><p>Point of sale and business management for your day-to-day work.</p></div></div></div></div>
-            <div class="col-xl-4 col-lg-4 col-md-6 col-sm-12"><div class="single-footer-widget marbtm50"><div class="title"><h3>Explore <span>Aza</span></h3></div><div class="footer-widget-links"><ul><li><a href="index.html#features">Features</a></li><li><a href="feature-details.html">All features</a></li><li><a href="index.html#pricing">Pricing</a></li><li><a href="about.html">About</a></li><li><a href="faq.html">FAQ</a></li></ul></div></div></div>
-            <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12"><div class="single-footer-widget marbtm50"><div class="title"><h3>Get <span>Started</span></h3></div><div class="text-box"><p>Choose a plan for your team and stores.</p></div><div class="footer-widget-links"><ul><li><a href="index.html#pricing">View plans</a></li><li><a href="/app/">Open Aza Akaunting</a></li></ul></div></div></div>
-        </div></div></div>
-        <div class="footer-bottom"><div class="container"><div class="bottom-inner"><div class="copyright"><p>Copyright &copy; 2026 <a href="index.html">Aza Akaunting</a>. All rights reserved.</p></div></div></div></div>
-    </footer>
+    <div id="shared-footer"></div>
 </div>
 <script src="assets/js/jquery.js"></script>
 <script src="assets/js/bootstrap.bundle.min.js"></script>
 <script src="assets/js/custom.js"></script>
+    <script src="assets/js/shared-footer.js"></script>
 </body>
 </html>

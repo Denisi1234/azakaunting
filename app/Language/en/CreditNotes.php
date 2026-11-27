@@ -12,6 +12,7 @@ return [
     'approval_comment'        => 'Approval Comment',
     'approve'                 => 'Approve',
     'approved'                => 'Credit note approved.',
+    'attachment_deleted'      => 'Attachment deleted successfully.',
     'attachments'             => 'Attachments',
     'auto_approved'           => 'Credit note auto-approved below the configured approval threshold.',
     'available_credit'        => 'Available Credit',

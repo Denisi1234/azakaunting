@@ -39,9 +39,9 @@
                     <tr><th><?= lang('Suppliers.supplier') ?></th><td><?= esc($deliveryNote->supplier_name ?? '') ?></td></tr>
                     <tr><th><?= lang('DeliveryNotes.original_reference') ?></th><td><?= esc($deliveryNote->original_sales_order_number ?? $deliveryNote->original_invoice_number ?? $deliveryNote->original_quotation_number ?? '') ?></td></tr>
                     <tr><th><?= lang('DeliveryNotes.delivery_date') ?></th><td><?= esc(to_date($deliveryNote->delivery_date)) ?></td></tr>
-                    <tr><th><?= lang('Stock Locations.warehouse') ?></th><td><?= esc($deliveryNote->warehouse_name ?? '') ?></td></tr>
+                    <tr><th><?= lang('DeliveryNotes.warehouse') ?></th><td><?= esc($deliveryNote->warehouse_name ?? '') ?></td></tr>
                     <tr><th><?= lang('DeliveryNotes.delivery_person') ?></th><td><?= esc($deliveryNote->delivery_person_name ?? '') ?></td></tr>
-                    <tr><th><?= lang('DeliveryNotes.status') ?></th><td><?= esc($deliveryNote->status) ?></td></tr>
+                    <tr><th><?= lang('DeliveryNotes.status') ?></th><td><?= esc(lang("DeliveryNotes.status_{$deliveryNote->status}")) ?></td></tr>
                 </table>
             </div>
             <div class="col-sm-6">

@@ -119,7 +119,12 @@
         <div class="form-group form-group-sm">
             <?= form_label(lang('Expenses_categories.name'), 'category', ['class' => 'control-label col-xs-3']) ?>
             <div class="col-xs-6">
-                <?= form_dropdown('expense_category_id', $expense_categories, $expenses_info->expense_category_id, ['class' => 'form-control', 'id' => 'category']) ?>
+                <?php
+                $categoryOptions = ($expenses_info->expense_id ?? NEW_ENTRY) === NEW_ENTRY
+                    ? ['' => '-- ' . lang('Expenses_categories.name') . ' --'] + $expense_categories
+                    : $expense_categories;
+                ?>
+                <?= form_dropdown('expense_category_id', $categoryOptions, $expenses_info->expense_category_id, ['class' => 'form-control', 'id' => 'category']) ?>
                 <?= form_input([
                     'name'        => 'new_category_name',
                     'id'          => 'new_category_name',

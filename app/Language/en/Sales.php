@@ -228,6 +228,7 @@ return [
     'shift_opened'                       => 'Shift opened.',
     'shift_opening_cash'                 => 'Opening float',
     'shift_reason'                       => 'Reason',
+    'shift_variance_approve_failed'      => 'Failed to approve shift variance.',
     'shift_required'                     => 'Open a cashier shift before completing a sale.',
     'shift_start'                        => 'Start shift',
     'shift_time'                         => 'Time',

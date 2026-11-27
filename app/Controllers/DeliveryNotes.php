@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Models\Customer;
 use App\Models\DeliveryNote;
 use App\Models\Employee;
+use App\Models\Stock_location;
 use App\Models\Supplier;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\HTTP\Exceptions\RedirectException;
@@ -18,17 +19,19 @@ class DeliveryNotes extends Secure_Controller
     private DeliveryNote $deliveryNote;
     private Customer $customer;
     private Supplier $supplier;
+    private Stock_location $stockLocation;
     protected Employee $employee;
 
     public function __construct()
     {
         parent::__construct('sales');
 
-        $this->db           = Database::connect();
-        $this->deliveryNote = model(DeliveryNote::class);
-        $this->customer     = model(Customer::class);
-        $this->supplier     = model(Supplier::class);
-        $this->employee     = model(Employee::class);
+        $this->db            = Database::connect();
+        $this->deliveryNote  = model(DeliveryNote::class);
+        $this->customer      = model(Customer::class);
+        $this->supplier      = model(Supplier::class);
+        $this->stockLocation = model(Stock_location::class);
+        $this->employee      = model(Employee::class);
     }
 
     public function getIndex(): string
@@ -82,7 +85,7 @@ class DeliveryNotes extends Secure_Controller
                 'customer_name'        => esc($note->customer_name ?? ''),
                 'supplier_name'        => esc($note->supplier_name ?? ''),
                 'delivery_date'        => esc(to_date($note->delivery_date)),
-                'status'               => esc($note->status),
+                'status'               => esc(lang("DeliveryNotes.status_{$note->status}")),
                 'view'                 => anchor("delivery_notes/{$note->delivery_note_id}", '<span class="glyphicon glyphicon-eye-open"></span>', ['title' => lang('Common.view')]),
             ];
         }
@@ -112,6 +115,7 @@ class DeliveryNotes extends Secure_Controller
             'deliveryNote' => $deliveryNote,
             'customers'    => $this->customer->get_all(),
             'suppliers'    => $this->supplier->get_all(),
+            'warehouses'   => $this->stockLocation->getAll(),
             'employees'    => $this->employee->get_all(),
             'statuses'     => ['draft', 'prepared', 'dispatched', 'delivered', 'settled', 'returned'],
             'success'      => $this->session->getFlashdata('success'),

@@ -239,6 +239,8 @@ class Config extends Secure_Controller
         $data['barcode_fonts']            = $this->barcode_lib->listfonts('fonts');
         $data['logo_exists']              = $this->config['company_logo'] !== '';
         $data['logo_src']                 = ! empty($this->config['company_logo']) ? base_url('uploads/' . $this->config['company_logo']) : '';
+        $data['stamp_exists']             = ! empty($this->config['company_stamp']);
+        $data['stamp_src']                = ! empty($this->config['company_stamp']) ? base_url('uploads/' . $this->config['company_stamp']) : '';
         $data['line_sequence_options']    = $this->sale_lib->get_line_sequence_options();
         $data['register_mode_options']    = $this->sale_lib->get_register_mode_options();
         $data['invoice_type_options']     = $this->sale_lib->get_invoice_type_options();
@@ -322,6 +324,16 @@ class Config extends Secure_Controller
 
         if (! empty($upload_data['orig_name']) && $upload_data['raw_name']) {
             $batch_save_data['company_logo'] = $upload_data['raw_name'] . '.' . $upload_data['file_ext'];
+        }
+
+        $stampFile = $this->request->getFile('company_stamp');
+        if ($stampFile && $stampFile->isValid() && ! $stampFile->hasMoved()) {
+            $ext = strtolower($stampFile->getExtension());
+            if (in_array($ext, ['png', 'jpg', 'jpeg', 'gif', 'webp'], true)) {
+                $stampName = 'company_stamp_' . time() . '.' . $ext;
+                $stampFile->move(FCPATH . 'uploads', $stampName, true);
+                $batch_save_data['company_stamp'] = $stampName;
+            }
         }
 
         $result  = $this->appconfig->batch_save($batch_save_data);

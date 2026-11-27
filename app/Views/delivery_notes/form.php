@@ -22,7 +22,7 @@
     <?= form_open('delivery_notes/save', ['method' => 'post', 'class' => 'form-horizontal panel panel-default']) ?>
         <div class="panel-body">
             <?php if (isset($deliveryNote->delivery_note_id)) : ?>
-                <?= form_hidden('delivery_note_id', $deliveryNote->delivery_note_id) ?>
+                <?= form_hidden('delivery_note_id', (string) $deliveryNote->delivery_note_id) ?>
             <?php endif; ?>
 
             <div class="form-group">
@@ -80,9 +80,20 @@
             </div>
 
             <div class="form-group">
-                <?= form_label(lang('Stock Locations.warehouse'), 'warehouse_id', ['class' => 'col-sm-3 control-label']) ?>
+                <?= form_label(lang('DeliveryNotes.warehouse'), 'warehouse_id', ['class' => 'col-sm-3 control-label']) ?>
                 <div class="col-sm-9">
-                    <?= form_dropdown('warehouse_id', ['' => '-- ' . lang('Common.select') . ' --'] + array_column($warehouses->getResultArray(), 'label', 'value'), isset($deliveryNote->warehouse_id) ? $deliveryNote->warehouse_id : '', ['class' => 'form-control', 'id' => 'warehouse_id', 'required' => true]) ?>
+                    <?php
+                        $warehouseRows    = isset($warehouses) && is_object($warehouses) ? $warehouses->getResultArray() : (is_array($warehouses ?? null) ? $warehouses : []);
+                        $warehouseOptions = ['' => '-- ' . lang('Common.select') . ' --'];
+                        foreach ($warehouseRows as $warehouseRow) {
+                            $warehouseId   = $warehouseRow['location_id'] ?? $warehouseRow['value'] ?? null;
+                            $warehouseName = $warehouseRow['location_name'] ?? $warehouseRow['label'] ?? '';
+                            if ($warehouseId !== null && $warehouseName !== '') {
+                                $warehouseOptions[$warehouseId] = $warehouseName;
+                            }
+                        }
+                    ?>
+                    <?= form_dropdown('warehouse_id', $warehouseOptions, isset($deliveryNote->warehouse_id) ? (string) $deliveryNote->warehouse_id : '', ['class' => 'form-control', 'id' => 'warehouse_id', 'required' => true]) ?>
                 </div>
             </div>
 

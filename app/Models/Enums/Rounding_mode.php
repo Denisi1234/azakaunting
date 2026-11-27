@@ -78,7 +78,10 @@ class Rounding_mode
         } elseif ($rounding_mode == Rounding_mode::HALF_FIVE) {
             $rounded_total = round($amount / 5, $decimals, Rounding_mode::HALF_EVEN) * 5;
         } else {
-            $rounded_total = round($amount, $decimals, $rounding_mode);
+            $validMode     = in_array($rounding_mode, [PHP_ROUND_HALF_UP, PHP_ROUND_HALF_DOWN, PHP_ROUND_HALF_EVEN, PHP_ROUND_HALF_ODD], true)
+                ? $rounding_mode
+                : PHP_ROUND_HALF_UP;
+            $rounded_total = round($amount, $decimals, $validMode);
         }
 
         return $rounded_total;

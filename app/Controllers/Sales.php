@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\AccountingPostingService;
 use App\Libraries\Barcode_lib;
 use App\Libraries\Email_lib;
 use App\Libraries\EnterpriseDocumentBuilder;
@@ -17,6 +18,7 @@ use App\Models\Giftcard;
 use App\Models\Inventory;
 use App\Models\Item;
 use App\Models\Item_kit;
+use App\Models\PaymentReceipt;
 use App\Models\RegisterShift;
 use App\Models\Sale;
 use App\Models\SalesPriceApproval;
@@ -25,6 +27,7 @@ use App\Models\Tokens\Token_customer;
 use App\Models\Tokens\Token_invoice_count;
 use App\Models\Tokens\Token_invoice_sequence;
 use CodeIgniter\HTTP\ResponseInterface;
+use Config\Database;
 use Config\OSPOS;
 use Config\Services;
 use ReflectionException;
@@ -166,12 +169,8 @@ class Sales extends Secure_Controller
         if (! empty($filters['selected_filters'])) {
             $selectedFilters = array_merge($selectedFilters, $filters['selected_filters']);
         }
-        if (isset($filters['start_date'])) {
-            $data['start_date'] = $filters['start_date'];
-        }
-        if (isset($filters['end_date'])) {
-            $data['end_date'] = $filters['end_date'];
-        }
+        $data['start_date']       = $filters['start_date'] ?? date('Y-m-d', strtotime('-30 days'));
+        $data['end_date']         = $filters['end_date'] ?? date('Y-m-d', strtotime('+1 day'));
         $data['selected_filters'] = $selectedFilters;
 
         return view('sales/manage', $data);
@@ -304,6 +303,166 @@ class Sales extends Secure_Controller
      *
      * @noinspection PhpUnused
      */
+    public function postRecordInvoicePayment(int $saleId): ResponseInterface
+    {
+        $personId = (int) $this->session->get('person_id');
+        if (! $this->employee->has_grant('reports_sales', $personId)) {
+            return redirect()->to('no_access/sales/reports_sales');
+        }
+
+        $rawAmount     = (string) ($this->request->getPost('payment_amount') ?? '');
+        $parsedAmount  = parse_decimals($rawAmount);
+        $amount        = $parsedAmount !== false ? round((float) $parsedAmount, 2) : 0.0;
+        $paymentType   = trim((string) ($this->request->getPost('payment_type', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?: 'Cash'));
+        $paymentDate   = trim((string) ($this->request->getPost('payment_date', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?: date('Y-m-d')));
+        $referenceCode = trim((string) ($this->request->getPost('reference_code', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?? ''));
+
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $paymentDate)) {
+            $paymentDate = date('Y-m-d');
+        }
+
+        if ($saleId < 1 || $amount <= 0 || $paymentType === '' || str_contains(strtolower($paymentType), 'due')) {
+            $this->session->setFlashdata('error', 'Valid payment method and positive payment amount are required.');
+
+            return redirect()->to('sales/invoice/' . $saleId);
+        }
+
+        $db   = Database::connect();
+        $sale = $db->table('sales')->where('sale_id', $saleId)->where('sale_status', COMPLETED)->get()->getRowArray();
+        if ($sale === null) {
+            $this->session->setFlashdata('error', 'Completed invoice not found.');
+
+            return redirect()->to('sales/manage');
+        }
+
+        $prefix      = $db->getPrefix();
+        $taxIncluded = ! empty($this->config['tax_included']);
+        $itemsRow    = $db->query("
+            SELECT COALESCE(SUM(
+                CASE WHEN si.discount_type = 0
+                    THEN si.quantity_purchased * si.item_unit_price * (1 - si.discount / 100)
+                    ELSE si.quantity_purchased * (si.item_unit_price - si.discount)
+                END
+            ), 0) AS subtotal
+            FROM {$prefix}sales_items si
+            WHERE si.sale_id = ?
+        ", [$saleId])->getRowArray();
+
+        $taxTotal = 0.0;
+        if (! $taxIncluded) {
+            $taxRow   = $db->table('sales_taxes')->selectSum('sale_tax_amount', 'total_tax')->where('sale_id', $saleId)->get()->getRowArray();
+            $taxTotal = (float) ($taxRow['total_tax'] ?? 0);
+        }
+
+        $paidRow = $db->query("
+            SELECT COALESCE(SUM(sp.payment_amount - COALESCE(sp.cash_refund, 0)), 0) AS paid_amount
+            FROM {$prefix}sales_payments sp
+            WHERE sp.sale_id = ?
+              AND COALESCE(sp.cash_adjustment, 0) = 0
+              AND LOWER(TRIM(sp.payment_type)) NOT LIKE '%due%'
+        ", [$saleId])->getRowArray();
+
+        $invoiceTotal = round((float) ($itemsRow['subtotal'] ?? 0) + $taxTotal, 2);
+        $paidAmount   = round((float) ($paidRow['paid_amount'] ?? 0), 2);
+        $balanceDue   = max(0.0, round($invoiceTotal - $paidAmount, 2));
+
+        if ($balanceDue <= 0.01) {
+            $this->session->setFlashdata('error', 'This invoice is already fully paid.');
+
+            return redirect()->to('sales/invoice/' . $saleId);
+        }
+
+        if ($amount > $balanceDue + 0.01) {
+            $this->session->setFlashdata('error', 'Payment amount cannot exceed the balance due (' . to_currency($balanceDue) . ').');
+
+            return redirect()->to('sales/invoice/' . $saleId);
+        }
+
+        $employeeId = (int) $this->employee->get_logged_in_employee_info()->person_id;
+        $posting    = new AccountingPostingService($db);
+        $posting->postCompletedSale($saleId, $employeeId);
+
+        $db->table('sales_payments')->insert([
+            'sale_id'         => $saleId,
+            'payment_type'    => mb_substr($paymentType, 0, 40),
+            'payment_amount'  => $amount,
+            'cash_refund'     => 0,
+            'cash_adjustment' => CASH_ADJUSTMENT_FALSE,
+            'employee_id'     => $employeeId,
+            'payment_time'    => $paymentDate . ' ' . date('H:i:s'),
+            'reference_code'  => mb_substr($referenceCode, 0, 40),
+        ]);
+        $paymentId = (int) $db->insertID();
+
+        $posting->postInvoicePayment($saleId, $paymentId, $amount, $paymentType, $employeeId, $paymentDate);
+
+        if ($db->tableExists('payment_receipts') && ! empty($sale['customer_id'])) {
+            $invoiceRef = (string) ($sale['invoice_number'] ?: ('SALE-' . $saleId));
+            $now        = date('Y-m-d H:i:s');
+            $db->table('payment_receipts')->insert([
+                'receipt_number'        => model(PaymentReceipt::class)->generate_unique_receipt_number(),
+                'customer_id'           => (int) $sale['customer_id'],
+                'payment_date'          => $paymentDate,
+                'invoice_reference'     => $invoiceRef,
+                'payment_amount'        => $amount,
+                'payment_method'        => mb_substr($paymentType, 0, 40),
+                'transaction_reference' => $referenceCode === '' ? null : mb_substr($referenceCode, 0, 40),
+                'received_by'           => $employeeId,
+                'deposit_account'       => '',
+                'description'           => 'Invoice payment for ' . $invoiceRef,
+                'status'                => 'confirmed',
+                'created_at'            => $now,
+                'updated_at'            => $now,
+                'created_by'            => $employeeId,
+                'updated_by'            => $employeeId,
+                'deleted'               => 0,
+            ]);
+        }
+
+        $remainingBalance = max(0.0, round($balanceDue - $amount, 2));
+        $this->session->setFlashdata(
+            'success',
+            sprintf(
+                'Payment of %s (%s) recorded. Remaining balance: %s.',
+                to_currency($amount),
+                $paymentType,
+                to_currency($remainingBalance),
+            ),
+        );
+
+        return redirect()->to('sales/invoice/' . $saleId);
+    }
+
+    public function getReturnSale(int $saleId): ResponseInterface
+    {
+        if ($saleId > 0) {
+            $this->sale_lib->clear_all();
+            $this->sale_lib->set_mode('return');
+            $this->sale_lib->set_sale_type(SALE_TYPE_RETURN);
+            $this->sale_lib->return_entire_sale('POS ' . $saleId);
+        }
+
+        return redirect()->to('sales');
+    }
+
+    public function getMode(string $mode = 'sale'): ResponseInterface
+    {
+        $saleTypeMap = [
+            'sale'            => SALE_TYPE_POS,
+            'sale_invoice'    => SALE_TYPE_INVOICE,
+            'sale_quote'      => SALE_TYPE_QUOTE,
+            'sale_work_order' => SALE_TYPE_WORK_ORDER,
+            'return'          => SALE_TYPE_RETURN,
+        ];
+
+        if (isset($saleTypeMap[$mode])) {
+            $this->sale_lib->set_mode($mode);
+            $this->sale_lib->set_sale_type($saleTypeMap[$mode]);
+        }
+
+        return redirect()->to('sales');
+    }
+
     public function postChangeMode(): ResponseInterface|string
     {
         $mode = $this->request->getPost('mode', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
@@ -487,7 +646,8 @@ class Sales extends Secure_Controller
             return $this->reload($data);
         }
 
-        $isReturnMode       = $this->sale_lib->get_mode() === 'return';
+        $isReturnMode       = $this->sale_lib->get_mode() === 'return'
+            || (float) $this->sale_lib->get_total() < 0;
         $amountTenderedRule = $isReturnMode ? 'trim|required|decimal_locale' : 'trim|required|decimal_locale|nonNegativeDecimal';
 
         if ($paymentType === lang('Sales.giftcard')) {
@@ -595,6 +755,14 @@ class Sales extends Secure_Controller
             }
         }
 
+        if (
+            empty($data['error'])
+            && (string) $this->request->getPost('complete_after_payment') === '1'
+            && $this->sale_lib->get_amount_due() <= 0.005
+        ) {
+            return $this->postComplete();
+        }
+
         return $this->reload($data);
     }
 
@@ -642,6 +810,18 @@ class Sales extends Secure_Controller
 
         $item_id_or_number_or_item_kit_or_receipt = $this->request->getPost('item', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
         $this->token_lib->parse_barcode($quantity, $price, $item_id_or_number_or_item_kit_or_receipt);
+        if (
+            is_string($item_id_or_number_or_item_kit_or_receipt)
+            && preg_match('/^2[0-9](\d{5})(\d{5})\d$/', $item_id_or_number_or_item_kit_or_receipt, $weightMatch)
+            && ! $this->item->item_number_exists($item_id_or_number_or_item_kit_or_receipt)
+        ) {
+            $pluCode     = ltrim($weightMatch[1], '0') ?: $weightMatch[1];
+            $weightGrams = (int) $weightMatch[2];
+            if ($weightGrams > 0 && ($this->item->item_number_exists($weightMatch[1]) || $this->item->item_number_exists($pluCode))) {
+                $item_id_or_number_or_item_kit_or_receipt = $this->item->item_number_exists($weightMatch[1]) ? $weightMatch[1] : $pluCode;
+                $quantity                                 = round($weightGrams / 1000, 3);
+            }
+        }
         $mode          = $this->sale_lib->get_mode();
         $quantity      = ($mode === 'return') ? -$quantity : $quantity;
         $item_location = $this->sale_lib->get_sale_location() ?? 1;
@@ -903,11 +1083,26 @@ class Sales extends Secure_Controller
      */
     public function postComplete(): string    // TODO: this function is huge.  Probably should be refactored.
     {
+        $perfStart    = microtime(true);
+        $requestToken = trim((string) ($this->request->getPost('sale_request_token') ?? ''));
+        $lastToken    = (string) ($this->session->get('last_completed_sale_token') ?? '');
+        $lastSaleId   = (int) ($this->session->get('last_completed_sale_id') ?? 0);
+        if ($requestToken !== '' && $requestToken === $lastToken && $lastSaleId > 0) {
+            return $this->getReceipt($lastSaleId);
+        }
+
         $saleId               = $this->sale_lib->get_sale_id();
         $data                 = [];
         $data['dinner_table'] = $this->sale_lib->get_dinner_table();
 
         $data['cart'] = $this->sale_lib->get_cart();
+        if ($data['cart'] === [] && $lastSaleId > 0 && (time() - (int) ($this->session->get('last_completed_sale_at') ?? 0)) <= 60) {
+            return $this->getReceipt($lastSaleId);
+        }
+        if ($requestToken !== '') {
+            $this->session->set('last_completed_sale_token', $requestToken);
+        }
+        $this->response->setHeader('Server-Timing', 'pos_complete;dur=' . round((microtime(true) - $perfStart) * 1000, 1));
 
         $data['include_hsn']          = (bool) $this->config['include_hsn'];
         $time                         = time();
@@ -1926,8 +2121,13 @@ class Sales extends Secure_Controller
         $newdate       = $this->request->getPost('date', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
         $employeeId    = $this->employee->get_logged_in_employee_info()->person_id;
         $inventory     = model(Inventory::class);
-        $dateFormatter = date_create_from_format($this->config['dateformat'] . ' ' . $this->config['timeformat'], $newdate);
-        $saleTime      = $dateFormatter->format('Y-m-d H:i:s');
+        $dateFormatter = date_create_from_format($this->config['dateformat'] . ' ' . $this->config['timeformat'], (string) $newdate);
+        if ($dateFormatter === false) {
+            $existingSale = $this->sale->get_info($saleId)->getRowArray();
+            $saleTime     = ! empty($existingSale['sale_time']) ? (string) $existingSale['sale_time'] : date('Y-m-d H:i:s');
+        } else {
+            $saleTime = $dateFormatter->format('Y-m-d H:i:s');
+        }
 
         $saleData = [
             'sale_time'      => $saleTime,
@@ -2002,32 +2202,35 @@ class Sales extends Secure_Controller
         $paymentId        = NEW_ENTRY;
         $paymentAmountNew = $this->request->getPost('payment_amount_new');
         $paymentType      = $this->request->getPost('payment_type_new', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
-        $referenceCodeNew = $this->request->getPost('reference_code_new', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?: null;
+        $referenceCodeNew = $this->request->getPost('reference_code_new', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?: '';
 
-        if ($paymentType !== PAYMENT_TYPE_UNASSIGNED && ! empty($paymentAmountNew)) {
-            $paymentAmount = parse_decimals($paymentAmountNew);
-            $cashRefund    = 0;
-            if ($paymentType === lang('Sales.cash_adjustment')) {
-                $cashAdjustment = CASH_ADJUSTMENT_TRUE;
-            } else {
-                $cashAdjustment = CASH_ADJUSTMENT_FALSE;
-                $amountTendered += $paymentAmount;
-                $saleInfo = $this->sale->get_info($saleId)->getRowArray();
+        if ($paymentType !== PAYMENT_TYPE_UNASSIGNED && $paymentAmountNew !== null && trim((string) $paymentAmountNew) !== '') {
+            $paymentAmount = parse_decimals((string) $paymentAmountNew);
+            if ($paymentAmount !== false && (float) $paymentAmount > 0) {
+                $paymentAmount = (float) $paymentAmount;
+                $cashRefund    = 0;
+                if ($paymentType === lang('Sales.cash_adjustment')) {
+                    $cashAdjustment = CASH_ADJUSTMENT_TRUE;
+                } else {
+                    $cashAdjustment = CASH_ADJUSTMENT_FALSE;
+                    $amountTendered += $paymentAmount;
+                    $saleInfo = $this->sale->get_info($saleId)->getRowArray();
 
-                if ($amountTendered > $saleInfo['amount_due']) {
-                    $cashRefund = $amountTendered - $saleInfo['amount_due'];
+                    if ($amountTendered > (float) $saleInfo['amount_due']) {
+                        $cashRefund = $amountTendered - (float) $saleInfo['amount_due'];
+                    }
                 }
-            }
 
-            $saleData['payments'][] = [
-                'payment_id'      => $paymentId,
-                'payment_type'    => $paymentType,
-                'payment_amount'  => $paymentAmount,
-                'cash_refund'     => $cashRefund,
-                'cash_adjustment' => $cashAdjustment,
-                'employee_id'     => $employeeId,
-                'reference_code'  => $referenceCodeNew,
-            ];
+                $saleData['payments'][] = [
+                    'payment_id'      => $paymentId,
+                    'payment_type'    => $paymentType,
+                    'payment_amount'  => $paymentAmount,
+                    'cash_refund'     => $cashRefund,
+                    'cash_adjustment' => $cashAdjustment,
+                    'employee_id'     => $employeeId,
+                    'reference_code'  => $referenceCodeNew,
+                ];
+            }
         }
 
         $inventory->update('POS ' . $saleId, ['trans_date' => $saleTime]);    // TODO: Reflection Exception

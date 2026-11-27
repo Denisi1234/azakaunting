@@ -35,5 +35,6 @@ return [
     'successful_deleted'        => 'Discount delete successful',
     'successful_updating'       => 'Discount update successful',
     'update'                    => 'Update Discount',
+    'used_count'                => 'Used Count',
     'valid_code'                => 'Discount code is valid',
 ];

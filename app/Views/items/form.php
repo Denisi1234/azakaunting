@@ -37,12 +37,200 @@
                 <div class="input-group">
                     <span class="input-group-addon input-sm"><span class="glyphicon glyphicon-barcode"></span></span>
                     <?= form_input([
-                        'name'  => 'item_number',
-                        'id'    => 'item_number',
-                        'class' => 'form-control input-sm',
-                        'value' => $item_info->item_number
+                        'name'         => 'item_number',
+                        'id'           => 'item_number',
+                        'class'        => 'form-control input-sm',
+                        'value'        => $item_info->item_number,
+                        'autocomplete' => 'off',
+                        'placeholder'  => 'Scan Bluetooth barcode or click Scan'
                     ]) ?>
+                    <span class="input-group-btn">
+                        <button type="button" id="item_camera_scan_btn" class="btn btn-info btn-sm" title="Scan barcode or QR code with camera">
+                            <span class="glyphicon glyphicon-camera"></span> Scan
+                        </button>
+                    </span>
                 </div>
+                <div id="item_camera_wrap" style="display: none; margin-top: 8px; padding: 8px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 4px;">
+                    <div style="position: relative; background: #0f172a; border-radius: 4px; overflow: hidden; height: 220px;">
+                        <div id="item_camera_reader" style="width: 100%; height: 220px; overflow: hidden;"></div>
+                        <style>#item_camera_reader video, #item_camera_reader canvas { width: 100% !important; height: 220px !important; object-fit: cover !important; position: absolute; top: 0; left: 0; }</style>
+                        <div style="position: absolute; top: 50%; left: 6%; right: 6%; height: 2px; background: rgba(34, 197, 94, 0.9); pointer-events: none; z-index: 2;"></div>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 6px; gap: 6px; flex-wrap: wrap;">
+                        <span id="item_camera_status" class="small text-muted">Align barcode with the green line...</span>
+                        <div style="display: flex; gap: 4px;">
+                            <label class="btn btn-default btn-xs" style="margin-bottom: 0; cursor: pointer;" title="Take a sharp photo or upload barcode/QR image">
+                                <span class="glyphicon glyphicon-picture"></span> Photo
+                                <input type="file" id="item_barcode_file" accept="image/*" capture="environment" style="display: none;">
+                            </label>
+                            <button type="button" id="item_camera_close_btn" class="btn btn-default btn-xs">Close</button>
+                        </div>
+                    </div>
+                </div>
+                <script>
+                (function() {
+                    const itemNumInput = document.getElementById('item_number');
+                    const scanBtn = document.getElementById('item_camera_scan_btn');
+                    const closeBtn = document.getElementById('item_camera_close_btn');
+                    const wrapEl = document.getElementById('item_camera_wrap');
+                    const readerEl = document.getElementById('item_camera_reader');
+                    const statusEl = document.getElementById('item_camera_status');
+                    let quaggaRunning = false;
+                    let lastCandidate = '';
+                    let matchCount = 0;
+
+                    const ensureQuagga = function(cb) {
+                        if (typeof window.Quagga !== 'undefined') {
+                            cb();
+                            return;
+                        }
+                        const s = document.createElement('script');
+                        s.src = "<?= base_url('js/quagga.min.js') ?>";
+                        s.onload = cb;
+                        s.onerror = function() {
+                            statusEl.textContent = 'Barcode scanner library failed to load. Bluetooth scanning remains active.';
+                        };
+                        document.head.appendChild(s);
+                    };
+
+                    if (itemNumInput) {
+                        itemNumInput.addEventListener('keydown', function(e) {
+                            if (e.key === 'Enter') {
+                                e.preventDefault();
+                                const nameInput = document.getElementById('name');
+                                if (nameInput) {
+                                    nameInput.focus();
+                                }
+                            }
+                        });
+                    }
+
+                    const onDetectedHandler = function(result) {
+                        if (!quaggaRunning || !result || !result.codeResult || !result.codeResult.code) {
+                            return;
+                        }
+                        const val = String(result.codeResult.code).trim();
+                        if (val.length < 4) {
+                            return;
+                        }
+                        statusEl.textContent = 'Detected: ' + val;
+                        itemNumInput.value = val;
+                        itemNumInput.dispatchEvent(new Event('change', { bubbles: true }));
+                        stopItemCamera();
+                        const nameInput = document.getElementById('name');
+                        if (nameInput && !nameInput.value) {
+                            nameInput.focus();
+                        }
+                    };
+
+                    const stopItemCamera = function() {
+                        if (quaggaRunning && typeof window.Quagga !== 'undefined') {
+                            try {
+                                window.Quagga.offDetected(onDetectedHandler);
+                                window.Quagga.stop();
+                            } catch (err) {}
+                        }
+                        quaggaRunning = false;
+                        lastCandidate = '';
+                        matchCount = 0;
+                        if (readerEl) {
+                            readerEl.innerHTML = '';
+                        }
+                        if (wrapEl) {
+                            wrapEl.style.display = 'none';
+                        }
+                    };
+
+                    if (scanBtn) {
+                        scanBtn.addEventListener('click', function() {
+                            if (quaggaRunning) {
+                                stopItemCamera();
+                                return;
+                            }
+                            wrapEl.style.display = 'block';
+                            statusEl.textContent = 'Opening camera...';
+                            ensureQuagga(function() {
+                                window.Quagga.init({
+                                    inputStream: {
+                                        type: 'LiveStream',
+                                        target: readerEl,
+                                        constraints: {
+                                            facingMode: 'environment',
+                                            width: { ideal: 1280 },
+                                            height: { ideal: 720 },
+                                        },
+                                    },
+                                    locator: { patchSize: 'large', halfSample: false },
+                                    numOfWorkers: 0,
+                                    frequency: 8,
+                                    decoder: {
+                                        readers: [
+                                            'ean_reader',
+                                            'code_128_reader',
+                                            'upc_reader',
+                                            'ean_8_reader',
+                                            'code_39_reader',
+                                            'i2of5_reader',
+                                            'codabar_reader',
+                                        ],
+                                    },
+                                    locate: true,
+                                }, function(err) {
+                                    if (err) {
+                                        statusEl.textContent = 'Camera permission denied or unavailable. Bluetooth scanning remains active.';
+                                        return;
+                                    }
+                                    quaggaRunning = true;
+                                    window.Quagga.onDetected(onDetectedHandler);
+                                    window.Quagga.start();
+                                    statusEl.textContent = 'Live — align 1D barcode with the green line...';
+                                });
+                            });
+                        });
+                    }
+
+                    if (closeBtn) {
+                        closeBtn.addEventListener('click', stopItemCamera);
+                    }
+
+                    const fileInput = document.getElementById('item_barcode_file');
+                    if (fileInput) {
+                        fileInput.addEventListener('change', function() {
+                            const file = fileInput.files && fileInput.files[0];
+                            if (!file) {
+                                return;
+                            }
+                            statusEl.textContent = 'Decoding photo...';
+                            const decodePhoto = function() {
+                                const qr = new window.Html5Qrcode('item_camera_reader');
+                                qr.scanFile(file, false).then(function(decodedText) {
+                                    const val = String(decodedText || '').trim();
+                                    if (val !== '') {
+                                        itemNumInput.value = val;
+                                        itemNumInput.dispatchEvent(new Event('change', { bubbles: true }));
+                                        stopItemCamera();
+                                        const nameInput = document.getElementById('name');
+                                        if (nameInput && !nameInput.value) {
+                                            nameInput.focus();
+                                        }
+                                    }
+                                }).catch(function() {
+                                    statusEl.textContent = 'Could not read barcode from photo. Try a sharper, closer photo or Bluetooth scanner.';
+                                });
+                            };
+                            if (typeof window.Html5Qrcode !== 'undefined') {
+                                decodePhoto();
+                            } else {
+                                const s = document.createElement('script');
+                                s.src = "<?= base_url('js/html5-qrcode.min.js') ?>";
+                                s.onload = decodePhoto;
+                                document.head.appendChild(s);
+                            }
+                        });
+                    }
+                    $(document).on('hidden.bs.modal', stopItemCamera);
+                })();
+                </script>
             </div>
         </div>
 

@@ -1,17 +1,67 @@
-<?= view('partial/header') ?>
+﻿<?= view('partial/header') ?>
 
-<div id="title_bar" class="btn-toolbar print_hide">
+<style>
+@media (min-width: 768px) {
+    #accounting_period_lock_wrap.collapse {
+        display: inline-block !important;
+        height: auto !important;
+        visibility: visible !important;
+    }
+}
+@media (max-width: 767px) {
+    #title_bar.accounting-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        height: auto;
+        margin-bottom: 12px;
+    }
+    #title_bar.accounting-toolbar .pull-right {
+        float: none !important;
+        margin-right: 0 !important;
+    }
+    #title_bar.accounting-toolbar .btn {
+        height: auto;
+        line-height: 1.5;
+    }
+    #title_bar.accounting-toolbar form.form-inline {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        width: 100%;
+    }
+    #title_bar.accounting-toolbar form.form-inline .form-control {
+        width: auto;
+        flex: 1 1 140px;
+    }
+    .accounting-nav-tabs {
+        clear: both;
+    }
+    .accounting-nav-tabs > li {
+        float: left;
+    }
+}
+</style>
+
+<div id="title_bar" class="btn-toolbar print_hide accounting-toolbar">
     <button onclick="window.print();" class="btn btn-info btn-sm pull-right">
         <span class="glyphicon glyphicon-print">&nbsp;</span><?= lang('Common.print') ?>
     </button>
-    <?= form_open('accounting/setLockDate', ['class' => 'form-inline pull-right', 'style' => 'margin-right:10px;']) ?>
-        <?= csrf_field() ?>
-        <label class="small text-muted">Period Lock Date:&nbsp;</label>
-        <input type="date" name="accounting_lock_date" class="form-control input-sm" value="<?= esc($lock_date ?? '') ?>">
-        <button type="submit" class="btn btn-warning btn-sm">
-            <span class="glyphicon glyphicon-lock">&nbsp;</span>Lock Period
-        </button>
-    <?= form_close() ?>
+    <button type="button" class="btn btn-default btn-sm visible-xs-inline-block" data-toggle="collapse" data-target="#accounting_period_lock_wrap" aria-expanded="false">
+        <span class="glyphicon glyphicon-lock">&nbsp;</span>Period Lock
+    </button>
+    <div id="accounting_period_lock_wrap" class="collapse in-desktop pull-right" style="margin-right:10px;">
+        <?= form_open('accounting/setLockDate', ['class' => 'form-inline']) ?>
+            <?= csrf_field() ?>
+            <label class="small text-muted">Period Lock Date:&nbsp;</label>
+            <input type="date" name="accounting_lock_date" class="form-control input-sm" value="<?= esc($lock_date ?? '') ?>">
+            <button type="submit" class="btn btn-warning btn-sm">
+                <span class="glyphicon glyphicon-lock">&nbsp;</span>Lock Period
+            </button>
+        <?= form_close() ?>
+    </div>
 </div>
 
 <?php if (! empty($success)): ?>
@@ -29,13 +79,13 @@
 
 <?php
 $isStatementsActive = in_array($active_tab, ['profit_loss', 'balance_sheet', 'cash_flow', 'trial_balance'], true);
-$isLedgerActive     = in_array($active_tab, ['general_ledger', 'chart_of_accounts', 'journal_entries', 'periods'], true);
+$isLedgerActive     = in_array($active_tab, ['general_ledger', 'chart_of_accounts', 'account_groups', 'accounting_settings', 'renewal_alerts', 'journal_entries', 'journal_types', 'periods'], true);
 $isArApActive       = in_array($active_tab, ['accounts_receivable', 'customer_statement', 'accounts_payable'], true);
 $isTreasuryActive   = in_array($active_tab, ['cash_bank', 'bank_reconciliation', 'petty_cash', 'multi_currency'], true);
 $isControlsActive   = in_array($active_tab, ['budgets', 'fixed_assets', 'tax_compliance', 'controls'], true);
 ?>
 
-<ul class="nav nav-tabs print_hide" style="margin-bottom: 16px;">
+<ul class="nav nav-tabs print_hide accounting-nav-tabs" style="margin-bottom: 16px;">
     <li class="dropdown <?= $isStatementsActive ? 'active' : '' ?>">
         <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
             <span class="glyphicon glyphicon-stats">&nbsp;</span>Financial Statements <span class="caret"></span>
@@ -67,8 +117,21 @@ $isControlsActive   = in_array($active_tab, ['budgets', 'fixed_assets', 'tax_com
             <li class="<?= $active_tab === 'chart_of_accounts' ? 'active' : '' ?>">
                 <?= anchor('accounting/chartOfAccounts', 'Chart of Accounts (COA)') ?>
             </li>
+            <li class="<?= $active_tab === 'account_groups' ? 'active' : '' ?>">
+                <?= anchor('accounting/accountGroups', 'Account Classes &amp; Groups') ?>
+            </li>
+            <li class="<?= $active_tab === 'accounting_settings' ? 'active' : '' ?>">
+                <?= anchor('accounting/accountingSettings', 'Accounting Settings') ?>
+            </li>
+            <li class="<?= $active_tab === 'renewal_alerts' ? 'active' : '' ?>">
+                <?= anchor('accounting/renewalAlerts', 'Account Renewal Alerts') ?>
+            </li>
+            <li role="separator" class="divider"></li>
             <li class="<?= $active_tab === 'journal_entries' ? 'active' : '' ?>">
-                <?= anchor('accounting/journalEntries', 'Journal Entries') ?>
+                <?= anchor('accounting/journalEntries', 'Manage Journal') ?>
+            </li>
+            <li class="<?= $active_tab === 'journal_types' ? 'active' : '' ?>">
+                <?= anchor('accounting/journalTypes', 'Journal Transaction Types') ?>
             </li>
             <li class="<?= $active_tab === 'periods' ? 'active' : '' ?>">
                 <?= anchor('accounting/periods', 'Periods &amp; Close') ?>
@@ -181,10 +244,10 @@ $isControlsActive   = in_array($active_tab, ['budgets', 'fixed_assets', 'tax_com
                     <h3 class="panel-title" style="font-size: 16px; font-weight: bold;">
                         Operational Profit &amp; Loss (POS &amp; Expenses)
                     </h3>
-                    <small class="text-muted">For Period: <?= esc($start_date) ?> to <?= esc($end_date) ?></small>
+                    <small class="text-muted">For Period: <?= esc($start_date) ?> to <?= esc($end_date) ?> &nbsp;<span class="label label-info">Basis: Accrual</span></small>
                 </div>
                 <div class="panel-body">
-                    <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-pagination="true">
+                    <table class="table table-bordered table-striped" data-toggle="table" data-search="false" data-show-export="true" data-export-types="['json', 'xml', 'csv', 'txt', 'sql', 'excel', 'pdf']" data-pagination="false">
                         <thead>
                             <tr style="background-color: #f5f5f5;">
                                 <th>Account Category</th>
@@ -249,18 +312,25 @@ $isControlsActive   = in_array($active_tab, ['budgets', 'fixed_assets', 'tax_com
                     <h3 class="panel-title" style="font-size: 16px; font-weight: bold;">
                         General Ledger Income Statement (Posted Double-Entry)
                     </h3>
-                    <small class="text-muted"><?= esc($ledger_pl['start_date']) ?> to <?= esc($ledger_pl['end_date']) ?></small>
+                    <small class="text-muted"><?= esc($ledger_pl['start_date']) ?> to <?= esc($ledger_pl['end_date']) ?> &nbsp;<span class="label label-info">Basis: Accrual</span></small>
                 </div>
                 <div class="panel-body">
-                    <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-pagination="true">
+                    <table class="table table-bordered table-striped" data-toggle="table" data-search="false" data-show-export="true" data-export-types="['json', 'xml', 'csv', 'txt', 'sql', 'excel', 'pdf']" data-pagination="false">
                         <thead>
                             <tr><th>GL Account</th><th class="text-right">Amount</th></tr>
                         </thead>
                         <tbody>
                             <tr class="active"><td colspan="2"><strong>Revenue Accounts</strong></td></tr>
                             <?php foreach ($ledger_pl['revenue_lines'] as $rl): ?>
+                                <?php $rlLabel = esc($rl['account_code'] . ' - ' . $rl['account_name']); ?>
                                 <tr>
-                                    <td><?= esc($rl['account_code'] . ' - ' . $rl['account_name']) ?></td>
+                                    <td>
+                                        <?php if (! empty($rl['account_id'])): ?>
+                                            <?= anchor('accounting/generalLedger?account_id=' . (int) $rl['account_id'] . '&start_date=' . urlencode((string) $ledger_pl['start_date']) . '&end_date=' . urlencode((string) $ledger_pl['end_date']), $rlLabel, ['title' => 'View General Ledger transactions']) ?>
+                                        <?php else: ?>
+                                            <?= $rlLabel ?>
+                                        <?php endif; ?>
+                                    </td>
                                     <td class="text-right"><?= to_currency($rl['amount']) ?></td>
                                 </tr>
                             <?php endforeach; ?>
@@ -271,8 +341,15 @@ $isControlsActive   = in_array($active_tab, ['budgets', 'fixed_assets', 'tax_com
 
                             <tr class="active"><td colspan="2"><strong>Cost of Goods Sold (5xxx)</strong></td></tr>
                             <?php foreach ($ledger_pl['cogs_lines'] as $cl): ?>
+                                <?php $clLabel = esc($cl['account_code'] . ' - ' . $cl['account_name']); ?>
                                 <tr>
-                                    <td><?= esc($cl['account_code'] . ' - ' . $cl['account_name']) ?></td>
+                                    <td>
+                                        <?php if (! empty($cl['account_id'])): ?>
+                                            <?= anchor('accounting/generalLedger?account_id=' . (int) $cl['account_id'] . '&start_date=' . urlencode((string) $ledger_pl['start_date']) . '&end_date=' . urlencode((string) $ledger_pl['end_date']), $clLabel, ['title' => 'View General Ledger transactions']) ?>
+                                        <?php else: ?>
+                                            <?= $clLabel ?>
+                                        <?php endif; ?>
+                                    </td>
                                     <td class="text-right text-danger">-<?= to_currency($cl['amount']) ?></td>
                                 </tr>
                             <?php endforeach; ?>
@@ -283,8 +360,15 @@ $isControlsActive   = in_array($active_tab, ['budgets', 'fixed_assets', 'tax_com
 
                             <tr class="active"><td colspan="2"><strong>Operating &amp; Admin Expenses</strong></td></tr>
                             <?php foreach ($ledger_pl['expense_lines'] as $el): ?>
+                                <?php $elLabel = esc($el['account_code'] . ' - ' . $el['account_name']); ?>
                                 <tr>
-                                    <td><?= esc($el['account_code'] . ' - ' . $el['account_name']) ?></td>
+                                    <td>
+                                        <?php if (! empty($el['account_id'])): ?>
+                                            <?= anchor('accounting/generalLedger?account_id=' . (int) $el['account_id'] . '&start_date=' . urlencode((string) $ledger_pl['start_date']) . '&end_date=' . urlencode((string) $ledger_pl['end_date']), $elLabel, ['title' => 'View General Ledger transactions']) ?>
+                                        <?php else: ?>
+                                            <?= $elLabel ?>
+                                        <?php endif; ?>
+                                    </td>
                                     <td class="text-right text-danger">-<?= to_currency($el['amount']) ?></td>
                                 </tr>
                             <?php endforeach; ?>
@@ -318,11 +402,12 @@ $isControlsActive   = in_array($active_tab, ['budgets', 'fixed_assets', 'tax_com
                 <div class="panel-heading text-center">
                     <h3 class="panel-title" style="font-size: 16px; font-weight: bold;">
                         Statement of Financial Position (Operational Summary)
+                        <span class="label label-primary" style="margin-left: 6px; font-size: 11px; vertical-align: middle;">Basis: Accrual</span>
                     </h3>
                     <small class="text-muted">As of <?= esc($as_of_date) ?></small>
                 </div>
                 <div class="panel-body">
-                    <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-pagination="true">
+                    <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-export-types="['json', 'xml', 'csv', 'txt', 'sql', 'excel', 'pdf']" data-pagination="false">
                         <tbody>
                             <tr class="info"><td colspan="2"><strong>ASSETS</strong></td></tr>
                             <tr><td>Cash on Hand</td><td class="text-right"><?= to_currency($cash_on_hand) ?></td></tr>
@@ -455,11 +540,14 @@ $isControlsActive   = in_array($active_tab, ['budgets', 'fixed_assets', 'tax_com
         <div class="col-md-10 col-md-offset-1">
             <div class="panel panel-default">
                 <div class="panel-heading text-center">
-                    <h3 class="panel-title">Statement of Cash Flows</h3>
+                    <h3 class="panel-title">
+                        Statement of Cash Flows
+                        <span class="label label-default" style="margin-left: 6px; font-size: 11px; vertical-align: middle;">Basis: Cash</span>
+                    </h3>
                     <small class="text-muted"><?= esc($start_date) ?> to <?= esc($end_date) ?></small>
                 </div>
                 <div class="panel-body">
-                    <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-pagination="true">
+                    <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-export-types="['json', 'xml', 'csv', 'txt', 'sql', 'excel', 'pdf']" data-pagination="false">
                         <tbody>
                             <tr class="info"><td colspan="2"><strong>1. Cash Flows from Operating Activities</strong></td></tr>
                             <tr><td style="padding-left:30px;">Cash Receipts from Customers</td><td class="text-right"><?= to_currency($cash_flow['receipts_from_customers']) ?></td></tr>
@@ -499,7 +587,7 @@ $isControlsActive   = in_array($active_tab, ['budgets', 'fixed_assets', 'tax_com
             </span>
         </div>
         <div class="panel-body">
-            <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-pagination="true">
+            <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-export-types="['json', 'xml', 'csv', 'txt', 'sql', 'excel', 'pdf']" data-pagination="false">
                 <thead>
                     <tr>
                         <th>Code</th>
@@ -558,7 +646,7 @@ $isControlsActive   = in_array($active_tab, ['budgets', 'fixed_assets', 'tax_com
     <div class="panel panel-default">
         <div class="panel-heading"><strong>Chart of Accounts</strong></div>
         <div class="panel-body">
-            <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-pagination="true">
+            <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-export-types="['json', 'xml', 'csv', 'txt', 'sql', 'excel', 'pdf']" data-pagination="false">
                 <thead>
                     <tr>
                         <th>Code</th>
@@ -655,7 +743,7 @@ $isControlsActive   = in_array($active_tab, ['budgets', 'fixed_assets', 'tax_com
                 <?php foreach ($journal_entries as $je): ?>
                     <div class="panel panel-<?= ! empty($je['reversed_by_entry_id']) ? 'warning' : 'default' ?>">
                         <div class="panel-heading">
-                            <strong><?= esc($je['entry_number']) ?></strong> · <?= esc($je['entry_date']) ?> · <?= esc($je['description']) ?>
+                            <strong><?= esc($je['entry_number']) ?></strong> Â· <?= esc($je['entry_date']) ?> Â· <?= esc($je['description']) ?>
                             <span class="label label-info"><?= esc($je['entry_type'] ?? 'manual') ?></span>
                             <?php if (! empty($je['source_type'])): ?>
                                 <span class="label label-default"><?= esc($je['source_type'] . '#' . ($je['source_id'] ?? '')) ?></span>
@@ -748,7 +836,7 @@ $isControlsActive   = in_array($active_tab, ['budgets', 'fixed_assets', 'tax_com
     <div class="panel panel-default">
         <div class="panel-heading"><strong>Fixed Assets &amp; Automated Depreciation Schedule</strong></div>
         <div class="panel-body">
-            <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-pagination="true">
+            <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-export-types="['json', 'xml', 'csv', 'txt', 'sql', 'excel', 'pdf']" data-pagination="false">
                 <thead>
                     <tr>
                         <th>Code</th>
@@ -823,10 +911,10 @@ $isControlsActive   = in_array($active_tab, ['budgets', 'fixed_assets', 'tax_com
     <?php foreach ($reconciliations ?? [] as $rec): ?>
         <div class="panel panel-<?= $rec['status'] === 'approved' ? 'success' : 'info' ?>">
             <div class="panel-heading">
-                <strong><?= esc($rec['statement_reference']) ?></strong> · <?= esc($rec['account_name'] ?? '') ?> · Date: <?= esc($rec['statement_date']) ?>
-                · Statement Ending: <strong><?= to_currency($rec['statement_ending_balance']) ?></strong>
-                · Cleared: <strong><?= to_currency($rec['cleared_balance']) ?></strong>
-                · Variance: <strong><?= to_currency($rec['variance']) ?></strong>
+                <strong><?= esc($rec['statement_reference']) ?></strong> Â· <?= esc($rec['account_name'] ?? '') ?> Â· Date: <?= esc($rec['statement_date']) ?>
+                Â· Statement Ending: <strong><?= to_currency($rec['statement_ending_balance']) ?></strong>
+                Â· Cleared: <strong><?= to_currency($rec['cleared_balance']) ?></strong>
+                Â· Variance: <strong><?= to_currency($rec['variance']) ?></strong>
                 <span class="label label-<?= $rec['status'] === 'approved' ? 'success' : 'warning' ?> pull-right"><?= esc(strtoupper($rec['status'])) ?></span>
             </div>
             <div class="panel-body">
@@ -859,7 +947,7 @@ $isControlsActive   = in_array($active_tab, ['budgets', 'fixed_assets', 'tax_com
                                             <?= csrf_field() ?>
                                             <select name="journal_entry_id" class="form-control input-sm" required>
                                                 <?php foreach ($journal_entries ?? [] as $je): ?>
-                                                    <option value="<?= (int) $je['journal_entry_id'] ?>"><?= esc($je['entry_number'] . ' · ' . $je['description']) ?></option>
+                                                    <option value="<?= (int) $je['journal_entry_id'] ?>"><?= esc($je['entry_number'] . ' Â· ' . $je['description']) ?></option>
                                                 <?php endforeach; ?>
                                             </select>
                                             <button type="submit" class="btn btn-info btn-xs">Match</button>
@@ -892,7 +980,7 @@ $isControlsActive   = in_array($active_tab, ['budgets', 'fixed_assets', 'tax_com
     <div class="panel panel-default">
         <div class="panel-heading"><strong>POS Electronic &amp; Wallet Channel Transactions</strong></div>
         <div class="panel-body">
-            <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-pagination="true">
+            <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-export-types="['json', 'xml', 'csv', 'txt', 'sql', 'excel', 'pdf']" data-pagination="true">
                 <thead>
                     <tr><th>Trans. ID</th><th>Date &amp; Time</th><th>Invoice #</th><th>Customer</th><th>Channel</th><th class="text-right">Amount</th><th>Bank/Wallet Ref</th></tr>
                 </thead>
@@ -971,7 +1059,7 @@ $isControlsActive   = in_array($active_tab, ['budgets', 'fixed_assets', 'tax_com
     <div class="panel panel-default">
         <div class="panel-heading"><strong>US 1099-NEC / 1099-MISC &amp; W-9 Vendor Compliance (<?= esc($tax_year) ?>)</strong></div>
         <div class="panel-body">
-            <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-pagination="true">
+            <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-export-types="['json', 'xml', 'csv', 'txt', 'sql', 'excel', 'pdf']" data-pagination="true">
                 <thead>
                     <tr>
                         <th>Vendor</th>
@@ -1035,6 +1123,8 @@ $isControlsActive   = in_array($active_tab, ['budgets', 'fixed_assets', 'tax_com
 
 <?php elseif (in_array($active_tab, ['budgets', 'multi_currency', 'controls'], true)): ?>
     <?= view('accounting/_budgets_currency_controls') ?>
+<?php elseif (in_array($active_tab, ['account_groups', 'accounting_settings', 'renewal_alerts', 'journal_types'], true)): ?>
+    <?= view('accounting/_gl_configuration') ?>
 <?php endif; ?>
 
 <?= view('partial/footer') ?>

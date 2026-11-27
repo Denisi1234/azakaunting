@@ -49,6 +49,8 @@ $(document).ready(function() {
     </a>
 </div>
 
+<?= view('payroll/_nav', ['active_payroll' => 'runs']) ?>
+
 <div id="toolbar">
     <div class="pull-left form-inline" role="toolbar">
         <button id="delete" class="btn btn-default btn-sm print_hide">

@@ -66,10 +66,10 @@
 
     <div class="panel panel-default">
         <div class="panel-heading">
-            <strong>General Ledger Detail<?= ! empty($gl['account']) ? ' â€” ' . esc($gl['account']['account_code'] . ' ' . $gl['account']['account_name']) : ' (All Accounts)' ?></strong>
+            <strong>General Ledger Detail<?= ! empty($gl['account']) ? ' &mdash; ' . esc($gl['account']['account_code'] . ' ' . $gl['account']['account_name']) : ' (All Accounts)' ?></strong>
         </div>
         <div class="panel-body">
-            <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-pagination="true">
+            <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-export-types="['json', 'xml', 'csv', 'txt', 'sql', 'excel', 'pdf']" data-pagination="true">
                 <thead>
                     <tr>
                         <th>Date</th>
@@ -99,7 +99,7 @@
                                 </td>
                                 <td><?= esc($row['account_code'] . ' - ' . $row['account_name']) ?></td>
                                 <td><?= esc($row['cost_centre_code'] ?? '-') ?></td>
-                                <td><?= esc($row['description']) ?><?= ! empty($row['memo']) ? ' Â· <em class="text-muted">' . esc($row['memo']) . '</em>' : '' ?></td>
+                                <td><?= esc($row['description']) ?><?= ! empty($row['memo']) ? ' &middot; <em class="text-muted">' . esc($row['memo']) . '</em>' : '' ?></td>
                                 <td class="text-right"><?= to_currency($row['base_debit']) ?></td>
                                 <td class="text-right"><?= to_currency($row['base_credit']) ?></td>
                                 <td class="text-right"><strong><?= to_currency($row['running_balance']) ?></strong></td>
@@ -156,7 +156,7 @@
             <div class="panel panel-default">
                 <div class="panel-heading"><strong>Accounting Periods & Period Closing</strong></div>
                 <div class="panel-body">
-                    <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-pagination="true">
+                    <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-export-types="['json', 'xml', 'csv', 'txt', 'sql', 'excel', 'pdf']" data-pagination="true">
                         <thead>
                             <tr>
                                 <th>Period</th>

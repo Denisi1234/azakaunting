@@ -35,6 +35,12 @@
         <?php if (isset($end_date) && $end_date): ?>
         end_date = "<?= esc($end_date) ?>";
         <?php endif; ?>
+        <?php if (! empty($start_date) && ! empty($end_date)): ?>
+        if ($('#daterangepicker').data('daterangepicker')) {
+            $('#daterangepicker').data('daterangepicker').setStartDate(moment(start_date, 'YYYY-MM-DD'));
+            $('#daterangepicker').data('daterangepicker').setEndDate(moment(end_date, 'YYYY-MM-DD'));
+        }
+        <?php endif; ?>
 
         table_support.query_params = function() {
             return {

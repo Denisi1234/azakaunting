@@ -94,7 +94,7 @@ class TenantContext
 
         $org = self::getOrganization($orgId, $db);
         if ($org !== null) {
-            if (! empty($org['name'])) {
+            if (! empty($org['name']) && $org['name'] !== 'Default Organization' && (empty($effective['company']) || $effective['company'] === 'Home')) {
                 $effective['company'] = $org['name'];
             }
             if (! empty($org['address'])) {

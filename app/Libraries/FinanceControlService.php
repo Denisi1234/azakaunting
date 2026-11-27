@@ -7,181 +7,35 @@ use App\Models\AuditLog;
 use App\Models\PurchaseOrder;
 use CodeIgniter\Database\BaseConnection;
 use Config\Database;
+use Config\OSPOS;
 use DateTimeImmutable;
 
 class FinanceControlService
 {
     private BaseConnection $db;
     private AccountingPostingService $posting;
+    private AccountingPeriodService $periods;
 
     public function __construct(?BaseConnection $db = null)
     {
-        $this->db = $db ?? Database::connect();
+        $this->db      = $db ?? Database::connect();
         $this->posting = new AccountingPostingService($this->db);
+        $this->periods = new AccountingPeriodService($this->db, $this->posting);
     }
 
     public function getAccountingPeriods(int $organizationId): array
     {
-        if (! $this->db->tableExists('accounting_periods')) {
-            return [];
-        }
-
-        return $this->db->table('accounting_periods')
-            ->where('organization_id', $organizationId)
-            ->orderBy('start_date', 'DESC')
-            ->get()
-            ->getResultArray();
+        return $this->periods->getAccountingPeriods($organizationId);
     }
 
     public function saveAccountingPeriod(int $organizationId, array $data): int|false
     {
-        if (! $this->db->tableExists('accounting_periods')) {
-            return false;
-        }
-
-        $code = strtoupper(trim((string) ($data['period_code'] ?? '')));
-        $name = trim((string) ($data['name'] ?? ''));
-        $start = trim((string) ($data['start_date'] ?? ''));
-        $end = trim((string) ($data['end_date'] ?? ''));
-        $fy = (int) ($data['fiscal_year'] ?? (int) substr($start, 0, 4));
-        if ($code === '' || $name === '' || $start === '' || $end === '' || $end < $start) {
-            return false;
-        }
-
-        $existing = $this->db->table('accounting_periods')
-            ->where('organization_id', $organizationId)
-            ->where('period_code', $code)
-            ->get()
-            ->getRowArray();
-
-        if ($existing !== null) {
-            return (int) $existing['period_id'];
-        }
-
-        $inserted = $this->db->table('accounting_periods')->insert([
-            'organization_id' => $organizationId,
-            'fiscal_year'     => $fy,
-            'period_code'     => $code,
-            'name'            => mb_substr($name, 0, 100),
-            'start_date'      => $start,
-            'end_date'        => $end,
-            'is_year_end'     => ! empty($data['is_year_end']) ? 1 : 0,
-            'status'          => 'open',
-            'notes'           => trim((string) ($data['notes'] ?? '')) ?: null,
-            'created_at'      => date('Y-m-d H:i:s'),
-        ]);
-
-        return $inserted ? (int) $this->db->insertID() : false;
+        return $this->periods->saveAccountingPeriod($organizationId, $data);
     }
 
     public function closeAccountingPeriod(int $organizationId, int $periodId, int $actorId, bool $closeToRetainedEarnings = false): array
     {
-        if (! $this->db->tableExists('accounting_periods')) {
-            return ['success' => false, 'message' => 'Accounting periods table unavailable.'];
-        }
-
-        $period = $this->db->table('accounting_periods')
-            ->where('organization_id', $organizationId)
-            ->where('period_id', $periodId)
-            ->get()
-            ->getRowArray();
-        if ($period === null || in_array($period['status'], ['closed', 'locked'], true)) {
-            return ['success' => false, 'message' => 'Period is invalid or already closed.'];
-        }
-
-        if ($this->db->tableExists('payment_authorizations')) {
-            $pendingAuths = $this->db->table('payment_authorizations')
-                ->where('organization_id', $organizationId)
-                ->where('status', 'pending_approval')
-                ->countAllResults();
-            if ($pendingAuths > 0 && ! $closeToRetainedEarnings) {
-                // Allow closing but include info if needed; strict draft journal check below
-            }
-        }
-
-        $draftJournals = $this->db->table('journal_entries')
-            ->where('status', 'draft')
-            ->where('entry_date >=', $period['start_date'])
-            ->where('entry_date <=', $period['end_date'])
-            ->countAllResults();
-        if ($draftJournals > 0) {
-            return ['success' => false, 'message' => 'Cannot close period with unposted draft journal entries.'];
-        }
-
-        $closingEntryId = null;
-        $netIncome = 0.0;
-
-        if ($closeToRetainedEarnings) {
-            $pl = (new AccountingModel($this->db))->getLedgerProfitLoss($organizationId, $period['start_date'], $period['end_date']);
-            $netIncome = round((float) $pl['net_profit'], 4);
-            $retainedId = $this->posting->ensureAccount($organizationId, '3000', 'Owner Equity & Retained Earnings', 'equity', 'credit');
-            $lines = [];
-
-            foreach ($pl['revenue_lines'] as $r) {
-                $bal = round((float) $r['amount'], 4);
-                if (abs($bal) > 0.001) {
-                    $lines[] = [
-                        'account_id' => (int) $r['account_id'],
-                        'debit'      => $bal > 0 ? $bal : 0,
-                        'credit'     => $bal < 0 ? abs($bal) : 0,
-                        'memo'       => 'Close revenue ' . $period['period_code'],
-                    ];
-                }
-            }
-            foreach ($pl['expense_lines'] as $e) {
-                $bal = round((float) $e['amount'], 4);
-                if (abs($bal) > 0.001) {
-                    $lines[] = [
-                        'account_id' => (int) $e['account_id'],
-                        'debit'      => $bal < 0 ? abs($bal) : 0,
-                        'credit'     => $bal > 0 ? $bal : 0,
-                        'memo'       => 'Close expense ' . $period['period_code'],
-                    ];
-                }
-            }
-
-            if ($lines !== [] && abs($netIncome) > 0.001) {
-                $lines[] = [
-                    'account_id' => $retainedId,
-                    'debit'      => $netIncome < 0 ? abs($netIncome) : 0,
-                    'credit'     => $netIncome > 0 ? $netIncome : 0,
-                    'memo'       => 'Transfer net income to Retained Earnings (' . $period['period_code'] . ')',
-                ];
-                $je = $this->posting->postBalancedJournal([
-                    'organization_id' => $organizationId,
-                    'entry_date'      => $period['end_date'],
-                    'description'     => 'Period Closing Entry ' . $period['period_code'],
-                    'reference'       => 'CLOSE-' . $period['period_code'],
-                    'entry_type'      => 'closing',
-                    'source_type'     => 'period_close',
-                    'source_id'       => $periodId,
-                    'ignore_lock'     => true,
-                    'created_by'      => $actorId,
-                    'lines'           => $lines,
-                ]);
-                if ($je > 0) {
-                    $closingEntryId = $je;
-                }
-            }
-        }
-
-        $now = date('Y-m-d H:i:s');
-        $this->db->table('accounting_periods')->where('period_id', $periodId)->update([
-            'status'                   => 'closed',
-            'closing_journal_entry_id' => $closingEntryId,
-            'net_income_closed'        => $netIncome,
-            'closed_by'                => $actorId,
-            'closed_at'                => $now,
-        ]);
-
-        (new AccountingModel($this->db))->setLockDate($period['end_date']);
-        $this->audit($organizationId, $actorId, 'accounting_period_closed', 'accounting_period', $periodId, null, [
-            'period_code'      => $period['period_code'],
-            'closing_entry_id' => $closingEntryId,
-            'net_income'       => $netIncome,
-        ]);
-
-        return ['success' => true, 'closing_entry_id' => $closingEntryId, 'net_income' => $netIncome];
+        return $this->periods->closeAccountingPeriod($organizationId, $periodId, $actorId, $closeToRetainedEarnings);
     }
 
     public function postOpeningBalances(int $organizationId, string $asOfDate, array $accountBalances, int $actorId): int
@@ -1279,15 +1133,26 @@ class FinanceControlService
         }
 
         if ($this->db->tableExists('payment_receipts')) {
-            $receipts = $this->db->table('payment_receipts')
-                ->where('customer_id', $customerId)
-                ->where('status', 'confirmed')
-                ->orderBy('payment_date', 'ASC')
-                ->get()
-                ->getResultArray();
+            $prefix   = $this->db->getPrefix();
+            $receipts = $this->db->query("
+                SELECT pr.*
+                FROM {$prefix}payment_receipts pr
+                WHERE pr.customer_id = ?
+                  AND pr.status = 'confirmed'
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM {$prefix}sales_payments sp
+                      JOIN {$prefix}sales s ON s.sale_id = sp.sale_id
+                      WHERE s.customer_id = pr.customer_id
+                        AND pr.receipt_number IS NOT NULL
+                        AND pr.receipt_number != ''
+                        AND sp.reference_code = pr.receipt_number
+                  )
+                ORDER BY pr.payment_date ASC
+            ", [$customerId])->getResultArray();
             foreach ($receipts as $rc) {
                 $rDate = substr((string) $rc['payment_date'], 0, 10);
-                $amt = (float) $rc['payment_amount'];
+                $amt   = (float) $rc['payment_amount'];
                 if ($rDate < $startDate) {
                     $openingBalance -= $amt;
                 } elseif ($rDate <= $endDate) {
@@ -1348,31 +1213,79 @@ class FinanceControlService
 
     public function getReceivablesDetail(int $organizationId, string $asOfDate): array
     {
-        $prefix = $this->db->getPrefix();
-        $customers = $this->db->table('customers AS c')
+        $prefix      = $this->db->getPrefix();
+        $hasSalesOrg = $this->db->fieldExists('organization_id', 'sales');
+        $hasCustOrg  = $this->db->fieldExists('organization_id', 'customers');
+        $taxIncluded = ! empty(config(OSPOS::class)->settings['tax_included']);
+
+        $customerBuilder = $this->db->table('customers AS c')
             ->select('c.person_id, c.company_name, c.credit_limit, c.credit_terms_days, p.first_name, p.last_name, p.email, p.phone_number')
             ->join('people AS p', 'p.person_id = c.person_id')
-            ->where('c.deleted', 0)
-            ->orderBy('p.first_name', 'ASC')
-            ->get()
-            ->getResultArray();
+            ->where('c.deleted', 0);
+        if ($hasCustOrg) {
+            $customerBuilder->where('c.organization_id', $organizationId);
+        }
+        $customers = $customerBuilder->orderBy('p.first_name', 'ASC')->get()->getResultArray();
+
+        $taxSql = $taxIncluded
+            ? '0'
+            : "COALESCE((SELECT SUM(st.sale_tax_amount) FROM {$prefix}sales_taxes st WHERE st.sale_id = s.sale_id), 0)";
+
+        $params      = [$asOfDate, $asOfDate];
+        $salesOrgSql = '';
+        if ($hasSalesOrg) {
+            $salesOrgSql = ' AND s.organization_id = ?';
+            $params[]    = $organizationId;
+        }
 
         $dueRows = $this->db->query("
             SELECT
-                s.sale_id,
-                s.customer_id,
-                s.invoice_number,
-                DATE(s.sale_time) AS doc_date,
-                DATEDIFF(?, DATE(s.sale_time)) AS age_days,
-                SUM(sp.payment_amount) AS due_amount
-            FROM {$prefix}sales_payments sp
-            JOIN {$prefix}sales s ON s.sale_id = sp.sale_id
-            WHERE sp.payment_type = 'Due'
-              AND s.sale_status = 0
-              AND DATE(s.sale_time) <= ?
-            GROUP BY s.sale_id, s.customer_id, s.invoice_number, DATE(s.sale_time)
-            HAVING due_amount > 0
-        ", [$asOfDate, $asOfDate])->getResultArray();
+                inv.sale_id,
+                inv.customer_id,
+                inv.invoice_number,
+                inv.doc_date,
+                inv.age_days,
+                inv.invoice_total,
+                inv.paid_amount,
+                GREATEST(0, ROUND(inv.invoice_total - inv.paid_amount, 2)) AS due_amount
+            FROM (
+                SELECT
+                    s.sale_id,
+                    s.customer_id,
+                    s.invoice_number,
+                    DATE(s.sale_time) AS doc_date,
+                    DATEDIFF(?, DATE(s.sale_time)) AS age_days,
+                    ROUND(
+                        COALESCE((
+                            SELECT SUM(
+                                CASE WHEN si.discount_type = 0
+                                    THEN si.quantity_purchased * si.item_unit_price * (1 - si.discount / 100)
+                                    ELSE si.quantity_purchased * (si.item_unit_price - si.discount)
+                                END
+                            ) FROM {$prefix}sales_items si WHERE si.sale_id = s.sale_id
+                        ), 0)
+                        + {$taxSql},
+                        2
+                    ) AS invoice_total,
+                    ROUND(
+                        COALESCE((
+                            SELECT SUM(sp.payment_amount - COALESCE(sp.cash_refund, 0))
+                            FROM {$prefix}sales_payments sp
+                            WHERE sp.sale_id = s.sale_id
+                              AND COALESCE(sp.cash_adjustment, 0) = 0
+                              AND LOWER(TRIM(sp.payment_type)) NOT LIKE '%due%'
+                        ), 0),
+                        2
+                    ) AS paid_amount
+                FROM {$prefix}sales s
+                WHERE s.sale_status = 0
+                  AND COALESCE(s.sale_type, 0) != 4
+                  AND s.customer_id IS NOT NULL
+                  AND DATE(s.sale_time) <= ?{$salesOrgSql}
+            ) AS inv
+            WHERE (inv.invoice_total - inv.paid_amount) > 0.01
+            ORDER BY inv.doc_date ASC, inv.sale_id ASC
+        ", $params)->getResultArray();
 
         $byCustomer = [];
         foreach ($dueRows as $row) {
@@ -1571,18 +1484,21 @@ class FinanceControlService
         $total = round($sub + (float) ($taxRow['t'] ?? 0), 2);
 
         $payments = $this->db->table('sales_payments')->where('sale_id', $saleId)->get()->getResultArray();
-        $paid = 0.0;
-        $due = 0.0;
+        $paid     = 0.0;
         foreach ($payments as $p) {
-            $amt = (float) $p['payment_amount'] - (float) ($p['cash_refund'] ?? 0);
-            if (strtolower((string) $p['payment_type']) === 'due') {
-                $due += $amt;
-            } else {
-                $paid += $amt;
+            if ((int) ($p['cash_adjustment'] ?? 0) !== 0) {
+                continue;
             }
+            if (str_contains(strtolower(trim((string) $p['payment_type'])), 'due')) {
+                continue;
+            }
+            $paid += (float) $p['payment_amount'] - (float) ($p['cash_refund'] ?? 0);
         }
 
-        return ['total' => $total, 'paid' => round($paid, 2), 'due' => round($due, 2)];
+        $paid = round($paid, 2);
+        $due  = round(max(0.0, $total - $paid), 2);
+
+        return ['total' => $total, 'paid' => $paid, 'due' => $due];
     }
 
     private function audit(int $organizationId, int $actorId, string $action, string $entityType, int $entityId, ?array $before = null, ?array $after = null): void

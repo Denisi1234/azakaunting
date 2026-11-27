@@ -29,17 +29,26 @@ class PaymentReconciliation extends Model
             return [];
         }
 
-        $nextDate = date('Y-m-d', strtotime($businessDate . ' +1 day'));
-        $paymentTypes = array_values(array_diff(array_values(get_payment_options()), [lang('Sales.due')]));
-        $expectedRows = $this->db->table('sales_payments')
-            ->select('register_shifts.location_id, sales_payments.payment_type, SUM(sales_payments.payment_amount - sales_payments.cash_refund) AS expected_amount', false)
+        $nextDate            = date('Y-m-d', strtotime($businessDate . ' +1 day'));
+        $paymentTypes        = array_values(array_diff(array_values(get_payment_options()), [lang('Sales.due')]));
+        $defaultLocationId   = (int) reset($locationIds);
+        $salesPaymentsTable  = $this->db->prefixTable('sales_payments');
+        $salesTable          = $this->db->prefixTable('sales');
+        $registerShiftsTable = $this->db->prefixTable('register_shifts');
+        $locationExpr        = "COALESCE({$registerShiftsTable}.location_id, {$defaultLocationId})";
+        $paymentTimeExpr     = "COALESCE({$salesPaymentsTable}.payment_time, {$salesTable}.sale_time)";
+        $expectedRows        = $this->db->table('sales_payments')
+            ->select("{$locationExpr} AS location_id", false)
+            ->select('sales_payments.payment_type')
+            ->select("SUM({$salesPaymentsTable}.payment_amount - COALESCE({$salesPaymentsTable}.cash_refund, 0)) AS expected_amount", false)
             ->join('sales', 'sales.sale_id = sales_payments.sale_id')
-            ->join('register_shifts', 'register_shifts.register_shift_id = sales.register_shift_id')
-            ->where('sales.sale_time >=', $businessDate . ' 00:00:00')
-            ->where('sales.sale_time <', $nextDate . ' 00:00:00')
-            ->whereIn('register_shifts.location_id', $locationIds)
+            ->join('register_shifts', 'register_shifts.register_shift_id = sales.register_shift_id', 'left')
+            ->where('sales.sale_status', COMPLETED)
+            ->where("{$paymentTimeExpr} >=", $businessDate . ' 00:00:00')
+            ->where("{$paymentTimeExpr} <", $nextDate . ' 00:00:00')
+            ->whereIn($locationExpr, $locationIds, false)
             ->whereIn('sales_payments.payment_type', $paymentTypes)
-            ->groupBy(['register_shifts.location_id', 'sales_payments.payment_type'])
+            ->groupBy([$locationExpr, "{$salesPaymentsTable}.payment_type"], false)
             ->get()
             ->getResultArray();
 

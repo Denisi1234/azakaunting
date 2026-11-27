@@ -45,6 +45,63 @@ use App\Models\Employee;
 
 <?= view('partial/header') ?>
 
+<style>
+#register input[name="price"] {
+    min-width: 96px;
+}
+#register input[name="quantity"] {
+    min-width: 58px;
+}
+#register .input-group input.form-control {
+    min-width: 62px;
+}
+.quick-cash-row {
+    margin-top: 4px;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 3px;
+    width: 100%;
+}
+.quick-cash-row .quick-cash-btn {
+    flex: 1 1 0;
+    padding: 3px 4px;
+    font-size: 11px;
+    text-align: center;
+}
+.payment-action-row {
+    display: flex;
+    gap: 6px;
+    width: 100%;
+    margin-top: 8px;
+}
+.payment-action-row .btn {
+    flex: 1 1 0;
+    padding-left: 8px;
+    padding-right: 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+@media (max-width: 1199px) {
+    #register_wrapper,
+    #overall_sale {
+        float: none !important;
+        width: 100% !important;
+        margin-left: 0 !important;
+    }
+    #overall_sale {
+        margin-top: 12px;
+    }
+}
+@media (max-width: 1024px) {
+    .quick-cash-row .quick-cash-btn {
+        min-height: 40px;
+        padding: 6px 8px !important;
+        font-size: 13px !important;
+    }
+}
+</style>
+
 <?php
 if (isset($error)) {
     echo '<div class="alert alert-dismissible alert-danger">' . esc($error) . '</div>';
@@ -112,19 +169,78 @@ if ($employee->has_grant('reports_sales', session('person_id'))) {
 
     <?php $tabindex = 0; ?>
 
-    <?= form_open("{$controller_name}/add", ['id' => 'add_item_form', 'class' => 'form-horizontal panel panel-default']) ?>
+    <?= form_open("{$controller_name}/add", ['id' => 'add_item_form', 'class' => 'form-horizontal panel panel-default', 'data-local-feedback' => 'true']) ?>
         <div class="panel-body form-group">
             <ul>
                 <li class="pull-left first_li">
                     <label for="item" class="control-label"><?= lang(ucfirst($controller_name) . '.find_or_scan_item_or_receipt') ?></label>
                 </li>
                 <li class="pull-left">
-                    <?= form_input(['name' => 'item', 'id' => 'item', 'class' => 'form-control input-sm', 'size' => '50', 'tabindex' => ++$tabindex]) ?>
+                    <?= form_input(['name' => 'item', 'id' => 'item', 'class' => 'form-control input-sm', 'size' => '50', 'tabindex' => ++$tabindex, 'autocomplete' => 'off']) ?>
                     <span class="ui-helper-hidden-accessible" role="status"></span>
+                </li>
+                <li class="pull-left" style="margin-left: 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                    <button type="button" id="camera_scan_button" class="btn btn-info btn-sm" title="Scan barcode or QR code with camera">
+                        <span class="glyphicon glyphicon-camera">&nbsp;</span>Scan with Camera
+                    </button>
+                    <button type="button" id="camera_always_on_toggle" class="btn btn-default btn-sm" title="Keep rear camera always on for fast continuous QR/barcode scanning">
+                        <span class="glyphicon glyphicon-facetime-video">&nbsp;</span>Always-On Camera: Off
+                    </button>
+                    <button type="button" id="focus_scan_button" class="btn btn-default btn-sm" title="Return focus to barcode scanner (F2)">
+                        <span class="glyphicon glyphicon-barcode">&nbsp;</span>Focus Scan (F2)
+                    </button>
+                    <span id="scan_pending_badge" class="label label-info" style="display: none; padding: 5px 8px;">Scanning...</span>
                 </li>
             </ul>
         </div>
     <?= form_close() ?>
+
+    <div id="camera_inline_strip" class="panel panel-info" style="display: none; margin-bottom: 10px;">
+        <div class="panel-body" style="padding: 8px 12px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+            <div style="position: relative; width: 240px; min-height: 130px; background: #0f172a; border-radius: 4px; overflow: hidden; flex: 0 0 auto;">
+                <div id="camera_inline_reader" style="width: 100%;"></div>
+            </div>
+            <div style="flex: 1 1 180px;">
+                <div style="font-weight: 600; font-size: 13px; margin-bottom: 4px;">
+                    <span class="label label-success">LIVE</span> Always-On QR &amp; Barcode Scanner
+                </div>
+                <div id="camera_inline_status" class="small text-muted" style="margin-bottom: 6px;">Ready — hold any barcode or QR code in front of the camera.</div>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                    <button type="button" id="camera_inline_scan_again" class="btn btn-primary btn-xs" style="display: none;">
+                        <span class="glyphicon glyphicon-refresh">&nbsp;</span>Scan Again
+                    </button>
+                    <button type="button" id="camera_inline_stop" class="btn btn-default btn-xs">
+                        <span class="glyphicon glyphicon-stop">&nbsp;</span>Turn Off Camera
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="camera_scanner_modal" tabindex="-1" role="dialog" aria-labelledby="camera_scanner_title">
+        <div class="modal-dialog modal-sm" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                    <h4 class="modal-title" id="camera_scanner_title">
+                        <span class="glyphicon glyphicon-camera">&nbsp;</span>Camera Barcode Scanner
+                    </h4>
+                </div>
+                <div class="modal-body text-center">
+                    <div style="position: relative; background: #0f172a; border-radius: 4px; overflow: hidden; min-height: 220px;">
+                        <div id="camera_modal_reader" style="width: 100%;"></div>
+                    </div>
+                    <p id="camera_scanner_status" class="small text-muted" style="margin-top: 8px; margin-bottom: 0;">Point the camera at a barcode or QR code.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" id="camera_scan_again_button" class="btn btn-primary btn-sm" style="display: none;">
+                        <span class="glyphicon glyphicon-refresh">&nbsp;</span>Scan Again
+                    </button>
+                    <button type="button" class="btn btn-default btn-sm" data-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
 
     <!-- Sale Items List -->
@@ -459,11 +575,17 @@ if ($employee->has_grant('reports_sales', session('person_id'))) {
                     <th style="width: 55%; font-size: 120%"><?= lang(ucfirst($controller_name) . '.amount_due') ?></th>
                     <th style="width: 45%; font-size: 120%; text-align: right;"><span id="sale_amount_due"><?= to_currency($amount_due) ?></span></th>
                 </tr>
+                <?php if ($amount_due < -0.005): ?>
+                <tr class="success">
+                    <th style="width: 55%; font-size: 130%; color: #15803d;"><?= lang('Sales.change_due') ?: 'Change Due' ?></th>
+                    <th style="width: 45%; font-size: 130%; text-align: right; color: #15803d;"><span id="sale_change_due"><?= to_currency(abs($amount_due)) ?></span></th>
+                </tr>
+                <?php endif; ?>
             </table>
 
             <div id="payment_details">
                 <?php if ($payments_cover_total) { // Show Complete sale button instead of Add Payment if there is no amount due left?>
-                    <?= form_open("{$controller_name}/addPayment", ['id' => 'add_payment_form', 'class' => 'form-horizontal']) ?>
+                    <?= form_open("{$controller_name}/addPayment", ['id' => 'add_payment_form', 'class' => 'form-horizontal', 'data-local-feedback' => 'true']) ?>
                         <input type="hidden" name="complete_after_payment" value="0">
                         <table class="sales_table_100">
                             <tr>
@@ -528,7 +650,7 @@ if ($employee->has_grant('reports_sales', session('person_id'))) {
                     }
                     ?>
                 <?php } else { ?>
-                    <?= form_open("{$controller_name}/addPayment", ['id' => 'add_payment_form', 'class' => 'form-horizontal']) ?>
+                    <?= form_open("{$controller_name}/addPayment", ['id' => 'add_payment_form', 'class' => 'form-horizontal', 'data-local-feedback' => 'true']) ?>
                         <input type="hidden" name="complete_after_payment" value="0">
                         <table class="sales_table_100">
                             <tr>
@@ -542,6 +664,15 @@ if ($employee->has_grant('reports_sales', session('person_id'))) {
                                 <td>
                                     <?= form_input(['name' => 'amount_tendered', 'id' => 'amount_tendered', 'class' => 'form-control input-sm non-giftcard-input', 'value' => to_currency_no_money($amount_due), 'size' => '5', 'tabindex' => ++$tabindex, 'onClick' => 'this.select();']) ?>
                                     <?= form_input(['name' => 'amount_tendered', 'id' => 'amount_tendered', 'class' => 'form-control input-sm giftcard-input', 'disabled' => true, 'value' => to_currency_no_money($amount_due), 'size' => '5', 'tabindex' => ++$tabindex]) ?>
+                                    <?php if ($amount_due > 0): ?>
+                                        <div class="quick-cash-row">
+                                            <button type="button" class="btn btn-default btn-xs quick-cash-btn" data-amount="<?= esc(to_currency_no_money($amount_due)) ?>">Exact</button>
+                                            <button type="button" class="btn btn-default btn-xs quick-cash-btn" data-amount="10000">10k</button>
+                                            <button type="button" class="btn btn-default btn-xs quick-cash-btn" data-amount="20000">20k</button>
+                                            <button type="button" class="btn btn-default btn-xs quick-cash-btn" data-amount="50000">50k</button>
+                                            <button type="button" class="btn btn-default btn-xs quick-cash-btn" data-amount="100000">100k</button>
+                                        </div>
+                                    <?php endif; ?>
                                 </td>
                             </tr>
                             <tr class="reference-code-input reference-code-input-hidden">
@@ -562,8 +693,13 @@ if ($employee->has_grant('reports_sales', session('person_id'))) {
                         </table>
                     <?= form_close() ?>
 
-                    <div class="btn btn-sm btn-success pull-right" id="add_payment_button" tabindex="<?= ++$tabindex ?>">
-                        <span class="glyphicon glyphicon-credit-card">&nbsp;</span><?= lang(ucfirst($controller_name) . '.add_payment') ?>
+                    <div class="payment-action-row">
+                        <div class="btn btn-sm btn-primary" id="cash_complete_button" tabindex="<?= ++$tabindex ?>" title="Add payment and complete sale in 1 click">
+                            <span class="glyphicon glyphicon-ok">&nbsp;</span>Pay &amp; Complete
+                        </div>
+                        <div class="btn btn-sm btn-success" id="add_payment_button" tabindex="<?= ++$tabindex ?>">
+                            <span class="glyphicon glyphicon-credit-card">&nbsp;</span><?= lang(ucfirst($controller_name) . '.add_payment') ?>
+                        </div>
                     </div>
                 <?php } ?>
 
@@ -855,19 +991,515 @@ if ($employee->has_grant('reports_sales', session('person_id'))) {
             });
         });
 
+        let saleSubmitting = false;
+        const saleRequestToken = 'sale_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+        const submitSaleOnce = (btnSelector) => {
+            if (saleSubmitting) {
+                return;
+            }
+            saleSubmitting = true;
+            $(btnSelector).addClass('disabled').css('pointer-events', 'none');
+            const $form = $('#buttons_form');
+            if ($form.find('input[name="sale_request_token"]').length === 0) {
+                $form.append($('<input>', { type: 'hidden', name: 'sale_request_token', value: saleRequestToken }));
+            }
+            $form.attr('action', "<?= "{$controller_name}/complete" ?>");
+            $form.submit();
+        };
+
         $('#finish_sale_button').click(function() {
-            $('#buttons_form').attr('action', "<?= "{$controller_name}/complete" ?>");
-            $('#buttons_form').submit();
+            submitSaleOnce('#finish_sale_button');
         });
 
         $('#finish_invoice_quote_button').click(function() {
-            $('#buttons_form').attr('action', "<?= "{$controller_name}/complete" ?>");
+            submitSaleOnce('#finish_invoice_quote_button');
+        });
+
+        $(document).on('keydown', function(e) {
+            if (e.key === 'F2') {
+                e.preventDefault();
+                $('#item').focus().select();
+            } else if (e.key === 'F8') {
+                e.preventDefault();
+                $('input[name="amount_tendered"]:enabled').first().focus().select();
+            } else if (e.key === 'F9') {
+                e.preventDefault();
+                if ($('#finish_sale_button').length) {
+                    $('#finish_sale_button').click();
+                } else if ($('#add_payment_button').length) {
+                    $('#add_payment_button').click();
+                }
+            }
+        });
+
+        $(document).on('click', '.quick-cash-btn', function() {
+            const amt = $(this).data('amount');
+            $('input[name="amount_tendered"]:enabled').first().val(amt).focus().select();
+        });
+
+        let paymentSubmitting = false;
+        $(document).on('click', '#cash_complete_button', function() {
+            if (paymentSubmitting) {
+                return;
+            }
+            paymentSubmitting = true;
+            $(this).addClass('disabled').html('<span class="glyphicon glyphicon-refresh">&nbsp;</span>Completing...');
+            $('#add_payment_button').addClass('disabled');
+            $('#add_payment_form input[name="complete_after_payment"]').val('1');
+            $('#add_payment_form').submit();
+        });
+
+        $(document).on('click', '#add_payment_button', function() {
+            if (paymentSubmitting) {
+                return;
+            }
+            paymentSubmitting = true;
+            $(this).addClass('disabled').html('<span class="glyphicon glyphicon-refresh">&nbsp;</span>Processing...');
+            $('#cash_complete_button').addClass('disabled');
+        });
+
+        // Shared Bluetooth HID + Camera barcode scanning pipeline
+        const scanQueueKey = 'ospos_pos_scan_queue';
+        let scanSubmitting = false;
+
+        const playTone = function(freq, duration) {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) {
+                    return;
+                }
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, ctx.currentTime);
+                osc.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + duration);
+            } catch (err) {}
+        };
+
+        const readScanQueue = function() {
+            try {
+                const raw = sessionStorage.getItem(scanQueueKey);
+                return raw ? JSON.parse(raw) : [];
+            } catch (err) {
+                return [];
+            }
+        };
+
+        const writeScanQueue = function(queue) {
+            try {
+                if (queue.length === 0) {
+                    sessionStorage.removeItem(scanQueueKey);
+                } else {
+                    sessionStorage.setItem(scanQueueKey, JSON.stringify(queue));
+                }
+            } catch (err) {}
+        };
+
+        const submitScanCode = function(rawCode) {
+            const code = String(rawCode || '').trim();
+            if (code === '') {
+                return;
+            }
+            if (scanSubmitting) {
+                const q = readScanQueue();
+                q.push(code);
+                writeScanQueue(q);
+                $('#scan_pending_badge').text('Queued (' + q.length + ')...').show();
+                return;
+            }
+            scanSubmitting = true;
+            playTone(880, 0.05);
+            $('#scan_pending_badge').text('Adding...').show();
+            $('#item').val(code);
+
+            const formEl = document.getElementById('add_item_form');
+            const formData = new FormData(formEl);
+            formData.set('item', code);
+
+            fetch(formEl.action, {
+                method: 'POST',
+                body: formData,
+                credentials: 'same-origin',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            }).then(function(resp) {
+                return resp.text();
+            }).then(function(html) {
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const newRegister = doc.getElementById('register');
+                const newOverall = doc.getElementById('overall_sale');
+                const curRegister = document.getElementById('register');
+                const curOverall = document.getElementById('overall_sale');
+
+                if (newRegister && curRegister && newOverall && curOverall) {
+                    curRegister.innerHTML = newRegister.innerHTML;
+                    curOverall.innerHTML = newOverall.innerHTML;
+
+                    // Refresh CSRF token if rotated
+                    const newCsrf = doc.querySelector('#add_item_form input[name="<?= csrf_token() ?>"]');
+                    const curCsrf = document.querySelector('#add_item_form input[name="<?= csrf_token() ?>"]');
+                    if (newCsrf && curCsrf) {
+                        curCsrf.value = newCsrf.value;
+                    }
+
+                    // Show any error/warning alert from server
+                    $('#register_wrapper > .alert').remove();
+                    const newAlert = doc.querySelector('.alert-danger, .alert-warning');
+                    if (newAlert) {
+                        $('#register_wrapper').prepend(newAlert.outerHTML);
+                        playTone(320, 0.14);
+                    }
+
+                    // Re-init Bootstrap selectpicker on refreshed payment dropdown
+                    if ($.fn.selectpicker) {
+                        $('#overall_sale .selectpicker').selectpicker('refresh');
+                    }
+
+                    $('#item').val('').focus();
+                    $('#scan_pending_badge').hide();
+                    scanSubmitting = false;
+
+                    // Drain next queued scan immediately
+                    const nextQ = readScanQueue();
+                    if (nextQ.length > 0) {
+                        const nextItem = nextQ.shift();
+                        writeScanQueue(nextQ);
+                        submitScanCode(nextItem);
+                    }
+                } else {
+                    window.location.reload();
+                }
+            }).catch(function() {
+                scanSubmitting = false;
+                $('#scan_pending_badge').hide();
+                formEl.submit();
+            });
+        };
+
+        // Drain any rapid consecutive scans queued during POST reload
+        const pendingQueue = readScanQueue();
+        if (pendingQueue.length > 0) {
+            const nextCode = pendingQueue.shift();
+            writeScanQueue(pendingQueue);
+            submitScanCode(nextCode);
+        }
+
+        $('#focus_scan_button').on('click', function() {
+            $('#item').focus().select();
+        });
+
+        $('#add_item_form').on('submit', function(e) {
+            const val = String($('#item').val() || '').trim();
+            if (val === '') {
+                e.preventDefault();
+                return;
+            }
+            e.preventDefault();
+            submitScanCode(val);
+        });
+
+        // Global Bluetooth HID capture when focus is outside editable inputs
+        let hidBuffer = '';
+        let hidLastTime = 0;
+        document.addEventListener('keydown', function(e) {
+            const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+            const isEditable = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable);
+            if (isEditable || e.ctrlKey || e.altKey || e.metaKey) {
+                return;
+            }
+            const now = Date.now();
+            if (now - hidLastTime > 120) {
+                hidBuffer = '';
+            }
+            hidLastTime = now;
+            if (e.key === 'Enter' && hidBuffer.length >= 3) {
+                e.preventDefault();
+                const scanned = hidBuffer;
+                hidBuffer = '';
+                submitScanCode(scanned);
+            } else if (e.key.length === 1) {
+                hidBuffer += e.key;
+            }
+        });
+
+        // Camera Barcode & QR Scanner (lazy-loaded Html5Qrcode, 640x480 @ 4fps to keep UI smooth)
+        let modalScanner = null;
+        let lockedBarcode = null;
+        let lastModalDecodeAt = 0;
+        const statusEl = document.getElementById('camera_scanner_status');
+        const scanAgainBtn = document.getElementById('camera_scan_again_button');
+
+        const ensureSalesScannerLib = function(cb, errCb) {
+            if (typeof window.Html5Qrcode !== 'undefined') {
+                cb();
+                return;
+            }
+            const existing = document.getElementById('ospos_html5_qrcode_script');
+            if (existing) {
+                existing.addEventListener('load', cb, { once: true });
+                return;
+            }
+            const s = document.createElement('script');
+            s.id = 'ospos_html5_qrcode_script';
+            s.src = "<?= base_url('js/html5-qrcode.min.js') ?>";
+            s.async = true;
+            s.onload = cb;
+            s.onerror = errCb || function() {};
+            document.head.appendChild(s);
+        };
+
+        const lowCpuConfig = {
+            fps: 8,
+            qrbox: function(viewfinderWidth, viewfinderHeight) {
+                return {
+                    width: Math.max(200, Math.floor(viewfinderWidth * 0.85)),
+                    height: Math.max(120, Math.floor(viewfinderHeight * 0.6)),
+                };
+            },
+            disableFlip: false,
+            experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+            videoConstraints: {
+                facingMode: 'environment',
+                width: { ideal: 1280 },
+                height: { ideal: 720 },
+            },
+        };
+
+        const getRetailFormats = function() {
+            if (typeof window.Html5QrcodeSupportedFormats === 'undefined') {
+                return undefined;
+            }
+            const F = window.Html5QrcodeSupportedFormats;
+            return [F.QR_CODE, F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.CODE_39];
+        };
+
+        const stopCamera = function() {
+            if (modalScanner) {
+                const inst = modalScanner;
+                modalScanner = null;
+                inst.stop().then(function() {
+                    try { inst.clear(); } catch (err) {}
+                }).catch(function() {
+                    try { inst.clear(); } catch (err) {}
+                });
+            }
+        };
+
+        const startCamera = function() {
+            stopCamera();
+            stopInlineCamera();
+            lockedBarcode = null;
+            if (scanAgainBtn) {
+                scanAgainBtn.style.display = 'none';
+            }
+            statusEl.textContent = 'Loading camera scanner...';
+            ensureSalesScannerLib(function() {
+                statusEl.textContent = 'Opening camera...';
+                modalScanner = new window.Html5Qrcode('camera_modal_reader', {
+                    formatsToSupport: getRetailFormats(),
+                    verbose: false,
+                });
+                modalScanner.start(
+                    { facingMode: 'environment' },
+                    lowCpuConfig,
+                    function(decodedText) {
+                        const code = String(decodedText || '').trim();
+                        const now = Date.now();
+                        if (code === '' || (code === lockedBarcode && (now - lastModalDecodeAt) < 1500)) {
+                            return;
+                        }
+                        lockedBarcode = code;
+                        lastModalDecodeAt = now;
+                        statusEl.textContent = 'Scanned: ' + code;
+                        if (scanAgainBtn) {
+                            scanAgainBtn.style.display = 'inline-block';
+                        }
+                        stopCamera();
+                        $('#camera_scanner_modal').modal('hide');
+                        submitScanCode(code);
+                    },
+                    function() {}
+                ).then(function() {
+                    statusEl.textContent = 'Camera ready. Hold barcode or QR code in view.';
+                }).catch(function() {
+                    statusEl.textContent = 'Camera permission denied or unavailable. Bluetooth scanning and manual search remain active.';
+                });
+            }, function() {
+                statusEl.textContent = 'Camera scanner library failed to load. Bluetooth and manual search remain ready.';
+            });
+        };
+
+        $('#camera_scan_button').on('click', function() {
+            $('#camera_scanner_modal').modal('show');
+        });
+        $('#camera_scanner_modal').on('shown.bs.modal', function() {
+            startCamera();
+        });
+        $('#camera_scanner_modal').on('hidden.bs.modal', function() {
+            stopCamera();
+            $('#item').focus();
+        });
+        $('#camera_scan_again_button').on('click', function() {
+            lockedBarcode = null;
+            scanAgainBtn.style.display = 'none';
+            statusEl.textContent = 'Ready to scan again...';
+        });
+
+        // Always-On inline camera mode (persists across scan POST reloads)
+        const alwaysOnKey = 'ospos_pos_camera_always_on';
+        const lastInlineCodeKey = 'ospos_pos_last_inline_code';
+        const lastInlineTimeKey = 'ospos_pos_last_inline_time';
+        let inlineScanner = null;
+        let inlineLockedCode = sessionStorage.getItem(lastInlineCodeKey) || null;
+        let inlineLockedAt = parseInt(sessionStorage.getItem(lastInlineTimeKey) || '0', 10) || 0;
+        const inlineStatusEl = document.getElementById('camera_inline_status');
+        const inlineScanAgainBtn = document.getElementById('camera_inline_scan_again');
+
+        const stopInlineCamera = function() {
+            if (inlineScanner) {
+                const inst = inlineScanner;
+                inlineScanner = null;
+                inst.stop().then(function() {
+                    try { inst.clear(); } catch (err) {}
+                }).catch(function() {
+                    try { inst.clear(); } catch (err) {}
+                });
+            }
+        };
+
+        const updateAlwaysOnUi = function(enabled) {
+            const $toggle = $('#camera_always_on_toggle');
+            if (enabled) {
+                $toggle.removeClass('btn-default').addClass('btn-success').html('<span class="glyphicon glyphicon-facetime-video">&nbsp;</span>Always-On Camera: On');
+                $('#camera_inline_strip').show();
+            } else {
+                $toggle.removeClass('btn-success').addClass('btn-default').html('<span class="glyphicon glyphicon-facetime-video">&nbsp;</span>Always-On Camera: Off');
+                $('#camera_inline_strip').hide();
+            }
+        };
+
+        const startInlineCamera = function() {
+            stopInlineCamera();
+            stopCamera();
+            inlineStatusEl.textContent = 'Loading always-on camera...';
+            ensureSalesScannerLib(function() {
+                inlineStatusEl.textContent = 'Starting always-on camera...';
+                inlineScanner = new window.Html5Qrcode('camera_inline_reader', {
+                    formatsToSupport: getRetailFormats(),
+                    verbose: false,
+                });
+                inlineScanner.start(
+                    { facingMode: 'environment' },
+                    lowCpuConfig,
+                    function(decodedText) {
+                        const code = String(decodedText || '').trim();
+                        const now = Date.now();
+                        if (code === '') {
+                            return;
+                        }
+                        if (code === inlineLockedCode && (now - inlineLockedAt) < 1200) {
+                            return;
+                        }
+                        inlineLockedCode = code;
+                        inlineLockedAt = now;
+                        sessionStorage.setItem(lastInlineCodeKey, code);
+                        sessionStorage.setItem(lastInlineTimeKey, String(now));
+                        inlineStatusEl.textContent = 'Added: ' + code;
+                        if (inlineScanAgainBtn) {
+                            inlineScanAgainBtn.style.display = 'inline-block';
+                        }
+                        // Keep camera running live — AJAX adds item in ~150ms without restarting camera!
+                        submitScanCode(code);
+                    },
+                    function() {}
+                ).then(function() {
+                    inlineStatusEl.textContent = inlineLockedCode
+                        ? 'Last scanned: ' + inlineLockedCode + ' — hold next item or tap Scan Again.'
+                        : 'Live — hold any QR code or barcode in front of the camera.';
+                    if (inlineLockedCode && inlineScanAgainBtn) {
+                        inlineScanAgainBtn.style.display = 'inline-block';
+                    }
+                }).catch(function() {
+                    sessionStorage.removeItem(alwaysOnKey);
+                    updateAlwaysOnUi(false);
+                    inlineStatusEl.textContent = 'Camera permission denied or unavailable. Bluetooth scanning and manual search remain active.';
+                });
+            }, function() {
+                inlineStatusEl.textContent = 'Camera scanner library failed to load. Bluetooth and manual search remain ready.';
+            });
+        };
+
+        $('#camera_always_on_toggle').on('click', function() {
+            const nextState = sessionStorage.getItem(alwaysOnKey) !== '1';
+            if (nextState) {
+                sessionStorage.setItem(alwaysOnKey, '1');
+                updateAlwaysOnUi(true);
+                startInlineCamera();
+            } else {
+                sessionStorage.removeItem(alwaysOnKey);
+                sessionStorage.removeItem(lastInlineCodeKey);
+                sessionStorage.removeItem(lastInlineTimeKey);
+                stopInlineCamera();
+                updateAlwaysOnUi(false);
+            }
+        });
+
+        $('#camera_inline_stop').on('click', function() {
+            sessionStorage.removeItem(alwaysOnKey);
+            sessionStorage.removeItem(lastInlineCodeKey);
+            sessionStorage.removeItem(lastInlineTimeKey);
+            stopInlineCamera();
+            updateAlwaysOnUi(false);
+        });
+
+        $('#camera_inline_scan_again').on('click', function() {
+            inlineLockedCode = null;
+            inlineLockedAt = 0;
+            sessionStorage.removeItem(lastInlineCodeKey);
+            sessionStorage.removeItem(lastInlineTimeKey);
+            if (inlineScanAgainBtn) {
+                inlineScanAgainBtn.style.display = 'none';
+            }
+            inlineStatusEl.textContent = 'Live — ready to scan same item again.';
+        });
+
+        if (sessionStorage.getItem(alwaysOnKey) === '1') {
+            updateAlwaysOnUi(true);
+            startInlineCamera();
+        }
+
+        window.addEventListener('pagehide', function() {
+            stopCamera();
+            stopInlineCamera();
+        });
+
+        <?php if (! empty($error)): ?>
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(320, ctx.currentTime);
+                osc.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.14);
+            }
+        } catch (err) {}
+        <?php endif; ?>
+
+        $('#suspend_sale_button').click(function() {
+            $(this).addClass('disabled').html('<span class="glyphicon glyphicon-refresh">&nbsp;</span>Suspending...');
+            $('#buttons_form').attr('action', "<?= site_url("{$controller_name}/suspend") ?>");
             $('#buttons_form').submit();
         });
 
-        $('#suspend_sale_button').click(function() {
-            $('#buttons_form').attr('action', "<?= site_url("{$controller_name}/suspend") ?>");
-            $('#buttons_form').submit();
+        $(document).on('submit', '#cart_contents form', function() {
+            $(this).closest('tr').css('opacity', '0.55');
+        });
+        $(document).on('click', '#cart_contents a[href*="deleteItem"]', function() {
+            $(this).closest('tr').css('opacity', '0.55');
         });
 
         $('#cancel_sale_button').click(function() {

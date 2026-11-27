@@ -443,6 +443,12 @@ class Item extends Model
             $nonTemp = [ITEM, ITEM_KIT, ITEM_AMOUNT_ENTRY];
             $idBuilder->whereIn('items.item_type', $nonTemp);
         }
+        if (isset($filters['stock_type']) && $filters['stock_type'] !== '' && $filters['stock_type'] !== null) {
+            $idBuilder->where('items.stock_type', (int) $filters['stock_type']);
+        }
+        if (isset($filters['item_type']) && $filters['item_type'] !== '' && $filters['item_type'] !== null) {
+            $idBuilder->where('items.item_type', (int) $filters['item_type']);
+        }
 
         // Avoid duplicated entries with same name because of inventory reporting multiple changes on the same item in the same date range
         $idBuilder->groupBy('items.item_id');

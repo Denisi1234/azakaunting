@@ -18,6 +18,7 @@ return [
     'no_taxes'                               => '',
     'no_taxes_to_display'                    => 'No Taxes Code available to display',
     'reporting_authority'                    => 'Reporting Authority',
+    'jurisdiction_id'                        => 'Jurisdiction ID',
     'round_half_down'                        => 'Half Down',
     'round_half_even'                        => 'Half Even',
     'round_half_odd'                         => 'Half Odd',

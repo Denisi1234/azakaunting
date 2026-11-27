@@ -1,38 +1,47 @@
 <?php
 /** @var array $doc */
-$showPrices   = (bool) ($doc['show_prices'] ?? true);
-$showSku      = (bool) ($doc['show_sku'] ?? false);
-$showDiscount = (bool) ($doc['show_discount'] ?? false);
-$showTax      = (bool) ($doc['show_tax'] ?? false);
-$qtyColumns   = (string) ($doc['qty_columns'] ?? 'single');
-$logoSrc      = ! empty($doc['logo_data_uri']) ? (string) $doc['logo_data_uri'] : (string) ($doc['logo_url'] ?? '');
-$metaRows     = $doc['meta_rows'] ?? [
+
+use Config\OSPOS;
+
+$showPrices    = (bool) ($doc['show_prices'] ?? true);
+$showSku       = (bool) ($doc['show_sku'] ?? false);
+$showDiscount  = (bool) ($doc['show_discount'] ?? false);
+$showTax       = (bool) ($doc['show_tax'] ?? false);
+$qtyColumns    = (string) ($doc['qty_columns'] ?? 'single');
+$osposSettings = config(OSPOS::class)->settings ?? [];
+$logoSrc       = ! empty($doc['logo_data_uri']) ? (string) $doc['logo_data_uri'] : (string) ($doc['logo_url'] ?? '');
+
+if ($logoSrc === '' && ! empty($osposSettings['company_logo'])) {
+    $logoPath = FCPATH . 'uploads/' . $osposSettings['company_logo'];
+    if (is_file($logoPath)) {
+        $ext     = strtolower(pathinfo($logoPath, PATHINFO_EXTENSION));
+        $mime    = $ext === 'jpg' ? 'image/jpeg' : ('image/' . $ext);
+        $logoSrc = 'data:' . $mime . ';base64,' . base64_encode((string) file_get_contents($logoPath));
+    }
+}
+
+$stampSrc = '';
+if (! empty($osposSettings['company_stamp'])) {
+    $stampPath = FCPATH . 'uploads/' . $osposSettings['company_stamp'];
+    if (is_file($stampPath)) {
+        $ext      = strtolower(pathinfo($stampPath, PATHINFO_EXTENSION));
+        $mime     = $ext === 'jpg' ? 'image/jpeg' : ('image/' . $ext);
+        $stampSrc = 'data:' . $mime . ';base64,' . base64_encode((string) file_get_contents($stampPath));
+    }
+}
+
+$metaRows = $doc['meta_rows'] ?? [
     ['label' => (string) ($doc['number_label'] ?? 'Ref #'), 'value' => (string) ($doc['number'] ?? '')],
     ['label' => (string) ($doc['date_label'] ?? 'Date'), 'value' => (string) ($doc['date'] ?? '')],
 ];
 if (empty($doc['meta_rows']) && ! empty($doc['valid_until'])) {
     $metaRows[] = ['label' => (string) ($doc['due_label'] ?? 'Valid Until'), 'value' => (string) $doc['valid_until']];
 }
-$labelBg = match ((string) ($doc['status_tone'] ?? 'default')) {
-    'success' => '#dff0d8',
-    'warning' => '#fcf8e3',
-    'danger'  => '#f2dede',
-    'info'    => '#d9edf7',
-    default   => '#f5f5f5',
-};
-$labelFg = match ((string) ($doc['status_tone'] ?? 'default')) {
-    'success' => '#3c763d',
-    'warning' => '#8a6d3b',
-    'danger'  => '#a94442',
-    'info'    => '#31708f',
-    default   => '#333333',
-};
-$contactLine = implode(' · ', array_filter([
-    $doc['company_phone'] ?? '',
-    $doc['company_email'] ?? '',
-    $doc['company_website'] ?? '',
-    ! empty($doc['company_tax_id']) ? ('TIN: ' . $doc['company_tax_id']) : '',
-]));
+
+$minRows  = 10;
+$colCount = 2 + ($showSku ? 1 : 0)
+    + ($qtyColumns === 'delivery' ? 3 : ($qtyColumns === 'lpo' ? 2 : 1))
+    + ($showPrices ? (2 + ($showDiscount ? 1 : 0) + ($showTax ? 1 : 0)) : 0);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -43,115 +52,78 @@ $contactLine = implode(' · ', array_filter([
         @page { margin: 12mm; }
         body {
             font-family: "DejaVu Sans", Helvetica, Arial, sans-serif;
-            font-size: 11px;
-            color: #333333;
-            line-height: 1.42;
+            font-size: 10.5px;
+            color: #111827;
+            line-height: 1.4;
             margin: 0;
             padding: 0;
         }
-        table {
-            width: 100%;
-            border-collapse: collapse;
+        table { width: 100%; border-collapse: collapse; }
+        .watermark {
+            position: fixed;
+            top: 36%;
+            left: 28%;
+            width: 44%;
+            opacity: 0.08;
+            z-index: -1;
         }
-        .text-right { text-align: right; white-space: nowrap; }
-        .text-center { text-align: center; }
-        .text-muted { color: #777777; }
-        .small { font-size: 9.5px; }
-        .panel-hdr {
-            background-color: #f5f5f5;
-            border: 1px solid #dddddd;
-            padding: 8px 10px;
-            margin-bottom: 12px;
-        }
-        .doc-title {
-            font-size: 15px;
-            font-weight: bold;
-            color: #333333;
-        }
-        .status-label {
-            display: inline-block;
-            padding: 2px 7px;
-            font-size: 9px;
-            font-weight: bold;
-            border-radius: 3px;
-            border: 1px solid #dddddd;
-            background-color: <?= $labelBg ?>;
-            color: <?= $labelFg ?>;
-        }
-        .bs-table {
-            border: 1px solid #dddddd;
-            margin-bottom: 12px;
-        }
-        .bs-table th {
-            background-color: #f5f5f5;
-            color: #333333;
-            font-weight: bold;
-            padding: 6px 7px;
-            border: 1px solid #dddddd;
-            border-bottom: 2px solid #dddddd;
-            font-size: 10px;
-            text-align: left;
-        }
-        .bs-table td {
-            padding: 6px 7px;
-            border: 1px solid #dddddd;
-            vertical-align: top;
-            font-size: 10.5px;
-        }
-        .bs-table tr.striped td {
-            background-color: #f9f9f9;
-        }
-        .bs-table tr.active td,
-        .bs-table tr.active th {
-            background-color: #f5f5f5;
-            font-weight: bold;
-        }
-        .sign-line {
-            border-top: 1px solid #cccccc;
-            margin-top: 24px;
-            padding-top: 4px;
-        }
+        .company-name { font-size: 20px; font-weight: bold; color: #2c3e75; margin: 0 0 2px 0; }
+        .doc-title { font-size: 24px; font-weight: bold; color: #7f94bd; text-transform: uppercase; letter-spacing: 0.8px; text-align: right; margin: 0 0 8px 0; }
+        .meta-tbl td.m-lbl { text-align: right; padding: 2px 6px 2px 0; font-weight: bold; font-size: 9.5px; text-transform: uppercase; }
+        .meta-tbl td.m-val { border: 1px solid #111827; text-align: center; padding: 2px 8px; font-size: 9.5px; width: 105px; }
+        .sec-bar { background: #3b4f81; color: #ffffff; font-weight: bold; font-size: 10px; text-transform: uppercase; padding: 4px 8px; letter-spacing: 0.4px; }
+        .items-tbl { border: 1px solid #111827; margin-top: 12px; }
+        .items-tbl th { background: #3b4f81; color: #ffffff; font-weight: bold; font-size: 9.5px; text-transform: uppercase; padding: 5px 6px; border-bottom: 1px solid #111827; }
+        .items-tbl td { padding: 4px 6px; border-left: 1px solid #111827; border-right: 1px solid #111827; vertical-align: top; }
+        .items-tbl tr.even td { background: #f2f2f2; }
+        .items-tbl td.amt { background: #f2f2f2; text-align: right; white-space: nowrap; }
+        .tot-tbl td { padding: 3px 5px; font-size: 10.5px; }
+        .tot-tbl tr.grand td { border-top: 2px double #111827; font-weight: bold; padding-top: 5px; }
+        .tot-tbl tr.grand td.val { background: #d9e1f2; }
+        .footer { text-align: center; margin-top: 22px; font-weight: bold; font-style: italic; font-size: 11.5px; }
     </style>
 </head>
 <body>
-    <div class="panel-hdr">
-        <table>
-            <tr>
-                <td class="doc-title">
-                    <?= esc((string) ($doc['title'] ?? 'Document')) ?>
-                    <?php if (! empty($doc['number'])): ?>
-                        <span class="text-muted" style="font-weight:normal;"> &mdash; <?= esc((string) $doc['number']) ?></span>
-                    <?php endif; ?>
-                </td>
-                <td class="text-right">
-                    <?php if (! empty($doc['status'])): ?>
-                        <span class="status-label"><?= esc((string) $doc['status']) ?></span>
-                    <?php endif; ?>
-                </td>
-            </tr>
-        </table>
-    </div>
+    <?php if ($logoSrc !== ''): ?>
+        <img class="watermark" src="<?= $logoSrc ?>" alt="">
+    <?php endif; ?>
 
-    <table style="margin-bottom:12px;">
+    <!-- Header -->
+    <table>
         <tr>
-            <td style="width:52%; vertical-align:top; padding-right:12px;">
-                <?php if ($logoSrc !== ''): ?>
-                    <img src="<?= esc($logoSrc, 'attr') ?>" alt="Logo" style="max-height:48px; max-width:170px; margin-bottom:6px;"><br>
-                <?php endif; ?>
-                <div style="font-size:14px; font-weight:bold; margin-bottom:3px;"><?= esc((string) ($doc['company_name'] ?? '')) ?></div>
-                <?php if (! empty($doc['company_address'])): ?>
-                    <div class="small text-muted" style="margin-bottom:3px;"><?= nl2br(esc((string) $doc['company_address'])) ?></div>
-                <?php endif; ?>
-                <?php if ($contactLine !== ''): ?>
-                    <div class="small text-muted"><?= esc($contactLine) ?></div>
-                <?php endif; ?>
+            <td style="width: 58%; vertical-align: top;">
+                <table>
+                    <tr>
+                        <?php if ($logoSrc !== ''): ?>
+                            <td style="width: 115px; vertical-align: middle; padding-right: 10px;">
+                                <img src="<?= $logoSrc ?>" alt="Logo" style="max-height: 68px; max-width: 110px;">
+                            </td>
+                        <?php endif; ?>
+                        <td style="vertical-align: middle; <?= $logoSrc !== '' ? 'border-left: 2px solid #3b4f81; padding-left: 10px;' : '' ?>">
+                            <div class="company-name"><?= esc((string) ($doc['company_name'] ?? ($osposSettings['company'] ?? 'Company Name'))) ?></div>
+                            <?php if (! empty($doc['company_address'])): ?>
+                                <div><?= nl2br(esc((string) $doc['company_address'])) ?></div>
+                            <?php endif; ?>
+                            <?php if (! empty($doc['company_website'])): ?>
+                                <div>Website: <?= esc((string) $doc['company_website']) ?></div>
+                            <?php endif; ?>
+                            <?php if (! empty($doc['company_phone'])): ?>
+                                <div>Phone: <?= esc((string) $doc['company_phone']) ?></div>
+                            <?php endif; ?>
+                            <?php if (! empty($doc['company_tax_id'])): ?>
+                                <div>TIN: <?= esc((string) $doc['company_tax_id']) ?></div>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                </table>
             </td>
-            <td style="width:48%; vertical-align:top;">
-                <table class="bs-table" style="margin-bottom:0;">
+            <td style="width: 42%; vertical-align: top;">
+                <div class="doc-title"><?= esc((string) ($doc['title'] ?? 'DOCUMENT')) ?></div>
+                <table class="meta-tbl">
                     <?php foreach ($metaRows as $mRow): ?>
                         <tr>
-                            <th style="width:44%;"><?= esc((string) $mRow['label']) ?></th>
-                            <td class="text-right"><strong><?= esc((string) $mRow['value']) ?></strong></td>
+                            <td class="m-lbl"><?= esc((string) $mRow['label']) ?></td>
+                            <td class="m-val"><?= esc((string) $mRow['value']) ?></td>
                         </tr>
                     <?php endforeach; ?>
                 </table>
@@ -159,167 +131,148 @@ $contactLine = implode(' · ', array_filter([
         </tr>
     </table>
 
-    <table style="margin-bottom:12px;">
+    <!-- Party / Bill To -->
+    <table style="margin-top: 12px;">
         <tr>
-            <td style="width:<?= ! empty($doc['secondary_lines']) ? '49%' : '100%' ?>; vertical-align:top; <?= ! empty($doc['secondary_lines']) ? 'padding-right:8px;' : '' ?>">
-                <table class="bs-table" style="margin-bottom:0;">
-                    <thead>
-                        <tr><th><?= esc((string) ($doc['party_label'] ?? 'Bill To')) ?></th></tr>
-                    </thead>
-                    <tbody>
-                        <tr><td><?= nl2br(esc((string) ($doc['party_info'] ?? ''))) ?></td></tr>
-                    </tbody>
-                </table>
+            <td style="width: 46%; vertical-align: top;">
+                <div class="sec-bar"><?= esc((string) ($doc['party_label'] ?? 'CUSTOMER')) ?></div>
+                <div style="padding: 4px 2px;"><?= nl2br(esc(trim((string) ($doc['party_info'] ?? '')) ?: '-')) ?></div>
             </td>
-            <?php if (! empty($doc['secondary_lines'])): ?>
-                <td style="width:51%; vertical-align:top; padding-left:8px;">
-                    <table class="bs-table" style="margin-bottom:0;">
-                        <thead>
-                            <tr><th colspan="2"><?= esc((string) ($doc['secondary_label'] ?? 'Details')) ?></th></tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($doc['secondary_lines'] as $sLine): ?>
-                                <tr>
-                                    <td class="text-muted" style="width:46%;"><?= esc((string) $sLine['label']) ?></td>
-                                    <td class="text-right"><strong><?= esc((string) $sLine['value']) ?></strong></td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </td>
-            <?php endif; ?>
+            <td style="width: 8%;"></td>
+            <td style="width: 46%; vertical-align: top;">
+                <?php if (! empty($doc['secondary_lines'])): ?>
+                    <div class="sec-bar"><?= esc((string) ($doc['secondary_label'] ?? 'DETAILS')) ?></div>
+                    <div style="padding: 4px 2px;">
+                        <?php foreach ($doc['secondary_lines'] as $sLine): ?>
+                            <div><strong><?= esc((string) $sLine['label']) ?>:</strong> <?= esc((string) $sLine['value']) ?></div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </td>
         </tr>
     </table>
 
-    <table class="bs-table">
+    <!-- Items -->
+    <table class="items-tbl">
         <thead>
             <tr>
-                <th class="text-center" style="width:5%;">#</th>
-                <?php if ($showSku): ?>
-                    <th style="width:14%;">Item #</th>
-                <?php endif; ?>
-                <th>Description</th>
+                <th style="width: 6%; text-align: center;">#</th>
+                <?php if ($showSku): ?><th style="width: 14%; text-align: left;">SKU</th><?php endif; ?>
+                <th style="text-align: left;">DESCRIPTION</th>
                 <?php if ($qtyColumns === 'delivery'): ?>
-                    <th class="text-center" style="width:10%;">Ordered</th>
-                    <th class="text-center" style="width:10%;">Delivered</th>
-                    <th class="text-center" style="width:10%;">Remaining</th>
+                    <th style="width: 11%; text-align: center;">ORDERED</th>
+                    <th style="width: 11%; text-align: center;">DELIVERED</th>
+                    <th style="width: 11%; text-align: center;">REMAINING</th>
                 <?php elseif ($qtyColumns === 'lpo'): ?>
-                    <th class="text-center" style="width:9%;">Ordered</th>
-                    <th class="text-center" style="width:9%;">Received</th>
+                    <th style="width: 11%; text-align: center;">ORDERED</th>
+                    <th style="width: 11%; text-align: center;">RECEIVED</th>
                 <?php else: ?>
-                    <th class="text-center" style="width:9%;">Qty</th>
+                    <th style="width: 10%; text-align: center;">QTY</th>
                 <?php endif; ?>
                 <?php if ($showPrices): ?>
-                    <th class="text-right" style="width:13%;">Price</th>
-                    <?php if ($showDiscount): ?>
-                        <th class="text-right" style="width:9%;">Disc</th>
-                    <?php endif; ?>
-                    <?php if ($showTax): ?>
-                        <th class="text-right" style="width:10%;">Tax</th>
-                    <?php endif; ?>
-                    <th class="text-right" style="width:14%;">Total</th>
+                    <th style="width: 14%; text-align: right;">UNIT PRICE</th>
+                    <?php if ($showDiscount): ?><th style="width: 10%; text-align: right;">DISC</th><?php endif; ?>
+                    <?php if ($showTax): ?><th style="width: 10%; text-align: right;">TAX</th><?php endif; ?>
+                    <th style="width: 15%; text-align: right;">AMOUNT</th>
                 <?php endif; ?>
             </tr>
         </thead>
         <tbody>
-            <?php foreach ($doc['items'] ?? [] as $idx => $item): ?>
-                <tr class="<?= $idx % 2 === 1 ? 'striped' : '' ?>">
-                    <td class="text-center"><?= $idx + 1 ?></td>
-                    <?php if ($showSku): ?>
-                        <td><?= esc((string) ($item['sku'] ?? '-')) ?></td>
-                    <?php endif; ?>
+            <?php $rendered = 0; foreach ($doc['items'] ?? [] as $idx => $item): $rendered++; ?>
+                <tr class="<?= $rendered % 2 === 0 ? 'even' : '' ?>">
+                    <td style="text-align: center;"><?= $idx + 1 ?></td>
+                    <?php if ($showSku): ?><td><?= esc((string) ($item['sku'] ?? '-')) ?></td><?php endif; ?>
                     <td>
-                        <strong><?= esc((string) ($item['name'] ?? '')) ?></strong>
+                        <?= esc((string) ($item['name'] ?? '')) ?>
                         <?php if (! empty($item['description']) && $item['description'] !== ($item['name'] ?? '')): ?>
-                            <div class="small text-muted"><?= nl2br(esc((string) $item['description'])) ?></div>
-                        <?php endif; ?>
-                        <?php if (! empty($item['meta'])): ?>
-                            <div class="small text-muted"><?= esc((string) $item['meta']) ?></div>
+                            <div style="font-size: 9px; color: #4b5563;"><?= nl2br(esc((string) $item['description'])) ?></div>
                         <?php endif; ?>
                     </td>
                     <?php if ($qtyColumns === 'delivery'): ?>
-                        <td class="text-center"><?= esc((string) ($item['ordered_qty'] ?? ($item['qty'] ?? '0'))) ?></td>
-                        <td class="text-center"><strong><?= esc((string) ($item['delivered_qty'] ?? ($item['qty'] ?? '0'))) ?></strong></td>
-                        <td class="text-center"><?= esc((string) ($item['remaining_qty'] ?? '0')) ?></td>
+                        <td style="text-align: center;"><?= esc((string) ($item['ordered_qty'] ?? ($item['qty'] ?? '0'))) ?></td>
+                        <td style="text-align: center;"><strong><?= esc((string) ($item['delivered_qty'] ?? ($item['qty'] ?? '0'))) ?></strong></td>
+                        <td style="text-align: center;"><?= esc((string) ($item['remaining_qty'] ?? '0')) ?></td>
                     <?php elseif ($qtyColumns === 'lpo'): ?>
-                        <td class="text-center"><strong><?= esc((string) ($item['ordered_qty'] ?? ($item['qty'] ?? '0'))) ?></strong></td>
-                        <td class="text-center"><?= esc((string) ($item['delivered_qty'] ?? '0')) ?></td>
+                        <td style="text-align: center;"><strong><?= esc((string) ($item['ordered_qty'] ?? ($item['qty'] ?? '0'))) ?></strong></td>
+                        <td style="text-align: center;"><?= esc((string) ($item['delivered_qty'] ?? '0')) ?></td>
                     <?php else: ?>
-                        <td class="text-center"><?= esc((string) ($item['qty'] ?? '1')) ?></td>
+                        <td style="text-align: center;"><?= esc((string) ($item['qty'] ?? '1')) ?></td>
                     <?php endif; ?>
                     <?php if ($showPrices): ?>
-                        <td class="text-right"><?= esc((string) ($item['price'] ?? '')) ?></td>
-                        <?php if ($showDiscount): ?>
-                            <td class="text-right"><?= esc((string) ($item['discount'] ?? '-')) ?></td>
-                        <?php endif; ?>
-                        <?php if ($showTax): ?>
-                            <td class="text-right"><?= esc((string) ($item['tax'] ?? '-')) ?></td>
-                        <?php endif; ?>
-                        <td class="text-right"><strong><?= esc((string) ($item['total'] ?? '')) ?></strong></td>
+                        <td style="text-align: right;"><?= esc((string) ($item['price'] ?? '')) ?></td>
+                        <?php if ($showDiscount): ?><td style="text-align: right;"><?= esc((string) ($item['discount'] ?? '')) ?></td><?php endif; ?>
+                        <?php if ($showTax): ?><td style="text-align: right;"><?= esc((string) ($item['tax'] ?? '')) ?></td><?php endif; ?>
+                        <td class="amt"><?= esc((string) ($item['total'] ?? '')) ?></td>
                     <?php endif; ?>
                 </tr>
             <?php endforeach; ?>
+            <?php for ($i = $rendered; $i < $minRows; $i++): ?>
+                <tr class="<?= ($i + 1) % 2 === 0 ? 'even' : '' ?>">
+                    <?php for ($c = 0; $c < $colCount; $c++): ?>
+                        <td class="<?= ($showPrices && $c === $colCount - 1) ? 'amt' : '' ?>"><?= ($showPrices && $c === $colCount - 1) ? '-' : '&nbsp;' ?></td>
+                    <?php endfor; ?>
+                </tr>
+            <?php endfor; ?>
         </tbody>
     </table>
 
-    <table style="margin-bottom:12px;">
+    <!-- Bottom: Delivery Sign-Off OR Bank Details / Terms + Totals & Official Stamp -->
+    <?php $isDeliveryNote = ($qtyColumns === 'delivery' || ($doc['doc_kind'] ?? '') === 'delivery_note'); ?>
+    <table style="margin-top: 12px;">
         <tr>
-            <td style="width:52%; vertical-align:top; padding-right:12px;">
-                <?php if (! empty($doc['bank_details'])): ?>
-                    <div class="small" style="margin-bottom:6px;">
-                        <strong>Payment Details:</strong><br>
-                        <?= nl2br(esc((string) $doc['bank_details'])) ?>
+            <td style="width: 62%; vertical-align: top; padding-right: 16px;">
+                <?php if ($isDeliveryNote): ?>
+                    <div class="sec-bar">DELIVERY ACKNOWLEDGEMENT &amp; SIGN-OFF</div>
+                    <div style="padding: 6px 2px; font-size: 9.5px;">
+                        <div style="font-style: italic; margin-bottom: 10px;">Received the above goods in good order and condition.</div>
+                        <table>
+                            <tr>
+                                <td style="padding: 5px 0; width: 58%;"><strong>Received By (Name):</strong> ______________________</td>
+                                <td style="padding: 5px 0;"><strong>Phone / ID:</strong> _______________</td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 9px 0;"><strong>Receiver Signature:</strong> _______________________</td>
+                                <td style="padding: 9px 0;"><strong>Date:</strong> ____________________</td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 9px 0;"><strong>Dispatched By:</strong> ___________________________</td>
+                                <td style="padding: 9px 0;"><strong>Signature:</strong> ________________</td>
+                            </tr>
+                        </table>
                     </div>
-                <?php endif; ?>
-                <?php if (! empty($doc['comments'])): ?>
-                    <div class="small" style="margin-bottom:6px;">
-                        <strong>Comments:</strong><br>
-                        <?= nl2br(esc((string) $doc['comments'])) ?>
+                <?php else: ?>
+                    <div class="sec-bar">BANK DETAILS &amp; PAYMENT TERMS</div>
+                    <div style="padding: 6px 2px; font-size: 9.5px;">
+                        <div style="margin-bottom: 4px;"><strong>Bank / Payment Details:</strong></div>
+                        <div style="margin-bottom: 6px;"><?= nl2br(esc(! empty($osposSettings['quote_payment_details']) ? $osposSettings['quote_payment_details'] : "Payment is due within 30 days of invoice date.\nBank transfer details are available on request.")) ?></div>
+                        <div style="margin-bottom: 2px;"><strong>Payment Terms:</strong></div>
+                        <div><?= nl2br(esc(! empty($doc['notes']) ? (string) $doc['notes'] : (! empty($osposSettings['invoice_default_comments']) ? $osposSettings['invoice_default_comments'] : 'Thank you for your business.'))) ?></div>
                     </div>
-                <?php endif; ?>
-                <?php if (! empty($doc['terms'])): ?>
-                    <div class="small text-muted" style="margin-bottom:6px;">
-                        <strong>Terms &amp; Conditions:</strong><br>
-                        <?= nl2br(esc((string) $doc['terms'])) ?>
-                    </div>
-                <?php endif; ?>
-                <?php if (! empty($doc['barcode_html'])): ?>
-                    <div style="margin-top:6px;"><?= $doc['barcode_html'] ?></div>
                 <?php endif; ?>
             </td>
-            <td style="width:48%; vertical-align:top;">
+            <td style="width: 38%; vertical-align: top;">
                 <?php if (! empty($doc['totals'])): ?>
-                    <table class="bs-table" style="margin-bottom:0;">
-                        <?php foreach ($doc['totals'] as $row): ?>
-                            <?php $isGrand = ! empty($row['is_grand']); ?>
-                            <tr class="<?= $isGrand ? 'active' : '' ?>">
-                                <td><?= esc((string) $row['label']) ?></td>
-                                <td class="text-right"><strong><?= esc((string) $row['value']) ?></strong></td>
+                    <table class="tot-tbl">
+                        <?php foreach ($doc['totals'] as $tRow): ?>
+                            <tr class="<?= ! empty($tRow['emphasis']) ? 'grand' : '' ?>">
+                                <td><?= esc((string) $tRow['label']) ?></td>
+                                <td class="val" style="text-align: right; white-space: nowrap;"><?= esc((string) $tRow['value']) ?></td>
                             </tr>
                         <?php endforeach; ?>
                     </table>
                 <?php endif; ?>
+                <div style="margin-top: 14px; text-align: center;">
+                    <?php if ($stampSrc !== ''): ?>
+                        <img src="<?= $stampSrc ?>" alt="Official Stamp" style="max-height: 85px; max-width: 160px; display: block; margin: 0 auto 4px auto;">
+                    <?php else: ?>
+                        <div style="height: 50px;"></div>
+                    <?php endif; ?>
+                    <div style="border-top: 1px solid #111827; padding-top: 3px; font-size: 9.5px; font-weight: bold;">Official Stamp</div>
+                </div>
             </td>
         </tr>
     </table>
 
-    <?php if (! empty($doc['signatures'])): ?>
-        <table>
-            <tr>
-                <?php $colWidth = (int) floor(100 / count($doc['signatures'])); ?>
-                <?php foreach ($doc['signatures'] as $sig): ?>
-                    <td style="width:<?= $colWidth ?>%; vertical-align:bottom; padding-right:12px;">
-                        <div class="sign-line small">
-                            <strong><?= esc((string) $sig['role']) ?></strong>
-                            <?php if (! empty($sig['name'])): ?>
-                                <br><?= esc((string) $sig['name']) ?>
-                            <?php endif; ?>
-                            <br><span class="text-muted"><?= esc((string) ($sig['caption'] ?? 'Signature & Date')) ?></span>
-                        </div>
-                    </td>
-                <?php endforeach; ?>
-            </tr>
-        </table>
-    <?php endif; ?>
+    <div class="footer">Thank You For Your Business!</div>
 </body>
 </html>

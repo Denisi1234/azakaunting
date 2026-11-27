@@ -71,7 +71,9 @@ use App\Models\Employee;
                     "start_date": start_date,
                     "end_date": end_date,
                     "stock_location": $("#stock_location").val(),
-                    "filters": $("#filters").val()
+                    "filters": $("#filters").val(),
+                    "stock_type": new URLSearchParams(window.location.search).get('stock_type') || '',
+                    "item_type": new URLSearchParams(window.location.search).get('item_type') || ''
                 });
             },
             onLoadSuccess: function(response) {

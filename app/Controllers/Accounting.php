@@ -92,7 +92,7 @@ class Accounting extends Secure_Controller
                 COUNT(DISTINCT s.sale_id) AS total_sales_count,
                 IFNULL(SUM(si.quantity_purchased * si.item_unit_price), 0) AS gross_sales,
                 IFNULL(SUM(CASE
-                    WHEN si.discount_type = 1 THEN (si.quantity_purchased * si.item_unit_price * si.discount / 100)
+                    WHEN si.discount_type = 0 THEN (si.quantity_purchased * si.item_unit_price * si.discount / 100)
                     ELSE (si.quantity_purchased * si.discount)
                 END), 0) AS total_discount,
                 IFNULL(SUM(si.quantity_purchased * si.item_cost_price), 0) AS cogs
@@ -142,6 +142,8 @@ class Accounting extends Secure_Controller
         }
 
         $netOperatingProfit = $grossProfit - $totalExpenses;
+
+        $this->postingService->syncUnpostedCompletedSales($orgId, $this->actorId(), $startDate, $endDate);
 
         $departments = $db->tableExists('departments')
             ? $db->table('departments')->where('organization_id', $orgId)->orderBy('name', 'asc')->get()->getResultArray()
@@ -215,12 +217,44 @@ class Accounting extends Secure_Controller
         ")->getRowArray();
         $totalInventoryCost = (float) ($invRow['total_inventory_cost'] ?? 0);
 
+        $taxIncluded = ! empty($this->config['tax_included']);
+        $taxSql      = $taxIncluded
+            ? '0'
+            : "COALESCE((SELECT SUM(st.sale_tax_amount) FROM {$prefix}sales_taxes st WHERE st.sale_id = s.sale_id), 0)";
         $arRow = $db->query("
-            SELECT IFNULL(SUM(sp.payment_amount), 0) AS total_due
-            FROM {$prefix}sales_payments sp
-            JOIN {$prefix}sales s ON sp.sale_id = s.sale_id
-            WHERE sp.payment_type = 'Due'{$salesFilter}
-        ")->getRowArray();
+            SELECT IFNULL(SUM(GREATEST(0, inv.invoice_total - inv.paid_amount)), 0) AS total_due
+            FROM (
+                SELECT
+                    s.sale_id,
+                    ROUND(
+                        COALESCE((
+                            SELECT SUM(
+                                CASE WHEN si.discount_type = 0
+                                    THEN si.quantity_purchased * si.item_unit_price * (1 - si.discount / 100)
+                                    ELSE si.quantity_purchased * (si.item_unit_price - si.discount)
+                                END
+                            ) FROM {$prefix}sales_items si WHERE si.sale_id = s.sale_id
+                        ), 0)
+                        + {$taxSql},
+                        2
+                    ) AS invoice_total,
+                    ROUND(
+                        COALESCE((
+                            SELECT SUM(sp.payment_amount - COALESCE(sp.cash_refund, 0))
+                            FROM {$prefix}sales_payments sp
+                            WHERE sp.sale_id = s.sale_id
+                              AND COALESCE(sp.cash_adjustment, 0) = 0
+                              AND LOWER(TRIM(sp.payment_type)) NOT LIKE '%due%'
+                        ), 0),
+                        2
+                    ) AS paid_amount
+                FROM {$prefix}sales s
+                WHERE s.sale_status = 0
+                  AND COALESCE(s.sale_type, 0) != 4
+                  AND DATE(s.sale_time) <= ?{$salesFilter}
+            ) AS inv
+            WHERE (inv.invoice_total - inv.paid_amount) > 0.01
+        ", [$asOfDate])->getRowArray();
         $accountsReceivable = (float) ($arRow['total_due'] ?? 0);
 
         $fixedAssetsRow = $db->query("
@@ -267,6 +301,8 @@ class Accounting extends Secure_Controller
         $retainedEarnings = $allTimeGrossProfit - $allTimeExpenses;
         $ownerEquity      = $totalAssets - $totalLiabilities;
 
+        $this->postingService->syncUnpostedCompletedSales($orgId, $this->actorId(), null, $asOfDate);
+
         return view('accounting/manage', $this->baseViewData('balance_sheet', [
             'as_of_date'          => $asOfDate,
             'cash_on_hand'        => $cashOnHand,
@@ -294,6 +330,8 @@ class Accounting extends Secure_Controller
         $costCentreId = (int) ($this->request->getGet('cost_centre_id', FILTER_SANITIZE_NUMBER_INT) ?: 0);
         $startDate    = (string) ($this->request->getGet('start_date') ?: date('Y-m-01'));
         $endDate      = (string) ($this->request->getGet('end_date') ?: date('Y-m-d'));
+
+        $this->postingService->syncUnpostedCompletedSales($orgId, $this->actorId(), null, $endDate);
 
         return view('accounting/manage', $this->baseViewData('general_ledger', [
             'start_date'            => $startDate,
@@ -405,6 +443,7 @@ class Accounting extends Secure_Controller
     public function getTrialBalance(): string
     {
         $asOfDate     = (string) ($this->request->getGet('end_date') ?: date('Y-m-d'));
+        $this->postingService->syncUnpostedCompletedSales($this->orgId(), $this->actorId(), null, $asOfDate);
         $trialBalance = $this->accountingModel->getTrialBalance($asOfDate);
 
         return view('accounting/manage', $this->baseViewData('trial_balance', [
@@ -485,10 +524,155 @@ class Accounting extends Secure_Controller
         $asOfDate = (string) ($this->request->getGet('as_of_date') ?: date('Y-m-d'));
 
         return view('accounting/manage', $this->baseViewData('accounts_receivable', [
-            'as_of_date' => $asOfDate,
-            'ar'         => $this->financeControl->getReceivablesDetail($orgId, $asOfDate),
-            'aging'      => $this->accountingModel->getAgingSummary($asOfDate),
+            'as_of_date'      => $asOfDate,
+            'ar'              => $this->financeControl->getReceivablesDetail($orgId, $asOfDate),
+            'aging'           => $this->accountingModel->getAgingSummary($asOfDate),
+            'payment_methods' => $this->getNonDuePaymentMethods(),
         ]));
+    }
+
+    public function postRecordReceivablePayment(): RedirectResponse
+    {
+        $orgId         = $this->orgId();
+        $saleId        = (int) $this->request->getPost('sale_id', FILTER_SANITIZE_NUMBER_INT);
+        $customerId    = (int) $this->request->getPost('customer_id', FILTER_SANITIZE_NUMBER_INT);
+        $rawAmount     = (string) ($this->request->getPost('payment_amount') ?? '');
+        $parsedAmount  = parse_decimals($rawAmount);
+        $amount        = $parsedAmount !== false ? round((float) $parsedAmount, 2) : 0.0;
+        $paymentType   = trim((string) ($this->request->getPost('payment_type', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?: 'Cash'));
+        $paymentDate   = trim((string) ($this->request->getPost('payment_date', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?: date('Y-m-d')));
+        $referenceCode = trim((string) ($this->request->getPost('reference_code', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?? ''));
+        $redirectTo    = (string) ($this->request->getPost('redirect_to') ?? '');
+
+        $targetUrl = ($redirectTo === 'customer_statement' && $customerId > 0)
+            ? 'accounting/customerStatement/' . $customerId
+            : 'accounting/accountsReceivable';
+
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $paymentDate)) {
+            $paymentDate = date('Y-m-d');
+        }
+
+        if ($saleId < 1 || $amount <= 0 || $paymentType === '' || str_contains(strtolower($paymentType), 'due')) {
+            $this->session->setFlashdata('error', 'Select an open invoice, a valid payment method, and a positive payment amount.');
+
+            return redirect()->to($targetUrl);
+        }
+
+        $db         = Database::connect();
+        $saleQuery  = $db->table('sales')->where('sale_id', $saleId)->where('sale_status', COMPLETED);
+        if ($db->fieldExists('organization_id', 'sales')) {
+            $saleQuery->where('organization_id', $orgId);
+        }
+        $sale = $saleQuery->get()->getRowArray();
+
+        if ($sale === null) {
+            $this->session->setFlashdata('error', 'Invoice not found or not eligible for payment.');
+
+            return redirect()->to($targetUrl);
+        }
+
+        $balanceInfo = $this->computeInvoiceBalance($saleId);
+        if ($balanceInfo['balance_due'] <= 0.01) {
+            $this->session->setFlashdata('error', 'This invoice is already paid in full.');
+
+            return redirect()->to($targetUrl);
+        }
+
+        if ($amount > $balanceInfo['balance_due'] + 0.01) {
+            $this->session->setFlashdata('error', 'Payment amount cannot exceed the open balance of ' . to_currency($balanceInfo['balance_due']) . '.');
+
+            return redirect()->to($targetUrl);
+        }
+
+        $actorId = $this->actorId();
+        $db->table('sales_payments')->insert([
+            'sale_id'         => $saleId,
+            'payment_type'    => mb_substr($paymentType, 0, 40),
+            'payment_amount'  => $amount,
+            'cash_refund'     => 0,
+            'cash_adjustment' => CASH_ADJUSTMENT_FALSE,
+            'employee_id'     => $actorId,
+            'payment_time'    => $paymentDate . ' ' . date('H:i:s'),
+            'reference_code'  => mb_substr($referenceCode, 0, 40),
+        ]);
+        $paymentId = (int) $db->insertID();
+
+        $this->postingService->postInvoicePayment($saleId, $paymentId, $amount, $paymentType, $actorId, $paymentDate);
+
+        $remaining  = max(0.0, round($balanceInfo['balance_due'] - $amount, 2));
+        $invoiceRef = (string) ($sale['invoice_number'] ?: ('#' . $saleId));
+        $this->session->setFlashdata(
+            'success',
+            sprintf(
+                'Payment of %s (%s) recorded for %s. Remaining balance: %s.',
+                to_currency($amount),
+                $paymentType,
+                $invoiceRef,
+                to_currency($remaining),
+            ),
+        );
+
+        return redirect()->to($targetUrl);
+    }
+
+    private function getNonDuePaymentMethods(): array
+    {
+        $methods = ['Cash', 'Bank Transfer', 'Mobile Money', 'Credit Card', 'Debit Card', 'Check'];
+        if (function_exists('get_payment_options')) {
+            foreach (array_values(get_payment_options()) as $option) {
+                $option = trim((string) $option);
+                if ($option === '' || str_contains(strtolower($option), 'due')) {
+                    continue;
+                }
+                if (! in_array($option, $methods, true)) {
+                    $methods[] = $option;
+                }
+            }
+        }
+
+        return array_combine($methods, $methods);
+    }
+
+    private function computeInvoiceBalance(int $saleId): array
+    {
+        $db          = Database::connect();
+        $prefix      = $db->getPrefix();
+        $taxIncluded = ! empty($this->config['tax_included']);
+
+        $itemsRow = $db->query("
+            SELECT COALESCE(SUM(
+                CASE WHEN si.discount_type = 0
+                    THEN si.quantity_purchased * si.item_unit_price * (1 - si.discount / 100)
+                    ELSE si.quantity_purchased * (si.item_unit_price - si.discount)
+                END
+            ), 0) AS subtotal
+            FROM {$prefix}sales_items si
+            WHERE si.sale_id = ?
+        ", [$saleId])->getRowArray();
+
+        $taxTotal = 0.0;
+        if (! $taxIncluded) {
+            $taxRow   = $db->table('sales_taxes')->selectSum('sale_tax_amount', 'total_tax')->where('sale_id', $saleId)->get()->getRowArray();
+            $taxTotal = (float) ($taxRow['total_tax'] ?? 0);
+        }
+
+        $paidRow = $db->query("
+            SELECT COALESCE(SUM(sp.payment_amount - COALESCE(sp.cash_refund, 0)), 0) AS paid_amount
+            FROM {$prefix}sales_payments sp
+            WHERE sp.sale_id = ?
+              AND COALESCE(sp.cash_adjustment, 0) = 0
+              AND LOWER(TRIM(sp.payment_type)) NOT LIKE '%due%'
+        ", [$saleId])->getRowArray();
+
+        $invoiceTotal = round((float) ($itemsRow['subtotal'] ?? 0) + $taxTotal, 2);
+        $paidAmount   = round((float) ($paidRow['paid_amount'] ?? 0), 2);
+        $balanceDue   = max(0.0, round($invoiceTotal - $paidAmount, 2));
+
+        return [
+            'invoice_total' => $invoiceTotal,
+            'paid_amount'   => $paidAmount,
+            'balance_due'   => $balanceDue,
+        ];
     }
 
     public function getCustomerStatement(int $customerId): string
@@ -1076,5 +1260,279 @@ class Accounting extends Secure_Controller
         );
 
         return redirect()->back();
+    }
+
+    public function getAccountGroups(): string
+    {
+        $db    = Database::connect();
+        $orgId = $this->orgId();
+
+        if ($db->tableExists('accounting_account_groups') && $db->table('accounting_account_groups')->where('organization_id', $orgId)->countAllResults() === 0) {
+            $now = date('Y-m-d H:i:s');
+            $db->table('accounting_account_groups')->insertBatch([
+                ['organization_id' => $orgId, 'account_type' => 'asset', 'class_name' => 'Current Assets', 'group_name' => 'Cash & Bank', 'code_prefix' => '1000', 'description' => 'Cash tills, bank accounts, petty cash', 'is_active' => 1, 'created_at' => $now],
+                ['organization_id' => $orgId, 'account_type' => 'asset', 'class_name' => 'Current Assets', 'group_name' => 'Accounts Receivable & Inventory', 'code_prefix' => '1200', 'description' => 'Customer balances and stock', 'is_active' => 1, 'created_at' => $now],
+                ['organization_id' => $orgId, 'account_type' => 'liability', 'class_name' => 'Current Liabilities', 'group_name' => 'Accounts Payable & Tax', 'code_prefix' => '2000', 'description' => 'Supplier bills and VAT/tax payable', 'is_active' => 1, 'created_at' => $now],
+                ['organization_id' => $orgId, 'account_type' => 'equity', 'class_name' => 'Owner Equity', 'group_name' => 'Capital & Retained Earnings', 'code_prefix' => '3000', 'description' => 'Owner capital and accumulated profit', 'is_active' => 1, 'created_at' => $now],
+                ['organization_id' => $orgId, 'account_type' => 'revenue', 'class_name' => 'Operating Revenue', 'group_name' => 'Sales & Service Income', 'code_prefix' => '4000', 'description' => 'POS, invoice, and project revenue', 'is_active' => 1, 'created_at' => $now],
+                ['organization_id' => $orgId, 'account_type' => 'expense', 'class_name' => 'Operating Expenses', 'group_name' => 'COGS, Payroll & Overheads', 'code_prefix' => '5000', 'description' => 'Cost of goods, salaries, rent, utilities', 'is_active' => 1, 'created_at' => $now],
+            ]);
+        }
+
+        $groups = $db->tableExists('accounting_account_groups')
+            ? $db->table('accounting_account_groups')->where('organization_id', $orgId)->orderBy('code_prefix', 'ASC')->get()->getResultArray()
+            : [];
+
+        return view('accounting/manage', $this->baseViewData('account_groups', [
+            'account_groups' => $groups,
+        ]));
+    }
+
+    public function postSaveAccountGroup(): RedirectResponse
+    {
+        $db        = Database::connect();
+        $orgId     = $this->orgId();
+        $className = trim((string) $this->request->getPost('class_name', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
+        $groupName = trim((string) $this->request->getPost('group_name', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
+
+        if ($className === '' || $groupName === '') {
+            $this->session->setFlashdata('error', 'Class name and group name are required.');
+
+            return redirect()->to('accounting/accountGroups');
+        }
+
+        $db->table('accounting_account_groups')->insert([
+            'organization_id' => $orgId,
+            'account_type'    => (string) ($this->request->getPost('account_type') ?: 'asset'),
+            'class_name'      => $className,
+            'group_name'      => $groupName,
+            'code_prefix'     => trim((string) $this->request->getPost('code_prefix', FILTER_SANITIZE_FULL_SPECIAL_CHARS)) ?: null,
+            'description'     => trim((string) $this->request->getPost('description', FILTER_SANITIZE_FULL_SPECIAL_CHARS)) ?: null,
+            'is_active'       => 1,
+            'created_at'      => date('Y-m-d H:i:s'),
+        ]);
+        $this->session->setFlashdata('success', 'Account class/group saved.');
+
+        return redirect()->to('accounting/accountGroups');
+    }
+
+    public function postDeleteAccountGroup(): RedirectResponse
+    {
+        $groupId = (int) $this->request->getPost('group_id');
+        if ($groupId > 0) {
+            Database::connect()->table('accounting_account_groups')->where('group_id', $groupId)->where('organization_id', $this->orgId())->delete();
+            $this->session->setFlashdata('success', 'Account group deleted.');
+        }
+
+        return redirect()->to('accounting/accountGroups');
+    }
+
+    public function getAccountingSettings(): string
+    {
+        $db    = Database::connect();
+        $orgId = $this->orgId();
+
+        if ($db->tableExists('accounting_resource_settings') && $db->table('accounting_resource_settings')->where('organization_id', $orgId)->countAllResults() === 0) {
+            $now       = date('Y-m-d H:i:s');
+            $resources = [
+                ['sales_revenue', 'Sales Revenue'],
+                ['cogs', 'Cost of Goods Sold (COGS)'],
+                ['inventory', 'Inventory Asset'],
+                ['accounts_receivable', 'Accounts Receivable (AR)'],
+                ['accounts_payable', 'Accounts Payable (AP)'],
+                ['cash_on_hand', 'Cash on Hand'],
+                ['bank_account', 'Primary Bank Account'],
+                ['tax_payable', 'Sales Tax / VAT Payable'],
+                ['payroll_expense', 'Payroll & Salaries Expense'],
+                ['general_expenses', 'General Operating Expenses'],
+            ];
+            $batch = [];
+            foreach ($resources as [$key, $label]) {
+                $batch[] = [
+                    'organization_id'     => $orgId,
+                    'resource_key'        => $key,
+                    'resource_label'      => $label,
+                    'default_account_id'  => null,
+                    'optional_account_id' => null,
+                    'updated_at'          => $now,
+                ];
+            }
+            $db->table('accounting_resource_settings')->ignore(true)->insertBatch($batch);
+        }
+
+        $settings = $db->tableExists('accounting_resource_settings')
+            ? $db->table('accounting_resource_settings')->where('organization_id', $orgId)->orderBy('setting_id', 'ASC')->get()->getResultArray()
+            : [];
+        $coa = $db->tableExists('chart_of_accounts')
+            ? $db->table('chart_of_accounts')->orderBy('account_code', 'ASC')->get()->getResultArray()
+            : [];
+
+        return view('accounting/manage', $this->baseViewData('accounting_settings', [
+            'resource_settings' => $settings,
+            'coa_accounts'      => $coa,
+        ]));
+    }
+
+    public function postSaveAccountingSetting(): RedirectResponse
+    {
+        $settingId = (int) $this->request->getPost('setting_id');
+        if ($settingId > 0) {
+            $defId = (int) $this->request->getPost('default_account_id');
+            $optId = (int) $this->request->getPost('optional_account_id');
+            Database::connect()->table('accounting_resource_settings')
+                ->where('setting_id', $settingId)
+                ->where('organization_id', $this->orgId())
+                ->update([
+                    'default_account_id'  => $defId > 0 ? $defId : null,
+                    'optional_account_id' => $optId > 0 ? $optId : null,
+                    'updated_at'          => date('Y-m-d H:i:s'),
+                ]);
+            $this->session->setFlashdata('success', 'Accounting resource mapping saved.');
+        }
+
+        return redirect()->to('accounting/accountingSettings');
+    }
+
+    public function getRenewalAlerts(): string
+    {
+        $db     = Database::connect();
+        $orgId  = $this->orgId();
+        $alerts = [];
+        if ($db->tableExists('accounting_renewal_alerts')) {
+            $alerts = $db->table('accounting_renewal_alerts AS ara')
+                ->select('ara.*, coa.account_code, coa.account_name')
+                ->join('chart_of_accounts AS coa', 'coa.account_id = ara.account_id', 'left')
+                ->where('ara.organization_id', $orgId)
+                ->orderBy('ara.expiry_date', 'ASC')
+                ->get()
+                ->getResultArray();
+        }
+        $coa = $db->tableExists('chart_of_accounts')
+            ? $db->table('chart_of_accounts')->orderBy('account_code', 'ASC')->get()->getResultArray()
+            : [];
+
+        return view('accounting/manage', $this->baseViewData('renewal_alerts', [
+            'renewal_alerts' => $alerts,
+            'coa_accounts'   => $coa,
+        ]));
+    }
+
+    public function postSaveRenewalAlert(): RedirectResponse
+    {
+        $accountId = (int) $this->request->getPost('account_id');
+        $title     = trim((string) $this->request->getPost('renewal_title', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
+        $expiry    = (string) $this->request->getPost('expiry_date');
+
+        if ($accountId <= 0 || $title === '' || $expiry === '') {
+            $this->session->setFlashdata('error', 'Account, title, and expiry date are required.');
+
+            return redirect()->to('accounting/renewalAlerts');
+        }
+
+        Database::connect()->table('accounting_renewal_alerts')->insert([
+            'organization_id'   => $this->orgId(),
+            'account_id'        => $accountId,
+            'renewal_title'     => $title,
+            'expiry_date'       => $expiry,
+            'alert_days_before' => max(1, (int) ($this->request->getPost('alert_days_before') ?: 30)),
+            'status'            => 'active',
+            'notes'             => trim((string) $this->request->getPost('notes', FILTER_SANITIZE_FULL_SPECIAL_CHARS)) ?: null,
+            'created_at'        => date('Y-m-d H:i:s'),
+        ]);
+        $this->session->setFlashdata('success', 'Account renewal alert saved.');
+
+        return redirect()->to('accounting/renewalAlerts');
+    }
+
+    public function postMarkRenewalDone(): RedirectResponse
+    {
+        $alertId = (int) $this->request->getPost('alert_id');
+        if ($alertId > 0) {
+            Database::connect()->table('accounting_renewal_alerts')
+                ->where('alert_id', $alertId)
+                ->where('organization_id', $this->orgId())
+                ->update(['status' => 'renewed']);
+            $this->session->setFlashdata('success', 'Renewal marked as completed.');
+        }
+
+        return redirect()->to('accounting/renewalAlerts');
+    }
+
+    public function getJournalTypes(): string
+    {
+        $db    = Database::connect();
+        $orgId = $this->orgId();
+
+        if ($db->tableExists('accounting_journal_types') && $db->table('accounting_journal_types')->where('organization_id', $orgId)->countAllResults() === 0) {
+            $now = date('Y-m-d H:i:s');
+            $db->table('accounting_journal_types')->ignore(true)->insertBatch([
+                ['organization_id' => $orgId, 'type_code' => 'SALES_INV', 'type_name' => 'Sales Invoice Posting', 'default_debit_account_id' => null, 'default_credit_account_id' => null, 'description' => 'Standard customer invoice journal', 'is_active' => 1, 'created_at' => $now],
+                ['organization_id' => $orgId, 'type_code' => 'CASH_SALE', 'type_name' => 'POS Cash Sale', 'default_debit_account_id' => null, 'default_credit_account_id' => null, 'description' => 'Direct cash register sale', 'is_active' => 1, 'created_at' => $now],
+                ['organization_id' => $orgId, 'type_code' => 'EXP_VOUCH', 'type_name' => 'Expense Voucher', 'default_debit_account_id' => null, 'default_credit_account_id' => null, 'description' => 'Operating expense posting', 'is_active' => 1, 'created_at' => $now],
+                ['organization_id' => $orgId, 'type_code' => 'SUPP_BILL', 'type_name' => 'Supplier Purchase / Bill', 'default_debit_account_id' => null, 'default_credit_account_id' => null, 'description' => 'Inventory / receiving supplier bill', 'is_active' => 1, 'created_at' => $now],
+                ['organization_id' => $orgId, 'type_code' => 'PAYROLL', 'type_name' => 'Payroll Run', 'default_debit_account_id' => null, 'default_credit_account_id' => null, 'description' => 'Monthly salary & statutory deductions', 'is_active' => 1, 'created_at' => $now],
+                ['organization_id' => $orgId, 'type_code' => 'ADJ_JE', 'type_name' => 'Manual Adjustment', 'default_debit_account_id' => null, 'default_credit_account_id' => null, 'description' => 'Period-end or correcting journal entry', 'is_active' => 1, 'created_at' => $now],
+            ]);
+        }
+
+        $types = [];
+        if ($db->tableExists('accounting_journal_types')) {
+            $types = $db->table('accounting_journal_types AS ajt')
+                ->select('ajt.*, d.account_code AS debit_code, d.account_name AS debit_name, c.account_code AS credit_code, c.account_name AS credit_name')
+                ->join('chart_of_accounts AS d', 'd.account_id = ajt.default_debit_account_id', 'left')
+                ->join('chart_of_accounts AS c', 'c.account_id = ajt.default_credit_account_id', 'left')
+                ->where('ajt.organization_id', $orgId)
+                ->orderBy('ajt.type_code', 'ASC')
+                ->get()
+                ->getResultArray();
+        }
+        $coa = $db->tableExists('chart_of_accounts')
+            ? $db->table('chart_of_accounts')->orderBy('account_code', 'ASC')->get()->getResultArray()
+            : [];
+
+        return view('accounting/manage', $this->baseViewData('journal_types', [
+            'journal_types' => $types,
+            'coa_accounts'  => $coa,
+        ]));
+    }
+
+    public function postSaveJournalType(): RedirectResponse
+    {
+        $code = strtoupper(trim((string) $this->request->getPost('type_code', FILTER_SANITIZE_FULL_SPECIAL_CHARS)));
+        $name = trim((string) $this->request->getPost('type_name', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
+
+        if ($code === '' || $name === '') {
+            $this->session->setFlashdata('error', 'Type code and name are required.');
+
+            return redirect()->to('accounting/journalTypes');
+        }
+
+        $debitId  = (int) $this->request->getPost('default_debit_account_id');
+        $creditId = (int) $this->request->getPost('default_credit_account_id');
+
+        Database::connect()->table('accounting_journal_types')->insert([
+            'organization_id'           => $this->orgId(),
+            'type_code'                 => $code,
+            'type_name'                 => $name,
+            'default_debit_account_id'  => $debitId > 0 ? $debitId : null,
+            'default_credit_account_id' => $creditId > 0 ? $creditId : null,
+            'description'               => trim((string) $this->request->getPost('description', FILTER_SANITIZE_FULL_SPECIAL_CHARS)) ?: null,
+            'is_active'                 => 1,
+            'created_at'                => date('Y-m-d H:i:s'),
+        ]);
+        $this->session->setFlashdata('success', 'Journal transaction type saved.');
+
+        return redirect()->to('accounting/journalTypes');
+    }
+
+    public function postDeleteJournalType(): RedirectResponse
+    {
+        $typeId = (int) $this->request->getPost('type_id');
+        if ($typeId > 0) {
+            Database::connect()->table('accounting_journal_types')->where('type_id', $typeId)->where('organization_id', $this->orgId())->delete();
+            $this->session->setFlashdata('success', 'Journal transaction type deleted.');
+        }
+
+        return redirect()->to('accounting/journalTypes');
     }
 }

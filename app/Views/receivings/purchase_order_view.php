@@ -20,9 +20,21 @@
 <?= view('partial/header') ?>
 
 <style>
+    .ospos-doc-panel { border: 1px solid #d1d5db; background: #fff; }
+    .ospos-doc-panel > .panel-heading { background: #3b4f81 !important; color: #ffffff !important; border-color: #3b4f81 !important; }
+    .ospos-doc-panel > .panel-heading code { background: rgba(255,255,255,0.18); color: #ffffff; }
+    .ospos-doc-panel .table > thead > tr > th { background: #3b4f81 !important; color: #ffffff !important; text-transform: uppercase; font-size: 12px; }
+    .ospos-doc-panel .table-striped > tbody > tr:nth-of-type(even) { background-color: #f2f2f2; }
     @media print {
-        .ospos-doc-panel { border: none !important; box-shadow: none !important; }
+        * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        body { background: #fff !important; }
+        .topbar, .ospos-sidebar, .ospos-drawer-backdrop, .print_hide, #debug-icon, #toolbarContainer,
         .fixed-table-toolbar, .fixed-table-pagination, .fixed-table-loading { display: none !important; }
+        .ospos-layout { display: block !important; }
+        .ospos-main, .ospos-main .container { width: 100% !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
+        .ospos-doc-panel { border: none !important; box-shadow: none !important; }
+        .ospos-doc-panel > .panel-heading, .ospos-doc-panel .table > thead > tr > th { background: #3b4f81 !important; color: #ffffff !important; }
+        .ospos-doc-panel .table-striped > tbody > tr:nth-of-type(even) td { background: #f2f2f2 !important; }
         .fixed-table-container { border: none !important; }
     }
 </style>

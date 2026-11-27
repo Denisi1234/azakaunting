@@ -91,7 +91,7 @@
     <div class="panel panel-default">
         <div class="panel-heading"><strong>Active Cash, Bank & Mobile Money Accounts</strong></div>
         <div class="panel-body">
-            <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-pagination="true">
+            <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-export-types="['json', 'xml', 'csv', 'txt', 'sql', 'excel', 'pdf']" data-pagination="true">
                 <thead>
                     <tr>
                         <th>Code</th>
@@ -190,7 +190,7 @@
     <div class="panel panel-default">
         <div class="panel-heading"><strong>Petty Cash Vouchers (Dual-Control Approval Required)</strong></div>
         <div class="panel-body">
-            <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-pagination="true">
+            <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-export-types="['json', 'xml', 'csv', 'txt', 'sql', 'excel', 'pdf']" data-pagination="true">
                 <thead>
                     <tr>
                         <th>Voucher #</th>

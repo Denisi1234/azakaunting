@@ -117,7 +117,11 @@ class EnterpriseDocumentBuilder
 
         foreach ($payments as $payment) {
             if (is_array($payment)) {
-                $paidTotal += (float) ($payment['payment_amount'] ?? 0);
+                $paymentType = strtolower(trim((string) ($payment['payment_type'] ?? '')));
+                if (str_contains($paymentType, 'due') || (int) ($payment['cash_adjustment'] ?? 0) !== 0) {
+                    continue;
+                }
+                $paidTotal += (float) ($payment['payment_amount'] ?? 0) - (float) ($payment['cash_refund'] ?? 0);
             }
         }
 
