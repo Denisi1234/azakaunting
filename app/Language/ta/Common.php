@@ -97,7 +97,7 @@ return [
     'unknown'                        => 'தெரியவில்லை',
     'view'                           => '',
     'view_recent_sales'              => 'சமீபத்திய விற்பனையைக் காண்க',
-    'website'                        => 'opensourcepos.org வலைத்தளம்',
+    'website'                        => 'Azakaunting வலைத்தளம்',
     'welcome'                        => 'வரவேற்கிறோம்',
     'welcome_message'                => 'Aza Akaunting க்கு வருக, தொடங்குவதற்கு கீழே உள்ள ஒரு தொகுதியைக் கிளிக் செய்க.',
     'yes'                            => '',

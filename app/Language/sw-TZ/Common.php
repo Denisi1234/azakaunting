@@ -97,7 +97,7 @@ return [
     'unknown'                        => 'Haijulikani',
     'view'                           => '',
     'view_recent_sales'              => 'Angalia Mauzo ya Hivi Karibuni',
-    'website'                        => 'opensourcepos.org',
+    'website'                        => 'Azakaunting',
     'welcome'                        => 'Karibu',
     'welcome_message'                => 'Karibu Aza Akaunting, bonyeza moduli hapa chini kuanza.',
     'yes'                            => 'Ndiyo',

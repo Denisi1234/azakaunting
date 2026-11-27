@@ -97,7 +97,7 @@ return [
     'unknown'                        => 'Nepoznato',
     'view'                           => '',
     'view_recent_sales'              => 'Pogledaj nedavne prodaje',
-    'website'                        => 'opensourcepos.org',
+    'website'                        => 'Azakaunting',
     'welcome'                        => 'Dobrodošli',
     'welcome_message'                => 'Dobrodošli u Aza Akaunting, kliknite na modul ispod da biste započeli.',
     'yes'                            => '',

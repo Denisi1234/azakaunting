@@ -97,7 +97,7 @@ return [
     'unknown'                        => 'نەزاندراو',
     'view'                           => '',
     'view_recent_sales'              => 'بینینی فرۆشتنی ئەم دواییە',
-    'website'                        => 'opensourcepos.org',
+    'website'                        => 'Azakaunting',
     'welcome'                        => 'بەخێربێن',
     'welcome_message'                => 'بەخێربێن بۆ Aza Akaunting، کلیک لە مۆدیولێکی خوارەوە بکە بۆ دەستپێکردن.',
     'yes'                            => 'بەڵێ',

@@ -1,18 +1,18 @@
 {
-    "name": "@opensourcepos/opensourcepos",
+    "name": "@azakaunting/azakaunting",
     "version": "3.4.4-dev",
-    "description": "Open Source Point of Sale is a web based point of sale system written in the PHP language. It uses MySQL as the data storage back-end and has a simple user interface.",
+    "description": "Azakaunting is a web based point of sale system written in the PHP language. It uses MySQL as the data storage back-end and has a simple user interface.",
     "keywords": [
         "point-of-sale",
         "POS"
     ],
-    "homepage": "https://opensourcepos.org",
+    "homepage": "https://azakaunting.com",
     "bugs": {
-        "url": "https://github.com/opensourcepos/opensourcepos/issues"
+        "url": "https://github.com/Denisi1234/azakaunting/issues"
     },
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/opensourcepos/opensourcepos.git"
+        "url": "git+https://github.com/Denisi1234/azakaunting.git"
     },
     "license": "MIT",
     "contributors": [
@@ -20,7 +20,7 @@
         "objecttothis <objecttothis - at - gmail.com>"
     ],
     "files": [
-        "dist/opensourcepos.$version.tgz"
+        "dist/azakaunting.$version.tgz"
     ],
     "type": "module",
     "main": "index.php",

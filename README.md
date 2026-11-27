@@ -1,6 +1,6 @@
-# Aza Akaunting
+# Azakaunting
 
-Aza Akaunting is a web-based business management system for sales, inventory, purchasing, customers, suppliers, expenses, employees, and reporting. It is built with PHP 8.2+, CodeIgniter 4, and MySQL or MariaDB.
+Azakaunting is a web-based business management system for sales, inventory, purchasing, customers, suppliers, expenses, employees, and reporting. It is built with PHP 8.2+, CodeIgniter 4, and MySQL or MariaDB.
 
 ## Features
 
@@ -27,12 +27,12 @@ See [docs/INSTALL.md](docs/INSTALL.md) for installation and configuration. For d
 
 ## Public website
 
-The Aza Akaunting marketing website is in [`aza akaunting_public website`](<aza akaunting_public website/>). It contains the public home, feature details, FAQ, and About pages. The application can be deployed under `/app/` alongside the public pages.
+The Azakaunting marketing website is in [`aza akaunting_public website`](<aza akaunting_public website/>). It contains the public home, feature details, FAQ, and About pages. The application can be deployed under `/app/` alongside the public pages.
 
-## License and attribution
+## License
 
-Aza Akaunting is based on Open Source Point of Sale (OSPOS) and includes its MIT license with additional attribution requirements. Keep the upstream [`LICENSE`](LICENSE) file with every distribution. The required footer signature linking to `opensourcepos.org`, including the version and commit hash, must remain visible and unchanged on every application page. This project does not claim ownership of the upstream software.
+Azakaunting is released under the MIT license. See [`LICENSE`](LICENSE) for details.
 
 ## Support and contributions
 
-For Aza Akaunting setup or product questions, use the project’s GitHub issues. When reporting a bug, include the application version, PHP version, database version, and steps to reproduce it. Do not include passwords, API keys, or other secrets in issues.
+For Azakaunting setup or product questions, use the project’s GitHub issues. When reporting a bug, include the application version, PHP version, database version, and steps to reproduce it. Do not include passwords, API keys, or other secrets in issues.

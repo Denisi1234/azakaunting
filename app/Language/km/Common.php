@@ -97,7 +97,7 @@ return [
     'unknown'                        => 'មិនស្គាល់',
     'view'                           => '',
     'view_recent_sales'              => 'មើលការលក់ថ្មីៗ',
-    'website'                        => 'opensourcepos.org',
+    'website'                        => 'Azakaunting',
     'welcome'                        => 'សូមស្វាគមន៍',
     'welcome_message'                => 'សូមស្វាគមន៍មកកាន់ Aza Akaunting, សូមចុចលើម៉ូឌុលខាងក្រោមដើម្បីចាប់ផ្តើម',
     'yes'                            => '',
