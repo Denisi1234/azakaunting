@@ -1,0 +1,6 @@
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/alheqffk/api.azakaunting.com
+    - cd $DEPLOYPATH && chmod -R 755 writable/
+    - cd $DEPLOYPATH && php spark migrate --all
