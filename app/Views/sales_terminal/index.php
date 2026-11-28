@@ -202,12 +202,6 @@
                     <div class="input-group" style="margin-bottom: 8px;">
                         <span class="input-group-addon"><span class="glyphicon glyphicon-barcode"></span></span>
                         <input type="text" id="st_scan_input" class="form-control" placeholder="Scan barcode or search product" autocomplete="off" autofocus>
-                        <span class="input-group-btn">
-                            <button type="button" id="st_camera_btn" class="btn btn-info" title="Scan with Camera">
-                                <span class="glyphicon glyphicon-camera"></span>
-                                <span class="hidden-xs"> Scan with Camera</span>
-                            </button>
-                        </span>
                     </div>
 
                     <div id="st_cat_bar">
@@ -322,26 +316,6 @@
     <button type="button" id="st_mobile_pay_btn" class="btn btn-success" disabled>
         <span class="glyphicon glyphicon-ok"></span> Pay
     </button>
-</div>
-
-<!-- Camera Scanner Modal -->
-<div class="modal fade" id="st_camera_modal" tabindex="-1" role="dialog">
-    <div class="modal-dialog modal-sm" role="document">
-        <div class="modal-content">
-            <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
-                <h4 class="modal-title"><span class="glyphicon glyphicon-camera"></span> Scan Barcode</h4>
-            </div>
-            <div class="modal-body text-center">
-                <div id="st_camera_reader" style="width: 100%; min-height: 220px; background: #111; border-radius: 4px;"></div>
-                <p id="st_camera_status" class="small text-muted" style="margin-top: 8px; margin-bottom: 0;">Hold barcode steady in front of camera.</p>
-            </div>
-            <div class="modal-footer">
-                <button type="button" id="st_camera_next_btn" class="btn btn-primary btn-sm" style="display: none;">Scan Next</button>
-                <button type="button" class="btn btn-default btn-sm" data-dismiss="modal">Close</button>
-            </div>
-        </div>
-    </div>
 </div>
 
 <!-- Held Sales Modal -->
@@ -889,65 +863,6 @@
         $('#st_receipt_modal').modal('hide');
         receivedInput.value = '';
         clearFeedback();
-        scanInput.focus();
-    });
-
-    // Camera scanner (single scan per intent)
-    function loadQrLib() {
-        return new Promise((resolve, reject) => {
-            if (typeof window.Html5Qrcode !== 'undefined') return resolve();
-            const s = document.createElement('script');
-            s.src = urls.qrLib;
-            s.onload = resolve;
-            s.onerror = () => reject(new Error('Camera scanner library unavailable.'));
-            document.head.appendChild(s);
-        });
-    }
-
-    function stopCamera() {
-        if (cameraScanner) {
-            cameraScanner.stop().catch(() => {}).finally(() => {
-                try { cameraScanner.clear(); } catch (e) {}
-                cameraScanner = null;
-            });
-        }
-    }
-
-    document.getElementById('st_camera_btn').addEventListener('click', function() {
-        cameraLocked = false;
-        document.getElementById('st_camera_next_btn').style.display = 'none';
-        document.getElementById('st_camera_status').textContent = 'Starting camera...';
-        $('#st_camera_modal').modal('show');
-
-        loadQrLib().then(() => {
-            cameraScanner = new window.Html5Qrcode('st_camera_reader');
-            return cameraScanner.start(
-                { facingMode: 'environment' },
-                { fps: 6, qrbox: { width: 220, height: 120 } },
-                (decodedText) => {
-                    if (cameraLocked) return;
-                    cameraLocked = true;
-                    document.getElementById('st_camera_status').textContent = 'Scanned: ' + decodedText;
-                    document.getElementById('st_camera_next_btn').style.display = 'inline-block';
-                    addProduct({ code: decodedText, quantity: 1 });
-                },
-                () => {}
-            );
-        }).then(() => {
-            document.getElementById('st_camera_status').textContent = 'Hold barcode steady in front of camera.';
-        }).catch(err => {
-            document.getElementById('st_camera_status').textContent = err.message || 'Camera not supported on this device.';
-        });
-    });
-
-    document.getElementById('st_camera_next_btn').addEventListener('click', function() {
-        cameraLocked = false;
-        this.style.display = 'none';
-        document.getElementById('st_camera_status').textContent = 'Ready for next scan.';
-    });
-
-    $('#st_camera_modal').on('hidden.bs.modal', function() {
-        stopCamera();
         scanInput.focus();
     });
 

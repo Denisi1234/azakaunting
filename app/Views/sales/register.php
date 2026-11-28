@@ -184,12 +184,6 @@ if ($employee->has_grant('reports_sales', session('person_id'))) {
                     <span class="ui-helper-hidden-accessible" role="status"></span>
                 </li>
                 <li class="pull-left" style="margin-left: 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                    <button type="button" id="camera_scan_button" class="btn btn-info btn-sm" title="Scan barcode or QR code with camera">
-                        <span class="glyphicon glyphicon-camera">&nbsp;</span>Scan with Camera
-                    </button>
-                    <button type="button" id="camera_always_on_toggle" class="btn btn-default btn-sm" title="Keep rear camera always on for fast continuous QR/barcode scanning">
-                        <span class="glyphicon glyphicon-facetime-video">&nbsp;</span>Always-On Camera: Off
-                    </button>
                     <button type="button" id="focus_scan_button" class="btn btn-default btn-sm" title="Return focus to barcode scanner (F2)">
                         <span class="glyphicon glyphicon-barcode">&nbsp;</span>Focus Scan (F2)
                     </button>
