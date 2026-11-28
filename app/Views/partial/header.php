@@ -1246,12 +1246,16 @@ $request = Services::request();
                         "source": "document",
                         "where": {
                             "and": [
-                                { "selector_matches": ".ospos-sidebar a[href]" },
+                                { "href_matches": "/*" },
                                 { "not": { "href_matches": "/*logout*" } },
                                 { "not": { "href_matches": "/*delete*" } },
+                                { "not": { "href_matches": "/*remove*" } },
+                                { "not": { "href_matches": "/*cancel*" } },
                                 { "not": { "href_matches": "/*pdf*" } },
                                 { "not": { "href_matches": "/*export*" } },
-                                { "not": { "selector_matches": ".modal-dlg, [target='_blank']" } }
+                                { "not": { "href_matches": "/*print*" } },
+                                { "not": { "href_matches": "/*send*" } },
+                                { "not": { "selector_matches": ".modal-dlg, [data-toggle], [target='_blank'], [download]" } }
                             ]
                         },
                         "eagerness": "moderate"
@@ -1263,13 +1267,14 @@ $request = Services::request();
             (function() {
                 const prefetched = new Set();
                 const sidebar = document.querySelector('.ospos-sidebar');
-                if (!sidebar) return;
 
                 function shouldWarm(a) {
-                    if (!a || !a.href || a.target === '_blank' || a.classList.contains('modal-dlg')) return false;
+                    if (!a || !a.href || a.target === '_blank' || a.hasAttribute('download')) return false;
+                    if (a.classList.contains('modal-dlg') || a.hasAttribute('data-toggle')) return false;
+                    if (a.getAttribute('href').startsWith('#') || a.getAttribute('href').startsWith('javascript:')) return false;
                     if (a.origin !== window.location.origin) return false;
                     if (a.href === window.location.href) return false;
-                    return !/logout|delete|pdf|export|changePassword/i.test(a.pathname);
+                    return !/logout|delete|remove|cancel|pdf|export|print|send|changePassword/i.test(a.pathname);
                 }
 
                 function warmLink(a) {
@@ -1282,22 +1287,24 @@ $request = Services::request();
                     document.head.appendChild(link);
                 }
 
-                sidebar.addEventListener('pointerenter', function(e) {
-                    const a = e.target.closest('a[href]');
+                document.addEventListener('pointerenter', function(e) {
+                    const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
                     if (a) warmLink(a);
                 }, true);
 
-                sidebar.addEventListener('touchstart', function(e) {
-                    const a = e.target.closest('a[href]');
+                document.addEventListener('touchstart', function(e) {
+                    const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
                     if (a) warmLink(a);
                 }, { passive: true, capture: true });
 
-                sidebar.addEventListener('click', function(e) {
-                    const a = e.target.closest('a[href]');
+                document.addEventListener('click', function(e) {
+                    const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
                     if (!shouldWarm(a) || e.metaKey || e.ctrlKey || e.shiftKey) return;
-                    sidebar.querySelectorAll('li.active').forEach(li => li.classList.remove('active'));
-                    const li = a.closest('li');
-                    if (li) li.classList.add('active');
+                    if (sidebar && sidebar.contains(a)) {
+                        sidebar.querySelectorAll('li.active').forEach(li => li.classList.remove('active'));
+                        const li = a.closest('li');
+                        if (li) li.classList.add('active');
+                    }
                     const bar = document.getElementById('ospos-nav-progress');
                     if (bar) bar.style.opacity = '1';
                 });
