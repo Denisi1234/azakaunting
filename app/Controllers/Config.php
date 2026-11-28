@@ -568,11 +568,22 @@ class Config extends Secure_Controller
      */
     public function postSaveLocale(): ResponseInterface
     {
-        $batch_save_data = [
-            'timezone' => $this->request->getPost('timezone'),
+        $exploded = explode(':', (string) $this->request->getPost('language'));
+
+        $batchSaveData = [
+            'timezone'          => $this->request->getPost('timezone'),
+            'currency_symbol'   => trim((string) $this->request->getPost('currency_symbol')),
+            'currency_code'     => strtoupper(trim((string) $this->request->getPost('currency_code'))),
+            'currency_decimals' => (int) $this->request->getPost('currency_decimals'),
+            'currency_side'     => $this->request->getPost('currency_side') !== null ? 1 : 0,
         ];
 
-        $success = $this->appconfig->batch_save($batch_save_data);
+        if (count($exploded) === 2 && $exploded[0] !== '' && $exploded[1] !== '') {
+            $batchSaveData['language_code'] = $exploded[0];
+            $batchSaveData['language']      = $exploded[1];
+        }
+
+        $success = $this->appconfig->batch_save($batchSaveData);
 
         return $this->response->setJSON(['success' => $success, 'message' => lang('Config.saved_' . ($success ? '' : 'un') . 'successfully')]);
     }
