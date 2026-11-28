@@ -815,20 +815,25 @@ $request = Services::request();
                     font-size: 13px;
                 }
                 @media (min-width: 768px) {
-                    html, body {
-                        height: 100%;
+                    html, body, .wrapper {
+                        height: 100vh !important;
+                        min-height: 0 !important;
+                        max-height: 100vh !important;
                         overflow: hidden !important;
                     }
                     .ospos-layout {
                         display: flex !important;
                         height: calc(100vh - 52px) !important;
+                        min-height: 0 !important;
+                        max-height: calc(100vh - 52px) !important;
                         overflow: hidden !important;
                     }
                     .ospos-sidebar {
                         position: relative !important;
                         top: 0 !important;
-                        height: 100% !important;
-                        max-height: 100% !important;
+                        height: calc(100vh - 52px) !important;
+                        min-height: 0 !important;
+                        max-height: calc(100vh - 52px) !important;
                         overflow-y: auto !important;
                         overflow-x: hidden !important;
                         overscroll-behavior: contain;
@@ -841,8 +846,9 @@ $request = Services::request();
                     }
                     .ospos-main {
                         flex: 1 1 auto !important;
-                        height: 100% !important;
+                        height: calc(100vh - 52px) !important;
                         min-height: 0 !important;
+                        max-height: calc(100vh - 52px) !important;
                         overflow-y: auto !important;
                         overflow-x: hidden !important;
                         overscroll-behavior: contain;
