@@ -845,6 +845,7 @@ $request = Services::request();
                         overflow: visible !important;
                     }
                     .ospos-main {
+                        display: block !important;
                         flex: 1 1 auto !important;
                         height: calc(100vh - 52px) !important;
                         min-height: 0 !important;
@@ -852,6 +853,11 @@ $request = Services::request();
                         overflow-y: auto !important;
                         overflow-x: hidden !important;
                         overscroll-behavior: contain;
+                    }
+                    .ospos-main > .container {
+                        display: block !important;
+                        height: auto !important;
+                        overflow: visible !important;
                     }
                 }
                 @media print {
