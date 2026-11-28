@@ -402,12 +402,24 @@
     const currencySide   = <?= json_encode($currency_side) ?>;
     const decimals       = <?= (int) $decimals ?>;
 
-    let state = { basket: [], held_sales: [], total: 0, item_count: 0 };
+    const LS_BASKET_KEY  = 'azakaunting_st_basket_v1';
+    const LS_HELD_KEY    = 'azakaunting_st_held_v1';
+
+    let catalogProducts  = <?= json_encode($initial_products ?? []) ?>;
+    let state            = { basket: [], held_sales: [], total: 0, item_count: 0 };
     let selectedCategory = 'all';
-    let isPaying = false;
+    let isPaying         = false;
     let currentRequestToken = '';
-    let cameraScanner = null;
-    let cameraLocked = false;
+    let cameraScanner    = null;
+    let cameraLocked     = false;
+    let toastTimer       = null;
+
+    try {
+        const savedBasket = JSON.parse(localStorage.getItem(LS_BASKET_KEY) || '[]');
+        const savedHeld   = JSON.parse(localStorage.getItem(LS_HELD_KEY) || '[]');
+        if (Array.isArray(savedBasket)) state.basket = savedBasket;
+        if (Array.isArray(savedHeld)) state.held_sales = savedHeld;
+    } catch (e) {}
 
     const scanInput      = document.getElementById('st_scan_input');
     const productGrid    = document.getElementById('st_product_grid');
@@ -442,10 +454,14 @@
         return d.innerHTML;
     }
 
-    function showFeedback(type, msg) {
+    function showFeedback(type, msg, autoHideMs) {
+        clearTimeout(toastTimer);
         feedbackEl.className = 'alert alert-dismissible alert-' + type;
         feedbackEl.style.display = 'block';
         feedbackTextEl.textContent = msg;
+        if (autoHideMs) {
+            toastTimer = setTimeout(() => { feedbackEl.style.display = 'none'; }, autoHideMs);
+        }
     }
 
     function clearFeedback() {
@@ -476,7 +492,25 @@
         });
     }
 
-    const initialProducts = <?= json_encode($initial_products ?? []) ?>;
+    function persistLocal() {
+        try {
+            localStorage.setItem(LS_BASKET_KEY, JSON.stringify(state.basket));
+            localStorage.setItem(LS_HELD_KEY, JSON.stringify(state.held_sales));
+        } catch (e) {}
+    }
+
+    function recomputeAndRender() {
+        let count = 0;
+        let total = 0;
+        state.basket.forEach(line => {
+            count += Number(line.quantity || 0);
+            total += Number(line.quantity || 0) * Number(line.unit_price || 0);
+        });
+        state.item_count = Math.round(count * 1000) / 1000;
+        state.total = Math.round(total * 100) / 100;
+        persistLocal();
+        renderState(state);
+    }
 
     function renderProductList(items) {
         if (!Array.isArray(items) || items.length === 0) {
@@ -504,21 +538,31 @@
         }).join('');
     }
 
-    function loadProducts() {
-        const params = new URLSearchParams();
-        if (selectedCategory && selectedCategory !== 'all') {
-            params.set('category', selectedCategory);
-        }
-        if (scanInput.value.trim() !== '') {
-            params.set('q', scanInput.value.trim());
-        }
+    function filterProductsLocal() {
+        const q = scanInput.value.trim().toLowerCase();
+        const filtered = catalogProducts.filter(p => {
+            if (selectedCategory !== 'all' && (p.category || '') !== selectedCategory) return false;
+            if (q !== '') {
+                const name = (p.name || '').toLowerCase();
+                const num  = (p.item_number || '').toLowerCase();
+                const cat  = (p.category || '').toLowerCase();
+                return name.includes(q) || num.includes(q) || cat.includes(q);
+            }
+            return true;
+        });
+        renderProductList(filtered);
+    }
 
-        fetch(urls.products + '?' + params.toString(), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+    function loadProducts() {
+        fetch(urls.products, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
             .then(r => r.json())
-            .then(data => renderProductList(data.items))
-            .catch(() => {
-                productGrid.innerHTML = '<div class="text-danger text-center" style="grid-column: 1 / -1; padding: 36px;">Failed to load products.</div>';
-            });
+            .then(data => {
+                if (Array.isArray(data.items)) {
+                    catalogProducts = data.items;
+                    filterProductsLocal();
+                }
+            })
+            .catch(() => {});
     }
 
     function updateTotalsUI() {
@@ -594,38 +638,89 @@
         updateTotalsUI();
     }
 
-    function addProduct(payload) {
-        scanSpinner.classList.add('active');
-        clearFeedback();
-
-        return postJson(urls.add, payload)
-            .then(data => {
-                renderState(data);
-                if (payload.code) {
-                    scanInput.value = '';
-                    loadProducts();
-                }
-                scanInput.focus();
-            })
-            .catch(err => {
-                showFeedback('danger', err.message || 'Unknown barcode.');
-                scanInput.select();
-                scanInput.focus();
-            })
-            .finally(() => {
-                scanSpinner.classList.remove('active');
+    function addProductLocal(product, qtyToAdd) {
+        const isStocked = String(product.stock_type ?? '0') === '0';
+        const available = Number(product.stock_quantity || 0);
+        if (isStocked && available <= 0) {
+            showFeedback('danger', 'Out of stock: ' + product.name, 2500);
+            return;
+        }
+        const existing = state.basket.find(l => Number(l.item_id) === Number(product.item_id));
+        const newQty = (existing ? Number(existing.quantity) : 0) + Number(qtyToAdd || 1);
+        if (isStocked && newQty > available) {
+            showFeedback('danger', 'Only ' + available + ' in stock for ' + product.name, 2500);
+            return;
+        }
+        if (existing) {
+            existing.quantity = newQty;
+            existing.stock_quantity = available;
+        } else {
+            state.basket.push({
+                item_id: Number(product.item_id),
+                item_number: String(product.item_number || ''),
+                name: String(product.name || ''),
+                unit_price: Number(product.unit_price || 0),
+                quantity: newQty,
+                stock_quantity: available,
+                stock_type: String(product.stock_type ?? '0')
             });
+        }
+        recomputeAndRender();
+        showFeedback('success', 'Added: ' + product.name + ' (x' + newQty + ')', 1400);
+    }
+
+    function addProduct(payload) {
+        if (payload.item_id) {
+            const local = catalogProducts.find(p => Number(p.item_id) === Number(payload.item_id));
+            if (local) {
+                addProductLocal(local, payload.quantity || 1);
+                return Promise.resolve();
+            }
+        }
+        if (payload.code) {
+            const code = String(payload.code).trim();
+            const exact = catalogProducts.find(p => (p.item_number || '') === code)
+                || (catalogProducts.filter(p => (p.name || '').toLowerCase() === code.toLowerCase()).length === 1
+                    ? catalogProducts.find(p => (p.name || '').toLowerCase() === code.toLowerCase())
+                    : null);
+            if (exact) {
+                addProductLocal(exact, payload.quantity || 1);
+                scanInput.value = '';
+                filterProductsLocal();
+                scanInput.focus();
+                return Promise.resolve();
+            }
+            showFeedback('danger', 'Unknown barcode or product: ' + code, 3000);
+            scanInput.select();
+            scanInput.focus();
+            return Promise.resolve();
+        }
+        return Promise.resolve();
     }
 
     function updateLine(itemId, patch) {
-        basketSpinner.classList.add('active');
-        postJson(urls.updateItem, Object.assign({ item_id: itemId }, patch))
-            .then(data => {
-                clearFeedback();
-                renderState(data);
-            })
-            .catch(err => showFeedback('danger', err.message))
-            .finally(() => basketSpinner.classList.remove('active'));
+        const line = state.basket.find(l => Number(l.item_id) === Number(itemId));
+        if (!line) return;
+        if (patch.quantity !== undefined) {
+            const qty = Number(patch.quantity);
+            if (qty <= 0) {
+                state.basket = state.basket.filter(l => Number(l.item_id) !== Number(itemId));
+                recomputeAndRender();
+                return;
+            }
+            const isStocked = String(line.stock_type ?? '0') === '0';
+            const available = Number(line.stock_quantity || 0);
+            if (isStocked && qty > available) {
+                showFeedback('danger', 'Only ' + available + ' in stock for ' + line.name, 2500);
+                recomputeAndRender();
+                return;
+            }
+            line.quantity = qty;
+        }
+        if (patch.unit_price !== undefined && canChangePrice && Number(patch.unit_price) >= 0) {
+            line.unit_price = Number(patch.unit_price);
+        }
+        recomputeAndRender();
     }
 
     function doCheckout() {
@@ -639,7 +734,12 @@
         postJson(urls.checkout, {
             request_token: currentRequestToken,
             payment_type: paymentTypeEl.value,
-            amount_received: receivedInput.value.trim()
+            amount_received: receivedInput.value.trim(),
+            items: state.basket.map(l => ({
+                item_id: l.item_id,
+                quantity: l.quantity,
+                unit_price: l.unit_price
+            }))
         })
         .then(data => {
             currentRequestToken = '';
@@ -649,7 +749,8 @@
                 '<p><strong>Received:</strong> ' + esc(formatMoney(data.amount_received)) + '</p>' +
                 '<p><strong>Change:</strong> <span class="text-success">' + esc(formatMoney(data.change)) + '</span></p>';
             document.getElementById('st_receipt_print_link').href = data.receipt_url;
-            renderState({ basket: [], held_sales: state.held_sales, total: 0, item_count: 0 });
+            state.basket = [];
+            recomputeAndRender();
             loadProducts();
             $('#st_receipt_modal').modal('show');
         })
@@ -670,7 +771,7 @@
         addProduct({ item_id: Number(tile.getAttribute('data-tile-id')), quantity: 1 });
     });
 
-    // Category filter buttons
+    // Category filter buttons (0ms local filter)
     document.getElementById('st_cat_bar').addEventListener('click', function(e) {
         const btn = e.target.closest('button[data-category]');
         if (!btn) return;
@@ -681,15 +782,11 @@
         btn.classList.remove('btn-default');
         btn.classList.add('btn-primary');
         selectedCategory = btn.getAttribute('data-category') || 'all';
-        loadProducts();
+        filterProductsLocal();
     });
 
-    // Search filter & Enter scan
-    let searchTimer = null;
-    scanInput.addEventListener('input', function() {
-        clearTimeout(searchTimer);
-        searchTimer = setTimeout(loadProducts, 160);
-    });
+    // Search filter (0ms local) & Enter scan
+    scanInput.addEventListener('input', filterProductsLocal);
 
     scanInput.addEventListener('keydown', function(e) {
         if (e.key === 'Enter') {
@@ -701,28 +798,27 @@
         }
     });
 
-    // Basket quantity, price, remove
+    // Basket quantity, price, remove (0ms instant)
     basketBody.addEventListener('click', function(e) {
         const inc = e.target.closest('[data-inc]');
         if (inc) {
             const id = Number(inc.getAttribute('data-inc'));
-            const line = state.basket.find(l => l.item_id === id);
+            const line = state.basket.find(l => Number(l.item_id) === id);
             if (line) updateLine(id, { quantity: Number(line.quantity) + 1 });
             return;
         }
         const dec = e.target.closest('[data-dec]');
         if (dec) {
             const id = Number(dec.getAttribute('data-dec'));
-            const line = state.basket.find(l => l.item_id === id);
+            const line = state.basket.find(l => Number(l.item_id) === id);
             if (line) updateLine(id, { quantity: Number(line.quantity) - 1 });
             return;
         }
         const rem = e.target.closest('[data-rem]');
         if (rem) {
-            basketSpinner.classList.add('active');
-            postJson(urls.removeItem, { item_id: Number(rem.getAttribute('data-rem')) })
-                .then(renderState)
-                .finally(() => basketSpinner.classList.remove('active'));
+            const id = Number(rem.getAttribute('data-rem'));
+            state.basket = state.basket.filter(l => Number(l.item_id) !== id);
+            recomputeAndRender();
         }
     });
 
@@ -748,43 +844,42 @@
         updateTotalsUI();
     });
 
-    // Hold, Resume, Clear, Pay, New Sale
+    // Hold, Resume, Clear, Pay, New Sale (0ms instant)
     holdBtn.addEventListener('click', function() {
-        basketSpinner.classList.add('active');
-        postJson(urls.hold, {})
-            .then(data => {
-                renderState(data);
-                showFeedback('info', data.message || 'Sale held.');
-                scanInput.focus();
-            })
-            .catch(err => showFeedback('danger', err.message))
-            .finally(() => basketSpinner.classList.remove('active'));
+        if (state.basket.length === 0) return;
+        const label = 'Held ' + new Date().toLocaleTimeString();
+        state.held_sales.push({
+            id: 'hold_' + Date.now(),
+            label: label,
+            item_count: state.item_count,
+            total: state.total,
+            basket: state.basket.slice()
+        });
+        state.basket = [];
+        recomputeAndRender();
+        showFeedback('info', 'Sale held (' + label + ').', 2000);
+        scanInput.focus();
     });
 
     heldListEl.addEventListener('click', function(e) {
         const btn = e.target.closest('[data-resume]');
         if (!btn) return;
-        basketSpinner.classList.add('active');
-        postJson(urls.resume, { held_id: btn.getAttribute('data-resume') })
-            .then(data => {
-                $('#st_held_modal').modal('hide');
-                renderState(data);
-                showFeedback('info', data.message || 'Sale resumed.');
-                scanInput.focus();
-            })
-            .catch(err => showFeedback('danger', err.message))
-            .finally(() => basketSpinner.classList.remove('active'));
+        const id = btn.getAttribute('data-resume');
+        const target = state.held_sales.find(h => h.id === id);
+        if (!target) return;
+        state.held_sales = state.held_sales.filter(h => h.id !== id);
+        state.basket = Array.isArray(target.basket) ? target.basket : [];
+        $('#st_held_modal').modal('hide');
+        recomputeAndRender();
+        showFeedback('info', 'Resumed ' + target.label + '.', 2000);
+        scanInput.focus();
     });
 
     clearBtn.addEventListener('click', function() {
-        basketSpinner.classList.add('active');
-        postJson(urls.clear, {})
-            .then(data => {
-                renderState(data);
-                clearFeedback();
-                scanInput.focus();
-            })
-            .finally(() => basketSpinner.classList.remove('active'));
+        state.basket = [];
+        recomputeAndRender();
+        clearFeedback();
+        scanInput.focus();
     });
 
     payBtn.addEventListener('click', doCheckout);
@@ -856,12 +951,9 @@
         scanInput.focus();
     });
 
-    // Initial load — render server-side products immediately
-    renderProductList(initialProducts);
-    fetch(urls.basket, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
-        .then(r => r.json())
-        .then(renderState)
-        .catch(() => {});
+    // Initial load — render server-side products & local basket immediately (0ms)
+    renderProductList(catalogProducts);
+    recomputeAndRender();
 })();
 </script>
 

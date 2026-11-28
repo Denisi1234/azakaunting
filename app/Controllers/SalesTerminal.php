@@ -389,6 +389,46 @@ class SalesTerminal extends Secure_Controller
         }
 
         $basket = $this->getSessionBasket();
+        if (isset($payload['items']) && is_array($payload['items']) && $payload['items'] !== []) {
+            $locationId = $this->resolveLocationId();
+            $basket     = [];
+            foreach ($payload['items'] as $entry) {
+                $itemId = (int) ($entry['item_id'] ?? 0);
+                $qty    = round((float) ($entry['quantity'] ?? 0), 3);
+                if ($itemId <= 0 || $qty <= 0) {
+                    continue;
+                }
+                $product = $this->findByItemId($itemId, $locationId);
+                if ($product === null) {
+                    continue;
+                }
+                $isStocked = (string) ($product['stock_type'] ?? '0') === '0';
+                $available = (float) ($product['stock_quantity'] ?? 0);
+                if ($isStocked && $qty > $available) {
+                    return $this->response->setStatusCode(422)->setJSON([
+                        'success' => false,
+                        'message' => "Only {$available} in stock for {$product['name']}.",
+                    ]);
+                }
+                $unitPrice = (float) $product['unit_price'];
+                if (isset($entry['unit_price']) && $entry['unit_price'] !== '') {
+                    $empId = (int) $this->employee->get_logged_in_employee_info()->person_id;
+                    if ($this->employee->has_grant('sales_change_price', $empId)) {
+                        $unitPrice = round((float) $entry['unit_price'], 2);
+                    }
+                }
+                $basket[] = [
+                    'item_id'        => (int) $product['item_id'],
+                    'item_number'    => (string) $product['item_number'],
+                    'name'           => (string) $product['name'],
+                    'unit_price'     => $unitPrice,
+                    'quantity'       => $qty,
+                    'stock_quantity' => $available,
+                    'stock_type'     => (string) ($product['stock_type'] ?? '0'),
+                    'location_id'    => $locationId,
+                ];
+            }
+        }
         if ($basket === []) {
             return $this->response->setStatusCode(422)->setJSON([
                 'success' => false,
