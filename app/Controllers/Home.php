@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\TenantContext;
 use App\Models\Employee;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\HTTP\RedirectResponse;
@@ -137,9 +138,15 @@ class Home extends Secure_Controller
         ];
     }
 
+    private function orgId(): int
+    {
+        return TenantContext::getOrganizationId();
+    }
+
     private function querySalesCount(BaseConnection $db, string $prefix, ?string $start = null, ?string $end = null): int
     {
-        $sql   = "SELECT COUNT(*) AS cnt FROM {$prefix}sales WHERE sale_status = 0";
+        $orgId = $this->orgId();
+        $sql   = "SELECT COUNT(*) AS cnt FROM {$prefix}sales WHERE sale_status = 0 AND organization_id = {$orgId}";
         $binds = [];
 
         if ($start !== null && $end !== null) {
@@ -154,10 +161,11 @@ class Home extends Secure_Controller
 
     private function queryCogsTotal(BaseConnection $db, string $prefix): float
     {
-        $sql = "SELECT COALESCE(SUM(si.quantity_purchased * si.item_cost_price), 0) AS total
+        $orgId = $this->orgId();
+        $sql   = "SELECT COALESCE(SUM(si.quantity_purchased * si.item_cost_price), 0) AS total
                 FROM {$prefix}sales_items si
                 INNER JOIN {$prefix}sales s ON s.sale_id = si.sale_id
-                WHERE s.sale_status = 0";
+                WHERE s.sale_status = 0 AND s.organization_id = {$orgId}";
 
         $row = $db->query($sql)->getRowArray();
 
@@ -166,12 +174,13 @@ class Home extends Secure_Controller
 
     private function queryPaymentBreakdown(BaseConnection $db, string $prefix): array
     {
-        $sql = "SELECT sp.payment_type AS label,
+        $orgId = $this->orgId();
+        $sql   = "SELECT sp.payment_type AS label,
                        COUNT(*) AS count,
                        COALESCE(SUM(sp.payment_amount - sp.cash_refund), 0) AS total
                 FROM {$prefix}sales_payments sp
                 INNER JOIN {$prefix}sales s ON s.sale_id = sp.sale_id
-                WHERE s.sale_status = 0
+                WHERE s.sale_status = 0 AND s.organization_id = {$orgId}
                 GROUP BY sp.payment_type
                 HAVING total > 0
                 ORDER BY total DESC";
@@ -198,14 +207,15 @@ class Home extends Secure_Controller
 
     private function queryLowStockItems(BaseConnection $db, string $prefix): array
     {
-        $sql = "SELECT i.item_id,
+        $orgId = $this->orgId();
+        $sql   = "SELECT i.item_id,
                        i.name,
                        i.category,
                        i.reorder_level,
                        COALESCE(SUM(iq.quantity), 0) AS current_qty
                 FROM {$prefix}items i
                 LEFT JOIN {$prefix}item_quantities iq ON iq.item_id = i.item_id
-                WHERE i.deleted = 0 AND i.stock_type = 0
+                WHERE i.deleted = 0 AND i.stock_type = 0 AND i.organization_id = {$orgId}
                 GROUP BY i.item_id, i.name, i.category, i.reorder_level
                 HAVING current_qty <= i.reorder_level
                 ORDER BY current_qty ASC
@@ -216,7 +226,8 @@ class Home extends Secure_Controller
 
     private function querySalesTotal(BaseConnection $db, string $prefix, ?string $start = null, ?string $end = null): float
     {
-        $sql = "SELECT COALESCE(SUM(
+        $orgId = $this->orgId();
+        $sql   = "SELECT COALESCE(SUM(
                     CASE
                         WHEN si.discount_type = 0 THEN si.quantity_purchased * si.item_unit_price * (1 - si.discount / 100)
                         ELSE si.quantity_purchased * si.item_unit_price - si.discount
@@ -224,7 +235,7 @@ class Home extends Secure_Controller
                 ), 0) AS total
                 FROM {$prefix}sales_items si
                 INNER JOIN {$prefix}sales s ON s.sale_id = si.sale_id
-                WHERE s.sale_status = 0";
+                WHERE s.sale_status = 0 AND s.organization_id = {$orgId}";
 
         $binds = [];
         if ($start !== null && $end !== null) {
@@ -239,9 +250,10 @@ class Home extends Secure_Controller
 
     private function queryExpensesTotal(BaseConnection $db, string $prefix, ?string $start = null, ?string $end = null): float
     {
-        $sql = "SELECT COALESCE(SUM(amount + COALESCE(tax_amount, 0)), 0) AS total
+        $orgId = $this->orgId();
+        $sql   = "SELECT COALESCE(SUM(amount + COALESCE(tax_amount, 0)), 0) AS total
                 FROM {$prefix}expenses
-                WHERE deleted = 0";
+                WHERE deleted = 0 AND organization_id = {$orgId}";
 
         $binds = [];
         if ($start !== null && $end !== null) {
@@ -256,7 +268,8 @@ class Home extends Secure_Controller
 
     private function queryReceivingsTotal(BaseConnection $db, string $prefix, ?string $start = null, ?string $end = null): float
     {
-        $sql = "SELECT COALESCE(SUM(
+        $orgId = $this->orgId();
+        $sql   = "SELECT COALESCE(SUM(
                     CASE
                         WHEN ri.discount_type = 0 THEN ri.quantity_purchased * ri.receiving_quantity * ri.item_unit_price * (1 - ri.discount / 100)
                         ELSE ri.quantity_purchased * ri.receiving_quantity * ri.item_unit_price - ri.discount
@@ -264,7 +277,7 @@ class Home extends Secure_Controller
                 ), 0) AS total
                 FROM {$prefix}receivings_items ri
                 INNER JOIN {$prefix}receivings r ON r.receiving_id = ri.receiving_id
-                WHERE ri.quantity_purchased > 0";
+                WHERE ri.quantity_purchased > 0 AND r.organization_id = {$orgId}";
 
         $binds = [];
         if ($start !== null && $end !== null) {
@@ -279,10 +292,11 @@ class Home extends Secure_Controller
 
     private function queryPaymentsReceivedTotal(BaseConnection $db, string $prefix, ?string $start = null, ?string $end = null): float
     {
-        $sql = "SELECT COALESCE(SUM(sp.payment_amount - sp.cash_refund), 0) AS total
+        $orgId = $this->orgId();
+        $sql   = "SELECT COALESCE(SUM(sp.payment_amount - sp.cash_refund), 0) AS total
                 FROM {$prefix}sales_payments sp
                 INNER JOIN {$prefix}sales s ON s.sale_id = sp.sale_id
-                WHERE s.sale_status = 0";
+                WHERE s.sale_status = 0 AND s.organization_id = {$orgId}";
 
         $binds = [];
         if ($start !== null && $end !== null) {
@@ -297,7 +311,8 @@ class Home extends Secure_Controller
 
     private function queryCategoryBreakdown(BaseConnection $db, string $prefix): array
     {
-        $sql = "SELECT COALESCE(NULLIF(TRIM(i.category), ''), 'General') AS label,
+        $orgId = $this->orgId();
+        $sql   = "SELECT COALESCE(NULLIF(TRIM(i.category), ''), 'General') AS label,
                        COALESCE(SUM(
                            CASE
                                WHEN si.discount_type = 0 THEN si.quantity_purchased * si.item_unit_price * (1 - si.discount / 100)
@@ -307,7 +322,7 @@ class Home extends Secure_Controller
                 FROM {$prefix}sales_items si
                 INNER JOIN {$prefix}sales s ON s.sale_id = si.sale_id
                 INNER JOIN {$prefix}items i ON i.item_id = si.item_id
-                WHERE s.sale_status = 0 AND si.quantity_purchased > 0
+                WHERE s.sale_status = 0 AND si.quantity_purchased > 0 AND s.organization_id = {$orgId}
                 GROUP BY label
                 HAVING total > 0
                 ORDER BY total DESC
@@ -319,7 +334,7 @@ class Home extends Secure_Controller
             $fallbackSql = "SELECT COALESCE(NULLIF(TRIM(category), ''), 'General') AS label,
                                    COUNT(*) AS total
                             FROM {$prefix}items
-                            WHERE deleted = 0
+                            WHERE deleted = 0 AND organization_id = {$orgId}
                             GROUP BY label
                             ORDER BY total DESC
                             LIMIT 5";
@@ -346,7 +361,8 @@ class Home extends Secure_Controller
 
     private function queryRecentInvoices(BaseConnection $db, string $prefix): array
     {
-        $sql = "SELECT s.sale_id,
+        $orgId = $this->orgId();
+        $sql   = "SELECT s.sale_id,
                        s.invoice_number,
                        s.sale_time,
                        s.sale_status,
@@ -368,6 +384,7 @@ class Home extends Secure_Controller
                        ), 0) AS sale_total
                 FROM {$prefix}sales s
                 LEFT JOIN {$prefix}people p ON p.person_id = s.customer_id
+                WHERE s.organization_id = {$orgId}
                 ORDER BY s.sale_time DESC
                 LIMIT 8";
 
@@ -376,43 +393,45 @@ class Home extends Secure_Controller
 
     private function queryStockMetrics(BaseConnection $db, string $prefix): array
     {
+        $orgId   = $this->orgId();
         $soldRow = $db->query(
             "SELECT COALESCE(SUM(si.quantity_purchased), 0) AS qty
              FROM {$prefix}sales_items si
              INNER JOIN {$prefix}sales s ON s.sale_id = si.sale_id
-             WHERE s.sale_status = 0 AND si.quantity_purchased > 0",
+             WHERE s.sale_status = 0 AND si.quantity_purchased > 0 AND s.organization_id = {$orgId}",
         )->getRowArray();
 
         $returnedRow = $db->query(
             "SELECT COALESCE(SUM(ABS(si.quantity_purchased)), 0) AS qty
              FROM {$prefix}sales_items si
              INNER JOIN {$prefix}sales s ON s.sale_id = si.sale_id
-             WHERE s.sale_status = 0 AND si.quantity_purchased < 0",
+             WHERE s.sale_status = 0 AND si.quantity_purchased < 0 AND s.organization_id = {$orgId}",
         )->getRowArray();
 
         $purchasedRow = $db->query(
             "SELECT COALESCE(SUM(ri.quantity_purchased * ri.receiving_quantity), 0) AS qty
              FROM {$prefix}receivings_items ri
-             WHERE ri.quantity_purchased > 0",
+             INNER JOIN {$prefix}receivings r ON r.receiving_id = ri.receiving_id
+             WHERE ri.quantity_purchased > 0 AND r.organization_id = {$orgId}",
         )->getRowArray();
 
         $stockRow = $db->query(
             "SELECT COALESCE(SUM(iq.quantity), 0) AS qty
              FROM {$prefix}item_quantities iq
              INNER JOIN {$prefix}items i ON i.item_id = iq.item_id
-             WHERE i.deleted = 0",
+             WHERE i.deleted = 0 AND i.organization_id = {$orgId}",
         )->getRowArray();
 
         $itemsCountRow = $db->query(
-            "SELECT COUNT(*) AS cnt FROM {$prefix}items WHERE deleted = 0",
+            "SELECT COUNT(*) AS cnt FROM {$prefix}items WHERE deleted = 0 AND organization_id = {$orgId}",
         )->getRowArray();
 
         $customersCountRow = $db->query(
-            "SELECT COUNT(*) AS cnt FROM {$prefix}customers WHERE deleted = 0",
+            "SELECT COUNT(*) AS cnt FROM {$prefix}customers WHERE deleted = 0 AND organization_id = {$orgId}",
         )->getRowArray();
 
         $suppliersCountRow = $db->query(
-            "SELECT COUNT(*) AS cnt FROM {$prefix}suppliers WHERE deleted = 0",
+            "SELECT COUNT(*) AS cnt FROM {$prefix}suppliers WHERE deleted = 0 AND organization_id = {$orgId}",
         )->getRowArray();
 
         $lowStockRow = $db->query(
@@ -420,7 +439,7 @@ class Home extends Secure_Controller
                 SELECT i.item_id
                 FROM {$prefix}items i
                 LEFT JOIN {$prefix}item_quantities iq ON iq.item_id = i.item_id
-                WHERE i.deleted = 0 AND i.stock_type = 0
+                WHERE i.deleted = 0 AND i.stock_type = 0 AND i.organization_id = {$orgId}
                 GROUP BY i.item_id, i.reorder_level
                 HAVING COALESCE(SUM(iq.quantity), 0) <= i.reorder_level
             ) AS low_stock",
