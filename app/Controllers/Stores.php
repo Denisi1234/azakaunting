@@ -112,7 +112,8 @@ class Stores extends Secure_Controller
                 $locData['is_default'] = 1;
             }
             if ($db->fieldExists('sort_order', 'stock_locations')) {
-                $locData['sort_order'] = 1;
+                $maxSort               = (int) ($db->table('stock_locations')->selectMax('sort_order')->get()->getRowArray()['sort_order'] ?? 0);
+                $locData['sort_order'] = $maxSort + 1;
             }
             $db->table('stock_locations')->insert($locData);
         }
