@@ -814,6 +814,18 @@ $request = Services::request();
                     text-align: center;
                     font-size: 13px;
                 }
+                @media (min-width: 768px) {
+                    .ospos-sidebar {
+                        position: sticky !important;
+                        top: 52px !important;
+                        height: calc(100vh - 52px) !important;
+                        max-height: calc(100vh - 52px) !important;
+                        overflow-y: auto !important;
+                        overflow-x: hidden !important;
+                        overscroll-behavior: contain;
+                        align-self: flex-start;
+                    }
+                }
                 @media print {
                     * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
                     .topbar, .ospos-sidebar, .ospos-drawer-backdrop, .print_hide,
