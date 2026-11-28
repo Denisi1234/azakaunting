@@ -159,8 +159,6 @@ $request = Services::request();
                     <a href="<?= site_url('register') ?>" class="small text-decoration-none">Register a New Company</a>
                     <span class="text-muted mx-1">&middot;</span>
                     <a href="<?= site_url('super_admin/login') ?>" class="small text-decoration-none">Platform Admin</a>
-                    <span class="text-muted mx-1">&middot;</span>
-                    <a href="<?= site_url('portal/support') ?>" class="small text-decoration-none">Support &amp; Enquiries</a>
                 </div>
                 <?= form_close() ?>
             </section>
