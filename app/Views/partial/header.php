@@ -834,6 +834,11 @@ $request = Services::request();
                         overscroll-behavior: contain;
                         flex-shrink: 0 !important;
                     }
+                    .ospos-sidebar #ospos-sidebar-collapse {
+                        height: auto !important;
+                        max-height: none !important;
+                        overflow: visible !important;
+                    }
                     .ospos-main {
                         flex: 1 1 auto !important;
                         height: 100% !important;
