@@ -927,16 +927,6 @@ $request = Services::request();
 
                                 $departmentGroups = [];
 
-                                // 0. Dashboard Analytics
-                                if ($hasGrant('reports')) {
-                                    $departmentGroups[] = ['Dashboard Analytics', 'glyphicon-stats', [
-                                        'analytics/business' => ['Business Analytics', 'glyphicon-signal'],
-                                        'analytics/projects' => ['Project Dashboard', 'glyphicon-briefcase'],
-                                        'analytics/hr'       => ['HR Analytics', 'glyphicon-user'],
-                                        'analytics/progress' => ['Business On-Progress', 'glyphicon-tasks'],
-                                    ]];
-                                }
-
                                 // 1. POS / Register
                                 $posItems = [];
                                 if ($hasGrant('sales')) {
@@ -1053,6 +1043,10 @@ $request = Services::request();
                                     $departmentGroups[] = ['Reports', 'glyphicon-stats', [
                                         'reports'               => ['Operational Reports', 'glyphicon-stats'],
                                         'accounting/profitLoss' => ['Financial Reports (P&L)', 'glyphicon-book'],
+                                        'analytics/business'    => ['Business Analytics', 'glyphicon-signal'],
+                                        'analytics/projects'    => ['Project Dashboard', 'glyphicon-briefcase'],
+                                        'analytics/hr'          => ['HR Analytics', 'glyphicon-user'],
+                                        'analytics/progress'    => ['Business On-Progress', 'glyphicon-tasks'],
                                     ]];
                                 }
 
