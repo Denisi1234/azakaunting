@@ -228,7 +228,7 @@
                         localStorage.removeItem('azakaunting_st_basket_v1');
                         localStorage.removeItem('azakaunting_st_held_v1');
                     } catch (e) {}
-                    window.location.reload();
+                    window.location.href = <?= json_encode(site_url('stores')) ?> + '?org=' + encodeURIComponent(id) + '&t=' + Date.now();
                 })
                 .catch(err => showFeedback('danger', err.message));
         });

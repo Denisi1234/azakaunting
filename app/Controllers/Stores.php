@@ -116,6 +116,31 @@ class Stores extends Secure_Controller
                 $locData['sort_order'] = $maxSort + 1;
             }
             $db->table('stock_locations')->insert($locData);
+            $newLocId = (int) $db->insertID();
+
+            // Grant current employee access to the new store's location for items, sales, receivings
+            if ($newLocId > 0) {
+                $empId = (int) $this->session->get('person_id');
+                $clean = preg_replace('/\s+/', '_', $name) ?? 'store';
+                foreach (['items', 'sales', 'receivings'] as $mod) {
+                    $permId = $mod . '_' . $clean . '_' . $newLocId;
+                    try {
+                        $db->table('permissions')->ignore(true)->insert([
+                            'permission_id' => $permId,
+                            'module_id'     => $mod,
+                            'location_id'   => $newLocId,
+                        ]);
+                        if ($empId > 0) {
+                            $db->table('grants')->ignore(true)->insert([
+                                'permission_id' => $permId,
+                                'person_id'     => $empId,
+                                'menu_group'    => 'home',
+                            ]);
+                        }
+                    } catch (\Throwable) {
+                    }
+                }
+            }
         }
 
         return $this->response->setJSON([
