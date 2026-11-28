@@ -59,7 +59,6 @@
         </div>
 
         <table id="stores_table"
-               data-toggle="table"
                data-toolbar="#stores_toolbar"
                data-search="true"
                data-show-refresh="true"

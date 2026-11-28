@@ -210,30 +210,33 @@ class Stores extends Secure_Controller
 
     private function loadStoresWithStats(): array
     {
-        $db = Database::connect();
-        if (! $db->tableExists('organizations')) {
+        $db       = Database::connect();
+        $activeId = TenantContext::getOrganizationId();
+
+        try {
+            $orgs = $db->table('organizations')
+                ->whereIn('status', ['active', 'trial'])
+                ->orderBy('organization_id', 'ASC')
+                ->get()
+                ->getResultArray();
+        } catch (\Throwable) {
             return [];
         }
 
-        $activeId = TenantContext::getOrganizationId();
-        $orgs     = $db->table('organizations')
-            ->whereIn('status', ['active', 'trial'])
-            ->orderBy('organization_id', 'ASC')
-            ->get()
-            ->getResultArray();
-
         $itemCounts = [];
-        if ($db->fieldExists('organization_id', 'items')) {
+        try {
             foreach ($db->table('items')->select('organization_id, COUNT(*) AS cnt')->where('deleted', 0)->groupBy('organization_id')->get()->getResultArray() as $r) {
                 $itemCounts[(int) $r['organization_id']] = (int) $r['cnt'];
             }
+        } catch (\Throwable) {
         }
 
         $saleCounts = [];
-        if ($db->fieldExists('organization_id', 'sales')) {
+        try {
             foreach ($db->table('sales')->select('organization_id, COUNT(*) AS cnt')->groupBy('organization_id')->get()->getResultArray() as $r) {
                 $saleCounts[(int) $r['organization_id']] = (int) $r['cnt'];
             }
+        } catch (\Throwable) {
         }
 
         $result = [];
