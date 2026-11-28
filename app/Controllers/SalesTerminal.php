@@ -71,7 +71,7 @@ class SalesTerminal extends Secure_Controller
             'default_payment'  => $defaultPayment,
             'has_open_shift'   => $activeShift !== null,
             'can_change_price' => $this->employee->has_grant('sales_change_price', $employeeId),
-            'currency_symbol'  => $this->config['currency_symbol'] ?? '$',
+            'currency_symbol'  => $this->config['currency_symbol'] ?: 'TZS ',
             'currency_side'    => ! empty($this->config['currency_side']),
             'decimals'         => (int) ($this->config['currency_decimals'] ?? 2),
         ]);

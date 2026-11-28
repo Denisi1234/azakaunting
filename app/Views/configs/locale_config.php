@@ -30,7 +30,7 @@
                         'name'  => 'currency_symbol',
                         'id'    => 'currency_symbol',
                         'class' => 'form-control input-sm',
-                        'value' => $config['currency_symbol'] ?? '$',
+                        'value' => $config['currency_symbol'] ?? 'TZS ',
                     ]) ?>
                 </div>
             </div>
@@ -43,7 +43,7 @@
                         'id'          => 'currency_code',
                         'class'       => 'form-control input-sm',
                         'placeholder' => 'e.g. TZS, USD, KES, EUR',
-                        'value'       => $config['currency_code'] ?? 'USD',
+                        'value'       => $config['currency_code'] ?? 'TZS',
                     ]) ?>
                 </div>
             </div>
