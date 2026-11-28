@@ -89,12 +89,8 @@ class Stores extends Secure_Controller
             ]);
         }
 
-        $slug = strtolower(trim(preg_replace('/[^a-zA-Z0-9]+/', '-', $name) ?? 'store', '-'));
-        $slug = ($slug !== '' ? $slug : 'store') . '-' . substr((string) time(), -4);
-
         $insertData = [
             'name'       => $name,
-            'slug'       => $slug,
             'status'     => 'active',
             'created_at' => date('Y-m-d H:i:s'),
             'updated_at' => date('Y-m-d H:i:s'),
