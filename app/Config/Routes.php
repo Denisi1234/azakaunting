@@ -111,7 +111,18 @@ $routes->get('analytics/projects', 'Analytics::getProjects');
 $routes->get('analytics/hr', 'Analytics::getHr');
 $routes->get('analytics/progress', 'Analytics::getProgress');
 $routes->get('projects', 'Projects::getIndex');
+$routes->get('projects/view/(:num)', 'Projects::getView/$1');
 $routes->post('projects/create', 'Projects::postCreate');
+$routes->post('projects/update/(:num)', 'Projects::postUpdate/$1');
+$routes->post('projects/delete/(:num)', 'Projects::postDelete/$1');
+$routes->post('projects/delete', 'Projects::postDelete');
+$routes->post('projects/createWbsTask/(:num)', 'Projects::postCreateWbsTask/$1');
+$routes->post('projects/updateWbsTaskStatus/(:num)', 'Projects::postUpdateWbsTaskStatus/$1');
+$routes->post('projects/deleteWbsTask/(:num)', 'Projects::postDeleteWbsTask/$1');
+$routes->post('projects/addTask', 'Projects::postAddTask');
+$routes->post('projects/markBilled/(:num)', 'Projects::postMarkBilled/$1');
+$routes->post('projects/deleteTimesheet/(:num)', 'Projects::postDeleteTimesheet/$1');
+$routes->post('projects/updateStatus', 'Projects::postUpdateStatus');
 
 $routes->get('sales_terminal', 'SalesTerminal::getIndex');
 $routes->get('sales_terminal/lookup', 'SalesTerminal::getLookup');
