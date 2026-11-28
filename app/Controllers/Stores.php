@@ -56,10 +56,10 @@ class Stores extends Secure_Controller
         ]);
     }
 
-    public function postSave(): ResponseInterface
+    public function postSave(int $data_item_id = NEW_ENTRY): ResponseInterface|false
     {
         $payload      = $this->readPayload();
-        $locationId   = (int) ($payload['location_id'] ?? NEW_ENTRY);
+        $locationId   = (int) ($payload['location_id'] ?? $data_item_id);
         $locationName = trim((string) ($payload['location_name'] ?? ''));
         $makeDefault  = ! empty($payload['is_default']);
 
@@ -132,7 +132,7 @@ class Stores extends Secure_Controller
         ]);
     }
 
-    public function postDelete(int $locationId): ResponseInterface
+    public function postDelete(int $locationId = 0): ResponseInterface
     {
         $all = $this->stockLocation->getAll()->getResultArray();
         if (count($all) <= 1) {
