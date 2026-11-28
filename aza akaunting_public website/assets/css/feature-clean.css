@@ -1,0 +1,175 @@
+/* Human-crafted editorial styling for Aza Akaunting feature pages */
+.main-header.header-style-three .main-logo-box img {
+    height: 52px !important;
+    width: auto !important;
+    display: inline-block;
+}
+.service-details-area {
+    padding: 48px 0 96px !important;
+    background: #ffffff;
+}
+.feature-sidebar {
+    background: transparent !important;
+    border: none !important;
+    border-right: 1px solid #eaecf0 !important;
+    padding: 4px 24px 8px 0 !important;
+}
+.feature-sidebar .sidebar-title {
+    border-bottom: none !important;
+    margin-bottom: 10px !important;
+    padding-bottom: 0 !important;
+}
+.feature-sidebar .sidebar-title h3 {
+    font-size: 12px !important;
+    letter-spacing: 0.05em;
+    color: #6b7280 !important;
+    font-weight: 600 !important;
+}
+.feature-nav-list li {
+    margin-bottom: 2px !important;
+}
+.feature-nav-list li a {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 5px !important;
+    padding: 7px 10px !important;
+    font-size: 13.5px !important;
+    font-weight: 400 !important;
+    color: #4b5563 !important;
+    transition: background 0.12s ease, color 0.12s ease;
+}
+.feature-nav-list li a:hover {
+    background: #f9fafb !important;
+    color: #111827 !important;
+}
+.feature-nav-list li.active a {
+    background: #f3f4f6 !important;
+    color: #111827 !important;
+    font-weight: 600 !important;
+    border: none !important;
+}
+.service-deatlis-text-box .text-holder {
+    max-width: 720px;
+}
+.service-deatlis-text-box .text-holder .inner-title {
+    border-bottom: 1px solid #eaecf0 !important;
+    padding-bottom: 18px !important;
+    margin-bottom: 24px !important;
+}
+.service-deatlis-text-box .text-holder .inner-title h3 {
+    font-size: 30px !important;
+    line-height: 1.22 !important;
+    letter-spacing: -0.02em;
+    text-transform: none !important;
+    font-weight: 700 !important;
+    color: #111827 !important;
+}
+.service-deatlis-text-box .text-holder .inner-title h3 span {
+    color: inherit !important;
+}
+.service-deatlis-text-box .text-holder h4 {
+    font-size: 18px !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.01em;
+    color: #111827 !important;
+    margin: 32px 0 10px !important;
+}
+.service-deatlis-text-box .text-holder p,
+.service-deatlis-text-box .text-holder ul li {
+    font-size: 15px !important;
+    line-height: 1.72 !important;
+    color: #4b5563 !important;
+}
+
+/* Replace boxy 2x6 card grid with a calm, human-designed editorial list */
+.module-directory-grid {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0 !important;
+    margin-top: 20px !important;
+    border-top: 1px solid #eaecf0;
+}
+.module-dir-card {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: baseline !important;
+    justify-content: space-between !important;
+    gap: 24px;
+    border: none !important;
+    border-bottom: 1px solid #eaecf0 !important;
+    border-radius: 0 !important;
+    padding: 18px 8px !important;
+    background: transparent !important;
+    transition: background 0.12s ease;
+}
+.module-dir-card:hover {
+    background: #f9fafb !important;
+}
+.module-dir-card h5 {
+    font-size: 16px !important;
+    font-weight: 600 !important;
+    color: #111827 !important;
+    margin-bottom: 4px !important;
+}
+.module-dir-card p {
+    font-size: 14px !important;
+    line-height: 1.6 !important;
+    color: #6b7280 !important;
+    margin-bottom: 0 !important;
+    max-width: 540px;
+}
+.module-dir-card span {
+    text-transform: none !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    color: #6b7280 !important;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.module-dir-card:hover span {
+    color: #111827 !important;
+}
+
+.accounting-table {
+    border: 1px solid #eaecf0 !important;
+    margin: 20px 0 28px !important;
+}
+.accounting-table th {
+    background: #f9fafb !important;
+    text-transform: none !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    color: #374151 !important;
+    border-color: #eaecf0 !important;
+}
+.accounting-table td {
+    border-color: #eaecf0 !important;
+    color: #4b5563 !important;
+}
+.feature-pager {
+    border-top: 1px solid #eaecf0 !important;
+}
+.feature-pager a {
+    text-transform: none !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    color: #374151 !important;
+}
+.feature-pager a:hover {
+    color: #111827 !important;
+    text-decoration: underline;
+}
+@media (max-width: 991px) {
+    .feature-sidebar {
+        border-right: none !important;
+        border-bottom: 1px solid #eaecf0 !important;
+        padding: 0 0 20px 0 !important;
+        margin-bottom: 28px !important;
+    }
+}
+@media (max-width: 575px) {
+    .module-dir-card {
+        flex-direction: column !important;
+        gap: 6px !important;
+    }
+}

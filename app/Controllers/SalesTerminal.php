@@ -1,0 +1,696 @@
+<?php
+
+namespace App\Controllers;
+
+use App\Libraries\Tax_lib;
+use App\Models\Employee;
+use App\Models\Item;
+use App\Models\RegisterShift;
+use App\Models\Sale;
+use App\Models\Stock_location;
+use CodeIgniter\HTTP\ResponseInterface;
+use Config\Database;
+use Config\OSPOS;
+
+class SalesTerminal extends Secure_Controller
+{
+    private const SESSION_BASKET     = 'sales_terminal_basket';
+    private const SESSION_HELD       = 'sales_terminal_held';
+    private const SESSION_LAST_TOKEN = 'sales_terminal_last_token';
+    private const SESSION_LAST_SALE  = 'sales_terminal_last_sale_id';
+
+    private Tax_lib $taxLib;
+    private Item $item;
+    private Sale $sale;
+    private Stock_location $stockLocation;
+    protected Employee $employee;
+    private array $config;
+
+    public function __construct()
+    {
+        parent::__construct('sales');
+
+        $this->taxLib        = new Tax_lib();
+        $this->item          = model(Item::class);
+        $this->sale          = model(Sale::class);
+        $this->stockLocation = model(Stock_location::class);
+        $this->employee      = model(Employee::class);
+        $this->config        = config(OSPOS::class)->settings;
+    }
+
+    public function getIndex(): ResponseInterface|string
+    {
+        $locationId   = $this->resolveLocationId();
+        $locations    = $this->stockLocation->get_allowed_locations('sales');
+        $locationName = $locations[$locationId] ?? '';
+        $employeeId   = (int) $this->employee->get_logged_in_employee_info()->person_id;
+        $activeShift  = model(RegisterShift::class)->getActive($employeeId, $locationId);
+
+        $paymentOptions = $this->sale->get_payment_options(false);
+        $defaultPayment = lang('Sales.cash');
+        if (! array_key_exists($defaultPayment, $paymentOptions) && $paymentOptions !== []) {
+            $defaultPayment = (string) array_key_first($paymentOptions);
+        }
+
+        $initialProducts = $this->loadStoreProducts($locationId);
+        $categories      = [];
+        foreach ($initialProducts as $prod) {
+            if ($prod['category'] !== '' && ! in_array($prod['category'], $categories, true)) {
+                $categories[] = $prod['category'];
+            }
+        }
+        sort($categories);
+
+        return view('sales_terminal/index', [
+            'controller_name'  => 'sales_terminal',
+            'stock_location'   => $locationId,
+            'location_name'    => $locationName,
+            'categories'       => $categories,
+            'initial_products' => $initialProducts,
+            'payment_options'  => $paymentOptions,
+            'default_payment'  => $defaultPayment,
+            'has_open_shift'   => $activeShift !== null,
+            'can_change_price' => $this->employee->has_grant('sales_change_price', $employeeId),
+            'currency_symbol'  => $this->config['currency_symbol'] ?? '$',
+            'currency_side'    => ! empty($this->config['currency_side']),
+            'decimals'         => (int) ($this->config['currency_decimals'] ?? 2),
+        ]);
+    }
+
+    public function getLookup(): ResponseInterface
+    {
+        $query      = trim((string) $this->request->getGet('q'));
+        $locationId = $this->resolveLocationId();
+
+        if ($query === '') {
+            return $this->response->setJSON(['success' => true, 'items' => []]);
+        }
+
+        $items = $this->searchCatalog($query, $locationId, 15);
+
+        return $this->response->setJSON([
+            'success' => true,
+            'items'   => $items,
+        ]);
+    }
+
+    public function getQuickItems(): ResponseInterface
+    {
+        $locationId = $this->resolveLocationId();
+        $category   = trim((string) $this->request->getGet('category'));
+        $query      = trim((string) $this->request->getGet('q'));
+
+        $items = $this->loadStoreProducts($locationId, $category, $query);
+
+        return $this->response->setJSON([
+            'success' => true,
+            'items'   => $items,
+        ]);
+    }
+
+    private function loadStoreProducts(int $locationId, string $category = '', string $query = ''): array
+    {
+        $rows = $this->item->get_all($locationId, 300, 0)->getResultArray();
+        if ($rows === []) {
+            $rows = $this->item->get_all(NEW_ENTRY, 300, 0)->getResultArray();
+        }
+
+        $qLower = mb_strtolower($query);
+        $result = [];
+        foreach ($rows as $row) {
+            if ((int) ($row['item_type'] ?? 0) === ITEM_TEMP) {
+                continue;
+            }
+            $rowCat = (string) ($row['category'] ?? '');
+            if ($category !== '' && $category !== 'all' && $rowCat !== $category) {
+                continue;
+            }
+            if ($qLower !== '') {
+                $name   = mb_strtolower((string) ($row['name'] ?? ''));
+                $number = mb_strtolower((string) ($row['item_number'] ?? ''));
+                $cat    = mb_strtolower($rowCat);
+                if (! str_contains($name, $qLower) && ! str_contains($number, $qLower) && ! str_contains($cat, $qLower)) {
+                    continue;
+                }
+            }
+            $row['stock_quantity'] = $row['quantity'] ?? 0;
+            $result[]              = $this->formatCatalogRow($row);
+        }
+
+        return $result;
+    }
+
+    public function getBasket(): ResponseInterface
+    {
+        return $this->response->setJSON($this->buildBasketPayload());
+    }
+
+    public function postAdd(): ResponseInterface
+    {
+        $payload    = $this->readPayload();
+        $code       = trim((string) ($payload['code'] ?? ''));
+        $itemId     = (int) ($payload['item_id'] ?? 0);
+        $quantity   = max(1.0, (float) ($payload['quantity'] ?? 1));
+        $locationId = $this->resolveLocationId();
+
+        $product = null;
+        if ($itemId > 0) {
+            $product = $this->findByItemId($itemId, $locationId);
+        } elseif ($code !== '') {
+            $product = $this->findExactByBarcodeOrSku($code, $locationId);
+            if ($product === null) {
+                $matches = $this->searchCatalog($code, $locationId, 2);
+                if (count($matches) === 1) {
+                    $product = $matches[0];
+                }
+            }
+        }
+
+        if ($product === null) {
+            return $this->response->setStatusCode(404)->setJSON([
+                'success' => false,
+                'message' => $code !== '' ? "Unknown barcode or product: {$code}" : 'Product not found.',
+            ]);
+        }
+
+        $isStocked = (string) ($product['stock_type'] ?? '0') === '0';
+        $available = (float) ($product['stock_quantity'] ?? 0);
+        if ($isStocked && $available <= 0) {
+            return $this->response->setStatusCode(422)->setJSON([
+                'success' => false,
+                'message' => "Out of stock: {$product['name']}.",
+            ]);
+        }
+
+        $basket = $this->getSessionBasket();
+        $found  = false;
+        foreach ($basket as &$line) {
+            if ((int) $line['item_id'] === (int) $product['item_id']) {
+                $newQty = round((float) $line['quantity'] + $quantity, 3);
+                if ($isStocked && $newQty > $available) {
+                    return $this->response->setStatusCode(422)->setJSON([
+                        'success' => false,
+                        'message' => "Only {$available} in stock for {$product['name']}.",
+                    ]);
+                }
+                $line['quantity']       = $newQty;
+                $line['stock_quantity'] = $available;
+                $found                  = true;
+                break;
+            }
+        }
+        unset($line);
+
+        if (! $found) {
+            if ($isStocked && $quantity > $available) {
+                return $this->response->setStatusCode(422)->setJSON([
+                    'success' => false,
+                    'message' => "Only {$available} in stock for {$product['name']}.",
+                ]);
+            }
+            $basket[] = [
+                'line_key'       => uniqid('st_', true),
+                'item_id'        => (int) $product['item_id'],
+                'item_number'    => (string) $product['item_number'],
+                'name'           => (string) $product['name'],
+                'unit_price'     => (float) $product['unit_price'],
+                'quantity'       => round($quantity, 3),
+                'stock_quantity' => $available,
+                'stock_type'     => (string) ($product['stock_type'] ?? '0'),
+                'location_id'    => $locationId,
+            ];
+        }
+
+        $this->saveSessionBasket($basket);
+
+        return $this->response->setJSON(array_merge(
+            ['added_item' => $product['name']],
+            $this->buildBasketPayload()
+        ));
+    }
+
+    public function postUpdateItem(): ResponseInterface
+    {
+        $payload  = $this->readPayload();
+        $itemId   = (int) ($payload['item_id'] ?? 0);
+        $quantity = isset($payload['quantity']) ? (float) $payload['quantity'] : null;
+        $price    = isset($payload['unit_price']) && $payload['unit_price'] !== '' ? (float) $payload['unit_price'] : null;
+
+        $employeeId = (int) $this->employee->get_logged_in_employee_info()->person_id;
+        if ($price !== null && ! $this->employee->has_grant('sales_change_price', $employeeId)) {
+            return $this->response->setStatusCode(403)->setJSON([
+                'success' => false,
+                'message' => 'Manager permission required to change item price.',
+            ]);
+        }
+
+        $basket = $this->getSessionBasket();
+        $updated = [];
+        foreach ($basket as $line) {
+            if ((int) $line['item_id'] === $itemId) {
+                if ($quantity !== null) {
+                    if ($quantity <= 0) {
+                        continue;
+                    }
+                    $isStocked = (string) ($line['stock_type'] ?? '0') === '0';
+                    $available = (float) ($line['stock_quantity'] ?? 0);
+                    if ($isStocked && $quantity > $available) {
+                        return $this->response->setStatusCode(422)->setJSON([
+                            'success' => false,
+                            'message' => "Only {$available} in stock for {$line['name']}.",
+                        ]);
+                    }
+                    $line['quantity'] = round($quantity, 3);
+                }
+                if ($price !== null && $price >= 0) {
+                    $line['unit_price'] = round($price, 2);
+                }
+            }
+            $updated[] = $line;
+        }
+
+        $this->saveSessionBasket($updated);
+
+        return $this->response->setJSON($this->buildBasketPayload());
+    }
+
+    public function postRemoveItem(): ResponseInterface
+    {
+        $payload = $this->readPayload();
+        $itemId  = (int) ($payload['item_id'] ?? 0);
+
+        $basket = array_values(array_filter(
+            $this->getSessionBasket(),
+            static fn (array $line): bool => (int) $line['item_id'] !== $itemId
+        ));
+
+        $this->saveSessionBasket($basket);
+
+        return $this->response->setJSON($this->buildBasketPayload());
+    }
+
+    public function postClear(): ResponseInterface
+    {
+        $this->saveSessionBasket([]);
+
+        return $this->response->setJSON($this->buildBasketPayload());
+    }
+
+    public function postHold(): ResponseInterface
+    {
+        $basket = $this->getSessionBasket();
+        if ($basket === []) {
+            return $this->response->setStatusCode(422)->setJSON([
+                'success' => false,
+                'message' => 'Cannot hold an empty basket.',
+            ]);
+        }
+
+        $payload = $this->readPayload();
+        $label   = trim((string) ($payload['label'] ?? ''));
+        if ($label === '') {
+            $label = 'Held ' . date('H:i:s');
+        }
+
+        $held   = $this->getHeldSales();
+        $heldId = uniqid('hold_', true);
+        $totals = $this->computeBasketTotals($basket);
+
+        $held[] = [
+            'id'         => $heldId,
+            'label'      => $label,
+            'created_at' => date('Y-m-d H:i:s'),
+            'item_count' => $totals['item_count'],
+            'total'      => $totals['total'],
+            'basket'     => $basket,
+        ];
+
+        $this->session->set(self::SESSION_HELD, $held);
+        $this->saveSessionBasket([]);
+
+        return $this->response->setJSON(array_merge(
+            ['message' => "Sale held ({$label})."],
+            $this->buildBasketPayload()
+        ));
+    }
+
+    public function postResume(): ResponseInterface
+    {
+        $payload = $this->readPayload();
+        $heldId  = trim((string) ($payload['held_id'] ?? ''));
+        $held    = $this->getHeldSales();
+
+        $target    = null;
+        $remaining = [];
+        foreach ($held as $entry) {
+            if ($entry['id'] === $heldId && $target === null) {
+                $target = $entry;
+                continue;
+            }
+            $remaining[] = $entry;
+        }
+
+        if ($target === null) {
+            return $this->response->setStatusCode(404)->setJSON([
+                'success' => false,
+                'message' => 'Held sale not found.',
+            ]);
+        }
+
+        $this->session->set(self::SESSION_HELD, $remaining);
+        $this->saveSessionBasket($target['basket']);
+
+        return $this->response->setJSON(array_merge(
+            ['message' => "Resumed {$target['label']}."],
+            $this->buildBasketPayload()
+        ));
+    }
+
+    public function postCheckout(): ResponseInterface
+    {
+        $payload      = $this->readPayload();
+        $requestToken = trim((string) ($payload['request_token'] ?? ''));
+        $paymentType  = trim((string) ($payload['payment_type'] ?? lang('Sales.cash')));
+        $received     = isset($payload['amount_received']) && $payload['amount_received'] !== ''
+            ? (float) $payload['amount_received']
+            : null;
+
+        // Idempotency guard against duplicate sales from repeat taps
+        $lastToken  = (string) ($this->session->get(self::SESSION_LAST_TOKEN) ?? '');
+        $lastSaleId = (int) ($this->session->get(self::SESSION_LAST_SALE) ?? 0);
+        if ($requestToken !== '' && $requestToken === $lastToken && $lastSaleId > 0) {
+            return $this->response->setJSON([
+                'success'     => true,
+                'duplicate'   => true,
+                'sale_id'     => $lastSaleId,
+                'sale_code'   => 'POS ' . $lastSaleId,
+                'receipt_url' => site_url('sales/receipt/' . $lastSaleId),
+            ]);
+        }
+
+        $basket = $this->getSessionBasket();
+        if ($basket === []) {
+            return $this->response->setStatusCode(422)->setJSON([
+                'success' => false,
+                'message' => 'Basket is empty.',
+            ]);
+        }
+
+        $locationId  = $this->resolveLocationId();
+        $employeeId  = (int) $this->employee->get_logged_in_employee_info()->person_id;
+        $activeShift = model(RegisterShift::class)->getActive($employeeId, $locationId);
+        if ($activeShift === null) {
+            return $this->response->setStatusCode(400)->setJSON([
+                'success' => false,
+                'message' => lang('Sales.shift_required'),
+            ]);
+        }
+
+        // Build OSPOS cart array locally without touching Sale_lib's session cart
+        $cart = $this->buildOsposCartFromBasket($basket, $locationId);
+        if ($cart === []) {
+            return $this->response->setStatusCode(422)->setJSON([
+                'success' => false,
+                'message' => 'No valid items in basket.',
+            ]);
+        }
+
+        $taxDetails = $this->taxLib->get_taxes($cart);
+        $subtotal   = 0.0;
+        foreach ($cart as $line) {
+            $subtotal += (float) $line['discounted_total'];
+        }
+        $taxTotal = 0.0;
+        foreach ($taxDetails[0] as $taxGroup) {
+            if (($taxGroup['tax_group_type'] ?? 0) !== 1) {
+                $taxTotal += (float) ($taxGroup['sale_tax_amount'] ?? 0);
+            }
+        }
+        $total = round($subtotal + $taxTotal, 2);
+
+        $amountReceived = ($received !== null && $received > 0) ? round($received, 2) : $total;
+        if ($amountReceived + 0.001 < $total) {
+            return $this->response->setStatusCode(422)->setJSON([
+                'success' => false,
+                'message' => 'Amount received is less than the total due.',
+            ]);
+        }
+
+        $changeAmount = max(0.0, round($amountReceived - $total, 2));
+
+        $payments = [
+            $paymentType => [
+                'payment_type'    => $paymentType,
+                'payment_amount'  => $amountReceived,
+                'cash_refund'     => $changeAmount,
+                'cash_adjustment' => CASH_ADJUSTMENT_FALSE,
+            ],
+        ];
+
+        $saleId          = NEW_ENTRY;
+        $saleStatus      = COMPLETED;
+        $customerId      = NEW_ENTRY;
+        $comment         = '';
+        $invoiceNumber   = null;
+        $workOrderNumber = null;
+        $quoteNumber     = null;
+        $saleType        = SALE_TYPE_POS;
+        $dinnerTable     = null;
+
+        $saleIdNum = $this->sale->save_value(
+            $saleId,
+            $saleStatus,
+            $cart,
+            $customerId,
+            $employeeId,
+            $comment,
+            $invoiceNumber,
+            $workOrderNumber,
+            $quoteNumber,
+            $saleType,
+            $payments,
+            $dinnerTable,
+            $taxDetails
+        );
+
+        if ($saleIdNum === NEW_ENTRY || $saleIdNum < 0) {
+            return $this->response->setStatusCode(500)->setJSON([
+                'success' => false,
+                'message' => lang('Sales.transaction_failed'),
+            ]);
+        }
+
+        if ($requestToken !== '') {
+            $this->session->set(self::SESSION_LAST_TOKEN, $requestToken);
+            $this->session->set(self::SESSION_LAST_SALE, $saleIdNum);
+        }
+
+        // Clear ONLY the Sales Terminal basket; old POS session cart remains untouched
+        $this->saveSessionBasket([]);
+
+        return $this->response->setJSON([
+            'success'         => true,
+            'sale_id'         => $saleIdNum,
+            'sale_code'       => 'POS ' . $saleIdNum,
+            'subtotal'        => round($subtotal, 2),
+            'tax_total'       => round($taxTotal, 2),
+            'total'           => $total,
+            'amount_received' => $amountReceived,
+            'change'          => $changeAmount,
+            'payment_type'    => $paymentType,
+            'receipt_url'     => site_url('sales/receipt/' . $saleIdNum),
+        ]);
+    }
+
+    private function resolveLocationId(): int
+    {
+        $locations = $this->stockLocation->get_allowed_locations('sales');
+
+        return $locations !== [] ? (int) array_key_first($locations) : 1;
+    }
+
+    private function readPayload(): array
+    {
+        $json = $this->request->getJSON(true);
+        if (is_array($json)) {
+            return $json;
+        }
+
+        $post = $this->request->getPost();
+
+        return is_array($post) ? $post : [];
+    }
+
+    private function getSessionBasket(): array
+    {
+        $basket = $this->session->get(self::SESSION_BASKET);
+
+        return is_array($basket) ? $basket : [];
+    }
+
+    private function saveSessionBasket(array $basket): void
+    {
+        $this->session->set(self::SESSION_BASKET, array_values($basket));
+    }
+
+    private function getHeldSales(): array
+    {
+        $held = $this->session->get(self::SESSION_HELD);
+
+        return is_array($held) ? $held : [];
+    }
+
+    private function buildBasketPayload(): array
+    {
+        $basket = $this->getSessionBasket();
+        $totals = $this->computeBasketTotals($basket);
+        $held   = array_map(static fn (array $h): array => [
+            'id'         => $h['id'],
+            'label'      => $h['label'],
+            'created_at' => $h['created_at'],
+            'item_count' => $h['item_count'],
+            'total'      => $h['total'],
+        ], $this->getHeldSales());
+
+        return [
+            'success'    => true,
+            'basket'     => $basket,
+            'item_count' => $totals['item_count'],
+            'subtotal'   => $totals['subtotal'],
+            'tax_total'  => $totals['tax_total'],
+            'total'      => $totals['total'],
+            'held_sales' => $held,
+        ];
+    }
+
+    private function computeBasketTotals(array $basket): array
+    {
+        $itemCount = 0.0;
+        $subtotal  = 0.0;
+        foreach ($basket as $line) {
+            $qty = (float) $line['quantity'];
+            $itemCount += $qty;
+            $subtotal  += $qty * (float) $line['unit_price'];
+        }
+
+        return [
+            'item_count' => round($itemCount, 3),
+            'subtotal'   => round($subtotal, 2),
+            'tax_total'  => 0.0,
+            'total'      => round($subtotal, 2),
+        ];
+    }
+
+    private function findExactByBarcodeOrSku(string $code, int $locationId): ?array
+    {
+        $products = $this->loadStoreProducts($locationId);
+        foreach ($products as $product) {
+            if ($product['item_number'] !== '' && $product['item_number'] === $code) {
+                return $product;
+            }
+        }
+
+        if (ctype_digit($code) && ! str_starts_with($code, '0')) {
+            return $this->findByItemId((int) $code, $locationId);
+        }
+
+        return null;
+    }
+
+    private function findByItemId(int $itemId, int $locationId): ?array
+    {
+        $products = $this->loadStoreProducts($locationId);
+        foreach ($products as $product) {
+            if ($product['item_id'] === $itemId) {
+                return $product;
+            }
+        }
+
+        $info = $this->item->get_info($itemId);
+        if (empty($info->item_id)) {
+            return null;
+        }
+
+        return $this->formatCatalogRow([
+            'item_id'        => $info->item_id,
+            'name'           => $info->name ?? '',
+            'item_number'    => $info->item_number ?? '',
+            'category'       => $info->category ?? '',
+            'unit_price'     => $info->unit_price ?? 0,
+            'pic_filename'   => $info->pic_filename ?? '',
+            'stock_quantity' => $info->quantity ?? 0,
+        ]);
+    }
+
+    private function searchCatalog(string $query, int $locationId, int $limit = 15): array
+    {
+        return array_slice($this->loadStoreProducts($locationId, '', $query), 0, $limit);
+    }
+
+    private function formatCatalogRow(array $row): array
+    {
+        $picFilename = trim((string) ($row['pic_filename'] ?? ''));
+        $imageUrl    = '';
+        if ($picFilename !== '' && file_exists(FCPATH . 'uploads/item_pics/' . $picFilename)) {
+            $imageUrl = base_url('uploads/item_pics/' . rawurlencode($picFilename));
+        }
+
+        return [
+            'item_id'        => (int) $row['item_id'],
+            'name'           => (string) $row['name'],
+            'item_number'    => (string) ($row['item_number'] ?? ''),
+            'category'       => (string) ($row['category'] ?? ''),
+            'unit_price'     => (float) $row['unit_price'],
+            'stock_quantity' => (float) $row['stock_quantity'],
+            'stock_type'     => (string) ($row['stock_type'] ?? '0'),
+            'image_url'      => $imageUrl,
+        ];
+    }
+
+    private function buildOsposCartFromBasket(array $basket, int $locationId): array
+    {
+        $locations = $this->stockLocation->get_allowed_locations('sales');
+        $stockName = (string) ($locations[$locationId] ?? '');
+        $cart      = [];
+        $line      = 1;
+        foreach ($basket as $entry) {
+            $itemInfo = $this->item->get_info((int) $entry['item_id']);
+            if (empty($itemInfo->item_id)) {
+                continue;
+            }
+            $qty       = (float) $entry['quantity'];
+            $price     = (float) $entry['unit_price'];
+            $lineTotal = round($qty * $price, 2);
+
+            $cart[$line] = [
+                'item_id'            => (int) $itemInfo->item_id,
+                'item_location'      => $locationId,
+                'stock_name'         => $stockName,
+                'line'               => $line,
+                'name'               => (string) $itemInfo->name,
+                'item_number'        => (string) ($itemInfo->item_number ?? ''),
+                'description'        => (string) ($itemInfo->description ?? ''),
+                'serialnumber'       => '',
+                'allow_alt_description' => (int) ($itemInfo->allow_alt_description ?? 0),
+                'is_serialized'      => (int) ($itemInfo->is_serialized ?? 0),
+                'quantity'           => $qty,
+                'discount'           => 0.0,
+                'discount_type'      => 0,
+                'in_stock'           => (float) ($entry['stock_quantity'] ?? 0),
+                'price'              => $price,
+                'cost_price'         => (float) ($itemInfo->cost_price ?? 0),
+                'total'              => $lineTotal,
+                'discounted_total'   => $lineTotal,
+                'print_option'       => PRINT_YES,
+                'stock_type'         => (string) ($itemInfo->stock_type ?? '0'),
+                'item_type'          => (int) ($itemInfo->item_type ?? ITEM),
+                'tax_category_id'    => (int) ($itemInfo->tax_category_id ?? 0),
+                'attribute_values'   => '',
+                'attribute_dtvalues' => '',
+            ];
+            $line++;
+        }
+
+        return $cart;
+    }
+}

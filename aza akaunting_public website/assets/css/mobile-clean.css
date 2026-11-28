@@ -1,0 +1,204 @@
+/* Clean mobile responsiveness & hamburger drawer for Aza Akaunting public site */
+html, body, .boxed_wrapper {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+.main-header.header-style-three .main-logo-box a {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    text-decoration: none !important;
+}
+.aza-brand-wordmark {
+    font-family: 'Poppins', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: #111827;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    white-space: nowrap;
+}
+@media (max-width: 575px) {
+    .aza-brand-wordmark {
+        font-size: 17px;
+    }
+}
+
+@media (max-width: 991px) {
+    .main-header.header-style-three .header-style3-bottom .outer-box {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        min-height: 60px !important;
+        padding: 8px 0 !important;
+    }
+    .main-header.header-style-three .header-style3-bottom__left,
+    .main-header.header-style-three .header-style3-bottom__middle {
+        float: none !important;
+        width: auto !important;
+        display: flex !important;
+        align-items: center !important;
+    }
+    .main-header.header-style-three .main-logo-box img {
+        height: 48px !important;
+        width: auto !important;
+    }
+    .main-header.header-style-three .header-style3-bottom__right,
+    .main-header.header-style-three .main-menu {
+        display: none !important;
+    }
+    .main-header.header-style-three .nav-outer {
+        display: flex !important;
+        align-items: center !important;
+        float: none !important;
+        width: auto !important;
+    }
+    .main-header.header-style-three .mobile-nav-toggler {
+        position: relative !important;
+        float: none !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 36px !important;
+        height: 36px !important;
+        border: none !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        cursor: pointer;
+        opacity: 1 !important;
+        visibility: visible !important;
+        z-index: 20 !important;
+    }
+    .main-header.header-style-three .mobile-nav-toggler .inner {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 4px !important;
+        width: 20px !important;
+        height: 20px !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+    }
+    .main-header.header-style-three .mobile-nav-toggler .icon-bar {
+        display: block !important;
+        position: static !important;
+        float: none !important;
+        width: 18px !important;
+        height: 2px !important;
+        margin: 0 !important;
+        background: #111827 !important;
+        border-radius: 2px !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+    }
+}
+
+/* Clean white slide-over mobile drawer */
+.mobile-menu .menu-backdrop {
+    background: rgba(15, 23, 42, 0.45) !important;
+}
+.mobile-menu .menu-box {
+    background: #ffffff !important;
+    width: 290px !important;
+    max-width: 85vw !important;
+    padding: 0 !important;
+    box-shadow: -8px 0 28px rgba(15, 23, 42, 0.14) !important;
+}
+.mobile-menu .nav-logo {
+    padding: 16px 20px !important;
+    border-bottom: 1px solid #eaecf0;
+    margin: 0 !important;
+    display: flex;
+    align-items: center;
+}
+.mobile-menu .nav-logo img {
+    height: 46px !important;
+    width: auto !important;
+}
+.mobile-menu .close-btn {
+    top: 14px !important;
+    right: 16px !important;
+    color: #475467 !important;
+    font-size: 22px !important;
+    line-height: 32px !important;
+    width: 32px !important;
+    height: 32px !important;
+    text-align: center;
+}
+.mobile-menu .navigation {
+    border-top: none !important;
+    margin: 0 !important;
+    padding: 8px 0 !important;
+}
+.mobile-menu .navigation li {
+    border-bottom: 1px solid #f2f4f7 !important;
+}
+.mobile-menu .navigation li > a {
+    color: #111827 !important;
+    font-family: 'Open Sans', sans-serif !important;
+    font-size: 15px !important;
+    font-weight: 500 !important;
+    padding: 12px 20px !important;
+    line-height: 22px !important;
+    text-transform: none !important;
+}
+.mobile-menu .navigation li.current > a,
+.mobile-menu .navigation li > a:hover {
+    color: #1e3a5f !important;
+    background: #f9fafb !important;
+}
+.mobile-menu .navigation li .dropdown-btn {
+    color: #6b7280 !important;
+    background: transparent !important;
+    height: 46px !important;
+    line-height: 46px !important;
+}
+
+/* Ensure all CTA buttons stay clickable above decorative pseudo-elements */
+.single-price-box .button-box,
+.single-price-box .button-box a,
+.btn-one {
+    position: relative !important;
+    z-index: 5 !important;
+    pointer-events: auto !important;
+}
+.single-price-box::before,
+.single-price-box::after {
+    pointer-events: none !important;
+}
+@media (max-width: 767px) {
+    .container {
+        padding-left: 16px !important;
+        padding-right: 16px !important;
+    }
+    .clean-hero {
+        padding: 32px 0 40px !important;
+    }
+    .clean-hero-actions {
+        flex-direction: column;
+        align-items: stretch !important;
+        gap: 12px !important;
+    }
+    .clean-hero-actions .btn-one,
+    .about-clean-actions .btn-one {
+        width: 100%;
+        text-align: center;
+    }
+    .home-feature-grid {
+        grid-template-columns: 1fr !important;
+        gap: 14px !important;
+    }
+    .accounting-table {
+        display: block;
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+}
