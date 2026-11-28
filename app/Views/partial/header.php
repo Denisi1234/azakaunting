@@ -1041,12 +1041,11 @@ $request = Services::request();
                                 // 7. Reports
                                 if ($hasGrant('reports')) {
                                     $departmentGroups[] = ['Reports', 'glyphicon-stats', [
-                                        'reports'               => ['Operational Reports', 'glyphicon-stats'],
-                                        'accounting/profitLoss' => ['Financial Reports (P&L)', 'glyphicon-book'],
-                                        'analytics/business'    => ['Business Analytics', 'glyphicon-signal'],
-                                        'analytics/projects'    => ['Project Dashboard', 'glyphicon-briefcase'],
-                                        'analytics/hr'          => ['HR Analytics', 'glyphicon-user'],
-                                        'analytics/progress'    => ['Business On-Progress', 'glyphicon-tasks'],
+                                        'reports'            => ['Operational Reports', 'glyphicon-stats'],
+                                        'analytics/business' => ['Business Analytics', 'glyphicon-signal'],
+                                        'analytics/projects' => ['Project Dashboard', 'glyphicon-briefcase'],
+                                        'analytics/hr'       => ['HR Analytics', 'glyphicon-user'],
+                                        'analytics/progress' => ['Business On-Progress', 'glyphicon-tasks'],
                                     ]];
                                 }
 
