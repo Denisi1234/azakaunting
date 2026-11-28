@@ -815,15 +815,32 @@ $request = Services::request();
                     font-size: 13px;
                 }
                 @media (min-width: 768px) {
-                    .ospos-sidebar {
-                        position: sticky !important;
-                        top: 52px !important;
+                    html, body {
+                        height: 100%;
+                        overflow: hidden !important;
+                    }
+                    .ospos-layout {
+                        display: flex !important;
                         height: calc(100vh - 52px) !important;
-                        max-height: calc(100vh - 52px) !important;
+                        overflow: hidden !important;
+                    }
+                    .ospos-sidebar {
+                        position: relative !important;
+                        top: 0 !important;
+                        height: 100% !important;
+                        max-height: 100% !important;
                         overflow-y: auto !important;
                         overflow-x: hidden !important;
                         overscroll-behavior: contain;
-                        align-self: flex-start;
+                        flex-shrink: 0 !important;
+                    }
+                    .ospos-main {
+                        flex: 1 1 auto !important;
+                        height: 100% !important;
+                        min-height: 0 !important;
+                        overflow-y: auto !important;
+                        overflow-x: hidden !important;
+                        overscroll-behavior: contain;
                     }
                 }
                 @media print {
