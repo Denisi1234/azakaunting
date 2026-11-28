@@ -50,9 +50,6 @@
     <li role="presentation">
         <a data-toggle="tab" href="#table_tab" title="<?= lang('Config.table_configuration') ?>"><?= lang('Config.table') ?></a>
     </li>
-    <li role="presentation">
-        <a data-toggle="tab" href="#system_tab" title="<?= lang('Config.system_conf') ?>"><?= lang('Config.system_conf') ?></a>
-    </li>
 </ul>
 
 <div class="tab-content">
@@ -88,9 +85,6 @@
     </div>
     <div class="tab-pane" id="table_tab">
         <?= view('configs/table_config') ?>
-    </div>
-    <div class="tab-pane" id="system_tab">
-        <?= view('configs/system_config') ?>
     </div>
 </div>
 

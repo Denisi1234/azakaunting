@@ -1074,6 +1074,15 @@ $request = Services::request();
                                     ]];
                                 }
 
+                                // 7. System & Settings
+                                $adminItems = [];
+                                if ($hasGrant('config')) {
+                                    $adminItems['config'] = ['Configuration', 'glyphicon-cog'];
+                                }
+                                if ($adminItems !== []) {
+                                    $departmentGroups[] = ['System & Settings', 'glyphicon-cog', $adminItems];
+                                }
+
                                 $groupedModuleIds = [];
                                 foreach ($departmentGroups as [, , $groupItems]) {
                                     foreach (array_keys($groupItems) as $itemPath) {
