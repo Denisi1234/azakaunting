@@ -124,6 +124,13 @@ $routes->post('projects/markBilled/(:num)', 'Projects::postMarkBilled/$1');
 $routes->post('projects/deleteTimesheet/(:num)', 'Projects::postDeleteTimesheet/$1');
 $routes->post('projects/updateStatus', 'Projects::postUpdateStatus');
 
+$routes->get('stores', 'Stores::getIndex');
+$routes->get('stores/list', 'Stores::getList');
+$routes->post('stores/save', 'Stores::postSave');
+$routes->post('stores/setDefault/(:num)', 'Stores::postSetDefault/$1');
+$routes->post('stores/switch/(:num)', 'Stores::postSwitch/$1');
+$routes->post('stores/delete/(:num)', 'Stores::postDelete/$1');
+
 $routes->get('sales_terminal', 'SalesTerminal::getIndex');
 $routes->get('sales_terminal/lookup', 'SalesTerminal::getLookup');
 $routes->get('sales_terminal/quickItems', 'SalesTerminal::getQuickItems');
@@ -323,6 +330,13 @@ $routes->post('projects/addTask/(:num)', 'Projects::postAddTask/$1');
 $routes->post('projects/logTimesheet/(:num)', 'Projects::postLogTimesheet/$1');
 $routes->post('projects/billTimesheets/(:num)', 'Projects::postBillTimesheets/$1');
 
+
+$routes->get('stores', 'Stores::getIndex');
+$routes->get('stores/list', 'Stores::getList');
+$routes->post('stores/save', 'Stores::postSave');
+$routes->post('stores/setDefault/(:num)', 'Stores::postSetDefault/$1');
+$routes->post('stores/switch/(:num)', 'Stores::postSwitch/$1');
+$routes->post('stores/delete/(:num)', 'Stores::postDelete/$1');
 
 $routes->get('sales_terminal', 'SalesTerminal::getIndex');
 $routes->get('sales_terminal/lookup', 'SalesTerminal::getLookup');
@@ -535,6 +549,13 @@ $routes->post('projects/logTimesheet/(:num)', 'Projects::postLogTimesheet/$1');
 $routes->post('projects/billTimesheets/(:num)', 'Projects::postBillTimesheets/$1');
 
 
+$routes->get('stores', 'Stores::getIndex');
+$routes->get('stores/list', 'Stores::getList');
+$routes->post('stores/save', 'Stores::postSave');
+$routes->post('stores/setDefault/(:num)', 'Stores::postSetDefault/$1');
+$routes->post('stores/switch/(:num)', 'Stores::postSwitch/$1');
+$routes->post('stores/delete/(:num)', 'Stores::postDelete/$1');
+
 $routes->get('sales_terminal', 'SalesTerminal::getIndex');
 $routes->get('sales_terminal/lookup', 'SalesTerminal::getLookup');
 $routes->get('sales_terminal/quickItems', 'SalesTerminal::getQuickItems');
@@ -718,6 +739,13 @@ $routes->post('projects/addTask/(:num)', 'Projects::postAddTask/$1');
 $routes->post('projects/logTimesheet/(:num)', 'Projects::postLogTimesheet/$1');
 $routes->post('projects/billTimesheets/(:num)', 'Projects::postBillTimesheets/$1');
 
+
+$routes->get('stores', 'Stores::getIndex');
+$routes->get('stores/list', 'Stores::getList');
+$routes->post('stores/save', 'Stores::postSave');
+$routes->post('stores/setDefault/(:num)', 'Stores::postSetDefault/$1');
+$routes->post('stores/switch/(:num)', 'Stores::postSwitch/$1');
+$routes->post('stores/delete/(:num)', 'Stores::postDelete/$1');
 
 $routes->get('sales_terminal', 'SalesTerminal::getIndex');
 $routes->get('sales_terminal/lookup', 'SalesTerminal::getLookup');

@@ -1077,6 +1077,7 @@ $request = Services::request();
                                 // 7. System & Settings
                                 $adminItems = [];
                                 if ($hasGrant('config')) {
+                                    $adminItems['stores'] = ['Stores / Branches', 'glyphicon-home'];
                                     $adminItems['config'] = ['Configuration', 'glyphicon-cog'];
                                 }
                                 if ($adminItems !== []) {

@@ -545,6 +545,10 @@ class SalesTerminal extends Secure_Controller
     private function resolveLocationId(): int
     {
         $locations = $this->stockLocation->get_allowed_locations('sales');
+        $activeId  = (int) ($this->session->get('active_store_id') ?? 0);
+        if ($activeId > 0 && isset($locations[$activeId])) {
+            return $activeId;
+        }
 
         return $locations !== [] ? (int) array_key_first($locations) : 1;
     }
