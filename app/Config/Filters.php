@@ -77,7 +77,7 @@ class Filters extends BaseFilters
     public array $globals = [
         'before' => [
             'honeypot',
-            'isLoggedIn' => ['except' => ['login', 'signup', 'migrate', 'register', 'portal', 'portal/*', 'super_admin/login']],
+            'isLoggedIn' => ['except' => ['login', 'signup', 'migrate', 'register', 'forgot_password', 'reset_password', 'reset_password/*', 'portal', 'portal/*', 'super_admin/login']],
             'csrf' => ['except' => 'login|migrate'],
             'invalidchars',
         ],

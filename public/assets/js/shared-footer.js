@@ -111,7 +111,7 @@
                         <div class="col-lg-3 col-md-6 aza-footer-col">
                             <h4 class="aza-footer-title">Access</h4>
                             <ul class="aza-footer-links">
-                                <li><a href="/signup">Sign up</a></li>
+                                <li><a href="/register">Sign up</a></li>
                                 <li><a href="${loginUrl}">Sign in</a></li>
                                 <li><a href="index.html#pricing">View Plans</a></li>
                             </ul>
@@ -139,7 +139,7 @@
         }
         const href = link.getAttribute('href') || '';
         const isLogin = href.includes('/login') || href === '/app/';
-        const isSignup = href.includes('/signup');
+        const isSignup = href.includes('/signup') || href.includes('/register');
         if (!isLogin && !isSignup) {
             return;
         }

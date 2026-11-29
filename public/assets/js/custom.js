@@ -120,7 +120,7 @@ function initMobileMenu() {
         if (!$('.mobile-menu .mobile-menu-actions').length) {
             const mobileActionsHtml = '' +
                 '<div class="mobile-menu-actions" style="padding: 16px 20px 24px; border-top: 1px solid #e2e8f0; margin-top: 12px;">' +
-                    '<a href="/signup" class="btn-one style2" style="display: block; text-align: center; margin-bottom: 10px; width: 100%;">' +
+                    '<a href="/register" class="btn-one style2" style="display: block; text-align: center; margin-bottom: 10px; width: 100%;">' +
                         '<span class="txt">Sign up</span>' +
                     '</a>' +
                     '<a href="/login" style="display: block; text-align: center; color: #1e3a5f; font-weight: 600; font-size: 14px; padding: 6px;">' +

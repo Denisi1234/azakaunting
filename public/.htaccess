@@ -59,10 +59,14 @@ Options All -Indexes
 ServerSignature Off
 # Disable server signature end
 
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/css application/javascript text/javascript application/json image/svg+xml font/woff2 font/ttf
+</IfModule>
+
 <IfModule mod_expires.c>
-  <FilesMatch "\.(jpe?g|png|gif|js|css)$">
+  <FilesMatch "\.(jpe?g|png|gif|js|css|woff2|woff|ttf|svg)$">
     ExpiresActive On
-    ExpiresDefault "access plus 1 week"
+    ExpiresDefault "access plus 1 month"
   </FilesMatch>
 </IfModule>
 

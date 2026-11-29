@@ -82,7 +82,7 @@ use App\Models\Employee;
     overflow: hidden;
     text-overflow: ellipsis;
 }
-@media (max-width: 1199px) {
+@media (max-width: 767px) {
     #register_wrapper,
     #overall_sale {
         float: none !important;

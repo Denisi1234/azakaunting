@@ -75,6 +75,10 @@ $routes->post('register_shifts/approve_variance', 'RegisterShifts::postApproveVa
 
 $routes->get('register', 'CompanyRegistration::getIndex');
 $routes->post('register', 'CompanyRegistration::postRegister');
+$routes->get('forgot_password', 'PasswordReset::getForgot');
+$routes->post('forgot_password', 'PasswordReset::postForgot');
+$routes->get('reset_password/(:segment)', 'PasswordReset::getReset/$1');
+$routes->post('reset_password/(:segment)', 'PasswordReset::postReset/$1');
 $routes->get('login/mfa', 'Login::getMfa');
 $routes->post('login/mfa', 'Login::postMfa');
 

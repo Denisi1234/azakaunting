@@ -9,9 +9,21 @@ class TenantContext
 {
     private static ?int $overrideOrganizationId = null;
 
+    /** @var array<int, ?array> */
+    private static array $organizationCache = [];
+
+    /** @var array<int, array<int, array<string, mixed>>> */
+    private static array $entitlementsCache = [];
+
+    /** @var array<int, array<int, array<string, mixed>>> */
+    private static array $orgSettingsCache = [];
+
     public static function setOrganizationId(?int $organizationId): void
     {
         self::$overrideOrganizationId = $organizationId;
+        self::$organizationCache      = [];
+        self::$entitlementsCache      = [];
+        self::$orgSettingsCache       = [];
     }
 
     public static function getOrganizationId(): int
@@ -37,16 +49,24 @@ class TenantContext
 
     public static function getOrganization(?int $organizationId = null, ?BaseConnection $db = null): ?array
     {
-        $db ??= Database::connect();
         $orgId = $organizationId ?? self::getOrganizationId();
+        if ($db === null && array_key_exists($orgId, self::$organizationCache)) {
+            return self::$organizationCache[$orgId];
+        }
 
-        if (! $db->tableExists('organizations')) {
+        $conn = $db ?? Database::connect();
+        if (! $conn->tableExists('organizations')) {
             return null;
         }
 
-        $row = $db->table('organizations')->where('organization_id', $orgId)->get()->getRowArray();
+        $row    = $conn->table('organizations')->where('organization_id', $orgId)->get()->getRowArray();
+        $result = $row ?: null;
 
-        return $row ?: null;
+        if ($db === null) {
+            self::$organizationCache[$orgId] = $result;
+        }
+
+        return $result;
     }
 
     public static function isOrganizationActive(?int $organizationId = null, ?BaseConnection $db = null): bool
@@ -61,17 +81,25 @@ class TenantContext
 
     public static function isModuleEnabled(string $moduleKey, ?int $organizationId = null, ?BaseConnection $db = null): bool
     {
-        $db ??= Database::connect();
         $orgId = $organizationId ?? self::getOrganizationId();
 
-        if (! $db->tableExists('tenant_module_entitlements')) {
-            return true;
-        }
+        if ($db === null && array_key_exists($orgId, self::$entitlementsCache)) {
+            $rows = self::$entitlementsCache[$orgId];
+        } else {
+            $conn = $db ?? Database::connect();
+            if (! $conn->tableExists('tenant_module_entitlements')) {
+                return true;
+            }
 
-        $rows = $db->table('tenant_module_entitlements')
-            ->where('organization_id', $orgId)
-            ->get()
-            ->getResultArray();
+            $rows = $conn->table('tenant_module_entitlements')
+                ->where('organization_id', $orgId)
+                ->get()
+                ->getResultArray();
+
+            if ($db === null) {
+                self::$entitlementsCache[$orgId] = $rows;
+            }
+        }
 
         if ($rows === []) {
             return true;
@@ -126,15 +154,26 @@ class TenantContext
             }
         }
 
-        if ($db->tableExists('organization_settings')) {
-            $rows = $db->table('organization_settings')
-                ->where('organization_id', $orgId)
-                ->get()
-                ->getResultArray();
-
-            foreach ($rows as $row) {
-                $effective[$row['setting_key']] = $row['setting_value'];
+        if ($db === null && array_key_exists($orgId, self::$orgSettingsCache)) {
+            $rows = self::$orgSettingsCache[$orgId];
+        } else {
+            $conn = $db ?? Database::connect();
+            if ($conn->tableExists('organization_settings')) {
+                $rows = $conn->table('organization_settings')
+                    ->where('organization_id', $orgId)
+                    ->get()
+                    ->getResultArray();
+            } else {
+                $rows = [];
             }
+
+            if ($db === null) {
+                self::$orgSettingsCache[$orgId] = $rows;
+            }
+        }
+
+        foreach ($rows as $row) {
+            $effective[$row['setting_key']] = $row['setting_value'];
         }
 
         return $effective;

@@ -9,6 +9,7 @@
 use App\Libraries\TenantContext;
 use App\Models\Employee;
 use CodeIgniter\HTTP\IncomingRequest;
+use Config\Database;
 use Config\Services;
 
 $request = Services::request();
@@ -27,7 +28,12 @@ $request = Services::request();
     <?php $theme = (empty($config['theme']) ? 'flatly' : esc($config['theme'])); ?>
     <link rel="stylesheet" href="resources/bootswatch/<?= "{$theme}" ?>/bootstrap.min.css">
 
-    <?php if (ENVIRONMENT === 'development' || get_cookie('debug') === 'true' || $request->getGet('debug') === 'true') : ?>
+    <?php
+    $useDebugAssets = get_cookie('debug') === 'true'
+        || $request->getGet('debug') === 'true'
+        || ! file_exists(FCPATH . 'resources/opensourcepos-6802c36072.min.js');
+    ?>
+    <?php if ($useDebugAssets) : ?>
         <!-- inject:debug:css -->
         <link rel="stylesheet" href="resources/css/jquery-ui-49d1c743e3.css">
         <link rel="stylesheet" href="resources/css/bootstrap-dialog-1716ef6e7c.css">
@@ -43,7 +49,7 @@ $request = Services::request();
         <link rel="stylesheet" href="resources/css/chartist-plugin-tooltip-2e0ec92e60.css">
         <link rel="stylesheet" href="resources/css/bootstrap-292fc0ad3b.autocomplete.css">
         <link rel="stylesheet" href="resources/css/invoice-918994ec61.css">
-        <link rel="stylesheet" href="resources/css/ospos-a03edb2c1c.css">
+        <link rel="stylesheet" href="resources/css/ospos-a15746a710.css">
         <link rel="stylesheet" href="resources/css/ospos_print-4840b333ff.css">
         <link rel="stylesheet" href="resources/css/popupbox-7b616030b0.css">
         <link rel="stylesheet" href="resources/css/receipt-a171207d8e.css">
@@ -86,7 +92,7 @@ $request = Services::request();
         <!-- endinject -->
     <?php else : ?>
         <!-- inject:prod:css -->
-        <link rel="stylesheet" href="resources/opensourcepos-5f6af4c5ab.min.css">
+        <link rel="stylesheet" href="resources/opensourcepos-29f0a925cc.min.css">
         <!-- endinject -->
 
         <!-- Tweaks to the UI for a particular theme should drop here  -->
@@ -925,8 +931,17 @@ $request = Services::request();
                                     $allowedModuleMap[$allowedModule->module_id] = $allowedModule;
                                 }
 
-                                $employeeModel          = model(Employee::class);
-                                $hasGrant               = static fn (string $module): bool => $employeeModel->has_module_grant($module, $user_info->person_id);
+                                $grantRows = Database::connect()
+                                    ->table('grants')
+                                    ->select('permission_id')
+                                    ->where('person_id', $user_info->person_id)
+                                    ->get()
+                                    ->getResultArray();
+                                $grantedPermissions = [];
+                                foreach ($grantRows as $grantRow) {
+                                    $grantedPermissions[(string) $grantRow['permission_id']] = true;
+                                }
+                                $hasGrant               = static fn (string $module): bool => isset($grantedPermissions[$module]);
                                 $canAccessEmployeeTools = $hasGrant('employees');
                                 $canAccessReception     = $canAccessEmployeeTools || $hasGrant('reception_desk');
                                 $canAccessPurchasing    = $hasGrant('receivings') && TenantContext::isModuleEnabled('procurement');

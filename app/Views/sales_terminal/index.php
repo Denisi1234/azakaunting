@@ -157,6 +157,59 @@
 #st_mobile_bar {
     display: none;
 }
+@media (min-width: 992px) {
+    #st_workspace > .row {
+        display: flex;
+        align-items: stretch;
+        height: calc(100vh - 115px);
+        overflow: hidden;
+    }
+    #st_workspace > .row > .col-md-7,
+    #st_workspace > .row > .col-md-5 {
+        float: none;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 0;
+    }
+    #st_workspace > .row > .col-md-7 > .panel {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        margin-bottom: 0 !important;
+    }
+    #st_workspace > .row > .col-md-7 > .panel > .panel-body {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+    #st_product_grid {
+        flex: 1 1 auto;
+        max-height: none;
+        min-height: 0;
+        overflow-y: auto;
+    }
+    .st-right-sticky {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        margin-bottom: 0 !important;
+        overflow: hidden;
+    }
+    .st-right-sticky > .panel-heading,
+    .st-right-sticky > .panel-footer {
+        flex-shrink: 0;
+    }
+    .st-right-sticky #st_basket_scroll {
+        flex: 1 1 auto;
+        max-height: none;
+        min-height: 120px;
+        overflow-y: auto;
+    }
+}
 @media (max-width: 767px) {
     #st_workspace {
         padding-bottom: 84px;
@@ -221,7 +274,7 @@
 
         <!-- RIGHT SIDE: Live Ticket / Basket + Checkout & Pay -->
         <div class="col-md-5">
-            <div class="panel panel-default" style="margin-bottom: 10px;">
+            <div class="panel panel-default st-right-sticky" style="margin-bottom: 10px;">
                 <div class="panel-heading" style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px;">
                     <strong>Ticket (<span id="st_basket_count">0</span>)</strong>
                     <div>
