@@ -2,6 +2,7 @@
 
 namespace App\Models\Reports;
 
+use App\Libraries\TenantContext;
 use App\Models\Item;
 
 /**
@@ -56,6 +57,7 @@ class Inventory_summary extends Report
         $builder->join('stock_locations AS stock_locations', 'item_quantities.location_id = stock_locations.location_id');
         $builder->where('items.deleted', 0);
         $builder->where('items.stock_type', 0);
+        $builder->where('items.organization_id', TenantContext::getOrganizationId());
         $builder->where('stock_locations.deleted', 0);
 
         // Should be corresponding to the values Inventory_summary::getItemCountDropdownArray() returns

@@ -2,6 +2,7 @@
 
 namespace App\Models\Reports;
 
+use App\Libraries\TenantContext;
 use App\Models\Item;
 
 /**
@@ -33,6 +34,7 @@ class Inventory_low extends Report
     public function getData(array $inputs): array
     {    // TODO: convert to using QueryBuilder. Use App/Models/Reports/Summary_taxes.php getData() as a reference template
         $item = model(Item::class);
+        $orgId = TenantContext::getOrganizationId();
         $query = $this->db->query("SELECT " . $item->get_item_name('name') . ",
             items.item_number,
             item_quantities.quantity,
@@ -43,6 +45,7 @@ class Inventory_low extends Report
             JOIN " . $this->db->prefixTable('stock_locations') . " AS stock_locations ON item_quantities.location_id = stock_locations.location_id
             WHERE items.deleted = 0
             AND items.stock_type = 0
+            AND items.organization_id = {$orgId}
             AND item_quantities.quantity <= items.reorder_level
             AND stock_locations.deleted = 0
             ORDER BY items.name");

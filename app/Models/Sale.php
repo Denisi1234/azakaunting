@@ -1179,6 +1179,9 @@ class Sale extends Model
 
         $decimals = totals_decimals();
 
+        if ($this->hasTenantColumn('sales')) {
+            $where .= ' AND sales.organization_id = ' . TenantContext::getOrganizationId();
+        }
         $sale_price = 'CASE WHEN sales_items.discount_type = ' . PERCENT
             . " THEN sales_items.quantity_purchased * sales_items.item_unit_price - ROUND(sales_items.quantity_purchased * sales_items.item_unit_price * sales_items.discount / 100, {$decimals}) "
             . 'ELSE sales_items.quantity_purchased * (sales_items.item_unit_price - sales_items.discount) END';
