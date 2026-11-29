@@ -22,9 +22,9 @@ Options All -Indexes
     # RewriteRule ^ %1 [L,R=301]
 
     # Rewrite "www.example.com -> example.com"
-    RewriteCond %{HTTPS} !=on
-    RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
-    RewriteRule ^ http://%1%{REQUEST_URI} [R=301,L]
+    # RewriteCond %{HTTPS} !=on
+    # RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+    # RewriteRule ^ http://%1%{REQUEST_URI} [R=301,L]
 
     # To redirect a subdomain to a subdir because of https not supporting wildcards
     # replace values between <> with your values

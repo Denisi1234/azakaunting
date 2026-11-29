@@ -296,7 +296,20 @@ class App extends BaseConfig
             ));
         }
 
-        $this->https_on = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == 'on') || (isset($_ENV['FORCE_HTTPS']) && $_ENV['FORCE_HTTPS'] == 'true');
+        $forwardedProto = $_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '';
+        $isForwardedHttps = is_string($forwardedProto)
+            && strtolower(trim(explode(',', $forwardedProto)[0])) === 'https';
+
+        $forceHttps = $this->getEnvString('FORCE_HTTPS');
+        $this->https_on = (isset($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) === 'on')
+            || $isForwardedHttps
+            || ($forceHttps !== null && strtolower($forceHttps) === 'true');
+
+        $envBaseURL = $this->getEnvString('app.baseURL') ?? $this->getEnvString('APP_BASEURL');
+        if ($envBaseURL !== null) {
+            $this->baseURL = rtrim($envBaseURL, '/') . '/';
+            return;
+        }
 
         $host = $this->getValidHost();
         $this->baseURL = $this->https_on ? 'https' : 'http';
