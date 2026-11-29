@@ -1,7 +1,6 @@
 # Dependency directories
 node_modules
 vendor
-public/resources
 public/images/menubar/*
 !public/images/menubar/.gitkeep
 public/license/*
@@ -84,6 +83,14 @@ auth.json
 *.jpg
 *.jpeg
 *.webp
+!public/assets/**/*.png
+!public/assets/**/*.jpg
+!public/assets/**/*.jpeg
+!public/assets/**/*.webp
+!public/resources/**/*.png
+!public/resources/**/*.jpg
+!public/resources/**/*.jpeg
+!public/resources/**/*.webp
 *copy*
 /writable/logs/*.log
 /writable/debugbar/*.json
