@@ -5,7 +5,7 @@
     }
 
     const year = new Date().getFullYear();
-    const loginUrl = 'http://localhost:8080/login';
+    const loginUrl = '/login';
 
     mount.innerHTML = `
         <style>
@@ -111,7 +111,7 @@
                         <div class="col-lg-3 col-md-6 aza-footer-col">
                             <h4 class="aza-footer-title">Access</h4>
                             <ul class="aza-footer-links">
-                                <li><a href="http://localhost:8080/signup">Sign up</a></li>
+                                <li><a href="/signup">Sign up</a></li>
                                 <li><a href="${loginUrl}">Sign in</a></li>
                                 <li><a href="index.html#pricing">View Plans</a></li>
                             </ul>
@@ -131,8 +131,7 @@
     `;
 
     // Reliable, centralized auth navigation for all Sign in / Sign up buttons across the portal
-    const currentHost = window.location.hostname || '127.0.0.1';
-    const appOrigin = window.AZA_APP_ORIGIN || ((window.location.protocol === 'https:' ? 'https://' : 'http://') + currentHost + ':8080');
+    const appOrigin = window.AZA_APP_ORIGIN || window.location.origin;
     document.addEventListener('click', function (e) {
         const link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
         if (!link) {
