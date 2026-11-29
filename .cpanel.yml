@@ -2,6 +2,7 @@
 deployment:
   tasks:
     - export DEPLOYPATH=/home/alheqffk/api.azakaunting.com
-    - /usr/bin/rsync -a --exclude='.git/' --exclude='.env' --exclude='vendor/' --exclude='writable/' --exclude='app/Config/Database.php' ./ $DEPLOYPATH/
-    - cd $DEPLOYPATH && chmod -R 755 writable/
+    - /usr/bin/rsync -rlDt --no-perms --no-owner --no-group --chmod=D755,F644 --exclude='.git/' --exclude='.env' --exclude='vendor/' --exclude='writable/' --exclude='app/Config/Database.php' ./ $DEPLOYPATH/
+    - find $DEPLOYPATH -type d -not -path '*/vendor/*' -exec chmod 755 {} +
+    - find $DEPLOYPATH -type f -not -path '*/vendor/*' -exec chmod 644 {} +
     - cd $DEPLOYPATH && php spark migrate --all
