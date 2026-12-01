@@ -339,8 +339,12 @@ function get_reference_code_payment_types(): array
 function is_right_side_currency_symbol(): bool
 {
     $config = config(OSPOS::class)->settings;
-    $fmt    = new NumberFormatter($config['number_locale'], NumberFormatter::CURRENCY);
-    $fmt->setSymbol(NumberFormatter::CURRENCY_SYMBOL, $config['currency_symbol']);
+    $symbol = (string) ($config['currency_symbol'] ?? 'TZS');
+    if ($symbol === '') {
+        $symbol = 'TZS';
+    }
+    $fmt = new NumberFormatter($config['number_locale'] ?? 'en_US', NumberFormatter::CURRENCY);
+    $fmt->setSymbol(NumberFormatter::CURRENCY_SYMBOL, $symbol);
 
     return ! preg_match('/^¤/', $fmt->getPattern());
 }
@@ -470,14 +474,21 @@ function to_decimals(?string $number, ?string $decimals = null, int $type = Numb
     }
 
     $config = config(OSPOS::class)->settings;
-    $fmt    = new NumberFormatter($config['number_locale'], $type);
+    $fmt    = new NumberFormatter($config['number_locale'] ?? 'en_US', $type);
     $fmt->setAttribute(NumberFormatter::MIN_FRACTION_DIGITS, empty($decimals) ? DEFAULT_PRECISION : $config[$decimals]);
     $fmt->setAttribute(NumberFormatter::MAX_FRACTION_DIGITS, empty($decimals) ? DEFAULT_PRECISION : $config[$decimals]);
 
     if (empty($config['thousands_separator'])) {
         $fmt->setTextAttribute(NumberFormatter::GROUPING_SEPARATOR_SYMBOL, '');
     }
-    $fmt->setSymbol(NumberFormatter::CURRENCY_SYMBOL, $config['currency_symbol']);
+    $symbol = (string) ($config['currency_symbol'] ?? 'TZS');
+    if ($symbol === '') {
+        $symbol = 'TZS';
+    }
+    if ($type === NumberFormatter::CURRENCY && preg_match('/[A-Za-z]$/', $symbol) === 1) {
+        $symbol = preg_match('/^¤/', $fmt->getPattern()) ? $symbol . ' ' : ' ' . $symbol;
+    }
+    $fmt->setSymbol(NumberFormatter::CURRENCY_SYMBOL, $symbol);
 
     return $fmt->format((float) $number);
 }

@@ -133,12 +133,21 @@ class Session extends BaseConfig
         parent::__construct();
 
         if ($this->driver === DatabaseHandler::class) {
+            $isTesting  = (defined('ENVIRONMENT') && ENVIRONMENT === 'testing');
+            $markerFile = WRITEPATH . 'cache/ospos_sessions_table_ready_' . md5($this->savePath);
+
+            if (! $isTesting && is_file($markerFile)) {
+                return;
+            }
+
             try {
                 $db = Database::connect();
 
                 if (! $db->tableExists($this->savePath)) {
                     $this->driver   = FileHandler::class;
                     $this->savePath = WRITEPATH . 'session';
+                } elseif (! $isTesting && is_dir(dirname($markerFile))) {
+                    @file_put_contents($markerFile, '1');
                 }
             } catch (Exception $e) {
                 // Database not available yet (e.g. fresh install before migrations).

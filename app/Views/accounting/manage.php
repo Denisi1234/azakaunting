@@ -47,12 +47,6 @@
         width: auto;
         flex: 1 1 140px;
     }
-    .accounting-nav-tabs {
-        clear: both;
-    }
-    .accounting-nav-tabs > li {
-        float: left;
-    }
 }
 </style>
 
@@ -94,9 +88,81 @@ $isLedgerActive     = in_array($active_tab, ['general_ledger', 'chart_of_account
 $isArApActive       = in_array($active_tab, ['accounts_receivable', 'customer_statement', 'accounts_payable'], true);
 $isTreasuryActive   = in_array($active_tab, ['cash_bank', 'bank_reconciliation', 'petty_cash', 'multi_currency'], true);
 $isControlsActive   = in_array($active_tab, ['budgets', 'fixed_assets', 'tax_compliance', 'controls'], true);
+
+$accountingTabLabels = [
+    'profit_loss'         => 'Profit & Loss (P&L)',
+    'balance_sheet'       => 'Balance Sheet',
+    'cash_flow'           => 'Cash Flow Statement',
+    'trial_balance'       => 'Trial Balance',
+    'general_ledger'      => 'General Ledger',
+    'chart_of_accounts'   => 'Chart of Accounts (COA)',
+    'account_groups'      => 'Account Classes & Groups',
+    'accounting_settings' => 'Accounting Settings',
+    'renewal_alerts'      => 'Account Renewal Alerts',
+    'journal_entries'     => 'Manage Journal',
+    'journal_types'       => 'Journal Transaction Types',
+    'periods'             => 'Periods & Close',
+    'accounts_receivable' => 'Accounts Receivable & Credit',
+    'customer_statement'  => 'Accounts Receivable & Credit',
+    'accounts_payable'    => 'Accounts Payable & Schedules',
+    'cash_bank'           => 'Cash & Bank',
+    'bank_reconciliation' => 'Bank Reconciliation',
+    'petty_cash'          => 'Petty Cash',
+    'multi_currency'      => 'Multi-Currency / FX',
+    'budgets'             => 'Budgets & Cost Centres',
+    'fixed_assets'        => 'Fixed Assets',
+    'tax_compliance'      => 'Tax & Compliance',
+    'controls'            => 'Controls & Audit',
+];
+$activeAccountingLabel = $accountingTabLabels[$active_tab] ?? 'Accounting';
 ?>
 
-<ul class="nav nav-tabs print_hide accounting-nav-tabs" style="margin-bottom: 16px;">
+<div class="dropdown visible-xs print_hide" style="margin-bottom: 12px;">
+    <button type="button"
+        class="btn btn-default btn-block dropdown-toggle"
+        data-toggle="dropdown"
+        aria-haspopup="true"
+        aria-expanded="false"
+        style="display: flex; align-items: center; justify-content: space-between; text-align: left;">
+        <span><span class="glyphicon glyphicon-stats">&nbsp;</span><?= esc($activeAccountingLabel) ?></span>
+        <span class="caret"></span>
+    </button>
+    <ul class="dropdown-menu" style="width: 100%; max-height: 70vh; overflow-y: auto;">
+        <li class="dropdown-header">Financial Statements</li>
+        <li class="<?= $active_tab === 'profit_loss' ? 'active' : '' ?>"><?= anchor('accounting/profitLoss?start_date=' . ($start_date ?? '') . '&end_date=' . ($end_date ?? ''), 'Profit &amp; Loss (P&amp;L)') ?></li>
+        <li class="<?= $active_tab === 'balance_sheet' ? 'active' : '' ?>"><?= anchor('accounting/balanceSheet?end_date=' . ($as_of_date ?? date('Y-m-d')), 'Balance Sheet') ?></li>
+        <li class="<?= $active_tab === 'cash_flow' ? 'active' : '' ?>"><?= anchor('accounting/cashFlow?start_date=' . ($start_date ?? '') . '&end_date=' . ($end_date ?? ''), 'Cash Flow Statement') ?></li>
+        <li class="<?= $active_tab === 'trial_balance' ? 'active' : '' ?>"><?= anchor('accounting/trialBalance?end_date=' . ($as_of_date ?? date('Y-m-d')), 'Trial Balance') ?></li>
+        <li role="separator" class="divider"></li>
+        <li class="dropdown-header">General Ledger</li>
+        <li class="<?= $active_tab === 'general_ledger' ? 'active' : '' ?>"><?= anchor('accounting/generalLedger', 'General Ledger') ?></li>
+        <li class="<?= $active_tab === 'chart_of_accounts' ? 'active' : '' ?>"><?= anchor('accounting/chartOfAccounts', 'Chart of Accounts (COA)') ?></li>
+        <li class="<?= $active_tab === 'account_groups' ? 'active' : '' ?>"><?= anchor('accounting/accountGroups', 'Account Classes &amp; Groups') ?></li>
+        <li class="<?= $active_tab === 'accounting_settings' ? 'active' : '' ?>"><?= anchor('accounting/accountingSettings', 'Accounting Settings') ?></li>
+        <li class="<?= $active_tab === 'renewal_alerts' ? 'active' : '' ?>"><?= anchor('accounting/renewalAlerts', 'Account Renewal Alerts') ?></li>
+        <li class="<?= $active_tab === 'journal_entries' ? 'active' : '' ?>"><?= anchor('accounting/journalEntries', 'Manage Journal') ?></li>
+        <li class="<?= $active_tab === 'journal_types' ? 'active' : '' ?>"><?= anchor('accounting/journalTypes', 'Journal Transaction Types') ?></li>
+        <li class="<?= $active_tab === 'periods' ? 'active' : '' ?>"><?= anchor('accounting/periods', 'Periods &amp; Close') ?></li>
+        <li role="separator" class="divider"></li>
+        <li class="dropdown-header">AR &amp; AP</li>
+        <li class="<?= in_array($active_tab, ['accounts_receivable', 'customer_statement'], true) ? 'active' : '' ?>"><?= anchor('accounting/accountsReceivable', 'Accounts Receivable &amp; Credit') ?></li>
+        <li class="<?= $active_tab === 'accounts_payable' ? 'active' : '' ?>"><?= anchor('accounting/accountsPayable', 'Accounts Payable &amp; Schedules') ?></li>
+        <li role="separator" class="divider"></li>
+        <li class="dropdown-header">Treasury &amp; Banking</li>
+        <li class="<?= $active_tab === 'cash_bank' ? 'active' : '' ?>"><?= anchor('accounting/cashBank', 'Cash &amp; Bank') ?></li>
+        <li class="<?= $active_tab === 'bank_reconciliation' ? 'active' : '' ?>"><?= anchor('accounting/bankReconciliation?start_date=' . ($start_date ?? '') . '&end_date=' . ($end_date ?? ''), 'Bank Reconciliation') ?></li>
+        <li class="<?= $active_tab === 'petty_cash' ? 'active' : '' ?>"><?= anchor('accounting/pettyCash', 'Petty Cash') ?></li>
+        <li class="<?= $active_tab === 'multi_currency' ? 'active' : '' ?>"><?= anchor('accounting/multiCurrency', 'Multi-Currency / FX') ?></li>
+        <li role="separator" class="divider"></li>
+        <li class="dropdown-header">Controls &amp; Compliance</li>
+        <li class="<?= $active_tab === 'budgets' ? 'active' : '' ?>"><?= anchor('accounting/budgets', 'Budgets &amp; Cost Centres') ?></li>
+        <li class="<?= $active_tab === 'fixed_assets' ? 'active' : '' ?>"><?= anchor('accounting/fixedAssets', 'Fixed Assets') ?></li>
+        <li class="<?= $active_tab === 'tax_compliance' ? 'active' : '' ?>"><?= anchor('accounting/taxCompliance', 'Tax &amp; Compliance') ?></li>
+        <li class="<?= $active_tab === 'controls' ? 'active' : '' ?>"><?= anchor('accounting/controls', 'Controls &amp; Audit') ?></li>
+    </ul>
+</div>
+
+<ul class="nav nav-tabs accounting-dropdown-tabs hidden-xs print_hide accounting-nav-tabs" style="margin-bottom: 16px;">
     <li class="dropdown <?= $isStatementsActive ? 'active' : '' ?>">
         <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
             <span class="glyphicon glyphicon-stats">&nbsp;</span>Financial Statements <span class="caret"></span>

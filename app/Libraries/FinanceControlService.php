@@ -1147,7 +1147,7 @@ class FinanceControlService
                       WHERE s.customer_id = pr.customer_id
                         AND pr.receipt_number IS NOT NULL
                         AND pr.receipt_number != ''
-                        AND sp.reference_code = pr.receipt_number
+                        AND sp.reference_code COLLATE utf8mb4_general_ci = pr.receipt_number COLLATE utf8mb4_general_ci
                   )
                 ORDER BY pr.payment_date ASC
             ", [$customerId])->getResultArray();

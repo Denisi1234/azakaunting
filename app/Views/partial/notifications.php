@@ -1,10 +1,37 @@
+<?php
+
+use App\Models\Notification;
+
+$initialUnreadCount = 0;
+$loggedInPersonId   = (int) session()->get('person_id');
+if ($loggedInPersonId > 0) {
+    try {
+        $initialUnreadCount = model(Notification::class)->get_unread_count($loggedInPersonId);
+    } catch (Throwable) {
+        $initialUnreadCount = 0;
+    }
+}
+?>
 <script type="text/javascript">
     $(document).ready(function() {
+        let notificationsLoaded = false;
+
+        function setUnreadBadge(count) {
+            const safeCount = Number(count) || 0;
+            $('#notifications_count').text(safeCount);
+            if (safeCount > 0) {
+                $('#notifications_count').show();
+            } else {
+                $('#notifications_count').hide();
+            }
+        }
+
         function loadNotifications() {
             $.get('<?= base_url('notifications') ?>', function(response) {
+                notificationsLoaded = true;
                 const notifications = response.notifications || [];
                 const list = $('#notifications_list');
-                list.find('li:not(:lt(2))').remove();
+                list.find('li:not(:lt(3))').remove();
 
                 if (notifications.length === 0) {
                     list.append(
@@ -39,26 +66,28 @@
                     });
                 }
 
-                updateUnreadCount();
-            }, 'json');
-        }
-
-        function updateUnreadCount() {
-            $.get('<?= base_url('notifications/unreadCount') ?>', function(response) {
-                const count = response.count || 0;
-                $('#notifications_count').text(count);
-                if (count > 0) {
-                    $('#notifications_count').show();
-                } else {
-                    $('#notifications_count').hide();
+                if (typeof response.unread_count !== 'undefined') {
+                    setUnreadBadge(response.unread_count);
                 }
             }, 'json');
         }
 
-        loadNotifications();
+        function updateUnreadCount() {
+            if (document.hidden) {
+                return;
+            }
+            $.get('<?= base_url('notifications/unreadCount') ?>', function(response) {
+                setUnreadBadge(response.count || 0);
+            }, 'json');
+        }
 
-        // Poll for new notifications every 60 seconds
-        setInterval(updateUnreadCount, 60000);
+        // Lazy-load the dropdown items only when opened so page navigation makes zero extra AJAX calls
+        $('#notifications_dropdown').on('show.bs.dropdown', function() {
+            loadNotifications();
+        });
+
+        // Poll unread count every 2 minutes only while the tab is visible
+        setInterval(updateUnreadCount, 120000);
 
         // Mark as read on click
         $(document).on('click', '.notification-item', function() {
@@ -72,7 +101,11 @@
         $('#mark_all_read').click(function(e) {
             e.preventDefault();
             $.post('<?= base_url('notifications/markAllRead') ?>', function() {
-                loadNotifications();
+                if (notificationsLoaded) {
+                    loadNotifications();
+                } else {
+                    setUnreadBadge(0);
+                }
             }, 'json');
         });
     });
@@ -85,10 +118,10 @@
     #notifications_count { background: #e74c3c; }
 </style>
 
-<div class="dropdown">
+<div class="dropdown" id="notifications_dropdown">
     <button class="btn btn-default btn-sm dropdown-toggle topbar-btn" type="button" data-toggle="dropdown" aria-label="Notifications">
         <span class="glyphicon glyphicon-bell"></span>
-        <span class="badge" id="notifications_count" style="display:none;">0</span>
+        <span class="badge" id="notifications_count"<?= $initialUnreadCount > 0 ? '' : ' style="display:none;"' ?>><?= (int) $initialUnreadCount ?></span>
     </button>
     <ul class="dropdown-menu dropdown-menu-right" id="notifications_list" style="min-width: 320px; max-height: 400px; overflow-y: auto;">
         <li>

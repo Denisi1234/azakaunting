@@ -103,7 +103,7 @@
                                 <div class="col-md-3"><strong>Industry:</strong> <?= esc($selected_tenant['industry'] ?? 'general') ?></div>
                                 <div class="col-md-3"><strong>Reg #:</strong> <?= esc($selected_tenant['registration_no'] ?? '-') ?></div>
                                 <div class="col-md-3"><strong>Tax ID:</strong> <?= esc($selected_tenant['tax_id'] ?? '-') ?></div>
-                                <div class="col-md-3"><strong>Currency / TZ:</strong> <?= esc($selected_tenant['base_currency_code'] ?? 'USD') ?> / <?= esc($selected_tenant['timezone'] ?? 'UTC') ?></div>
+                                <div class="col-md-3"><strong>Currency / TZ:</strong> <?= esc($selected_tenant['base_currency_code'] ?? 'TZS') ?> / <?= esc($selected_tenant['timezone'] ?? 'UTC') ?></div>
                             </div>
                             <div class="row mb-3">
                                 <div class="col-md-3"><strong>Entities:</strong> <?= esc((string) $selected_tenant['entity_count']) ?></div>
@@ -149,7 +149,7 @@
                                 </select>
                             </div>
                             <div class="col-md-2"><input type="text" name="registration_no" class="form-control" placeholder="Registration #"></div>
-                            <div class="col-md-2"><input type="text" name="base_currency_code" class="form-control" placeholder="Currency (USD)" value="USD" maxlength="3"></div>
+                            <div class="col-md-2"><input type="text" name="base_currency_code" class="form-control" placeholder="Currency (TZS)" value="TZS" maxlength="3"></div>
                             <div class="col-md-2"><button type="submit" class="btn btn-primary w-100">Provision Tenant</button></div>
                         <?= form_close() ?>
                     </div>

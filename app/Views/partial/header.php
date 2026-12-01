@@ -6,6 +6,7 @@
  * @var array           $config
  */
 
+use App\Libraries\BrandLogo;
 use App\Libraries\TenantContext;
 use App\Models\Employee;
 use CodeIgniter\HTTP\IncomingRequest;
@@ -25,6 +26,7 @@ $request = Services::request();
     <title><?= esc($config['company']) . ' | Aza Akaunting ' . esc(config('App')->application_version) ?></title>
     <meta name="robots" content="noindex, nofollow">
     <link rel="shortcut icon" type="image/x-icon" href="images/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32x32.png">
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#2c3e50">
     <?php $theme = (empty($config['theme']) ? 'flatly' : esc($config['theme'])); ?>
@@ -255,13 +257,13 @@ $request = Services::request();
             border-radius: 6px;
             font-size: 13px;
         }
-        @media (max-width: 767px) {
+        @media screen and (max-width: 767px) {
             .ospos-pos-dashboard {
                 padding: 12px 8px 16px;
             }
             .ospos-pos-dashboard .dash-page-title {
                 margin-bottom: 12px;
-                font-size: 20px;
+                font-size: 24px;
             }
             .ospos-pos-dashboard .dash-kpi-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -271,33 +273,35 @@ $request = Services::request();
             .ospos-pos-dashboard .dash-kpi-card {
                 min-width: 0;
                 min-height: 0;
-                padding: 10px;
+                padding: 12px;
                 border-radius: 12px;
                 border: 1px solid #e9e6f4;
             }
             .ospos-pos-dashboard .dash-kpi-icon {
-                width: 28px;
-                height: 28px;
+                width: 32px;
+                height: 32px;
                 border-radius: 8px;
                 margin-bottom: 6px;
-                font-size: 13px;
+                font-size: 15px;
                 color: #172033;
             }
             .ospos-pos-dashboard .dash-kpi-label {
                 color: #4b5563;
+                font-size: 13.5px;
                 font-weight: 600;
                 line-height: 1.3;
                 margin-bottom: 4px;
             }
             .ospos-pos-dashboard .dash-kpi-value {
-                font-size: clamp(14px, 4vw, 18px);
+                font-size: clamp(17px, 4.8vw, 22px);
                 font-variant-numeric: tabular-nums;
                 overflow-wrap: anywhere;
             }
             .ospos-pos-dashboard .dash-kpi-foot {
                 flex-wrap: wrap;
                 gap: 2px 4px;
-                line-height: 1.3;
+                font-size: 12.5px;
+                line-height: 1.35;
             }
             .ospos-pos-dashboard .dash-trend-up {
                 color: #0f766e;
@@ -307,7 +311,7 @@ $request = Services::request();
             }
             .ospos-pos-dashboard .dash-chart-card {
                 min-width: 0;
-                padding: 12px;
+                padding: 14px;
                 border-radius: 14px;
             }
             .ospos-pos-dashboard .dash-card-head {
@@ -317,7 +321,7 @@ $request = Services::request();
                 gap: 8px;
             }
             .ospos-pos-dashboard .dash-card-title {
-                font-size: 16px;
+                font-size: 18px;
             }
             .ospos-pos-dashboard .dash-select {
                 width: auto;
@@ -330,7 +334,7 @@ $request = Services::request();
                 min-width: 0;
             }
             .ospos-pos-dashboard #dash-sales-chart .ct-label {
-                font-size: 10px;
+                font-size: 11.5px;
                 color: #4b5563;
             }
             .ospos-pos-dashboard #dash-sales-chart .ct-bar {
@@ -339,7 +343,7 @@ $request = Services::request();
             .ospos-pos-dashboard .dash-chart-legend {
                 justify-content: flex-start;
                 gap: 6px 12px;
-                font-size: 11px;
+                font-size: 12.5px;
             }
             .ospos-pos-dashboard .dash-chart-legend span {
                 white-space: nowrap;
@@ -1226,11 +1230,6 @@ $request = Services::request();
                     .flatly-navigation .drawer-close-btn:focus-visible {
                         outline-color: #fff !important;
                     }
-                    .flatly-navigation .ospos-mobile-header-pos-btn {
-                        background: var(--drawer-accent);
-                        border-color: var(--drawer-accent);
-                        color: #152635;
-                    }
                     .ospos-sidebar.flatly-navigation .ospos-sidebar-nav > li > a,
                     .ospos-sidebar.flatly-navigation summary.sidebar-dropdown-header,
                     .ospos-sidebar.flatly-navigation .sidebar-dropdown-link,
@@ -1267,6 +1266,178 @@ $request = Services::request();
                         background: rgba(0, 0, 0, 0.15) !important;
                         border-left-color: var(--drawer-accent) !important;
                     }
+                    #ospos-sidebar-collapse {
+                        width: 310px !important;
+                        max-width: 86vw !important;
+                        height: 100dvh !important;
+                        max-height: 100dvh !important;
+                    }
+                    .ospos-sidebar .drawer-header {
+                        padding: 18px 16px !important;
+                    }
+                    .ospos-sidebar .drawer-avatar {
+                        width: 44px !important;
+                        height: 44px !important;
+                    }
+                    .ospos-sidebar .drawer-user-name {
+                        font-size: 17px !important;
+                    }
+                    .ospos-sidebar .drawer-company-name {
+                        font-size: 14px !important;
+                        margin-top: 3px !important;
+                    }
+                    .ospos-sidebar .drawer-nav-wrapper {
+                        flex: 1 1 auto !important;
+                        padding: 14px 12px !important;
+                        display: flex !important;
+                        flex-direction: column !important;
+                    }
+                    .ospos-sidebar .ospos-sidebar-nav {
+                        display: flex !important;
+                        flex-direction: column !important;
+                        gap: 8px !important;
+                        flex: 1 0 auto !important;
+                        justify-content: flex-start !important;
+                    }
+                    .ospos-sidebar .ospos-sidebar-nav > li {
+                        margin-bottom: 0 !important;
+                    }
+                    .ospos-sidebar .ospos-sidebar-nav > li > a,
+                    .ospos-sidebar .sidebar-dropdown-link,
+                    .ospos-sidebar summary.sidebar-dropdown-header {
+                        min-height: 54px !important;
+                        padding: 14px 16px !important;
+                        gap: 14px !important;
+                        font-size: 16.5px !important;
+                        line-height: 1.3 !important;
+                        border-radius: 10px !important;
+                    }
+                    .ospos-sidebar .ospos-sidebar-nav .menu-icon-box {
+                        width: 34px !important;
+                        height: 34px !important;
+                        font-size: 17px !important;
+                        border-radius: 8px !important;
+                        display: inline-flex !important;
+                        align-items: center !important;
+                        justify-content: center !important;
+                        flex-shrink: 0 !important;
+                    }
+                    .ospos-sidebar .sidebar-dropdown-caret {
+                        font-size: 18px !important;
+                    }
+                    .ospos-sidebar .sidebar-submenu {
+                        padding: 6px 0 !important;
+                        margin: 4px 6px 8px 16px !important;
+                    }
+                    .ospos-sidebar .sidebar-submenu > li > a {
+                        min-height: 46px !important;
+                        padding: 12px 16px !important;
+                        font-size: 15.5px !important;
+                        gap: 12px !important;
+                    }
+                    .ospos-sidebar .drawer-footer {
+                        padding: 12px 14px max(14px, env(safe-area-inset-bottom)) !important;
+                        gap: 6px !important;
+                    }
+                    .ospos-sidebar .drawer-footer .drawer-footer-link {
+                        min-height: 48px !important;
+                        padding: 10px 14px !important;
+                        font-size: 15.5px !important;
+                        gap: 12px !important;
+                        border-radius: 8px !important;
+                    }
+                }
+                @media screen and (max-width: 767px) {
+                    html, body, .wrapper {
+                        font-size: 15px !important;
+                        line-height: 1.5;
+                    }
+                    #page_title {
+                        font-size: 23px !important;
+                    }
+                    h3 {
+                        font-size: 20px;
+                    }
+                    h4, .panel-title {
+                        font-size: 17px;
+                    }
+                    .topbar .topbar-inner {
+                        min-height: 48px !important;
+                        padding: 8px 12px !important;
+                        gap: 10px !important;
+                    }
+                    .topbar .topbar-center {
+                        font-size: 16px !important;
+                        max-width: 40vw !important;
+                    }
+                    .topbar .topbar-right {
+                        font-size: 15px !important;
+                        gap: 8px !important;
+                    }
+                    .topbar .topbar-user-link {
+                        font-size: 15px !important;
+                        max-width: 115px !important;
+                    }
+                    .topbar .topbar-logout-link {
+                        font-size: 15px !important;
+                        padding: 5px 10px !important;
+                        border-radius: 6px !important;
+                        font-weight: 600 !important;
+                    }
+                    .topbar .topbar-btn {
+                        font-size: 15px !important;
+                        padding: 6px 10px !important;
+                    }
+                    .topbar .topbar-btn .badge {
+                        font-size: 12px !important;
+                    }
+                    #ospos-mobile-page-title {
+                        font-size: 20px !important;
+                    }
+                    .panel-body,
+                    .table,
+                    .table th,
+                    .table td,
+                    .list-group-item,
+                    .alert,
+                    .dropdown-menu,
+                    .dropdown-menu > li > a,
+                    .nav-tabs > li > a {
+                        font-size: 14.5px !important;
+                    }
+                    label,
+                    .control-label,
+                    .modal-body .control-label {
+                        font-size: 14.5px !important;
+                    }
+                    .form-control,
+                    .input-sm,
+                    select.form-control,
+                    textarea.form-control {
+                        font-size: 16px !important;
+                    }
+                    .btn,
+                    .btn-sm,
+                    #title_bar .btn,
+                    .modal-footer .btn {
+                        font-size: 14.5px !important;
+                    }
+                    .btn-xs {
+                        font-size: 13px !important;
+                    }
+                    small,
+                    .small,
+                    .help-block,
+                    label.error,
+                    .help-block.error,
+                    .text-danger,
+                    #footer .jumbotron.push-spaces {
+                        font-size: 13px !important;
+                    }
+                    .badge,
+                    .label {
+                        font-size: 12.5px !important;
+                    }
                 }
             </style>
             <div class="navbar navbar-default ospos-sidebar<?= $theme === 'flatly' ? ' flatly-navigation' : '' ?>" role="navigation">
@@ -1281,20 +1452,13 @@ $request = Services::request();
                     </button>
 
                     <a class="navbar-brand" href="<?= site_url() ?>" id="ospos-mobile-page-title">Aza Akaunting</a>
-                    <a href="<?= site_url('sales_terminal') ?>" class="btn btn-xs btn-primary visible-xs visible-sm ospos-mobile-header-pos-btn" title="Open Sales Terminal" style="margin-left: auto; margin-right: 12px; display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; font-weight: 600; border-radius: 6px;">
-                        <span class="glyphicon glyphicon-barcode"></span> <span>POS</span>
-                    </a>
                 </div>
 
                 <div class="navbar-collapse collapse" id="ospos-sidebar-collapse" aria-hidden="true">
                     <div class="drawer-header">
                         <div class="drawer-user-info">
                             <div class="drawer-avatar">
-                                <?php if (! empty($config['company_logo'])): ?>
-                                    <img src="<?= base_url('uploads/' . esc($config['company_logo'], 'url')) ?>" alt="<?= esc($config['company']) ?>">
-                                <?php else: ?>
-                                    <img src="<?= base_url('images/favicon.ico') ?>" alt="<?= esc($config['company']) ?>">
-                                <?php endif; ?>
+                                <img src="<?= esc(BrandLogo::url($config ?? null), 'attr') ?>" alt="<?= esc($config['company'], 'attr') ?>">
                             </div>
                             <div class="drawer-user-meta">
                                 <span class="drawer-user-name"><?= esc(($user_info->first_name ?? '') . ' ' . ($user_info->last_name ?? '')) ?></span>
@@ -1570,7 +1734,7 @@ $isMenuPathActive = static function (string $path) use ($currentPath, $currentSe
                             <li class="<?= ($currentSegment === '' || $currentSegment === 'home') ? 'active' : '' ?>">
                                 <a href="<?= base_url('home') ?>" title="Dashboard" class="menu-icon" <?= ($currentSegment === '' || $currentSegment === 'home') ? 'aria-current="page"' : '' ?>>
                                     <span class="menu-icon-box">
-                                        <img src="<?= base_url('images/menubar/home.svg') ?>" style="border: none;" alt="Dashboard Icon">
+                                        <span class="glyphicon glyphicon-dashboard" style="color: #38bdf8;" aria-hidden="true"></span>
                                     </span>
                                     <span>Dashboard</span>
                                 </a>
@@ -1637,14 +1801,24 @@ $isMenuPathActive = static function (string $path) use ($currentPath, $currentSe
                                 </li>
                                 <?php endif; ?>
                             <?php endforeach; ?>
+                            <?php
+                            $moduleFallbackIcons = [
+                                'timeclocks'     => ['glyphicon-time', '#f472b6'],
+                                'config'         => ['glyphicon-cog', '#94a3b8'],
+                                'visitors'       => ['glyphicon-log-in', '#38bdf8'],
+                                'communications' => ['glyphicon-bullhorn', '#a78bfa'],
+                                'stores'         => ['glyphicon-home', '#60a5fa'],
+                            ];
+                            ?>
                             <?php foreach ($allowed_modules as $module): ?>
                                 <?php if (isset($groupedModuleIds[$module->module_id]) || in_array($module->module_id, ['home', 'office', 'reports', 'expenses', 'expenses_categories'], true)) {
                                     continue;
                                 } ?>
+                                <?php [$fallbackIcon, $fallbackColor] = $moduleFallbackIcons[$module->module_id] ?? ['glyphicon-th-large', '#94a3b8']; ?>
                                 <li class="<?= $module->module_id === $currentSegment ? 'active' : '' ?>">
                                     <a href="<?= base_url($module->module_id) ?>" title="<?= lang("Module.{$module->module_id}") ?>" class="menu-icon" <?= $module->module_id === $currentSegment ? 'aria-current="page"' : '' ?>>
                                         <span class="menu-icon-box">
-                                            <img src="<?= base_url("images/menubar/{$module->module_id}.svg") ?>" style="border: none;" alt="Module Icon">
+                                            <span class="glyphicon <?= esc($fallbackIcon, 'attr') ?>" style="color: <?= esc($fallbackColor, 'attr') ?>;" aria-hidden="true"></span>
                                         </span>
                                         <span><?= lang('Module.' . $module->module_id) ?></span>
                                     </a>
@@ -1660,67 +1834,23 @@ $isMenuPathActive = static function (string $path) use ($currentPath, $currentSe
                 </div>
             </div>
 
-            <script type="speculationrules">
-            {
-                "prerender": [
-                    {
-                        "source": "document",
-                        "where": {
-                            "and": [
-                                { "href_matches": "/*" },
-                                { "not": { "href_matches": "/*logout*" } },
-                                { "not": { "href_matches": "/*delete*" } },
-                                { "not": { "href_matches": "/*remove*" } },
-                                { "not": { "href_matches": "/*cancel*" } },
-                                { "not": { "href_matches": "/*pdf*" } },
-                                { "not": { "href_matches": "/*export*" } },
-                                { "not": { "href_matches": "/*print*" } },
-                                { "not": { "href_matches": "/*send*" } },
-                                { "not": { "selector_matches": ".modal-dlg, [data-toggle], [target='_blank'], [download]" } }
-                            ]
-                        },
-                        "eagerness": "moderate"
-                    }
-                ]
-            }
-            </script>
             <script>
             (function() {
-                const prefetched = new Set();
                 const sidebar = document.querySelector('.ospos-sidebar');
 
-                function shouldWarm(a) {
+                function isNavLink(a) {
                     if (!a || !a.href || a.target === '_blank' || a.hasAttribute('download')) return false;
                     if (a.classList.contains('modal-dlg') || a.hasAttribute('data-toggle')) return false;
-                    if (a.getAttribute('href').startsWith('#') || a.getAttribute('href').startsWith('javascript:')) return false;
+                    const rawHref = a.getAttribute('href') || '';
+                    if (rawHref === '' || rawHref.startsWith('#') || rawHref.startsWith('javascript:')) return false;
                     if (a.origin !== window.location.origin) return false;
                     if (a.href === window.location.href) return false;
                     return !/logout|delete|remove|cancel|pdf|export|print|send|changePassword/i.test(a.pathname);
                 }
 
-                function warmLink(a) {
-                    if (!shouldWarm(a) || prefetched.has(a.href)) return;
-                    prefetched.add(a.href);
-                    const link = document.createElement('link');
-                    link.rel = 'prefetch';
-                    link.as = 'document';
-                    link.href = a.href;
-                    document.head.appendChild(link);
-                }
-
-                document.addEventListener('pointerenter', function(e) {
-                    const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
-                    if (a) warmLink(a);
-                }, true);
-
-                document.addEventListener('touchstart', function(e) {
-                    const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
-                    if (a) warmLink(a);
-                }, { passive: true, capture: true });
-
                 document.addEventListener('click', function(e) {
                     const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
-                    if (!shouldWarm(a) || e.metaKey || e.ctrlKey || e.shiftKey) return;
+                    if (!isNavLink(a) || e.metaKey || e.ctrlKey || e.shiftKey) return;
                     if (sidebar && sidebar.contains(a)) {
                         sidebar.querySelectorAll('li.active').forEach(li => li.classList.remove('active'));
                         const li = a.closest('li');

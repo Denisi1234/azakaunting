@@ -68,6 +68,8 @@ class OSPOS extends BaseConfig
             'language'                   => 'english',
             'language_code'              => 'en',
             'company'                    => 'Home',
+            'currency_symbol'            => 'TZS',
+            'currency_code'              => 'TZS',
             'barcode_type'               => 'Code39',
             'invoice_enable'             => '1',
             'work_order_enable'          => '0',

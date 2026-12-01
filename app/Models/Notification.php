@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Libraries\TenantContext;
 use CodeIgniter\Database\ResultInterface;
 use CodeIgniter\Model;
+use Config\Services;
 
 /**
  * Notification class
@@ -84,10 +85,10 @@ class Notification extends Model
             'deleted'    => 0,
         ];
 
-        if ($this->db->fieldExists('organization_id', 'notifications')) {
+        if ($this->hasColumn('organization_id')) {
             $data['organization_id'] = TenantContext::getOrganizationId();
         }
-        if ($this->db->fieldExists('category', 'notifications')) {
+        if ($this->hasColumn('category')) {
             $data['category'] = 'system';
         }
 
@@ -100,7 +101,7 @@ class Notification extends Model
         $builder->where('person_id', $person_id);
         $builder->orGroupStart();
         $builder->where('person_id', null);
-        if ($this->db->fieldExists('organization_id', 'notifications')) {
+        if ($this->hasColumn('organization_id')) {
             $organizationId = TenantContext::getOrganizationId();
             $builder->groupStart();
             $builder->where('organization_id', $organizationId);
@@ -109,5 +110,25 @@ class Notification extends Model
         }
         $builder->groupEnd();
         $builder->groupEnd();
+    }
+
+    private function hasColumn(string $column): bool
+    {
+        $isTesting = (defined('ENVIRONMENT') && ENVIRONMENT === 'testing');
+        if ($isTesting) {
+            return $this->db->fieldExists($column, 'notifications');
+        }
+
+        $cacheKey = 'ospos_notifications_col_' . $column;
+        $cache    = Services::cache();
+        $cached   = $cache->get($cacheKey);
+        if (is_bool($cached)) {
+            return $cached;
+        }
+
+        $exists = $this->db->fieldExists($column, 'notifications');
+        $cache->save($cacheKey, $exists, 300);
+
+        return $exists;
     }
 }

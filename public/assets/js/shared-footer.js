@@ -33,21 +33,21 @@
             .aza-footer-logo {
                 display: inline-flex;
                 align-items: center;
-                gap: 9px;
+                gap: 11px;
                 margin-bottom: 12px;
                 text-decoration: none;
             }
             .aza-footer-logo img {
-                height: 32px;
-                width: 32px;
+                height: 42px;
+                width: 42px;
                 object-fit: contain;
                 display: block;
             }
             .aza-footer-logo span {
-                font-size: 17.5px;
-                font-weight: 700;
+                font-size: 20px;
+                font-weight: 800;
                 color: #0B1641;
-                letter-spacing: -0.02em;
+                letter-spacing: -0.03em;
             }
             .aza-footer-tagline {
                 font-size: 14px;
@@ -124,7 +124,7 @@
                     <div class="aza-footer-grid">
                         <div class="aza-footer-brand-col">
                             <a href="index.html" class="aza-footer-logo">
-                                <img src="assets/aza_assert/aza-app-logo.png" alt="" width="32" height="32">
+                                <img src="assets/aza_assert/aza-app-logo.png" alt="" width="42" height="42">
                                 <span>Aza Akaunting</span>
                             </a>
                             <p class="aza-footer-tagline">Unified point of sale, multi-store inventory, invoicing, payroll, and double-entry accounting.</p>

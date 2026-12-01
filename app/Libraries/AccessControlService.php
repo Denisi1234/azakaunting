@@ -10,15 +10,37 @@ class AccessControlService
 {
     private BaseConnection $db;
 
+    /**
+     * @var array<string, list<string>>
+     */
+    private static array $effectiveCache = [];
+
+    /**
+     * @var array<string, array<string, true>>
+     */
+    private static array $deniedCache = [];
+
     public function __construct(?BaseConnection $db = null)
     {
         $this->db = $db ?? Database::connect();
     }
 
+    public static function clearCache(): void
+    {
+        self::$effectiveCache = [];
+        self::$deniedCache    = [];
+    }
+
     public function getEffectivePermissions(int $personId, ?int $organizationId = null): array
     {
-        $orgId   = $organizationId ?? TenantContext::getOrganizationId();
+        $orgId    = $organizationId ?? TenantContext::getOrganizationId();
+        $cacheKey = spl_object_id($this->db) . ':' . $orgId . ':' . $personId;
+        if (array_key_exists($cacheKey, self::$effectiveCache)) {
+            return self::$effectiveCache[$cacheKey];
+        }
+
         $allowed = [];
+        $denied  = [];
 
         $grants = $this->db->table('grants')->where('person_id', $personId)->get()->getResultArray();
 
@@ -85,13 +107,18 @@ class AccessControlService
             foreach ($exceptions as $exception) {
                 if ($exception['effect'] === 'deny') {
                     unset($allowed[$exception['permission_id']]);
+                    $denied[$exception['permission_id']] = true;
                 } elseif ($exception['effect'] === 'allow') {
                     $allowed[$exception['permission_id']] = true;
                 }
             }
         }
 
-        return array_keys($allowed);
+        $effective                       = array_keys($allowed);
+        self::$effectiveCache[$cacheKey] = $effective;
+        self::$deniedCache[$cacheKey]    = $denied;
+
+        return $effective;
     }
 
     public function hasEffectivePermission(int $personId, string $permissionId, ?int $organizationId = null): bool
@@ -112,17 +139,12 @@ class AccessControlService
 
     public function isExplicitlyDenied(int $personId, string $permissionId, ?int $organizationId = null): bool
     {
-        if (! $this->db->tableExists('user_permission_exceptions')) {
-            return false;
+        $orgId    = $organizationId ?? TenantContext::getOrganizationId();
+        $cacheKey = spl_object_id($this->db) . ':' . $orgId . ':' . $personId;
+        if (! array_key_exists($cacheKey, self::$deniedCache)) {
+            $this->getEffectivePermissions($personId, $orgId);
         }
 
-        $orgId = $organizationId ?? TenantContext::getOrganizationId();
-
-        return $this->db->table('user_permission_exceptions')
-            ->where('organization_id', $orgId)
-            ->where('person_id', $personId)
-            ->where('permission_id', $permissionId)
-            ->where('effect', 'deny')
-            ->countAllResults() > 0;
+        return isset(self::$deniedCache[$cacheKey][$permissionId]);
     }
 }

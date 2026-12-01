@@ -144,7 +144,7 @@ class SuperAdmin extends BaseController
                 'registration_no'    => $this->request->getPost('registration_no', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
                 'tax_id'             => $this->request->getPost('tax_id', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
                 'plan_id'            => (int) $this->request->getPost('plan_id'),
-                'base_currency_code' => $this->request->getPost('base_currency_code', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?: 'USD',
+                'base_currency_code' => $this->request->getPost('base_currency_code', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?: 'TZS',
                 'timezone'           => $this->request->getPost('timezone', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?: 'UTC',
                 'admin_username'     => $this->request->getPost('admin_username', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?: 'admin',
                 'admin_password'     => (string) ($this->request->getPost('admin_password') ?: 'pointofsale'),

@@ -8,6 +8,7 @@ use App\Libraries\Mailchimp_lib;
 use App\Libraries\Receiving_lib;
 use App\Libraries\Sale_lib;
 use App\Libraries\Tax_lib;
+use App\Libraries\TenantContext;
 use App\Models\Appconfig;
 use App\Models\Attribute;
 use App\Models\Currency;
@@ -20,6 +21,7 @@ use App\Models\Stock_location;
 use App\Models\Tax;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Encryption\EncrypterInterface;
+use CodeIgniter\HTTP\Exceptions\HTTPException;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Database;
 use Config\OSPOS;
@@ -350,22 +352,23 @@ class Config extends Secure_Controller
             return 'Upload a stamp image of 2 MB or less.';
         }
 
-        $image = @getimagesize($stamp->getTempName());
+        $image     = @getimagesize($stamp->getTempName());
         $extension = match ($image[2] ?? null) {
-            IMAGETYPE_PNG => 'png',
+            IMAGETYPE_PNG  => 'png',
             IMAGETYPE_JPEG => 'jpg',
-            IMAGETYPE_GIF => 'gif',
+            IMAGETYPE_GIF  => 'gif',
             IMAGETYPE_WEBP => 'webp',
-            default => null,
+            default        => null,
         };
         if ($extension === null) {
             return 'Choose a PNG, JPEG, GIF, or WebP stamp image.';
         }
 
         $name = 'company_stamp_' . bin2hex(random_bytes(12)) . '.' . $extension;
+
         try {
             $stamp->move(FCPATH . 'uploads', $name);
-        } catch (\CodeIgniter\HTTP\Exceptions\HTTPException) {
+        } catch (HTTPException) {
             return 'The stamp could not be saved. Please try again.';
         }
 
@@ -534,9 +537,11 @@ class Config extends Secure_Controller
      */
     public function postSaveCurrency(): ResponseInterface
     {
+        $currencySymbol  = trim((string) ($this->request->getPost('currency_symbol') ?? ''));
+        $currencyCode    = strtoupper(trim((string) ($this->request->getPost('currency_code') ?? '')));
         $batch_save_data = [
-            'currency_symbol'    => htmlspecialchars($this->request->getPost('currency_symbol') ?? ''),
-            'currency_code'      => $this->request->getPost('currency_code'),
+            'currency_symbol'    => htmlspecialchars($currencySymbol !== '' ? $currencySymbol : 'TZS'),
+            'currency_code'      => $currencyCode !== '' ? $currencyCode : 'TZS',
             'currency_decimals'  => $this->request->getPost('currency_decimals', FILTER_SANITIZE_NUMBER_INT),
             'tax_decimals'       => $this->request->getPost('tax_decimals', FILTER_SANITIZE_NUMBER_INT),
             'quantity_decimals'  => $this->request->getPost('quantity_decimals', FILTER_SANITIZE_NUMBER_INT),
@@ -546,6 +551,9 @@ class Config extends Secure_Controller
         ];
 
         $success = $this->appconfig->batch_save($batch_save_data);
+        if ($success) {
+            $this->syncTenantCurrency($batch_save_data['currency_symbol'], $batch_save_data['currency_code']);
+        }
 
         return $this->response->setJSON(['success' => $success, 'message' => lang('Config.saved_' . ($success ? '' : 'un') . 'successfully')]);
     }
@@ -598,12 +606,14 @@ class Config extends Secure_Controller
      */
     public function postSaveLocale(): ResponseInterface
     {
-        $exploded = explode(':', (string) $this->request->getPost('language'));
+        $exploded       = explode(':', (string) $this->request->getPost('language'));
+        $currencySymbol = trim((string) $this->request->getPost('currency_symbol'));
+        $currencyCode   = strtoupper(trim((string) $this->request->getPost('currency_code')));
 
         $batchSaveData = [
             'timezone'          => $this->request->getPost('timezone'),
-            'currency_symbol'   => trim((string) $this->request->getPost('currency_symbol')),
-            'currency_code'     => strtoupper(trim((string) $this->request->getPost('currency_code'))),
+            'currency_symbol'   => $currencySymbol !== '' ? $currencySymbol : 'TZS',
+            'currency_code'     => $currencyCode !== '' ? $currencyCode : 'TZS',
             'currency_decimals' => (int) $this->request->getPost('currency_decimals'),
             'currency_side'     => $this->request->getPost('currency_side') !== null ? 1 : 0,
         ];
@@ -614,8 +624,68 @@ class Config extends Secure_Controller
         }
 
         $success = $this->appconfig->batch_save($batchSaveData);
+        if ($success) {
+            $this->syncTenantCurrency($batchSaveData['currency_symbol'], $batchSaveData['currency_code']);
+        }
 
         return $this->response->setJSON(['success' => $success, 'message' => lang('Config.saved_' . ($success ? '' : 'un') . 'successfully')]);
+    }
+
+    private function syncTenantCurrency(string $currencySymbol, string $currencyCode): void
+    {
+        $orgId = TenantContext::getOrganizationId();
+        if ($orgId <= 0) {
+            return;
+        }
+
+        if ($this->db->tableExists('organizations')) {
+            $orgUpdate = [];
+            if ($this->db->fieldExists('currency_symbol', 'organizations')) {
+                $orgUpdate['currency_symbol'] = $currencySymbol;
+            }
+            if ($this->db->fieldExists('base_currency_code', 'organizations')) {
+                $orgUpdate['base_currency_code'] = $currencyCode;
+            }
+            if ($orgUpdate !== []) {
+                $this->db->table('organizations')
+                    ->where('organization_id', $orgId)
+                    ->update($orgUpdate);
+            }
+        }
+
+        if ($this->db->tableExists('organization_settings')) {
+            $now = date('Y-m-d H:i:s');
+
+            foreach ([
+                'currency_symbol' => $currencySymbol,
+                'currency_code'   => $currencyCode,
+            ] as $key => $value) {
+                $existing = $this->db->table('organization_settings')
+                    ->where('organization_id', $orgId)
+                    ->where('setting_key', $key)
+                    ->get()
+                    ->getRowArray();
+
+                if ($existing !== null) {
+                    $this->db->table('organization_settings')
+                        ->where('organization_id', $orgId)
+                        ->where('setting_key', $key)
+                        ->update([
+                            'setting_value' => $value,
+                            'updated_at'    => $now,
+                        ]);
+                } else {
+                    $this->db->table('organization_settings')->insert([
+                        'organization_id' => $orgId,
+                        'setting_key'     => $key,
+                        'setting_value'   => $value,
+                        'updated_at'      => $now,
+                    ]);
+                }
+            }
+        }
+
+        TenantContext::clearCache();
     }
 
     /**
@@ -1296,8 +1366,8 @@ class Config extends Secure_Controller
         }
 
         return $this->response->setJSON([
-            'success' => $success,
-            'message' => lang('Config.saved_' . ($success ? '' : 'un') . 'successfully'),
+            'success'  => $success,
+            'message'  => lang('Config.saved_' . ($success ? '' : 'un') . 'successfully'),
             'stampUrl' => $success && isset($batch_save_data['company_stamp'])
                 ? base_url('uploads/' . $batch_save_data['company_stamp'])
                 : null,
@@ -1342,7 +1412,7 @@ class Config extends Secure_Controller
 
     public function postSaveDocumentTemplate(): ResponseInterface
     {
-        $family = $this->request->getPost('document_template_family');
+        $family   = $this->request->getPost('document_template_family');
         $redirect = redirect()->to(site_url('config') . '?tab=document_templates#document_templates_tab')->withCookies();
 
         if (! is_string($family) || ! DocumentTemplateHelper::isValid($family)) {

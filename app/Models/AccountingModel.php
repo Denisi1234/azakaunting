@@ -436,7 +436,7 @@ class AccountingModel extends Model
                   FROM {$prefix}sales_payments sp
                   WHERE pr.receipt_number IS NOT NULL
                     AND pr.receipt_number != ''
-                    AND sp.reference_code = pr.receipt_number
+                    AND sp.reference_code COLLATE utf8mb4_general_ci = pr.receipt_number COLLATE utf8mb4_general_ci
               )
         ", [$startDate, $endDate])->getRowArray();
         $receiptsFromCustomers += (float) ($paymentReceiptsRow['receipt_in'] ?? 0);

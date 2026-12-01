@@ -27,9 +27,14 @@ class TenantContext
     public static function setOrganizationId(?int $organizationId): void
     {
         self::$overrideOrganizationId = $organizationId;
-        self::$organizationCache      = [];
-        self::$entitlementsCache      = [];
-        self::$orgSettingsCache       = [];
+        self::clearCache();
+    }
+
+    public static function clearCache(): void
+    {
+        self::$organizationCache = [];
+        self::$entitlementsCache = [];
+        self::$orgSettingsCache  = [];
     }
 
     public static function getOrganizationId(): int
@@ -122,11 +127,12 @@ class TenantContext
 
     public static function getEffectiveSettings(array $baseSettings, ?int $organizationId = null, ?BaseConnection $db = null): array
     {
-        $db ??= Database::connect();
+        $useCache  = ($db === null);
+        $conn      = $db ?? Database::connect();
         $orgId     = $organizationId ?? self::getOrganizationId();
         $effective = $baseSettings;
 
-        $org = self::getOrganization($orgId, $db);
+        $org = self::getOrganization($orgId, $useCache ? null : $conn);
         if ($org !== null) {
             if (! empty($org['name']) && $org['name'] !== 'Default Organization' && (empty($effective['company']) || $effective['company'] === 'Home')) {
                 $effective['company'] = $org['name'];
@@ -160,10 +166,9 @@ class TenantContext
             }
         }
 
-        if ($db === null && array_key_exists($orgId, self::$orgSettingsCache)) {
+        if ($useCache && array_key_exists($orgId, self::$orgSettingsCache)) {
             $rows = self::$orgSettingsCache[$orgId];
         } else {
-            $conn = $db ?? Database::connect();
             if ($conn->tableExists('organization_settings')) {
                 $rows = $conn->table('organization_settings')
                     ->where('organization_id', $orgId)
@@ -173,7 +178,7 @@ class TenantContext
                 $rows = [];
             }
 
-            if ($db === null) {
+            if ($useCache) {
                 self::$orgSettingsCache[$orgId] = $rows;
             }
         }

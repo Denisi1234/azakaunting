@@ -21,9 +21,6 @@ class Load_config
 
     public function load_config(): void
     {
-        $migrationConfig = config('Migrations');
-        $migration       = new MY_Migration($migrationConfig);
-
         $this->session = session();
 
         $config = config(OSPOS::class);
@@ -31,7 +28,7 @@ class Load_config
         $hasAuthentication = $this->session->has('person_id')
             || $this->session->has('pending_mfa_account_id')
             || $this->session->has('super_admin_id');
-        if ($hasAuthentication && ! $migration->isLatest()) {
+        if ($hasAuthentication && ! $this->isMigrationLatestCached()) {
             $this->session->destroy();
         }
 
@@ -43,6 +40,41 @@ class Load_config
         date_default_timezone_set($config->settings['timezone'] ?? ini_get('date.timezone'));
 
         bcscale(max(2, totals_decimals() + tax_decimals()));
+    }
+
+    private function isMigrationLatestCached(): bool
+    {
+        $isTesting = (defined('ENVIRONMENT') && ENVIRONMENT === 'testing');
+
+        if (! $isTesting) {
+            $migrationsDir = APPPATH . 'Database/Migrations';
+            $dirMtime      = @filemtime($migrationsDir) ?: 0;
+            $files         = glob($migrationsDir . '/*.php');
+            $fileCount     = is_array($files) ? count($files) : 0;
+            $fingerprint   = $dirMtime . ':' . $fileCount;
+            $cache         = Services::cache();
+            $cached        = $cache->get('ospos_migration_is_latest');
+
+            if (is_array($cached) && ($cached['fingerprint'] ?? null) === $fingerprint && ($cached['is_latest'] ?? false) === true) {
+                return true;
+            }
+
+            $migration = new MY_Migration(config('Migrations'));
+            $isLatest  = $migration->isLatest();
+
+            if ($isLatest) {
+                $cache->save('ospos_migration_is_latest', [
+                    'fingerprint' => $fingerprint,
+                    'is_latest'   => true,
+                ], 300);
+            }
+
+            return $isLatest;
+        }
+
+        $migration = new MY_Migration(config('Migrations'));
+
+        return $migration->isLatest();
     }
 
     private function setDefaultLanguage(OSPOS $config): void

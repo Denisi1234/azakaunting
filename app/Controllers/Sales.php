@@ -116,6 +116,9 @@ class Sales extends Secure_Controller
             $defaultPayment = (string) array_key_first($paymentOptions);
         }
 
+        $effectiveConfig = $this->global_view_data['config'] ?? $this->config;
+        $currencySymbol  = trim((string) ($effectiveConfig['currency_symbol'] ?? ''));
+
         return view('sales/quick_pos', [
             'controller_name' => 'sales',
             'stock_location'  => $locationId,
@@ -124,9 +127,9 @@ class Sales extends Secure_Controller
             'payment_options' => $paymentOptions,
             'default_payment' => $defaultPayment,
             'has_open_shift'  => $activeShift !== null,
-            'currency_symbol' => $this->config['currency_symbol'] ?? '$',
-            'currency_side'   => ! empty($this->config['currency_side']),
-            'decimals'        => (int) ($this->config['currency_decimals'] ?? 2),
+            'currency_symbol' => $currencySymbol !== '' ? $currencySymbol : 'TZS',
+            'currency_side'   => ! empty($effectiveConfig['currency_side']),
+            'decimals'        => (int) ($effectiveConfig['currency_decimals'] ?? 2),
         ]);
     }
 

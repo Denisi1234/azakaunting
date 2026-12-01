@@ -24,7 +24,7 @@
 <?php endif; ?>
 
 <div id="table_holder">
-    <table class="table table-striped table-hover"
+    <table class="table table-striped table-bordered table-hover"
            data-toggle="table"
            data-search="true"
            data-show-columns="true"

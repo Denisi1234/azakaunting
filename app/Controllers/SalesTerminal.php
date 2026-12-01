@@ -5,9 +5,11 @@ namespace App\Controllers;
 use App\Libraries\Tax_lib;
 use App\Models\Employee;
 use App\Models\Item;
+use App\Models\Item_taxes;
 use App\Models\RegisterShift;
 use App\Models\Sale;
 use App\Models\Stock_location;
+use App\Models\Tax;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\OSPOS;
 use Throwable;
@@ -21,8 +23,10 @@ class SalesTerminal extends Secure_Controller
 
     private Tax_lib $taxLib;
     private Item $item;
+    private Item_taxes $itemTaxes;
     private Sale $sale;
     private Stock_location $stockLocation;
+    private Tax $tax;
     protected Employee $employee;
     private array $config;
 
@@ -32,8 +36,10 @@ class SalesTerminal extends Secure_Controller
 
         $this->taxLib        = new Tax_lib();
         $this->item          = model(Item::class);
+        $this->itemTaxes     = model(Item_taxes::class);
         $this->sale          = model(Sale::class);
         $this->stockLocation = model(Stock_location::class);
+        $this->tax           = model(Tax::class);
         $this->employee      = model(Employee::class);
         $this->config        = config(OSPOS::class)->settings;
     }
@@ -62,7 +68,9 @@ class SalesTerminal extends Secure_Controller
         }
         sort($categories);
 
-        $cashPayment = array_key_exists(lang('Sales.cash'), $paymentOptions) ? lang('Sales.cash') : '';
+        $cashPayment     = array_key_exists(lang('Sales.cash'), $paymentOptions) ? lang('Sales.cash') : '';
+        $effectiveConfig = $this->global_view_data['config'] ?? $this->config;
+        $currencySymbol  = trim((string) ($effectiveConfig['currency_symbol'] ?? ''));
 
         return view('sales_terminal/index', [
             'controller_name'  => 'sales_terminal',
@@ -77,9 +85,12 @@ class SalesTerminal extends Secure_Controller
             'has_open_shift'   => $activeShift !== null,
             'active_shift_id'  => $activeShift !== null ? (int) $activeShift['register_shift_id'] : 0,
             'can_change_price' => $this->employee->has_grant('sales_change_price', $employeeId),
-            'currency_symbol'  => $this->config['currency_symbol'] ?: 'TZS ',
-            'currency_side'    => ! empty($this->config['currency_side']),
-            'decimals'         => (int) ($this->config['currency_decimals'] ?? 2),
+            'currency_symbol'  => $currencySymbol !== '' ? $currencySymbol : 'TZS',
+            'currency_side'    => ! empty($effectiveConfig['currency_side']),
+            'decimals'         => (int) ($effectiveConfig['currency_decimals'] ?? 2),
+            'tax_included'     => ! empty($effectiveConfig['tax_included']),
+            'tax_decimals'     => (int) ($effectiveConfig['tax_decimals'] ?? 2),
+            'default_tax_rate' => empty($effectiveConfig['use_destination_based_tax']) ? 18.0 : 0.0,
         ]);
     }
 
@@ -121,8 +132,9 @@ class SalesTerminal extends Secure_Controller
             $rows = $this->item->get_all(NEW_ENTRY, 300, 0)->getResultArray();
         }
 
-        $qLower = mb_strtolower($query);
-        $result = [];
+        $qLower      = mb_strtolower($query);
+        $taxesByItem = $this->resolveTaxesForRows($rows);
+        $result      = [];
 
         foreach ($rows as $row) {
             if ((int) ($row['item_type'] ?? 0) === ITEM_TEMP) {
@@ -140,8 +152,9 @@ class SalesTerminal extends Secure_Controller
                     continue;
                 }
             }
+            $itemId                = (int) ($row['item_id'] ?? 0);
             $row['stock_quantity'] = $row['quantity'] ?? 0;
-            $result[]              = $this->formatCatalogRow($row);
+            $result[]              = $this->formatCatalogRow($row, $taxesByItem[$itemId] ?? []);
         }
 
         return $result;
@@ -236,6 +249,7 @@ class SalesTerminal extends Secure_Controller
                 'stock_quantity' => $available,
                 'stock_type'     => (string) ($product['stock_type'] ?? '0'),
                 'location_id'    => $locationId,
+                'taxes'          => $product['taxes'] ?? [],
             ];
         }
 
@@ -523,26 +537,19 @@ class SalesTerminal extends Secure_Controller
             ]);
         }
 
-        $taxDetails = $this->taxLib->get_taxes($cart);
-        $subtotal   = 0.0;
-
-        foreach ($cart as $line) {
-            $subtotal += (float) $line['discounted_total'];
-        }
-        $taxTotal = 0.0;
-
-        foreach ($taxDetails[0] as $taxGroup) {
-            if ((string) ($taxGroup['tax_type'] ?? '') === Tax_lib::TAX_TYPE_EXCLUDED) {
-                $taxTotal += (float) ($taxGroup['sale_tax_amount'] ?? 0);
-            }
-        }
-        $total = round($subtotal + $taxTotal, 2);
+        $calculated = $this->calculateCartTotals($cart);
+        $taxDetails = $calculated['tax_details'];
+        $subtotal   = $calculated['subtotal'];
+        $taxTotal   = $calculated['tax_total'];
+        $total      = $calculated['total'];
 
         $amountReceived = $received === null ? $total : round($received, 2);
         if ($amountReceived + 0.001 < $total) {
             return $this->response->setStatusCode(422)->setJSON([
                 'success'    => false,
                 'message'    => 'Amount received is less than the total due.',
+                'subtotal'   => $subtotal,
+                'tax_total'  => $taxTotal,
                 'amount_due' => $total,
             ]);
         }
@@ -630,10 +637,14 @@ class SalesTerminal extends Secure_Controller
         ]);
     }
 
-    private function resolveLocationId(): int
+    private function resolveLocationId(?int $preferredLocationId = null): int
     {
         $locations = $this->stockLocation->get_allowed_locations('sales');
-        $activeId  = (int) ($this->session->get('active_store_id') ?? 0);
+        if ($preferredLocationId !== null && $preferredLocationId > 0 && isset($locations[$preferredLocationId])) {
+            return $preferredLocationId;
+        }
+
+        $activeId = (int) ($this->session->get('active_store_id') ?? 0);
         if ($activeId > 0 && isset($locations[$activeId])) {
             return $activeId;
         }
@@ -695,23 +706,149 @@ class SalesTerminal extends Secure_Controller
         ];
     }
 
-    private function computeBasketTotals(array $basket): array
+    private function computeBasketTotals(array $basket, ?int $locationId = null): array
     {
         $itemCount = 0.0;
-        $subtotal  = 0.0;
 
         foreach ($basket as $line) {
-            $qty = (float) $line['quantity'];
-            $itemCount += $qty;
-            $subtotal += $qty * (float) $line['unit_price'];
+            $itemCount += (float) ($line['quantity'] ?? 0);
         }
+
+        if ($basket === []) {
+            return [
+                'item_count' => 0.0,
+                'subtotal'   => 0.0,
+                'tax_total'  => 0.0,
+                'total'      => 0.0,
+            ];
+        }
+
+        $resolvedLocationId = $locationId ?? $this->resolveLocationId();
+        $cart               = $this->buildOsposCartFromBasket($basket, $resolvedLocationId);
+        $calculated         = $this->calculateCartTotals($cart);
 
         return [
             'item_count' => round($itemCount, 3),
-            'subtotal'   => round($subtotal, 2),
-            'tax_total'  => 0.0,
-            'total'      => round($subtotal, 2),
+            'subtotal'   => $calculated['subtotal'],
+            'tax_total'  => $calculated['tax_total'],
+            'total'      => $calculated['total'],
         ];
+    }
+
+    private function calculateCartTotals(array $cart): array
+    {
+        $taxDetails = $this->taxLib->get_taxes($cart, NEW_ENTRY, NEW_ENTRY);
+        $grossTotal = 0.0;
+
+        foreach ($cart as $line) {
+            $grossTotal += (float) ($line['discounted_total'] ?? 0);
+        }
+
+        $excludedTaxTotal = 0.0;
+        $includedTaxTotal = 0.0;
+
+        foreach ($taxDetails[0] ?? [] as $taxGroup) {
+            $taxAmount = (float) ($taxGroup['sale_tax_amount'] ?? 0);
+            if ((string) ($taxGroup['tax_type'] ?? '') === Tax_lib::TAX_TYPE_INCLUDED) {
+                $includedTaxTotal += $taxAmount;
+            } else {
+                $excludedTaxTotal += $taxAmount;
+            }
+        }
+
+        return [
+            'tax_details' => $taxDetails,
+            'subtotal'    => round($grossTotal - $includedTaxTotal, 2),
+            'tax_total'   => round($excludedTaxTotal + $includedTaxTotal, 2),
+            'total'       => round($grossTotal + $excludedTaxTotal, 2),
+        ];
+    }
+
+    private function resolveTaxesForRows(array $rows): array
+    {
+        $itemIds = [];
+
+        foreach ($rows as $row) {
+            $itemId = (int) ($row['item_id'] ?? 0);
+            if ($itemId > 0) {
+                $itemIds[] = $itemId;
+            }
+        }
+
+        $itemIds = array_values(array_unique($itemIds));
+        if ($itemIds === []) {
+            return [];
+        }
+
+        $resolved = [];
+
+        if (empty($this->config['use_destination_based_tax'])) {
+            $taxesByItem = $this->itemTaxes->getInfoMultiple($itemIds);
+            $taxType     = ! empty($this->config['tax_included']) ? Tax_lib::TAX_TYPE_INCLUDED : Tax_lib::TAX_TYPE_EXCLUDED;
+
+            foreach ($itemIds as $itemId) {
+                if (empty($taxesByItem[$itemId])) {
+                    $resolved[$itemId] = [
+                        [
+                            'name'             => 'VAT:18%',
+                            'percent'          => 18.0,
+                            'tax_type'         => $taxType,
+                            'cascade_sequence' => 0,
+                        ],
+                    ];
+
+                    continue;
+                }
+
+                $resolved[$itemId] = array_map(
+                    static fn (array $taxRow): array => [
+                        'name'             => (string) ($taxRow['name'] ?? 'Tax'),
+                        'percent'          => (float) ($taxRow['percent'] ?? 0),
+                        'tax_type'         => $taxType,
+                        'cascade_sequence' => 0,
+                    ],
+                    $taxesByItem[$itemId],
+                );
+            }
+
+            return $resolved;
+        }
+
+        $taxCodeId = (int) ($this->config['default_tax_code'] ?? NEW_ENTRY);
+        if ($taxCodeId === NEW_ENTRY || $taxCodeId === 0) {
+            foreach ($itemIds as $itemId) {
+                $resolved[$itemId] = [];
+            }
+
+            return $resolved;
+        }
+
+        $defaultTaxCategory = (int) ($this->config['default_tax_category'] ?? 0);
+        $taxDefinitions     = [];
+
+        foreach ($rows as $row) {
+            $itemId = (int) ($row['item_id'] ?? 0);
+            if ($itemId <= 0) {
+                continue;
+            }
+
+            $taxCategoryId = ! empty($row['tax_category_id']) ? (int) $row['tax_category_id'] : $defaultTaxCategory;
+            if (! array_key_exists($taxCategoryId, $taxDefinitions)) {
+                $taxDefinitions[$taxCategoryId] = $this->tax->get_taxes($taxCodeId, $taxCategoryId);
+            }
+
+            $resolved[$itemId] = array_map(
+                static fn (array $taxRow): array => [
+                    'name'             => (string) ($taxRow['tax_group'] ?? 'Tax'),
+                    'percent'          => (float) ($taxRow['tax_rate'] ?? 0),
+                    'tax_type'         => (string) ($taxRow['tax_type'] ?? Tax_lib::TAX_TYPE_EXCLUDED),
+                    'cascade_sequence' => (int) ($taxRow['cascade_sequence'] ?? 0),
+                ],
+                $taxDefinitions[$taxCategoryId],
+            );
+        }
+
+        return $resolved;
     }
 
     private function findExactByBarcodeOrSku(string $code, int $locationId): ?array
@@ -746,15 +883,19 @@ class SalesTerminal extends Secure_Controller
             return null;
         }
 
-        return $this->formatCatalogRow([
-            'item_id'        => $info->item_id,
-            'name'           => $info->name ?? '',
-            'item_number'    => $info->item_number ?? '',
-            'category'       => $info->category ?? '',
-            'unit_price'     => $info->unit_price ?? 0,
-            'pic_filename'   => $info->pic_filename ?? '',
-            'stock_quantity' => $info->quantity ?? 0,
-        ]);
+        $row = [
+            'item_id'         => $info->item_id,
+            'name'            => $info->name ?? '',
+            'item_number'     => $info->item_number ?? '',
+            'category'        => $info->category ?? '',
+            'unit_price'      => $info->unit_price ?? 0,
+            'pic_filename'    => $info->pic_filename ?? '',
+            'stock_quantity'  => $info->quantity ?? 0,
+            'tax_category_id' => $info->tax_category_id ?? 0,
+        ];
+        $taxesByItem = $this->resolveTaxesForRows([$row]);
+
+        return $this->formatCatalogRow($row, $taxesByItem[(int) $info->item_id] ?? []);
     }
 
     private function searchCatalog(string $query, int $locationId, int $limit = 15): array
@@ -762,7 +903,7 @@ class SalesTerminal extends Secure_Controller
         return array_slice($this->loadStoreProducts($locationId, '', $query), 0, $limit);
     }
 
-    private function formatCatalogRow(array $row): array
+    private function formatCatalogRow(array $row, array $taxes = []): array
     {
         $picFilename = trim((string) ($row['pic_filename'] ?? ''));
         $imageUrl    = '';
@@ -779,6 +920,7 @@ class SalesTerminal extends Secure_Controller
             'stock_quantity' => (float) $row['stock_quantity'],
             'stock_type'     => (string) ($row['stock_type'] ?? '0'),
             'image_url'      => $imageUrl,
+            'taxes'          => $taxes,
         ];
     }
 

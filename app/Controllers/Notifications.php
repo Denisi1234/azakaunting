@@ -9,16 +9,29 @@ class Notifications extends BaseController
 {
     public function getIndex(): ResponseInterface
     {
-        $personId      = (int) session()->get('person_id');
-        $notifications = model(Notification::class)->get_for_person($personId)->getResult();
+        $personId = (int) session()->get('person_id');
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
 
-        return $this->response->setJSON(['notifications' => $notifications]);
+        $notificationModel = model(Notification::class);
+        $notifications     = $notificationModel->get_for_person($personId)->getResult();
+        $unreadCount       = $notificationModel->get_unread_count($personId);
+
+        return $this->response->setJSON([
+            'notifications' => $notifications,
+            'unread_count'  => $unreadCount,
+        ]);
     }
 
     public function getUnreadCount(): ResponseInterface
     {
         $personId = (int) session()->get('person_id');
-        $count    = model(Notification::class)->get_unread_count($personId);
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+
+        $count = model(Notification::class)->get_unread_count($personId);
 
         return $this->response->setJSON(['count' => $count]);
     }

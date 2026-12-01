@@ -1,4 +1,7 @@
 <?php
+
+use App\Libraries\BrandLogo;
+
 /**
  * @var string $selected_plan
  * @var array  $errors
@@ -12,7 +15,8 @@ $plan = (string) ($old['plan'] ?? $selected_plan ?? '4-user');
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Create Account | Aza Akaunting</title>
-    <link rel="icon" type="image/png" href="<?= base_url('images/aza-app-logo.png') ?>">
+    <link rel="shortcut icon" type="image/x-icon" href="<?= base_url('images/favicon.ico') ?>">
+    <link rel="icon" type="image/png" sizes="32x32" href="<?= base_url('images/favicon-32x32.png') ?>">
     <style>
         * { box-sizing: border-box; }
         body {
@@ -160,7 +164,7 @@ $plan = (string) ($old['plan'] ?? $selected_plan ?? '4-user');
 <body>
     <div class="signup-card">
         <div class="brand-row">
-            <img src="<?= base_url('images/aza-app-logo.png') ?>" alt="Aza Akaunting">
+            <img src="<?= esc(BrandLogo::url($config ?? null), 'attr') ?>" alt="Aza Akaunting">
             <span>Aza Akaunting</span>
         </div>
         <h1>Create your shop account</h1>

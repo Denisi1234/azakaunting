@@ -70,8 +70,8 @@ class TenantProvisioningService
         $now              = date('Y-m-d H:i:s');
         $resolvedPlanCode = $plan['code'] ?? 'trial';
         $status           = $resolvedPlanCode === 'trial' ? 'trial' : 'active';
-        $currencyCode     = strtoupper(substr(trim((string) ($input['base_currency_code'] ?? 'USD')), 0, 3)) ?: 'USD';
-        $currencySymbol   = trim((string) ($input['currency_symbol'] ?? '$')) ?: '$';
+        $currencyCode     = strtoupper(substr(trim((string) ($input['base_currency_code'] ?? 'TZS')), 0, 3)) ?: 'TZS';
+        $currencySymbol   = trim((string) ($input['currency_symbol'] ?? 'TZS')) ?: 'TZS';
         $fiscalMonth      = max(1, min(12, (int) ($input['fiscal_year_start_month'] ?? 1)));
         $timezone         = trim((string) ($input['timezone'] ?? 'UTC')) ?: 'UTC';
         $branchName       = trim((string) ($input['branch_name'] ?? 'Head Office')) ?: 'Head Office';

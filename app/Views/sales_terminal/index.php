@@ -1,16 +1,21 @@
 <?php
 /**
  * @var string $controller_name
+ * @var int    $employee_id
  * @var int    $stock_location
  * @var string $location_name
  * @var array  $categories
  * @var array  $payment_options
  * @var string $default_payment
  * @var bool   $has_open_shift
+ * @var int    $active_shift_id
  * @var bool   $can_change_price
  * @var string $currency_symbol
  * @var bool   $currency_side
  * @var int    $decimals
+ * @var bool   $tax_included
+ * @var int    $tax_decimals
+ * @var float  $default_tax_rate
  */
 ?>
 
@@ -423,6 +428,14 @@
                 </div>
 
                 <div class="panel-footer">
+                    <div class="st-summary-row">
+                        <span class="text-muted">Subtotal</span>
+                        <strong id="st_subtotal">0.00</strong>
+                    </div>
+                    <div class="st-summary-row" id="st_tax_row">
+                        <span class="text-muted" id="st_tax_label">Tax</span>
+                        <strong id="st_tax_total">0.00</strong>
+                    </div>
                     <div class="st-summary-row st-due">
                         <span>Amount Due</span>
                         <span id="st_amount_due" class="text-primary">0.00</span>
@@ -544,6 +557,11 @@
     const currencySym    = <?= json_encode($currency_symbol) ?>;
     const currencySide   = <?= json_encode($currency_side) ?>;
     const decimals       = <?= (int) $decimals ?>;
+    const stockLocationId = <?= (int) $stock_location ?>;
+    const activeShiftId   = <?= (int) ($active_shift_id ?? 0) ?>;
+    const taxIncluded     = <?= json_encode((bool) ($tax_included ?? false)) ?>;
+    const taxDecimals     = <?= (int) ($tax_decimals ?? 2) ?>;
+    const defaultTaxRate  = <?= json_encode((float) ($default_tax_rate ?? 18.0)) ?>;
 
     const employeeId     = <?= (int) ($employee_id ?? 0) ?>;
     const LS_BASKET_KEY  = 'azakaunting_st_basket_v2_' + employeeId;
@@ -556,7 +574,7 @@
     let catalogProducts  = <?= json_encode($initial_products ?? []) ?>;
     let syncing          = false;
     let pendingForMe     = 0;
-    let state            = { basket: [], held_sales: [], total: 0, item_count: 0 };
+    let state            = { basket: [], held_sales: [], subtotal: 0, tax_total: 0, tax_groups: [], total: 0, item_count: 0 };
     let selectedCategory = 'all';
     let isPaying         = false;
     let currentRequestToken = '';
@@ -584,6 +602,9 @@
     const basketCountEl  = document.getElementById('st_basket_count');
     const heldCountEl    = document.getElementById('st_held_count');
     const heldListEl     = document.getElementById('st_held_list');
+    const subtotalEl     = document.getElementById('st_subtotal');
+    const taxLabelEl     = document.getElementById('st_tax_label');
+    const taxTotalEl     = document.getElementById('st_tax_total');
     const amountDueEl    = document.getElementById('st_amount_due');
     const mobileTotalEl  = document.getElementById('st_mobile_total');
     const paymentTypeEl  = document.getElementById('st_payment_type');
@@ -629,7 +650,11 @@
 
     function formatMoney(v) {
         const n = Number(v || 0).toFixed(decimals);
-        return currencySide ? n + ' ' + currencySym : currencySym + n;
+        const sym = String(currencySym || 'TZS').trim();
+        if (currencySide) {
+            return n + ' ' + sym;
+        }
+        return /[A-Za-z]$/.test(sym) ? sym + ' ' + n : sym + n;
     }
 
     function esc(s) {
@@ -694,6 +719,8 @@
         if (!response.ok || !data.success) {
             const err = new Error(data.message || 'Action failed.');
             err.status = response.status;
+            err.subtotal = data.subtotal;
+            err.taxTotal = data.tax_total;
             err.amountDue = data.amount_due;
             throw err;
         }
@@ -875,15 +902,121 @@
         } catch (e) {}
     }
 
-    function recomputeAndRender() {
-        let count = 0;
-        let total = 0;
+    function roundHalfUp(value, prec) {
+        const p = Math.max(0, Number(prec || 0));
+        const factor = Math.pow(10, p);
+        const num = Number(value || 0);
+        return Math.round((num + Number.EPSILON) * factor) / factor;
+    }
+
+    function getDefaultTaxes() {
+        return defaultTaxRate > 0
+            ? [{
+                name: 'VAT:' + defaultTaxRate + '%',
+                percent: defaultTaxRate,
+                tax_type: taxIncluded ? '0' : '1',
+                cascade_sequence: 0
+            }]
+            : [];
+    }
+
+    function hydrateBasketTaxes() {
         state.basket.forEach(line => {
-            count += Number(line.quantity || 0);
-            total += Number(line.quantity || 0) * Number(line.unit_price || 0);
+            const catalogItem = catalogProducts.find(p => Number(p.item_id) === Number(line.item_id));
+            if (catalogItem && Array.isArray(catalogItem.taxes)) {
+                line.taxes = catalogItem.taxes;
+            } else if (!Array.isArray(line.taxes)) {
+                line.taxes = getDefaultTaxes();
+            }
         });
-        state.item_count = Math.round(count * 1000) / 1000;
-        state.total = Math.round(total * 100) / 100;
+    }
+
+    function computeBasketSummary(basket) {
+        let count = 0;
+        let grossTotal = 0;
+        const taxGroupMap = new Map();
+
+        basket.forEach(line => {
+            const qty = Number(line.quantity || 0);
+            const unitPrice = Number(line.unit_price || 0);
+            const lineTotal = roundHalfUp(qty * unitPrice, decimals);
+            count += qty;
+            grossTotal += lineTotal;
+
+            const lineTaxes = Array.isArray(line.taxes) ? line.taxes : getDefaultTaxes();
+            let lastCascade = 0;
+            let cascadeTax = 0;
+            let taxBasis = lineTotal;
+
+            lineTaxes.forEach(t => {
+                const cascadeSeq = Number(t.cascade_sequence || 0);
+                if (cascadeSeq !== lastCascade) {
+                    lastCascade = cascadeSeq;
+                    taxBasis += cascadeTax;
+                }
+
+                const percent = Number(t.percent || 0);
+                const taxType = String(t.tax_type ?? (taxIncluded ? '0' : '1'));
+                const name = String(t.name || 'Tax');
+                let taxAmt = 0;
+
+                if (taxType === '0') {
+                    taxAmt = lineTotal - (lineTotal / ((100 + percent) / 100));
+                } else {
+                    taxAmt = roundHalfUp(taxBasis * (percent / 100), taxDecimals);
+                    cascadeTax += taxAmt;
+                }
+
+                const groupKey = taxType + '|' + percent + '|' + name;
+                const existing = taxGroupMap.get(groupKey) || {
+                    name: name,
+                    percent: percent,
+                    tax_type: taxType,
+                    amount: 0
+                };
+                existing.amount += taxAmt;
+                taxGroupMap.set(groupKey, existing);
+            });
+        });
+
+        const groupPrecision = taxIncluded ? taxDecimals : decimals;
+        const groups = [];
+        let excludedTax = 0;
+        let includedTax = 0;
+
+        taxGroupMap.forEach(group => {
+            const rounded = roundHalfUp(group.amount, groupPrecision);
+            if (group.tax_type === '0') {
+                includedTax += rounded;
+            } else {
+                excludedTax += rounded;
+            }
+            if (rounded !== 0 || group.percent > 0) {
+                groups.push({
+                    name: group.name,
+                    percent: group.percent,
+                    tax_type: group.tax_type,
+                    amount: rounded
+                });
+            }
+        });
+
+        return {
+            item_count: Math.round(count * 1000) / 1000,
+            subtotal: roundHalfUp(grossTotal - includedTax, decimals),
+            tax_total: roundHalfUp(excludedTax + includedTax, decimals),
+            tax_groups: groups,
+            total: roundHalfUp(grossTotal + excludedTax, decimals)
+        };
+    }
+
+    function recomputeAndRender() {
+        const summary = computeBasketSummary(state.basket);
+        state.item_count = summary.item_count;
+        state.subtotal = summary.subtotal;
+        state.tax_total = summary.tax_total;
+        state.tax_groups = summary.tax_groups;
+        state.total = summary.total;
         persistLocal();
         renderState(state);
     }
@@ -937,6 +1070,8 @@
                     catalogProducts = data.items;
                     persistCatalog();
                     filterProductsLocal();
+                    hydrateBasketTaxes();
+                    recomputeAndRender();
                 }
             })
             .catch(() => {});
@@ -944,11 +1079,25 @@
 
     function updateTotalsUI() {
         const due = Number(state.total || 0);
+        const subtotal = Number(state.subtotal || 0);
+        const taxTotal = Number(state.tax_total || 0);
+        const taxGroups = Array.isArray(state.tax_groups) ? state.tax_groups : [];
         const rawRec = receivedInput.value.trim();
         const rec = rawRec === '' ? due : Number(rawRec || 0);
         const remaining = Math.max(0, due - rec);
         const change = Math.max(0, rec - due);
 
+        let taxLabel = taxIncluded ? 'Tax (incl.)' : 'Tax';
+        if (taxGroups.length === 1) {
+            const g = taxGroups[0];
+            taxLabel = g.name + (g.tax_type === '0' ? ' (incl.)' : '');
+        } else if (taxGroups.length > 1) {
+            taxLabel = taxGroups.every(g => g.tax_type === '0') ? 'Tax (incl.)' : 'Tax';
+        }
+
+        subtotalEl.textContent = formatMoney(subtotal);
+        taxLabelEl.textContent = taxLabel;
+        taxTotalEl.textContent = formatMoney(taxTotal);
         amountDueEl.textContent = formatMoney(due);
         mobileTotalEl.textContent = formatMoney(due);
         remainingEl.textContent = formatMoney(remaining);
@@ -962,6 +1111,9 @@
     function renderState(data) {
         state.basket = Array.isArray(data.basket) ? data.basket : [];
         state.held_sales = Array.isArray(data.held_sales) ? data.held_sales : [];
+        state.subtotal = Number(data.subtotal || 0);
+        state.tax_total = Number(data.tax_total || 0);
+        state.tax_groups = Array.isArray(data.tax_groups) ? data.tax_groups : state.tax_groups;
         state.total = Number(data.total || 0);
         state.item_count = Number(data.item_count || 0);
 
@@ -1033,6 +1185,7 @@
         if (existing) {
             existing.quantity = newQty;
             existing.stock_quantity = available;
+            existing.taxes = Array.isArray(product.taxes) ? product.taxes : getDefaultTaxes();
         } else {
             state.basket.push({
                 item_id: Number(product.item_id),
@@ -1041,7 +1194,8 @@
                 unit_price: Number(product.unit_price || 0),
                 quantity: newQty,
                 stock_quantity: available,
-                stock_type: String(product.stock_type ?? '0')
+                stock_type: String(product.stock_type ?? '0'),
+                taxes: Array.isArray(product.taxes) ? product.taxes : getDefaultTaxes()
             });
         }
         recomputeAndRender();
@@ -1113,6 +1267,8 @@
 
         document.getElementById('st_receipt_body').innerHTML =
             '<p><strong>Sale:</strong> ' + esc(data.sale_code) + '</p>' +
+            (typeof data.subtotal === 'number' ? '<p><strong>Subtotal:</strong> ' + esc(formatMoney(data.subtotal)) + '</p>' : '') +
+            (typeof data.tax_total === 'number' ? '<p><strong>Tax:</strong> ' + esc(formatMoney(data.tax_total)) + '</p>' : '') +
             '<p><strong>Total:</strong> ' + esc(formatMoney(data.total)) + '</p>' +
             '<p><strong>Received:</strong> ' + esc(formatMoney(data.amount_received)) + '</p>' +
             '<p><strong>Change:</strong> <span class="text-success">' + esc(formatMoney(data.change)) + '</span></p>' +
@@ -1129,14 +1285,16 @@
         $('#st_receipt_modal').modal('show');
     }
 
-    async function enqueueOfflineSale(payload, total, received, change) {
+    async function enqueueOfflineSale(payload, totals, received, change) {
         const entry = {
             id: payload.client_uuid,
             employee_id: employeeId,
             created_at: new Date().toISOString(),
             status: 'pending',
             payload: payload,
-            total: total,
+            subtotal: totals.subtotal,
+            tax_total: totals.tax_total,
+            total: totals.total,
             local_code: 'OFFLINE ' + payload.client_uuid.slice(-6).toUpperCase()
         };
 
@@ -1154,7 +1312,9 @@
 
         showSaleReceipt({
             sale_code: entry.local_code,
-            total: total,
+            subtotal: totals.subtotal,
+            tax_total: totals.tax_total,
+            total: totals.total,
             amount_received: received,
             change: change
         }, true);
@@ -1264,6 +1424,8 @@
             request_token: currentRequestToken || (currentRequestToken = newToken()),
             client_uuid: newUuid(),
             employee_id: employeeId,
+            location_id: stockLocationId,
+            register_shift_id: activeShiftId,
             payment_type: paymentTypeEl.value,
             amount_received: rawReceived,
             items: state.basket.map(l => ({
@@ -1300,12 +1462,22 @@
             loadProducts();
         } catch (err) {
             if (err.network || !navigator.onLine) {
-                const saved = await enqueueOfflineSale(payload, total, received, change);
+                const saved = await enqueueOfflineSale(payload, {
+                    subtotal: Number(state.subtotal || 0),
+                    tax_total: Number(state.tax_total || 0),
+                    total: total
+                }, received, change);
                 if (saved) {
                     showFeedback('warning', 'Offline: sale saved on this device and will sync automatically.', 5000);
                 }
             } else {
                 if (typeof err.amountDue === 'number' && Number.isFinite(err.amountDue)) {
+                    if (typeof err.subtotal === 'number' && Number.isFinite(err.subtotal)) {
+                        state.subtotal = err.subtotal;
+                    }
+                    if (typeof err.taxTotal === 'number' && Number.isFinite(err.taxTotal)) {
+                        state.tax_total = err.taxTotal;
+                    }
                     state.total = err.amountDue;
                     showFeedback('danger', 'Amount due is ' + formatMoney(err.amountDue) + '. Enter the full amount received.');
                 } else {
@@ -1498,6 +1670,7 @@
 
     // Initial load — render server-side products & local basket immediately (0ms)
     renderProductList(catalogProducts);
+    hydrateBasketTaxes();
     recomputeAndRender();
     persistCatalog();
     updatePendingCount();

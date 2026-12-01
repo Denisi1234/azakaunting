@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\EmployeeRolePresets;
 use App\Models\Module;
 use CodeIgniter\HTTP\Exceptions\RedirectException;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -97,9 +98,10 @@ class Employees extends Persons
         foreach (get_object_vars($personInfo) as $property => $value) {
             $personInfo->{$property} = $value;
         }
+        $isAdmin              = $this->employee->isAdmin($currentUser->person_id);
         $data['person_info']  = $personInfo;
         $data['employee_id']  = $employeeId;
-        $data['show_hr_info'] = $this->employee->isAdmin($currentUser->person_id);
+        $data['show_hr_info'] = $isAdmin;
 
         $modules = [];
 
@@ -120,6 +122,12 @@ class Employees extends Persons
             $permissions[] = $permission;
         }
         $data['all_subpermissions'] = $permissions;
+
+        $rolePresets           = EmployeeRolePresets::buildPresets($modules, $permissions, $isAdmin);
+        $data['role_presets']  = $rolePresets;
+        $data['selected_role'] = $employeeId === NEW_ENTRY
+            ? 'cashier'
+            : EmployeeRolePresets::detectRole($modules, $permissions, $rolePresets);
 
         return view('employees/form', $data);
     }

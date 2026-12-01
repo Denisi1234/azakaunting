@@ -288,7 +288,11 @@
 
     function formatMoney(amount) {
         const formatted = Number(amount || 0).toFixed(decimals);
-        return currencySide ? formatted + ' ' + currencySym : currencySym + formatted;
+        const sym = String(currencySym || 'TZS').trim();
+        if (currencySide) {
+            return formatted + ' ' + sym;
+        }
+        return /[A-Za-z]$/.test(sym) ? sym + ' ' + formatted : sym + formatted;
     }
 
     function escapeHtml(str) {

@@ -91,6 +91,8 @@ auth.json
 !public/resources/**/*.jpg
 !public/resources/**/*.jpeg
 !public/resources/**/*.webp
+!public/images/*.png
+!public/images/*.jpg
 *copy*
 /writable/logs/*.log
 /writable/debugbar/*.json

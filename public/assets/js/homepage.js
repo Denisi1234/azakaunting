@@ -95,8 +95,14 @@
     }
 
     if (megaWrap && megaBtn && megaPanel) {
+        let openedByHoverAt = 0;
+
         megaBtn.addEventListener('click', function (e) {
             e.preventDefault();
+            if (Date.now() - openedByHoverAt < 350) {
+                setMegaOpen(true);
+                return;
+            }
             const isOpen = megaBtn.getAttribute('aria-expanded') === 'true';
             setMegaOpen(!isOpen);
         });
@@ -104,6 +110,9 @@
         megaWrap.addEventListener('mouseenter', function () {
             if (window.innerWidth >= 1024) {
                 clearTimeout(megaCloseTimer);
+                if (megaPanel.hidden) {
+                    openedByHoverAt = Date.now();
+                }
                 setMegaOpen(true);
             }
         });

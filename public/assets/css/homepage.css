@@ -271,7 +271,7 @@ p, li {
     align-items: center;
     justify-content: space-between;
     gap: 20px;
-    min-height: 74px;
+    min-height: 78px;
     position: relative;
     min-width: 0;
 }
@@ -279,24 +279,24 @@ p, li {
 .brand-link {
     display: inline-flex;
     align-items: center;
-    gap: 9px;
+    gap: 11px;
     min-width: 0;
     flex-shrink: 0;
 }
 
 .brand-link img {
-    width: 32px;
-    height: 32px;
+    width: 42px;
+    height: 42px;
     object-fit: contain;
     flex-shrink: 0;
 }
 
 .brand-name {
     font-family: var(--aza-font);
-    font-size: 17.5px;
-    font-weight: 700;
+    font-size: 20px;
+    font-weight: 800;
     color: var(--aza-ink);
-    letter-spacing: -0.025em;
+    letter-spacing: -0.03em;
     white-space: nowrap;
 }
 
@@ -349,13 +349,14 @@ p, li {
 .mega-panel {
     position: absolute;
     top: calc(100% + 1px);
-    left: 0;
-    right: 0;
+    left: 24px;
+    right: 24px;
     background: #FFFFFF;
     border: 1px solid var(--aza-border);
-    border-radius: 0 0 12px 12px;
-    box-shadow: var(--aza-shadow-shot);
-    padding: 24px 28px;
+    border-radius: 12px;
+    box-shadow: 0 24px 56px rgba(11, 22, 65, 0.12);
+    padding: 0;
+    overflow: hidden;
     z-index: 250;
 }
 
@@ -365,15 +366,39 @@ p, li {
 
 .mega-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) 240px;
-    gap: 24px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 28px;
+    padding: 28px 32px 24px;
+}
+
+.mega-col {
+    min-width: 0;
 }
 
 .mega-col-title {
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--aza-muted);
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: var(--mega-accent, var(--aza-ink));
+    padding-bottom: 10px;
     margin: 0 0 10px;
+    border-bottom: 2px solid var(--mega-accent, var(--aza-cobalt));
+}
+
+.mega-col-sales {
+    --mega-accent: #0891B2;
+}
+
+.mega-col-inventory {
+    --mega-accent: #BE185D;
+}
+
+.mega-col-finance {
+    --mega-accent: #1F65D6;
+}
+
+.mega-col-people {
+    --mega-accent: #059669;
 }
 
 .mega-list {
@@ -381,49 +406,49 @@ p, li {
     margin: 0;
     padding: 0;
     display: grid;
-    gap: 4px;
+    gap: 2px;
 }
 
-.mega-item-link {
+.mega-link {
     display: flex;
-    flex-direction: column;
-    padding: 8px 10px;
+    align-items: center;
+    min-height: 36px;
+    padding: 6px 8px;
+    margin: 0 -8px;
     border-radius: 6px;
-    transition: background-color 0.14s ease;
-}
-
-.mega-item-link:hover {
-    background: var(--aza-surface);
-}
-
-.mega-item-title {
-    font-size: 13.5px;
+    font-size: 14px;
     font-weight: 600;
     color: var(--aza-ink);
+    transition: background-color 0.14s ease, color 0.14s ease;
 }
 
-.mega-item-desc {
-    font-size: 12.5px;
-    color: var(--aza-muted);
-    line-height: 1.4;
-}
-
-.mega-aside {
+.mega-link:hover {
     background: var(--aza-surface);
-    border: 1px solid var(--aza-border);
-    border-radius: 10px;
-    padding: 18px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 14px;
+    color: var(--aza-cobalt);
 }
 
-.mega-aside p {
-    margin: 0;
-    font-size: 13px;
-    color: var(--aza-text);
-    line-height: 1.55;
+.mega-footer {
+    background: #F8FAFC;
+    border-top: 1px solid var(--aza-border);
+    padding: 14px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.mega-footer-links {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--aza-muted);
+}
+
+.mega-footer-links a:hover {
+    color: var(--aza-ink);
+    text-decoration: underline;
 }
 
 .header-actions {
@@ -647,6 +672,22 @@ p, li {
     font-size: 13.5px;
     font-weight: 500;
     color: var(--aza-muted);
+}
+
+.hero-accent {
+    position: relative;
+    display: inline-block;
+    white-space: nowrap;
+}
+
+.hero-accent-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -5px;
+    width: 100%;
+    height: 12px;
+    pointer-events: none;
 }
 
 .hero-visual {
@@ -1564,17 +1605,17 @@ p, li {
     }
 
     .header-bar {
-        min-height: 62px;
+        min-height: 66px;
         gap: 10px;
     }
 
     .brand-link img {
-        width: 28px;
-        height: 28px;
+        width: 34px;
+        height: 34px;
     }
 
     .brand-name {
-        font-size: 16px;
+        font-size: 17.5px;
     }
 
     .hero-center h1 {

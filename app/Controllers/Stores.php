@@ -96,6 +96,12 @@ class Stores extends Secure_Controller
             'created_at' => date('Y-m-d H:i:s'),
             'updated_at' => date('Y-m-d H:i:s'),
         ];
+        if ($db->fieldExists('base_currency_code', 'organizations')) {
+            $insertData['base_currency_code'] = 'TZS';
+        }
+        if ($db->fieldExists('currency_symbol', 'organizations')) {
+            $insertData['currency_symbol'] = 'TZS';
+        }
 
         $db->table('organizations')->insert($insertData);
         $newOrgId = (int) $db->insertID();
