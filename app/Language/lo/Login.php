@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'company_code'                  => '',
     'gcaptcha'                      => 'ຂ້ອຍບໍ່ແມ່ນເຄື່ອງຈັກ.',
     'go'                            => 'Go',
     'initialization_message'        => '',
@@ -8,6 +9,7 @@ return [
     'initialize'                    => '',
     'invalid_gcaptcha'              => 'ຍັງບໍ່ໄດ້ຕິກ ຂ້ອຍບໍ່ແມ່ນເຄື່ອງຈັກ.',
     'invalid_installation'          => 'ການຕິດຕັ້ງມີຂໍ້ຜິດພາດ, ກະລຸນາກວດສອບ php.ini file.',
+    'invalid_phone_and_password'    => '',
     'invalid_username_and_password' => 'Username ຫຼື Password ບໍ່ຖືກຕ້ອງ.',
     'login'                         => 'ເຂົ້າລະບົບ',
     'logout'                        => '',
@@ -24,6 +26,7 @@ return [
     'migration_required'            => '',
     'migration_running'             => '',
     'password'                      => 'Password',
+    'required_phone_number'         => '',
     'required_username'             => '',
     'too_many_attempts'             => 'ພະຍາຍາມຫຼາຍເກີນໄປ. ກະລຸນາລໍຖ້າບຶດໜຶ່ງ ແລ້ວລອງໃໝ່ອີກຄັ້ງ.',
     'username'                      => 'Username',

@@ -5,18 +5,16 @@ namespace App\Libraries;
 use CodeIgniter\Database\BaseConnection;
 use Config\Database;
 use InvalidArgumentException;
+use RuntimeException;
 
 class TenantProvisioningService
 {
-    private BaseConnection $db;
-
     private const DEFAULT_MODULES = [
         'trial'        => ['organization', 'reception', 'crm', 'accounting'],
         'basic'        => ['organization', 'reception', 'crm', 'accounting'],
         'professional' => ['organization', 'reception', 'crm', 'accounting', 'hr', 'procurement', 'inventory', 'assets'],
         'enterprise'   => ['organization', 'reception', 'crm', 'accounting', 'hr', 'procurement', 'inventory', 'assets', 'projects', 'advanced_bi'],
     ];
-
     private const ADMIN_MODULE_IDS = [
         'home',
         'customers',
@@ -40,6 +38,8 @@ class TenantProvisioningService
         'projects',
     ];
 
+    private BaseConnection $db;
+
     public function __construct(?BaseConnection $db = null)
     {
         $this->db = $db ?? Database::connect();
@@ -47,7 +47,7 @@ class TenantProvisioningService
 
     public function registerOrganization(array $input): array
     {
-        $name = trim((string) ($input['name'] ?? ''));
+        $name          = trim((string) ($input['name'] ?? ''));
         $adminUsername = trim((string) ($input['admin_username'] ?? 'admin'));
         $adminPassword = (string) ($input['admin_password'] ?? '');
 
@@ -56,8 +56,8 @@ class TenantProvisioningService
         }
 
         $tenantCode = $this->resolveUniqueTenantCode((string) ($input['tenant_code'] ?? $name));
-        $planCode = trim((string) ($input['plan_code'] ?? 'trial'));
-        $planId = (int) ($input['plan_id'] ?? 0);
+        $planCode   = trim((string) ($input['plan_code'] ?? 'trial'));
+        $planId     = (int) ($input['plan_id'] ?? 0);
 
         $plan = $planId > 0
             ? $this->db->table('subscription_plans')->where('plan_id', $planId)->get()->getRowArray()
@@ -67,14 +67,14 @@ class TenantProvisioningService
             $plan = $this->db->table('subscription_plans')->orderBy('monthly_price', 'ASC')->get()->getRowArray();
         }
 
-        $now = date('Y-m-d H:i:s');
+        $now              = date('Y-m-d H:i:s');
         $resolvedPlanCode = $plan['code'] ?? 'trial';
-        $status = $resolvedPlanCode === 'trial' ? 'trial' : 'active';
-        $currencyCode = strtoupper(substr(trim((string) ($input['base_currency_code'] ?? 'USD')), 0, 3)) ?: 'USD';
-        $currencySymbol = trim((string) ($input['currency_symbol'] ?? '$')) ?: '$';
-        $fiscalMonth = max(1, min(12, (int) ($input['fiscal_year_start_month'] ?? 1)));
-        $timezone = trim((string) ($input['timezone'] ?? 'UTC')) ?: 'UTC';
-        $branchName = trim((string) ($input['branch_name'] ?? 'Head Office')) ?: 'Head Office';
+        $status           = $resolvedPlanCode === 'trial' ? 'trial' : 'active';
+        $currencyCode     = strtoupper(substr(trim((string) ($input['base_currency_code'] ?? 'USD')), 0, 3)) ?: 'USD';
+        $currencySymbol   = trim((string) ($input['currency_symbol'] ?? '$')) ?: '$';
+        $fiscalMonth      = max(1, min(12, (int) ($input['fiscal_year_start_month'] ?? 1)));
+        $timezone         = trim((string) ($input['timezone'] ?? 'UTC')) ?: 'UTC';
+        $branchName       = trim((string) ($input['branch_name'] ?? 'Head Office')) ?: 'Head Office';
 
         $this->db->transBegin();
 
@@ -178,6 +178,7 @@ class TenantProvisioningService
         }
 
         $modules = self::DEFAULT_MODULES[$resolvedPlanCode] ?? self::DEFAULT_MODULES['trial'];
+
         foreach ($modules as $moduleKey) {
             $this->db->table('tenant_module_entitlements')->insert([
                 'organization_id' => $organizationId,
@@ -191,7 +192,7 @@ class TenantProvisioningService
             'first_name'      => trim((string) ($input['admin_first_name'] ?? 'Admin')) ?: 'Admin',
             'last_name'       => trim((string) ($input['admin_last_name'] ?? $name)) ?: $name,
             'email'           => trim((string) ($input['admin_email'] ?? ($input['email'] ?? ''))),
-            'phone_number'    => trim((string) ($input['phone'] ?? '')),
+            'phone_number'    => trim((string) ($input['admin_phone'] ?? $input['phone'] ?? '')),
             'address_1'       => trim((string) ($input['address'] ?? '')),
             'organization_id' => $organizationId,
         ]);
@@ -221,7 +222,7 @@ class TenantProvisioningService
         if ($this->db->transStatus() === false) {
             $this->db->transRollback();
 
-            throw new \RuntimeException('Failed to provision organization.');
+            throw new RuntimeException('Failed to provision organization.');
         }
 
         $this->db->transCommit();
@@ -243,9 +244,9 @@ class TenantProvisioningService
         if ($slug === '') {
             $slug = 'org';
         }
-        $slug = substr($slug, 0, 40);
+        $slug      = substr($slug, 0, 40);
         $candidate = $slug;
-        $counter = 1;
+        $counter   = 1;
 
         while ($this->db->table('organizations')->where('tenant_code', $candidate)->countAllResults() > 0) {
             $counter++;
@@ -258,7 +259,8 @@ class TenantProvisioningService
     private function grantDefaultAdminPermissions(int $personId, int $stockLocationId): void
     {
         $existingPermissions = $this->db->table('permissions')->select('permission_id, module_id')->get()->getResultArray();
-        $permissionMap = [];
+        $permissionMap       = [];
+
         foreach ($existingPermissions as $perm) {
             $permissionMap[$perm['permission_id']] = $perm['module_id'];
         }
@@ -276,6 +278,7 @@ class TenantProvisioningService
         }
 
         $grants = [];
+
         foreach (self::ADMIN_MODULE_IDS as $moduleId) {
             if (isset($permissionMap[$moduleId])) {
                 $grants[] = [

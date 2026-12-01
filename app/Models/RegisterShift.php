@@ -6,10 +6,10 @@ use CodeIgniter\Model;
 
 class RegisterShift extends Model
 {
-    protected $table = 'register_shifts';
-    protected $primaryKey = 'register_shift_id';
+    protected $table            = 'register_shifts';
+    protected $primaryKey       = 'register_shift_id';
     protected $useAutoIncrement = true;
-    protected $allowedFields = [
+    protected $allowedFields    = [
         'employee_id',
         'location_id',
         'opened_at',
@@ -51,7 +51,7 @@ class RegisterShift extends Model
     public function getExpectedCash(int $shiftId): float
     {
         $salesPaymentsTable = $this->db->prefixTable('sales_payments');
-        $cashSales = $this->db->table('sales_payments')
+        $cashSales          = $this->db->table('sales_payments')
             ->select("SUM({$salesPaymentsTable}.payment_amount - COALESCE({$salesPaymentsTable}.cash_refund, 0)) AS amount", false)
             ->join('sales', 'sales.sale_id = sales_payments.sale_id')
             ->where('sales.register_shift_id', $shiftId)
@@ -69,7 +69,7 @@ class RegisterShift extends Model
         return (float) $shift['opening_cash'] + (float) ($cashSales->amount ?? 0) + (float) ($movements->amount ?? 0);
     }
 
-    public function openShift(int $employeeId, int $locationId, float $openingCash, ?string $note, ?int $witnessId = null): int|false
+    public function openShift(int $employeeId, int $locationId, float $openingCash, ?string $note, ?int $witnessId = null): false|int
     {
         if ($witnessId !== null && $witnessId === $employeeId) {
             return false;
@@ -77,7 +77,7 @@ class RegisterShift extends Model
 
         $this->db->transBegin();
         $activeKey = $employeeId . ':' . $locationId;
-        $active = $this->db->table('register_shifts')
+        $active    = $this->db->table('register_shifts')
             ->where('active_key', $activeKey)
             ->get()
             ->getRow();
@@ -110,10 +110,10 @@ class RegisterShift extends Model
         }
 
         $this->db->transBegin();
-        $table = $this->db->prefixTable('register_shifts');
+        $table       = $this->db->prefixTable('register_shifts');
         $lockedShift = $this->db->query(
             "SELECT register_shift_id FROM {$table} WHERE register_shift_id = ? AND active_key IS NOT NULL FOR UPDATE",
-            [$shiftId]
+            [$shiftId],
         )->getRow();
 
         if ($lockedShift === null) {
@@ -123,9 +123,9 @@ class RegisterShift extends Model
         }
 
         $expectedCash = $this->getExpectedCash($shiftId);
-        $variance = $closingCash - $expectedCash;
-        $hasVariance = abs(round($variance, 2)) > 0.0;
-        $now = date('Y-m-d H:i:s');
+        $variance     = $closingCash - $expectedCash;
+        $hasVariance  = abs(round($variance, 2)) > 0.0;
+        $now          = date('Y-m-d H:i:s');
         $this->db->table('register_shifts')
             ->where('register_shift_id', $shiftId)
             ->where('active_key IS NOT NULL', null, false)

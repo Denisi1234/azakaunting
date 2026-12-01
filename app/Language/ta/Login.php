@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'company_code'                  => '',
     'gcaptcha'                      => 'ரோபோ ஸ்கிரிப்ட்கள் அல்ல.',
     'go'                            => 'செல்',
     'initialization_message'        => '',
@@ -8,6 +9,7 @@ return [
     'initialize'                    => '',
     'invalid_gcaptcha'              => 'நீங்கள் தானியங்கி அல்ல என்பதை உறுதி செய்யவும்.',
     'invalid_installation'          => 'நிறுவியத்தில் தவறு , php.ini கோப்பை சரி பார்க்கவும் .',
+    'invalid_phone_and_password'    => '',
     'invalid_username_and_password' => 'பயனர்பெயர் அல்லது கடவுச்சொல் தவறு.',
     'login'                         => 'உள்நுழைய',
     'logout'                        => 'விடுபதிகை',
@@ -24,6 +26,7 @@ return [
     'migration_required'            => '',
     'migration_running'             => '',
     'password'                      => 'கடவுச்சொல்',
+    'required_phone_number'         => '',
     'required_username'             => '',
     'too_many_attempts'             => 'பல முறை முயற்சி செய்யப்பட்டது. தயவுசெய்து சிறிது நேரம் காத்திருந்து மீண்டும் முயற்சிக்கவும்.',
     'username'                      => 'பயனர்பெயர்',

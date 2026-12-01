@@ -20,6 +20,30 @@ class PurchaseOrder extends Model
     protected $useAutoIncrement = true;
     protected $allowedFields    = [];
 
+    public function getReplenishmentItems(int $organizationId, int $locationId): array
+    {
+        $incoming = $this->db->table('purchase_order_items AS lines')
+            ->select('lines.item_id, SUM(GREATEST(lines.ordered_quantity - lines.received_quantity, 0)) AS incoming', false)
+            ->join('purchase_orders AS orders', 'orders.purchase_order_id = lines.purchase_order_id')
+            ->where('orders.location_id', $locationId)
+            ->whereIn('orders.status', ['draft', 'pending_approval', 'approved', 'sent_to_supplier', 'partially_received'])
+            ->groupBy('lines.item_id')
+            ->getCompiledSelect();
+
+        return $this->db->table('items AS items')
+            ->select('items.item_id, items.name, items.item_number, items.supplier_id, items.cost_price, items.reorder_level')
+            ->select('COALESCE(stock.quantity, 0) AS on_hand, COALESCE(planned.incoming, 0) AS incoming', false)
+            ->join('item_quantities AS stock', 'stock.item_id = items.item_id AND stock.location_id = ' . $locationId, 'left')
+            ->join('(' . $incoming . ') AS planned', 'planned.item_id = items.item_id', 'left', false)
+            ->where('items.organization_id', $organizationId)
+            ->where('items.deleted', 0)
+            ->where('items.stock_type', 0)
+            ->where('items.reorder_level >', 0)
+            ->where('COALESCE(stock.quantity, 0) + COALESCE(planned.incoming, 0) < items.reorder_level', null, false)
+            ->orderBy('items.name')
+            ->get()->getResultArray();
+    }
+
     public function createDraft(array $cart, int $supplierId, int $locationId, int $employeeId, ?string $comment, ?string $expectedDate, array $options = []): int
     {
         if ($cart === [] || $supplierId < 1 || $locationId < 1 || ! model(Supplier::class)->exists($supplierId)) {

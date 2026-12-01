@@ -88,7 +88,7 @@ class Sales extends Secure_Controller
     {
         $this->session->set('allow_temp_items', 1);
 
-        $locations = $this->stock_location->get_allowed_locations('sales');
+        $locations  = $this->stock_location->get_allowed_locations('sales');
         $locationId = (int) $this->sale_lib->get_sale_location();
         if ($locationId <= 0) {
             $locationId = $locations !== [] ? (int) array_key_first($locations) : 1;
@@ -100,7 +100,7 @@ class Sales extends Secure_Controller
         $employeeId  = (int) $this->employee->get_logged_in_employee_info()->person_id;
         $activeShift = model(RegisterShift::class)->getActive($employeeId, $locationId);
 
-        $db = Database::connect();
+        $db         = Database::connect();
         $categories = $db->table('items')
             ->select('category')
             ->distinct()
@@ -163,6 +163,7 @@ class Sales extends Secure_Controller
         $rows = $builder->orderBy('items.name', 'ASC')->limit(200)->get()->getResultArray();
 
         $products = [];
+
         foreach ($rows as $row) {
             $picFilename = trim((string) ($row['pic_filename'] ?? ''));
             $imageUrl    = '';
@@ -274,7 +275,7 @@ class Sales extends Secure_Controller
             SALE_TYPE_POS,
             $payments,
             0,
-            $taxDetails
+            $taxDetails,
         );
 
         if ($saleIdNum === NEW_ENTRY || $saleIdNum < 0) {
@@ -860,7 +861,7 @@ class Sales extends Secure_Controller
             return $this->reload($data);
         }
 
-        $isReturnMode       = $this->sale_lib->get_mode() === 'return'
+        $isReturnMode = $this->sale_lib->get_mode() === 'return'
             || (float) $this->sale_lib->get_total() < 0;
         $amountTenderedRule = $isReturnMode ? 'trim|required|decimal_locale' : 'trim|required|decimal_locale|nonNegativeDecimal';
 

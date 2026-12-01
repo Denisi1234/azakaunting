@@ -2,13 +2,14 @@
 
 namespace App\Filters;
 
+use App\Libraries\LoginPhone;
 use CodeIgniter\Filters\FilterInterface;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
 
 /**
- * Rate limits login/migrate POST attempts by IP and submitted username to
+ * Rate limits login/migrate POST attempts by IP and submitted phone number to
  * mitigate brute-force/credential-stuffing. Backed by CodeIgniter's
  * cache-based Throttler, so limits are per-server (not shared on file cache).
  *
@@ -44,18 +45,17 @@ class Throttle implements FilterInterface
         $throttler = Services::throttler();
         $secret    = checkThrottleEncryption();
 
-        $ipKey       = 'login-ip-' . hash_hmac('sha256', $request->getIPAddress(), $secret);
-        $rawUsername = $request->getPost('username');
-        $username    = is_scalar($rawUsername) ? strtolower((string) $rawUsername) : '';
-        $usernameKey = $username !== '' ? 'login-user-' . hash_hmac('sha256', $username, $secret) : null;
+        $ipKey    = 'login-ip-' . hash_hmac('sha256', $request->getIPAddress(), $secret);
+        $rawPhone = $request->getPost('phone_number');
+        $phone    = is_string($rawPhone) ? LoginPhone::normalize($rawPhone) : null;
+        $phoneKey = $phone === null ? null : 'login-user-' . hash_hmac('sha256', $phone, $secret);
 
-        $ipOk       = $throttler->check($ipKey, $capacity, $seconds);
-        $usernameOk = $usernameKey === null || $throttler->check($usernameKey, $capacity, $seconds);
+        $ipOk    = $throttler->check($ipKey, $capacity, $seconds);
+        $phoneOk = $phoneKey === null || $throttler->check($phoneKey, $capacity, $seconds);
 
-        if (!$ipOk || !$usernameOk) {
-            log_message('warning', 'Login throttled for IP {ip} (username: {username})', [
-                'ip'       => $request->getIPAddress(),
-                'username' => $username !== '' ? $username : '(none)',
+        if (! $ipOk || ! $phoneOk) {
+            log_message('warning', 'Login throttled for IP {ip}', [
+                'ip' => $request->getIPAddress(),
             ]);
 
             return service('response')

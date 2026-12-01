@@ -7,10 +7,10 @@ use CodeIgniter\Model;
 
 class StockTransfer extends Model
 {
-    protected $table = 'stock_transfers';
-    protected $primaryKey = 'transfer_id';
+    protected $table            = 'stock_transfers';
+    protected $primaryKey       = 'transfer_id';
     protected $useAutoIncrement = true;
-    protected $allowedFields = [];
+    protected $allowedFields    = [];
 
     public function createRequest(array $cart, int $sourceLocationId, int $destinationLocationId, int $employeeId, ?string $comment): int
     {
@@ -19,8 +19,9 @@ class StockTransfer extends Model
         }
 
         $items = [];
+
         foreach ($cart as $cartItem) {
-            $itemId = (int) ($cartItem['item_id'] ?? 0);
+            $itemId   = (int) ($cartItem['item_id'] ?? 0);
             $quantity = (float) ($cartItem['quantity'] ?? 0);
             if ($itemId < 1 || ! is_finite($quantity) || $quantity <= 0 || $quantity > 1.0e14) {
                 return -1;
@@ -30,23 +31,24 @@ class StockTransfer extends Model
 
         $this->db->transStart();
         $this->db->table('stock_transfers')->insert([
-            'source_location_id' => $sourceLocationId,
+            'source_location_id'      => $sourceLocationId,
             'destination_location_id' => $destinationLocationId,
-            'created_by' => $employeeId,
-            'status' => 'requested',
-            'comment' => $comment,
-            'created_at' => date('Y-m-d H:i:s'),
+            'created_by'              => $employeeId,
+            'status'                  => 'requested',
+            'comment'                 => $comment,
+            'created_at'              => date('Y-m-d H:i:s'),
         ]);
         $transferId = (int) $this->db->insertID();
         $this->db->table('stock_transfers')->where('transfer_id', $transferId)
             ->update(['transfer_number' => 'TR-' . str_pad((string) $transferId, 8, '0', STR_PAD_LEFT)]);
+
         foreach ($items as $itemId => $quantity) {
             $this->db->table('stock_transfer_items')->insert([
-                'transfer_id' => $transferId,
-                'item_id' => $itemId,
-                'requested_quantity' => $quantity,
+                'transfer_id'         => $transferId,
+                'item_id'             => $itemId,
+                'requested_quantity'  => $quantity,
                 'dispatched_quantity' => 0,
-                'received_quantity' => 0,
+                'received_quantity'   => 0,
             ]);
         }
         $this->db->transComplete();
@@ -98,12 +100,14 @@ class StockTransfer extends Model
         $transfer = $this->db->query('SELECT * FROM ' . $this->db->prefixTable('stock_transfers') . ' WHERE transfer_id = ? FOR UPDATE', [$transferId])->getRow();
         if ($transfer === null || $transfer->status !== 'requested' || (int) $transfer->created_by === $employeeId) {
             $this->db->transRollback();
+
             return false;
         }
         $this->db->table('stock_transfers')->where('transfer_id', $transferId)->update([
             'status' => 'approved', 'approved_by' => $employeeId, 'approved_at' => date('Y-m-d H:i:s'),
         ]);
         $this->db->transComplete();
+
         return $this->db->transStatus();
     }
 
@@ -113,26 +117,30 @@ class StockTransfer extends Model
         $transfer = $this->db->query('SELECT * FROM ' . $this->db->prefixTable('stock_transfers') . ' WHERE transfer_id = ? FOR UPDATE', [$transferId])->getRow();
         if ($transfer === null || $transfer->status !== 'approved') {
             $this->db->transRollback();
+
             return false;
         }
 
         $items = $this->db->table('stock_transfer_items')->where('transfer_id', $transferId)->get()->getResultArray();
+
         foreach ($items as $item) {
             $quantityRow = $this->db->query('SELECT quantity FROM ' . $this->db->prefixTable('item_quantities') . ' WHERE item_id = ? AND location_id = ? FOR UPDATE', [$item['item_id'], $transfer->source_location_id])->getRow();
             if ($quantityRow === null || (float) $quantityRow->quantity < (float) $item['requested_quantity']) {
                 $this->db->transRollback();
+
                 return false;
             }
         }
 
         $itemQuantity = model(Item_quantity::class);
-        $inventory = model(Inventory::class);
+        $inventory    = model(Inventory::class);
+
         foreach ($items as $item) {
             $quantity = (float) $item['requested_quantity'];
             $itemQuantity->changeQuantity((int) $item['item_id'], (int) $transfer->source_location_id, -$quantity);
             $inventory->insert([
-                'trans_date' => date('Y-m-d H:i:s'), 'trans_items' => $item['item_id'], 'trans_user' => $employeeId,
-                'trans_location' => $transfer->source_location_id, 'trans_comment' => 'Transfer ' . $transfer->transfer_number . ' dispatch',
+                'trans_date'      => date('Y-m-d H:i:s'), 'trans_items' => $item['item_id'], 'trans_user' => $employeeId,
+                'trans_location'  => $transfer->source_location_id, 'trans_comment' => 'Transfer ' . $transfer->transfer_number . ' dispatch',
                 'trans_inventory' => -$quantity,
             ], false);
             $this->db->table('stock_transfer_items')->where('transfer_item_id', $item['transfer_item_id'])->update(['dispatched_quantity' => $quantity]);
@@ -141,6 +149,7 @@ class StockTransfer extends Model
             'status' => 'in_transit', 'dispatched_by' => $employeeId, 'dispatched_at' => date('Y-m-d H:i:s'),
         ]);
         $this->db->transComplete();
+
         return $this->db->transStatus();
     }
 
@@ -150,29 +159,33 @@ class StockTransfer extends Model
         $transfer = $this->db->query('SELECT * FROM ' . $this->db->prefixTable('stock_transfers') . ' WHERE transfer_id = ? FOR UPDATE', [$transferId])->getRow();
         if ($transfer === null || ! in_array($transfer->status, ['in_transit', 'partially_received'], true)) {
             $this->db->transRollback();
+
             return false;
         }
-        $items = $this->db->table('stock_transfer_items')->where('transfer_id', $transferId)->get()->getResultArray();
-        $itemQuantity = model(Item_quantity::class);
-        $inventory = model(Inventory::class);
+        $items          = $this->db->table('stock_transfer_items')->where('transfer_id', $transferId)->get()->getResultArray();
+        $itemQuantity   = model(Item_quantity::class);
+        $inventory      = model(Inventory::class);
         $hasOutstanding = false;
+
         foreach ($items as $item) {
-            $itemId = (int) $item['item_id'];
+            $itemId   = (int) $item['item_id'];
             $quantity = $receivedQuantities[$itemId] ?? 0;
             if (! is_numeric($quantity) || ! is_finite((float) $quantity) || (float) $quantity < 0) {
                 $this->db->transRollback();
+
                 return false;
             }
             $remaining = (float) $item['dispatched_quantity'] - (float) $item['received_quantity'];
             if ((float) $quantity > $remaining) {
                 $this->db->transRollback();
+
                 return false;
             }
             if ((float) $quantity > 0) {
                 $itemQuantity->changeQuantity($itemId, (int) $transfer->destination_location_id, (float) $quantity);
                 $inventory->insert([
-                    'trans_date' => date('Y-m-d H:i:s'), 'trans_items' => $itemId, 'trans_user' => $employeeId,
-                    'trans_location' => $transfer->destination_location_id, 'trans_comment' => 'Transfer ' . $transfer->transfer_number . ' receipt',
+                    'trans_date'      => date('Y-m-d H:i:s'), 'trans_items' => $itemId, 'trans_user' => $employeeId,
+                    'trans_location'  => $transfer->destination_location_id, 'trans_comment' => 'Transfer ' . $transfer->transfer_number . ' receipt',
                     'trans_inventory' => (float) $quantity,
                 ], false);
                 $receivedTotal = (float) $item['received_quantity'] + (float) $quantity;
@@ -183,11 +196,12 @@ class StockTransfer extends Model
         }
         if ($finalize && $hasOutstanding && (strlen(trim((string) $discrepancy)) < 5 || strlen(trim((string) $discrepancy)) > 255)) {
             $this->db->transRollback();
+
             return false;
         }
         if ($finalize) {
             $this->db->table('stock_transfers')->where('transfer_id', $transferId)->update([
-                'status' => 'received', 'received_by' => $employeeId, 'received_at' => date('Y-m-d H:i:s'),
+                'status'           => 'received', 'received_by' => $employeeId, 'received_at' => date('Y-m-d H:i:s'),
                 'discrepancy_note' => $hasOutstanding ? trim((string) $discrepancy) : null,
             ]);
         } else {
@@ -196,6 +210,7 @@ class StockTransfer extends Model
             ]);
         }
         $this->db->transComplete();
+
         return $this->db->transStatus();
     }
 
@@ -209,13 +224,15 @@ class StockTransfer extends Model
         $transfer = $this->db->query('SELECT * FROM ' . $this->db->prefixTable('stock_transfers') . ' WHERE transfer_id = ? FOR UPDATE', [$transferId])->getRow();
         if ($transfer === null || ! in_array($transfer->status, ['requested', 'approved'], true)) {
             $this->db->transRollback();
+
             return false;
         }
         $this->db->table('stock_transfers')->where('transfer_id', $transferId)->update([
-            'status' => 'cancelled', 'cancelled_by' => $employeeId, 'cancelled_at' => date('Y-m-d H:i:s'),
+            'status'              => 'cancelled', 'cancelled_by' => $employeeId, 'cancelled_at' => date('Y-m-d H:i:s'),
             'cancellation_reason' => $reason,
         ]);
         $this->db->transComplete();
+
         return $this->db->transStatus();
     }
 }

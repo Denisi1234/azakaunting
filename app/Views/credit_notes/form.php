@@ -9,14 +9,13 @@
 /** @var array $locations */
 /** @var string|null $success */
 /** @var string|null $error */
-
-$isEdit = $note !== null;
-$oldItems = old('items', []);
-$formItems = is_array($oldItems) && $oldItems !== [] ? $oldItems : $items;
-$creditDate = old('credit_date', $note->credit_date ?? date('Y-m-d'));
-$reason = old('reason', $note->reason ?? '');
-$notes = old('notes', $note->notes ?? '');
-$restock = (bool) old('restock', $note->restock ?? false);
+$isEdit            = $note !== null;
+$oldItems          = old('items', []);
+$formItems         = is_array($oldItems) && $oldItems !== [] ? $oldItems : $items;
+$creditDate        = old('credit_date', $note->credit_date ?? date('Y-m-d'));
+$reason            = old('reason', $note->reason ?? '');
+$notes             = old('notes', $note->notes ?? '');
+$restock           = (bool) old('restock', $note->restock ?? false);
 $restockLocationId = (int) old('restock_location_id', $note->restock_location_id ?? 0);
 ?>
 
@@ -148,15 +147,15 @@ $restockLocationId = (int) old('restock_location_id', $note->restock_location_id
                         <tbody>
                             <?php foreach ($sale_lines as $line): ?>
                                 <?php
-                                $lineNumber = (int) $line['line'];
-                                $item = $formItems[$lineNumber] ?? null;
-                                $available = (float) $line['available_quantity'];
-                                $quantity = $item['quantity'] ?? 0;
-                                $unitPrice = $item['unit_price'] ?? $line['item_unit_price'];
-                                $discount = $item['discount'] ?? $line['discount'];
+                                $lineNumber   = (int) $line['line'];
+                                $item         = $formItems[$lineNumber] ?? null;
+                                $available    = (float) $line['available_quantity'];
+                                $quantity     = $item['quantity'] ?? 0;
+                                $unitPrice    = $item['unit_price'] ?? $line['item_unit_price'];
+                                $discount     = $item['discount'] ?? $line['discount'];
                                 $discountType = (int) ($item['discount_type'] ?? $line['discount_type']);
-                                $taxAmount = $item['tax_amount'] ?? 0;
-                                $description = $item['description'] ?? $line['description'];
+                                $taxAmount    = $item['tax_amount'] ?? 0;
+                                $description  = $item['description'] ?? $line['description'];
                                 ?>
                                 <tr data-original-quantity="<?= esc($line['quantity_purchased']) ?>" data-original-tax="<?= esc($line['tax_amount']) ?>">
                                     <td>

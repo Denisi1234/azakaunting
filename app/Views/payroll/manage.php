@@ -19,7 +19,9 @@ $(document).ready(function() {
                 } else {
                     alert(response.message);
                 }
-            }, 'json');
+            }, 'json').fail(function(xhr) {
+                alert(xhr.responseJSON?.message || 'Payroll approval failed. Please try again.');
+            });
         }
     };
 
@@ -31,7 +33,9 @@ $(document).ready(function() {
                 } else {
                     alert(response.message);
                 }
-            }, 'json');
+            }, 'json').fail(function(xhr) {
+                alert(xhr.responseJSON?.message || 'Could not mark payroll as paid. Please try again.');
+            });
         }
     };
 });

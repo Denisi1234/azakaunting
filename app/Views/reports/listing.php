@@ -4,7 +4,6 @@
  * @var array $permission_ids
  * @var array $grants
  */
-
 $detailed_reports = [
     'reports_sales'      => 'detailed',
     'reports_receivings' => 'detailed',
@@ -27,7 +26,41 @@ if (isset($error)) {
 }
 ?>
 
-<div class="row">
+<style>
+    @media (max-width: 991px) {
+        .reports-directory {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 12px;
+            margin-inline: 0;
+        }
+
+        .reports-directory > [class*="col-md-"] {
+            min-width: 0;
+            padding-inline: 0;
+        }
+
+        .reports-directory .panel {
+            margin-bottom: 0;
+        }
+
+        .reports-directory .panel + .panel {
+            margin-top: 12px;
+        }
+
+        .reports-directory .list-group-item {
+            min-height: 44px;
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+
+        .reports-directory .list-group-item > .glyphicon {
+            flex-shrink: 0;
+        }
+    }
+</style>
+
+<div class="row reports-directory">
     <div class="col-md-4">
         <div class="panel panel-primary">
             <div class="panel-heading">
@@ -37,12 +70,12 @@ if (isset($error)) {
                 <?php foreach ($permission_ids as $permission_id) {
                     if (can_show_report($permission_id, ['inventory', 'receiving'])) {
                         $link = get_report_link($permission_id, 'graphical_summary');
-                ?>
+                        ?>
                         <a class="list-group-item" href="<?= $link['path'] ?>"><?= esc($link['label']) ?></a>
                 <?php
                     }
                 }
-                ?>
+?>
             </div>
         </div>
     </div>
@@ -63,18 +96,18 @@ if (isset($error)) {
             <div class="list-group">
                 <?php if (in_array('reports_sales', $permission_ids, true)) {
                     $location_profit_link = get_report_link('reports_locations', 'summary');
-                ?>
+                    ?>
                     <a class="list-group-item" href="<?= $location_profit_link['path'] ?>"><?= esc(lang('Reports.stock_location') . ' ' . lang('Reports.profit')) ?></a>
                 <?php } ?>
                 <?php foreach ($permission_ids as $permission_id) {
                     if (can_show_report($permission_id, ['inventory', 'receiving'])) {
                         $link = get_report_link($permission_id, 'summary');
-                ?>
+                        ?>
                         <a class="list-group-item" href="<?= $link['path'] ?>"><?= esc($link['label']) ?></a>
                 <?php
                     }
                 }
-                ?>
+?>
             </div>
         </div>
     </div>
@@ -88,17 +121,17 @@ if (isset($error)) {
                 <?php foreach ($detailed_reports as $report_name => $prefix) {
                     if (in_array($report_name, $permission_ids, true)) {
                         $link = get_report_link($report_name, $prefix);
-                ?>
+                        ?>
                         <a class="list-group-item" href="<?= $link['path'] ?>"><?= esc($link['label']) ?></a>
                         <?php if ($report_name === 'reports_sales') {
                             $item_sales_link = get_report_link('reports_item_sales', 'detailed', 'Reports.detailed_item_sales_report');
-                        ?>
+                            ?>
                             <a class="list-group-item" href="<?= $item_sales_link['path'] ?>"><?= esc($item_sales_link['label']) ?></a>
                         <?php } ?>
                 <?php
                     }
                 }
-                ?>
+?>
             </div>
         </div>
 
@@ -109,9 +142,9 @@ if (isset($error)) {
                 </div>
                 <div class="list-group">
                     <?php
-                    $inventory_low_report = get_report_link('reports_inventory_low');
-                    $inventory_summary_report = get_report_link('reports_inventory_summary');
-                    ?>
+    $inventory_low_report             = get_report_link('reports_inventory_low');
+            $inventory_summary_report = get_report_link('reports_inventory_summary');
+            ?>
                     <a class="list-group-item" href="<?= $inventory_low_report['path'] ?>"><?= esc($inventory_low_report['label']) ?></a>
                     <a class="list-group-item" href="<?= $inventory_summary_report['path'] ?>"><?= esc($inventory_summary_report['label']) ?></a>
                 </div>

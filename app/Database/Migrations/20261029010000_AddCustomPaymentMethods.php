@@ -10,7 +10,7 @@ class AddCustomPaymentMethods extends Migration
     {
         $this->db->table('app_config')->ignore(true)->insert([
             'key'   => 'custom_payment_methods',
-            'value' => '[]'
+            'value' => '[]',
         ]);
     }
 

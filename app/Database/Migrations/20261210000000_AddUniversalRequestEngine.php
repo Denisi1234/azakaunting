@@ -9,9 +9,9 @@ class AddUniversalRequestEngine extends Migration
     private function tableExists(string $table): bool
     {
         $realTable = $this->db->prefixTable($table);
-        $row = $this->db->query(
+        $row       = $this->db->query(
             'SELECT COUNT(*) AS cnt FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?',
-            [$this->db->database, $realTable]
+            [$this->db->database, $realTable],
         )->getRow();
 
         return (int) ($row->cnt ?? 0) > 0;
@@ -20,9 +20,9 @@ class AddUniversalRequestEngine extends Migration
     private function columnExists(string $table, string $column): bool
     {
         $realTable = $this->db->prefixTable($table);
-        $row = $this->db->query(
+        $row       = $this->db->query(
             'SELECT COUNT(*) AS cnt FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?',
-            [$this->db->database, $realTable, $column]
+            [$this->db->database, $realTable, $column],
         )->getRow();
 
         return (int) ($row->cnt ?? 0) > 0;
@@ -48,6 +48,7 @@ class AddUniversalRequestEngine extends Migration
                 'sla_due_at'         => ['type' => 'DATETIME', 'null' => true, 'default' => null],
                 'fulfilled_at'       => ['type' => 'DATETIME', 'null' => true, 'default' => null],
             ];
+
             foreach ($columns as $column => $definition) {
                 $this->addColumnIfMissing('universal_requests', $column, $definition);
             }

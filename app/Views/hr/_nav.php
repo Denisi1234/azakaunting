@@ -4,7 +4,64 @@ $isComp   = in_array($activeHr, ['allowances', 'deductions', 'loans', 'bulk_reco
 $isChange = in_array($activeHr, ['status_changes', 'particular_changes'], true);
 $isOrg    = in_array($activeHr, ['departments', 'designations', 'stations', 'banks'], true);
 ?>
-<ul class="nav nav-tabs print_hide" style="margin-bottom: 12px;">
+<style>
+.hr-nav-tabs {
+    border-bottom: 1px solid #cbd5e1;
+    margin-bottom: 12px;
+}
+.hr-nav-tabs::before,
+.hr-nav-tabs::after {
+    display: none !important;
+    content: none !important;
+}
+.hr-nav-tabs > li > a {
+    border-radius: 0 !important;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #1e293b;
+    font-weight: 600;
+}
+.hr-nav-tabs > li.active > a,
+.hr-nav-tabs > li.active > a:hover,
+.hr-nav-tabs > li.active > a:focus {
+    background: #0f766e !important;
+    color: #ffffff !important;
+    border-color: #0f766e !important;
+    box-shadow: none !important;
+}
+.hr-nav-tabs .dropdown-menu {
+    border-radius: 0 !important;
+}
+@media (max-width: 767px) {
+    .hr-nav-tabs {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 6px !important;
+        border-bottom: 0 !important;
+        overflow: visible !important;
+    }
+    .hr-nav-tabs > li {
+        float: none !important;
+        margin: 0 !important;
+        min-width: 0 !important;
+    }
+    .hr-nav-tabs > li > a {
+        min-height: 42px;
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 8px 10px !important;
+        font-size: 13px;
+        white-space: normal !important;
+    }
+    .hr-nav-tabs .dropdown-menu {
+        width: 100%;
+        min-width: 200px;
+    }
+}
+</style>
+<ul class="nav nav-tabs accounting-dropdown-tabs hr-nav-tabs print_hide">
     <li class="<?= $activeHr === 'employees' ? 'active' : '' ?>">
         <a href="<?= site_url('employees') ?>"><span class="glyphicon glyphicon-user">&nbsp;</span>All Employees</a>
     </li>

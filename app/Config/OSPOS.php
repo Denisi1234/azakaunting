@@ -5,7 +5,7 @@ namespace Config;
 use App\Models\Appconfig;
 use CodeIgniter\Cache\CacheInterface;
 use CodeIgniter\Config\BaseConfig;
-use Config\Database;
+use Exception;
 
 /**
  * This class holds the configuration options stored from the database so that on launch those settings can be cached
@@ -14,7 +14,7 @@ use Config\Database;
  */
 class OSPOS extends BaseConfig
 {
-    public array $settings = [];
+    public array $settings     = [];
     public string $commit_sha1 = 'dev';    // TODO: Travis scripts need to be updated to replace this with the commit hash on build
     private CacheInterface $cache;
 
@@ -25,15 +25,13 @@ class OSPOS extends BaseConfig
         $this->set_settings();
     }
 
-    /**
-     * @return void
-     */
     public function set_settings(): void
     {
         $cache = $this->cache->get('settings');
 
         if ($cache) {
             $this->settings = decode_array($cache);
+
             return;
         }
 
@@ -41,23 +39,25 @@ class OSPOS extends BaseConfig
             $db = Database::connect();
             $db->resetDataCache();
 
-            if (!$db->tableExists('app_config')) {
+            if (! $db->tableExists('app_config')) {
                 $this->settings = $this->getDefaultSettings();
+
                 return;
             }
 
             $appconfig = model(Appconfig::class);
+
             foreach ($appconfig->get_all()->getResult() as $app_config) {
                 $this->settings[$app_config->key] = $app_config->value;
             }
-            
+
             // Ensure sales_delivery_note_format always exists
             if (! array_key_exists('sales_delivery_note_format', $this->settings)) {
                 $this->settings['sales_delivery_note_format'] = 'DN-%Y-{DSEQ:5}';
             }
-            
+
             $this->cache->save('settings', encode_array($this->settings));
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             $this->settings = $this->getDefaultSettings();
         }
     }
@@ -65,20 +65,17 @@ class OSPOS extends BaseConfig
     private function getDefaultSettings(): array
     {
         return [
-            'language'                       => 'english',
-            'language_code'                  => 'en',
-            'company'                        => 'Home',
-            'barcode_type'                   => 'Code39',
-            'invoice_enable'                 => '1',
-            'work_order_enable'              => '0',
-            'theme'                          => 'flatly',
-            'sales_delivery_note_format'     => 'DN-%Y-{DSEQ:5}',
+            'language'                   => 'english',
+            'language_code'              => 'en',
+            'company'                    => 'Home',
+            'barcode_type'               => 'Code39',
+            'invoice_enable'             => '1',
+            'work_order_enable'          => '0',
+            'theme'                      => 'flatly',
+            'sales_delivery_note_format' => 'DN-%Y-{DSEQ:5}',
         ];
     }
 
-    /**
-     * @return void
-     */
     public function update_settings(): void
     {
         $this->cache->delete('settings');

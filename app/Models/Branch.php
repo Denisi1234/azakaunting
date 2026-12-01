@@ -6,10 +6,10 @@ use CodeIgniter\Model;
 
 class Branch extends Model
 {
-    protected $table = 'branches';
-    protected $primaryKey = 'branch_id';
+    protected $table            = 'branches';
+    protected $primaryKey       = 'branch_id';
     protected $useAutoIncrement = true;
-    protected $allowedFields = [
+    protected $allowedFields    = [
         'organization_id',
         'legal_entity_id',
         'code',
@@ -44,8 +44,8 @@ class Branch extends Model
         ?string $address = null,
         ?string $phone = null,
         string $timezone = 'UTC',
-        int $grantToEmployeeId = 0
-    ): int|false {
+        int $grantToEmployeeId = 0,
+    ): false|int {
         $this->db->transBegin();
 
         $this->db->table('stock_locations')->insert([

@@ -92,6 +92,159 @@ use App\Models\Employee;
     #overall_sale {
         margin-top: 12px;
     }
+
+    #focus_scan_button,
+    #show_keyboard_help {
+        display: none;
+    }
+
+    #mode_form .panel-body > ul {
+        gap: 6px;
+    }
+
+    #add_item_form .panel-body > ul > .first_li,
+    #add_item_form .item-search-li {
+        flex: 0 0 100%;
+        min-width: 0;
+    }
+
+    #add_item_form #item {
+        width: 100%;
+        min-height: 44px;
+        font-size: 16px;
+    }
+
+    #register:has(.register-empty) {
+        min-width: 0;
+    }
+
+    #register:has(.register-empty) thead {
+        display: none;
+    }
+
+    .register-empty .alert {
+        margin: 0;
+        text-align: center;
+    }
+
+    .quick-cash-row {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .quick-cash-row .quick-cash-btn {
+        flex: 1 0 48px;
+    }
+
+    .payment-action-row {
+        flex-wrap: wrap;
+    }
+
+    .payment-action-row .btn {
+        flex: 1 1 100%;
+        min-width: 0;
+        margin-top: 0;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .mobile-cart-action-total {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .sales-register-table-wrapper {
+        border: none !important;
+        background: transparent !important;
+        overflow-x: visible !important;
+    }
+    #register {
+        display: block !important;
+        width: 100% !important;
+    }
+    #register thead {
+        display: none !important;
+    }
+    #register tbody {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 10px !important;
+        width: 100% !important;
+    }
+    #register tbody tr:not(.register-empty):not(.mobile-cart-detail-row) {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+        gap: 8px 12px !important;
+        background: #ffffff !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 12px !important;
+        padding: 12px 14px !important;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05) !important;
+        margin-bottom: 8px !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+    }
+    #register tbody tr:not(.register-empty):not(.mobile-cart-detail-row) td:first-child {
+        grid-column: 2 !important;
+        justify-self: end !important;
+        border: none !important;
+        padding: 0 !important;
+    }
+    #register tbody tr:not(.register-empty):not(.mobile-cart-detail-row) td:first-child a {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 38px !important;
+        height: 38px !important;
+        border-radius: 8px !important;
+        background: #fee2e2 !important;
+        color: #dc2626 !important;
+    }
+    #register tbody tr:not(.register-empty):not(.mobile-cart-detail-row) td:nth-child(3) {
+        grid-column: 1 / -1 !important;
+        grid-row: 1 !important;
+        font-size: 15px !important;
+        font-weight: 700 !important;
+        color: #0f172a !important;
+        text-align: left !important;
+        border: none !important;
+        padding: 0 0 6px !important;
+        border-bottom: 1px solid #f1f5f9 !important;
+    }
+    #register tbody tr:not(.register-empty):not(.mobile-cart-detail-row) td:nth-child(2) {
+        grid-column: 1 !important;
+        text-align: left !important;
+        font-size: 12px !important;
+        color: #64748b !important;
+        border: none !important;
+        padding: 0 !important;
+    }
+    #register tbody tr:not(.register-empty):not(.mobile-cart-detail-row) td:not(:first-child):not(:nth-child(2)):not(:nth-child(3)) {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        border: none !important;
+        padding: 2px 0 !important;
+    }
+    #register tbody tr:not(.register-empty):not(.mobile-cart-detail-row) td[data-mobile-label]:before {
+        content: attr(data-mobile-label) !important;
+        font-size: 10px !important;
+        font-weight: 700 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.05em !important;
+        color: #94a3b8 !important;
+        margin-bottom: 2px !important;
+    }
+    #register tbody tr:not(.register-empty):not(.mobile-cart-detail-row) td input.form-control {
+        width: 100% !important;
+        min-height: 38px !important;
+        font-size: 16px !important;
+    }
 }
 @media (max-width: 1024px) {
     .quick-cash-row .quick-cash-btn {
@@ -134,30 +287,15 @@ helper('url');
                 <?= form_hidden('dinner_table', (string) ($selected_table ?? 0)) ?>
 
                 <li class="pull-right" style="margin-right: 5px;">
-                    <?= anchor('sales/quick', '<span class="glyphicon glyphicon-th-large">&nbsp;</span>Sale Terminal', ['class' => 'btn btn-success btn-sm', 'id' => 'sales_quick_pos_button', 'title' => 'Open fast Sale Terminal']) ?>
-                </li>
-
-                <li class="pull-right" style="margin-right: 5px;">
                     <?= anchor('register_shifts', '<span class="glyphicon glyphicon-time">&nbsp;</span>' . lang('Sales.shift_title'), ['class' => 'btn btn-default btn-sm', 'id' => 'sales_shift_button']) ?>
                 </li>
 
                 <li class="pull-right">
-                    <button id="new_item_button" class="btn btn-info btn-sm modal-dlg" data-btn-new="<?= lang('Common.new') ?>" data-btn-submit="<?= lang('Common.submit') ?>" data-href="<?= site_url('items/view') ?>" title="<?= lang(ucfirst($controller_name) . '.new_item') ?>">
+                    <button type="button" id="new_item_button" class="btn btn-info btn-sm modal-dlg" data-btn-new="<?= lang('Common.new') ?>" data-btn-submit="<?= lang('Common.submit') ?>" data-href="<?= site_url('items/view') ?>" title="<?= lang(ucfirst($controller_name) . '.new_item') ?>">
                         <span class="glyphicon glyphicon-tag">&nbsp;</span><?= lang(ucfirst($controller_name) . '.new_item') ?>
                     </button>
                 </li>
-                <?php
-                $employee = model(Employee::class);
-if ($employee->has_grant('reports_sales', session('person_id'))) {
-    ?>
-                    <li class="pull-right" style="margin-right: 5px;">
-                        <?= anchor(
-                            "{$controller_name}/manage",
-                            '<span class="glyphicon glyphicon-list-alt">&nbsp;</span>' . lang(ucfirst($controller_name) . '.takings'),
-                            ['class' => 'btn btn-primary btn-sm', 'id' => 'sales_takings_button', 'title' => lang(ucfirst($controller_name) . '.takings')],
-                        ) ?>
-                    </li>
-                <?php } ?>
+                <?php $employee = model(Employee::class); ?>
                 <?php if ($employee->has_grant('sales_change_price', session('person_id'))) { ?>
                     <li class="pull-right" style="margin-right: 5px;">
                         <?= anchor(
@@ -179,7 +317,7 @@ if ($employee->has_grant('reports_sales', session('person_id'))) {
                 <li class="pull-left first_li">
                     <label for="item" class="control-label"><?= lang(ucfirst($controller_name) . '.find_or_scan_item_or_receipt') ?></label>
                 </li>
-                <li class="pull-left">
+                <li class="pull-left item-search-li">
                     <?= form_input(['name' => 'item', 'id' => 'item', 'class' => 'form-control input-sm', 'size' => '50', 'tabindex' => ++$tabindex, 'autocomplete' => 'off']) ?>
                     <span class="ui-helper-hidden-accessible" role="status"></span>
                 </li>
@@ -260,7 +398,7 @@ if ($employee->has_grant('reports_sales', session('person_id'))) {
         <tbody id="cart_contents">
 
             <?php if (count($cart) === 0) { ?>
-                <tr>
+                <tr class="register-empty">
                     <td colspan="8">
                         <div class="alert alert-dismissible alert-info"><?= lang(ucfirst($controller_name) . '.no_items_in_cart') ?></div>
                     </td>
@@ -320,12 +458,12 @@ if ($employee->has_grant('reports_sales', session('person_id'))) {
                             <td>
                                 <div class="input-group">
                                     <?= form_input([
-                            'name'     => 'tax_rate',
-                            'class'    => 'form-control input-sm text-right',
-                            'value'    => to_decimals($item['tax_rate'] ?? 18.0),
-                            'tabindex' => ++$tabindex,
-                            'onClick'  => 'this.select();',
-                        ]) ?>
+                                        'name'     => 'tax_rate',
+                                        'class'    => 'form-control input-sm text-right',
+                                        'value'    => to_decimals($item['tax_rate'] ?? 18.0),
+                                        'tabindex' => ++$tabindex,
+                                        'onClick'  => 'this.select();',
+                                    ]) ?>
                                     <span class="input-group-addon"><b>%</b></span>
                                 </div>
                                 <?= form_hidden('discount', '0') ?>
@@ -488,11 +626,13 @@ if ($employee->has_grant('reports_sales', session('person_id'))) {
         <?php if ($mode === 'sale_quote') { ?>
             <?php
             $salesperson_options = [];
+
             foreach ($employees ?? [] as $employeeOption) {
                 $salesperson_options[$employeeOption['person_id']] = trim($employeeOption['first_name'] . ' ' . $employeeOption['last_name']);
             }
 
             $currency_options = [];
+
             foreach ($currencies ?? [] as $currencyOption) {
                 $currency_options[$currencyOption['currency_id']] = $currencyOption['currency_code'] . ' (' . $currencyOption['currency_symbol'] . ')';
             }

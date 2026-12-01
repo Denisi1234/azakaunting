@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'company_code'                  => '',
     'gcaptcha'                      => '我不是機器人。',
     'go'                            => '登入',
     'initialization_message'        => '',
@@ -8,6 +9,7 @@ return [
     'initialize'                    => '',
     'invalid_gcaptcha'              => '請確認您不是機器人。',
     'invalid_installation'          => '安裝不正確，請檢查您的php.ini文件。',
+    'invalid_phone_and_password'    => '',
     'invalid_username_and_password' => '帳號或密碼錯誤。',
     'login'                         => '登入',
     'logout'                        => '登出',
@@ -24,6 +26,7 @@ return [
     'migration_required'            => '',
     'migration_running'             => '',
     'password'                      => '密碼',
+    'required_phone_number'         => '',
     'required_username'             => '',
     'too_many_attempts'             => '嘗試次數過多。請稍候片刻後再試一次。',
     'username'                      => '帳號',

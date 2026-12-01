@@ -2,10 +2,8 @@
 
 namespace App\Models;
 
-use CodeIgniter\Database\ResultInterface;
 use CodeIgniter\Model;
 use Config\OSPOS;
-use DateTimeImmutable;
 use Exception;
 
 /**
@@ -13,11 +11,11 @@ use Exception;
  */
 class DeliveryNote extends Model
 {
-    protected $table = 'delivery_notes';
-    protected $primaryKey = 'delivery_note_id';
+    protected $table            = 'delivery_notes';
+    protected $primaryKey       = 'delivery_note_id';
     protected $useAutoIncrement = true;
-    protected $useSoftDeletes = false;
-    protected $allowedFields = [
+    protected $useSoftDeletes   = false;
+    protected $allowedFields    = [
         'delivery_note_number',
         'customer_id',
         'supplier_id',
@@ -53,7 +51,7 @@ class DeliveryNote extends Model
         'updated_at',
         'created_by',
         'updated_by',
-        'deleted'
+        'deleted',
     ];
 
     public function __construct()
@@ -81,14 +79,14 @@ class DeliveryNote extends Model
         $result = $builder->get()->getRow();
 
         if ($result) {
-            $result->customer_name = $result->customer->first_name && $result->customer->last_name ? $result->customer->first_name . ' ' . $result->customer->last_name : '';
-            $result->supplier_name = $result->supplier->first_name && $result->supplier->last_name ? $result->supplier->first_name . ' ' . $result->supplier->last_name : '';
-            $result->sales_order_number = $result->salesOrder->sale_id ?? $result->original_sales_order_number;
-            $result->invoice_number = $result->invoice->invoice_number ?? $result->original_invoice_number;
-            $result->quotation_number = $result->quotation->quote_number ?? $result->original_quotation_number;
-            $result->warehouse_name = $result->warehouse->location_name ?? '';
+            $result->customer_name        = $result->customer->first_name && $result->customer->last_name ? $result->customer->first_name . ' ' . $result->customer->last_name : '';
+            $result->supplier_name        = $result->supplier->first_name && $result->supplier->last_name ? $result->supplier->first_name . ' ' . $result->supplier->last_name : '';
+            $result->sales_order_number   = $result->salesOrder->sale_id ?? $result->original_sales_order_number;
+            $result->invoice_number       = $result->invoice->invoice_number ?? $result->original_invoice_number;
+            $result->quotation_number     = $result->quotation->quote_number ?? $result->original_quotation_number;
+            $result->warehouse_name       = $result->warehouse->location_name ?? '';
             $result->delivery_person_name = $result->deliveryPerson->first_name && $result->deliveryPerson->last_name ? $result->deliveryPerson->first_name . ' ' . $result->deliveryPerson->last_name : '';
-            $result->created_by_name = $result->createdBy->first_name && $result->createdBy->last_name ? $result->createdBy->first_name . ' ' . $result->createdBy->last_name : '';
+            $result->created_by_name      = $result->createdBy->first_name && $result->createdBy->last_name ? $result->createdBy->first_name . ' ' . $result->createdBy->last_name : '';
         }
 
         return $result;
@@ -105,8 +103,8 @@ class DeliveryNote extends Model
         $builder->select('COUNT(delivery_note_id) + 1 AS next_number');
         $builder->where('delivery_note_number LIKE', 'DN-' . $year . '-%');
 
-        $result = $builder->get()->getRow();
-        $nextNumber = (int)$result->next_number;
+        $result     = $builder->get()->getRow();
+        $nextNumber = (int) $result->next_number;
 
         return 'DN-' . $year . '-' . str_pad($nextNumber, 3, '0', STR_PAD_LEFT);
     }
@@ -116,9 +114,9 @@ class DeliveryNote extends Model
      */
     public function generate_unique_delivery_note_number(): string
     {
-        $year = date('Y');
+        $year        = date('Y');
         $maxAttempts = 10;
-        $attempts = 0;
+        $attempts    = 0;
 
         while ($attempts < $maxAttempts) {
             $deliveryNoteNumber = $this->get_next_delivery_note_number($year);
@@ -146,10 +144,10 @@ class DeliveryNote extends Model
         $this->db->transStart();
 
         $deliveryNoteData['created_at'] = date('Y-m-d H:i:s');
-        $deliveryNoteData['delivery_date'] = $deliveryNoteData['delivery_date'] ?? date('Y-m-d');
+        $deliveryNoteData['delivery_date'] ??= date('Y-m-d');
 
         // Auto-calculate remaining quantity
-        if (isset($deliveryNoteData['ordered_quantity']) && isset($deliveryNoteData['delivered_quantity'])) {
+        if (isset($deliveryNoteData['ordered_quantity'], $deliveryNoteData['delivered_quantity'])) {
             $deliveryNoteData['remaining_quantity'] = $deliveryNoteData['ordered_quantity'] - $deliveryNoteData['delivered_quantity'];
         }
 
@@ -159,12 +157,13 @@ class DeliveryNote extends Model
             $builder->where('delivery_note_id', $deliveryNoteData['delivery_note_id']);
             $builder->update($deliveryNoteData);
         } else {
-            if (!isset($deliveryNoteData['delivery_note_number'])) {
+            if (! isset($deliveryNoteData['delivery_note_number'])) {
                 $deliveryNoteData['delivery_note_number'] = $this->generate_unique_delivery_note_number();
             }
             $success = $builder->insert($deliveryNoteData);
             if ($success === false) {
                 $this->db->transRollback();
+
                 return -1;
             }
         }
@@ -184,7 +183,7 @@ class DeliveryNote extends Model
      */
     private function update_inventory(int $deliveryNoteId, array $deliveryNoteData): void
     {
-        $item = model(Item::class);
+        $item         = model(Item::class);
         $itemQuantity = model(Item_quantity::class);
 
         // For each product in the delivery note, update inventory
@@ -202,7 +201,7 @@ class DeliveryNote extends Model
      */
     public function get_delivery_notes_list(array $filters): array
     {
-        $config = config(OSPOS::class)->settings;
+        $config   = config(OSPOS::class)->settings;
         $decimals = totals_decimals();
 
         $builder = $this->db->table('delivery_notes AS dn');
@@ -210,20 +209,20 @@ class DeliveryNote extends Model
         $builder->join('people AS customer', 'dn.customer_id = customer.person_id', 'LEFT');
         $builder->join('people AS supplier', 'dn.supplier_id = supplier.person_id', 'LEFT');
 
-        if (!empty($filters['start_date']) && !empty($filters['end_date'])) {
+        if (! empty($filters['start_date']) && ! empty($filters['end_date'])) {
             $where = 'dn.delivery_date BETWEEN ' . $this->db->escape($filters['start_date']) . ' AND ' . $this->db->escape($filters['end_date']);
             $builder->where($where);
         }
 
-        if (!empty($filters['customer_id'])) {
+        if (! empty($filters['customer_id'])) {
             $builder->where('dn.customer_id', $filters['customer_id']);
         }
 
-        if (!empty($filters['supplier_id'])) {
+        if (! empty($filters['supplier_id'])) {
             $builder->where('dn.supplier_id', $filters['supplier_id']);
         }
 
-        if (!empty($filters['status'])) {
+        if (! empty($filters['status'])) {
             $builder->where('dn.status', $filters['status']);
         }
 
@@ -385,7 +384,7 @@ class DeliveryNote extends Model
      */
     public function search(string $search): array
     {
-        $config = config(OSPOS::class)->settings;
+        $config   = config(OSPOS::class)->settings;
         $decimals = totals_decimals();
 
         $builder = $this->db->table('delivery_notes AS dn');
@@ -414,10 +413,10 @@ class DeliveryNote extends Model
      */
     public function get_dashboard_data(): array
     {
-        $today = date('Y-m-d');
+        $today        = date('Y-m-d');
         $currentMonth = date('Y-m-01');
 
-        $config = config(OSPOS::class)->settings;
+        $config   = config(OSPOS::class)->settings;
         $decimals = totals_decimals();
 
         $sql = 'SELECT ' .
@@ -442,6 +441,6 @@ class DeliveryNote extends Model
             $today, $today, $today, $today,
         ])->getRow();
 
-        return (array)$result;
+        return (array) $result;
     }
 }

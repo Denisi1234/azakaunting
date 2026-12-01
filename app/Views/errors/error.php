@@ -1,7 +1,5 @@
 <?php
-/**
- * @var string $error
- */
+/** @var string $error */
 ?>
 
 <div class="error"><?= esc($error) ?></div>

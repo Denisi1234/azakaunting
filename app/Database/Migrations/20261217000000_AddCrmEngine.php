@@ -9,9 +9,9 @@ class AddCrmEngine extends Migration
     private function tableExists(string $table): bool
     {
         $realTable = $this->db->prefixTable($table);
-        $row = $this->db->query(
+        $row       = $this->db->query(
             'SELECT COUNT(*) AS cnt FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?',
-            [$this->db->database, $realTable]
+            [$this->db->database, $realTable],
         )->getRow();
 
         return (int) ($row->cnt ?? 0) > 0;
@@ -20,9 +20,9 @@ class AddCrmEngine extends Migration
     private function columnExists(string $table, string $column): bool
     {
         $realTable = $this->db->prefixTable($table);
-        $row = $this->db->query(
+        $row       = $this->db->query(
             'SELECT COUNT(*) AS cnt FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?',
-            [$this->db->database, $realTable, $column]
+            [$this->db->database, $realTable, $column],
         )->getRow();
 
         return (int) ($row->cnt ?? 0) > 0;
@@ -48,6 +48,7 @@ class AddCrmEngine extends Migration
                 'account_manager_id' => ['type' => 'INT', 'constraint' => 10, 'null' => true, 'default' => null],
                 'crm_notes'          => ['type' => 'TEXT', 'null' => true, 'default' => null],
             ];
+
             foreach ($customerCols as $column => $definition) {
                 $this->addColumnIfMissing('customers', $column, $definition);
             }
@@ -109,25 +110,25 @@ class AddCrmEngine extends Migration
 
         if (! $this->tableExists('crm_interactions')) {
             $this->forge->addField([
-                'interaction_id'   => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'auto_increment' => true],
-                'organization_id'  => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true],
-                'customer_id'      => ['type' => 'INT', 'constraint' => 10, 'null' => true, 'default' => null],
-                'lead_id'          => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'null' => true, 'default' => null],
-                'contact_id'       => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'null' => true, 'default' => null],
-                'channel'          => ['type' => 'VARCHAR', 'constraint' => 30, 'default' => 'call'],
-                'direction'        => ['type' => 'VARCHAR', 'constraint' => 20, 'default' => 'outbound'],
-                'subject'          => ['type' => 'VARCHAR', 'constraint' => 200],
-                'summary'          => ['type' => 'TEXT'],
-                'outcome'          => ['type' => 'VARCHAR', 'constraint' => 40, 'default' => 'neutral'],
-                'occurred_at'      => ['type' => 'DATETIME'],
+                'interaction_id'    => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'auto_increment' => true],
+                'organization_id'   => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true],
+                'customer_id'       => ['type' => 'INT', 'constraint' => 10, 'null' => true, 'default' => null],
+                'lead_id'           => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'null' => true, 'default' => null],
+                'contact_id'        => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'null' => true, 'default' => null],
+                'channel'           => ['type' => 'VARCHAR', 'constraint' => 30, 'default' => 'call'],
+                'direction'         => ['type' => 'VARCHAR', 'constraint' => 20, 'default' => 'outbound'],
+                'subject'           => ['type' => 'VARCHAR', 'constraint' => 200],
+                'summary'           => ['type' => 'TEXT'],
+                'outcome'           => ['type' => 'VARCHAR', 'constraint' => 40, 'default' => 'neutral'],
+                'occurred_at'       => ['type' => 'DATETIME'],
                 'next_follow_up_at' => ['type' => 'DATETIME', 'null' => true, 'default' => null],
-                'follow_up_status' => ['type' => 'VARCHAR', 'constraint' => 20, 'default' => 'none'],
-                'follow_up_note'   => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true, 'default' => null],
-                'reminder_sent_at' => ['type' => 'DATETIME', 'null' => true, 'default' => null],
-                'assigned_to'      => ['type' => 'INT', 'constraint' => 10, 'null' => true, 'default' => null],
-                'created_by'       => ['type' => 'INT', 'constraint' => 10],
-                'created_at'       => ['type' => 'DATETIME'],
-                'updated_at'       => ['type' => 'DATETIME', 'null' => true, 'default' => null],
+                'follow_up_status'  => ['type' => 'VARCHAR', 'constraint' => 20, 'default' => 'none'],
+                'follow_up_note'    => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true, 'default' => null],
+                'reminder_sent_at'  => ['type' => 'DATETIME', 'null' => true, 'default' => null],
+                'assigned_to'       => ['type' => 'INT', 'constraint' => 10, 'null' => true, 'default' => null],
+                'created_by'        => ['type' => 'INT', 'constraint' => 10],
+                'created_at'        => ['type' => 'DATETIME'],
+                'updated_at'        => ['type' => 'DATETIME', 'null' => true, 'default' => null],
             ]);
             $this->forge->addKey('interaction_id', true);
             $this->forge->addKey(['organization_id', 'customer_id', 'occurred_at']);

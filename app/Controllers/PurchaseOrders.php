@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\Receiving_lib;
+use App\Libraries\TenantContext;
 use App\Models\Item;
 use App\Models\Project;
 use App\Models\PurchaseOrder;
@@ -39,31 +40,82 @@ class PurchaseOrders extends Secure_Controller
         foreach ($this->purchaseOrder->getAll($locationIds)->getResultArray() as $order) {
             $status = $order['status'];
             if (in_array($status, ['approved', 'sent_to_supplier', 'partially_received'], true)) {
-                ++$orderCounts['receivable'];
+                $orderCounts['receivable']++;
             } elseif (isset($orderCounts[$status])) {
-                ++$orderCounts[$status];
+                $orderCounts[$status]++;
             }
         }
 
         return view('receivings/purchase_orders', [
             'orderCounts' => $orderCounts,
-            'canApprove' => $canManage,
-            'success'    => $this->session->getFlashdata('success'),
-            'error'      => $this->session->getFlashdata('error'),
+            'canApprove'  => $canManage,
+            'success'     => $this->session->getFlashdata('success'),
+            'error'       => $this->session->getFlashdata('error'),
         ]);
+    }
+
+    public function getReplenishment(): string
+    {
+        $locations = $this->stockLocation->get_allowed_locations('receivings');
+        $locationId = (int) ($this->request->getGet('location') ?? array_key_first($locations));
+        $items = isset($locations[$locationId])
+            ? $this->purchaseOrder->getReplenishmentItems(TenantContext::getOrganizationId(), $locationId)
+            : [];
+
+        return view('receivings/replenishment', compact('locations', 'locationId', 'items'));
+    }
+
+    public function postReplenishment(): RedirectResponse
+    {
+        $locationId = (int) $this->request->getPost('location');
+        $selected = $this->request->getPost('selected');
+        $targets = $this->request->getPost('target');
+        $return = redirect()->to(site_url('purchase_orders/replenishment') . '?location=' . $locationId);
+        if (! $this->stockLocation->is_allowed_location($locationId, 'receivings') || ! is_array($selected) || ! is_array($targets)) {
+            return $return->with('error', 'Select a location and products to replenish.');
+        }
+
+        $orders = [];
+        foreach ($this->purchaseOrder->getReplenishmentItems(TenantContext::getOrganizationId(), $locationId) as $item) {
+            $itemId = (int) $item['item_id'];
+            $target = $targets[$itemId] ?? null;
+            if (! isset($selected[$itemId]) || ! is_numeric($target) || (float) $target < (float) $item['reorder_level']) {
+                continue;
+            }
+            $supplierId = (int) $item['supplier_id'];
+            if ($supplierId < 1) {
+                continue;
+            }
+            $quantity = round((float) $target - (float) $item['on_hand'] - (float) $item['incoming'], 4);
+            if ($quantity > 0) {
+                $orders[$supplierId][] = ['item_id' => $itemId, 'quantity' => $quantity, 'total' => $quantity * (float) $item['cost_price']];
+            }
+        }
+        $created = 0;
+        foreach ($orders as $supplierId => $cart) {
+            if ($this->purchaseOrder->createDraft($cart, $supplierId, $locationId, (int) $this->session->get('person_id'), 'Stock replenishment', null) > 0) {
+                $created++;
+            }
+        }
+
+        if ($created !== count($orders) || $created === 0) {
+            return $return->with('error', $created . ' draft order(s) created. Check the selected products, suppliers, and target quantities before retrying.');
+        }
+
+        return $return->with('success', $created . ' draft purchase order(s) created.');
     }
 
     public function getSearch(): ResponseInterface
     {
-        $locationIds = $this->permittedLocationIds();
-        $orders      = $this->purchaseOrder->getAll($locationIds)->getResultArray();
-        $rows        = [];
+        $locationIds  = $this->permittedLocationIds();
+        $orders       = $this->purchaseOrder->getAll($locationIds)->getResultArray();
+        $rows         = [];
         $statusFilter = (string) $this->request->getGet('status');
-        $startDate = (string) $this->request->getGet('start_date');
-        $endDate = (string) $this->request->getGet('end_date');
+        $startDate    = (string) $this->request->getGet('start_date');
+        $endDate      = (string) $this->request->getGet('end_date');
 
         foreach ($orders as $order) {
-            $status = (string) $order['status'];
+            $status    = (string) $order['status'];
             $orderDate = (string) $order['order_date'];
             if (($statusFilter === 'receivable' && ! in_array($status, ['approved', 'sent_to_supplier', 'partially_received'], true))
                 || ($statusFilter !== '' && $statusFilter !== 'receivable' && $statusFilter !== $status)
@@ -83,12 +135,12 @@ class PurchaseOrders extends Secure_Controller
                 'status'            => esc(lang('Receivings.purchase_order_status_' . $status)),
                 'status_style'      => match ($status) {
                     'pending_approval', 'partially_received' => 'warning',
-                    'approved', 'sent_to_supplier' => 'info',
-                    'received', 'fully_received' => 'success',
-                    'cancelled', 'rejected' => 'danger',
-                    default => 'default',
+                    'approved', 'sent_to_supplier'           => 'info',
+                    'received', 'fully_received'             => 'success',
+                    'cancelled', 'rejected'                  => 'danger',
+                    default                                  => 'default',
                 },
-                'view'              => site_url('purchase_orders/view/' . $id),
+                'view' => site_url('purchase_orders/view/' . $id),
             ];
         }
 
@@ -334,6 +386,25 @@ class PurchaseOrders extends Secure_Controller
             return $this->failure('Receivings.purchase_order_receipt_invalid');
         }
 
+        $scanned = $this->request->getPost('scanned_quantity');
+        if ($scanned !== null && ! is_array($scanned)) {
+            return redirect()->to('purchase_orders/view/' . $purchaseOrderId)->with('error', 'Enter valid quantities to receive.');
+        }
+        $receiptItems = [];
+        foreach ($this->purchaseOrder->getItems($purchaseOrderId) as $item) {
+            $remaining = max(0, (float) $item['ordered_quantity'] - (float) $item['received_quantity']);
+            $quantity = $scanned === null ? $remaining : ($scanned[$item['item_id']] ?? 0);
+            if (! is_numeric($quantity) || (float) $quantity < 0 || (float) $quantity > $remaining) {
+                return redirect()->to('purchase_orders/view/' . $purchaseOrderId)->with('error', 'A scanned quantity exceeds the outstanding order.');
+            }
+            if ((float) $quantity > 0) {
+                $receiptItems[] = [$item, (float) $quantity];
+            }
+        }
+        if ($receiptItems === []) {
+            return redirect()->to('purchase_orders/view/' . $purchaseOrderId)->with('error', 'Enter at least one quantity to receive.');
+        }
+
         $this->receivingLib->clear_all();
         $this->receivingLib->set_supplier((int) $order->supplier_id);
         $this->receivingLib->set_mode('receive');
@@ -342,15 +413,10 @@ class PurchaseOrders extends Secure_Controller
         $this->receivingLib->set_reference($order->order_number);
         $this->receivingLib->set_comment(trim((string) $order->comment . ' ' . lang('Receivings.purchase_order_reference') . ': ' . $order->order_number));
 
-        foreach ($this->purchaseOrder->getItems($purchaseOrderId) as $item) {
-            $remainingQuantity = (float) $item['ordered_quantity'] - (float) $item['received_quantity'];
-            if ($remainingQuantity <= 0) {
-                continue;
-            }
-
-            $this->receivingLib->add_item(
+        foreach ($receiptItems as [$item, $quantity]) {
+            if (! $this->receivingLib->add_item(
                 (string) $item['item_id'],
-                $remainingQuantity,
+                $quantity,
                 (int) $order->location_id,
                 0,
                 PERCENT,
@@ -358,7 +424,11 @@ class PurchaseOrders extends Secure_Controller
                 null,
                 null,
                 1,
-            );
+            )) {
+                $this->receivingLib->clear_all();
+
+                return redirect()->to('purchase_orders/view/' . $purchaseOrderId)->with('error', 'A product could not be added to the receipt.');
+            }
         }
 
         return redirect()->to('receivings');

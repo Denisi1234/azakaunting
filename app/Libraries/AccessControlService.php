@@ -17,10 +17,11 @@ class AccessControlService
 
     public function getEffectivePermissions(int $personId, ?int $organizationId = null): array
     {
-        $orgId = $organizationId ?? TenantContext::getOrganizationId();
+        $orgId   = $organizationId ?? TenantContext::getOrganizationId();
         $allowed = [];
 
         $grants = $this->db->table('grants')->where('person_id', $personId)->get()->getResultArray();
+
         foreach ($grants as $grant) {
             $allowed[$grant['permission_id']] = true;
         }
@@ -35,6 +36,7 @@ class AccessControlService
                 ->where('user_accounts.status', 'active')
                 ->get()
                 ->getResultArray();
+
             foreach ($rolePerms as $perm) {
                 $allowed[$perm['permission_id']] = true;
             }
@@ -48,8 +50,9 @@ class AccessControlService
                 ->get()
                 ->getResultArray();
 
-            $deptIds = [];
+            $deptIds         = [];
             $departmentModel = new Department();
+
             foreach ($assignments as $assignment) {
                 $deptId = (int) ($assignment['department_id'] ?? 0);
                 if ($deptId > 0) {
@@ -65,6 +68,7 @@ class AccessControlService
                     ->whereIn('department_id', array_keys($deptIds))
                     ->get()
                     ->getResultArray();
+
                 foreach ($deptPerms as $perm) {
                     $allowed[$perm['permission_id']] = true;
                 }

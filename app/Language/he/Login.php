@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'company_code'                  => '',
     'gcaptcha'                      => 'אני לא רובוט.',
     'go'                            => 'שלח',
     'initialization_message'        => '',
@@ -8,6 +9,7 @@ return [
     'initialize'                    => '',
     'invalid_gcaptcha'              => 'שגיאת אימות.',
     'invalid_installation'          => 'ההתקנה אינה נכונה, בדוק את קובץ php.ini.',
+    'invalid_phone_and_password'    => '',
     'invalid_username_and_password' => 'שם משתמש או סיסמה לא נכונים.',
     'login'                         => 'כניסה',
     'logout'                        => '',
@@ -24,6 +26,7 @@ return [
     'migration_required'            => '',
     'migration_running'             => '',
     'password'                      => 'סיסמה',
+    'required_phone_number'         => '',
     'required_username'             => '',
     'too_many_attempts'             => 'יותר מדי ניסיונות. אנא המתן רגע ונסה שוב.',
     'username'                      => 'שם משתמש',

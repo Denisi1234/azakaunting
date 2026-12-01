@@ -1,4 +1,4 @@
-﻿<?php if ($active_tab === 'cash_bank'): ?>
+<?php if ($active_tab === 'cash_bank'): ?>
     <div class="row">
         <div class="col-md-6">
             <div class="panel panel-default">
@@ -119,6 +119,27 @@
                     <?php endforeach; ?>
                 </tbody>
             </table>
+        </div>
+    </div>
+
+    <div class="panel panel-default" style="margin-top: 16px;">
+        <div class="panel-heading"><strong>Bank Rules (Auto-Categorization)</strong></div>
+        <div class="panel-body">
+            <?= form_open('accounting/saveBankRule', ['class' => 'form-inline']) ?>
+                <?= csrf_field() ?>
+                <input type="text" name="rule_name" class="form-control input-sm" placeholder="Rule name (e.g. M-Pesa Fee)" required>
+                <select name="match_operator" class="form-control input-sm">
+                    <option value="contains">Contains</option>
+                    <option value="equals">Equals</option>
+                    <option value="starts_with">Starts with</option>
+                </select>
+                <input type="text" name="match_value" class="form-control input-sm" placeholder="Match text (e.g. MPESA)" required>
+                <select name="tx_type" class="form-control input-sm">
+                    <option value="spend">Spend Money</option>
+                    <option value="receive">Receive Money</option>
+                </select>
+                <button type="submit" class="btn btn-primary btn-sm">Add Rule</button>
+            <?= form_close() ?>
         </div>
     </div>
 

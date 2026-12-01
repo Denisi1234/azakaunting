@@ -1,8 +1,8 @@
 <?php
 /**
  * @var object $timeclock_info
- * @var array $employees
- * @var array $config
+ * @var array  $employees
+ * @var array  $config
  */
 ?>
 
@@ -25,7 +25,7 @@
                     'name'  => 'clock_in',
                     'id'    => 'clock_in',
                     'class' => 'form-control input-sm',
-                    'value' => $timeclock_info->clock_in
+                    'value' => $timeclock_info->clock_in,
                 ], '', '', 'datetime-local') ?>
             </div>
         </div>
@@ -37,7 +37,7 @@
                     'name'  => 'clock_out',
                     'id'    => 'clock_out',
                     'class' => 'form-control input-sm',
-                    'value' => $timeclock_info->clock_out
+                    'value' => $timeclock_info->clock_out,
                 ], '', '', 'datetime-local') ?>
             </div>
         </div>
@@ -50,7 +50,7 @@
                     'id'    => 'note',
                     'class' => 'form-control input-sm',
                     'value' => $timeclock_info->note,
-                    'rows'  => 3
+                    'rows'  => 3,
                 ]) ?>
             </div>
         </div>

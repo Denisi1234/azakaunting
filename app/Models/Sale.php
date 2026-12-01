@@ -17,8 +17,9 @@ use ReflectionException;
  */
 class Sale extends Model
 {
-    protected $table            = 'sales';
     use TenantScopedTrait;
+
+    protected $table            = 'sales';
     protected $primaryKey       = 'sale_id';
     protected $useAutoIncrement = true;
     protected $useSoftDeletes   = false;
@@ -42,7 +43,6 @@ class Sale extends Model
         'currency_id',
         'quote_payment_details',
         'quote_terms_and_conditions',
-
     ];
 
     public function __construct()
@@ -146,7 +146,7 @@ class Sale extends Model
             $count_only = false;
         }
 
-        $config        = config(OSPOS::class)->settings;
+        $config    = config(OSPOS::class)->settings;
         $db_prefix = $this->db->getPrefix();
         $decimals  = totals_decimals();
 
@@ -478,6 +478,31 @@ class Sale extends Model
     }
 
     /**
+     * Returns the sale id previously stored for a client generated offline sale key.
+     */
+    public function get_by_client_uuid(string $clientUuid): ?int
+    {
+        if ($clientUuid === '') {
+            return null;
+        }
+
+        $row = $this->db->table('sales')
+            ->select('sale_id')
+            ->where('client_uuid', $clientUuid)
+            ->get()
+            ->getRow();
+
+        return $row !== null ? (int) $row->sale_id : null;
+    }
+
+    public function set_client_uuid(int $saleId, string $clientUuid): bool
+    {
+        return $this->db->table('sales')
+            ->where('sale_id', $saleId)
+            ->update(['client_uuid' => $clientUuid]);
+    }
+
+    /**
      * Update sale
      *
      * @param mixed|null $sale_id
@@ -495,8 +520,8 @@ class Sale extends Model
         $insertedPayments = [];
         if ($success && ! empty($sale_data['payments'])) {
             // Run these queries as a transaction, we want to make sure we do all or nothing
-    
-        $this->db->transStart();
+
+            $this->db->transStart();
 
             $builder = $this->db->table('sales_payments');
 
@@ -561,29 +586,30 @@ class Sale extends Model
      *
      * @throws ReflectionException
      */
-     public function save_value(
-         int|null $saleId,
-         int|string &$saleStatus,
-         array &$items,
-         int $customerId,
-         int $employeeId,
-         string $comment,
-         ?string $invoiceNumber,
-         ?string $workOrderNumber,
-         ?string $quoteNumber,
-         int $saleType,
-         ?array $payments,
-         ?int $dinnerTableId,
-         ?array &$salesTaxes,
-         array $quoteDetails = [],
-     ): int {    // TODO: this method returns the sale_id but the override is expecting it to return a bool. The signature needs to be reworked.  Generally when there are more than 3 maybe 4 parameters, there's a good chance that an object needs to be passed rather than so many params.
+    public function save_value(
+        ?int $saleId,
+        int|string &$saleStatus,
+        array &$items,
+        int $customerId,
+        int $employeeId,
+        string $comment,
+        ?string $invoiceNumber,
+        ?string $workOrderNumber,
+        ?string $quoteNumber,
+        int $saleType,
+        ?array $payments,
+        ?int $dinnerTableId,
+        ?array &$salesTaxes,
+        array $quoteDetails = [],
+        ?int $registerShiftId = null,
+    ): int {    // TODO: this method returns the sale_id but the override is expecting it to return a bool. The signature needs to be reworked.  Generally when there are more than 3 maybe 4 parameters, there's a good chance that an object needs to be passed rather than so many params.
         $config        = config(OSPOS::class)->settings;
         $saleStatusInt = (int) $saleStatus;
-        $attribute = model(Attribute::class);
-        $customer  = model(Customer::class);
-        $giftcard  = model(Giftcard::class);
-        $inventory = model('Inventory');
-        $item      = model(Item::class);
+        $attribute     = model(Attribute::class);
+        $customer      = model(Customer::class);
+        $giftcard      = model(Giftcard::class);
+        $inventory     = model('Inventory');
+        $item          = model(Item::class);
 
         $itemQuantity = model(Item_quantity::class);
 
@@ -605,6 +631,7 @@ class Sale extends Model
         ];
 
         $salesData = $this->withTenantOrganization($salesData);
+
         foreach ($this->quoteDetailFields() as $quoteField) {
             if (array_key_exists($quoteField, $quoteDetails)) {
                 $salesData[$quoteField] = $quoteDetails[$quoteField] === '' ? null : $quoteDetails[$quoteField];
@@ -612,32 +639,36 @@ class Sale extends Model
         }
 
         if (in_array($saleType, [SALE_TYPE_POS, SALE_TYPE_RETURN], true)) {
-            $stockLocation = model(Stock_location::class);
-            $locationId = (int) (session()->get('sales_location') ?? $stockLocation->getDefaultLocationId('sales'));
-            $activeShift = model(RegisterShift::class)->getActive($employeeId, $locationId);
+            if ($registerShiftId !== null && $registerShiftId > 0) {
+                $salesData['register_shift_id'] = $registerShiftId;
+            } else {
+                $stockLocation = model(Stock_location::class);
+                $locationId    = (int) (session()->get('sales_location') ?? $stockLocation->getDefaultLocationId('sales'));
+                $activeShift   = model(RegisterShift::class)->getActive($employeeId, $locationId);
 
-            if ($activeShift === null) {
-                return NEW_ENTRY;
+                if ($activeShift === null) {
+                    return NEW_ENTRY;
+                }
+
+                $salesData['register_shift_id'] = (int) $activeShift['register_shift_id'];
             }
-
-            $salesData['register_shift_id'] = (int) $activeShift['register_shift_id'];
         }
 
         // Run these queries as a transaction, we want to make sure we do all or nothing
 
         $this->db->transStart();
 
-        $creditLimit = null;
+        $creditLimit         = null;
         $previousOutstanding = 0.0;
         if ($saleStatusInt === COMPLETED && in_array($saleType, [SALE_TYPE_POS, SALE_TYPE_INVOICE], true) && $salesData['customer_id'] !== null) {
-            $lockSuffix = $this->db->DBDriver === 'MySQLi' ? ' FOR UPDATE' : '';
+            $lockSuffix  = $this->db->DBDriver === 'MySQLi' ? ' FOR UPDATE' : '';
             $customerRow = $this->db->query(
                 'SELECT credit_limit FROM ' . $this->db->prefixTable('customers') . ' WHERE person_id = ?' . $lockSuffix,
-                [$salesData['customer_id']]
+                [$salesData['customer_id']],
             )->getRow();
 
             if ($customerRow !== null && $customerRow->credit_limit !== null) {
-                $creditLimit = (float) $customerRow->credit_limit;
+                $creditLimit         = (float) $customerRow->credit_limit;
                 $previousOutstanding = $customer->getOutstandingBalance((int) $salesData['customer_id']);
             }
         }
@@ -1334,7 +1365,7 @@ class Sale extends Model
             return null;
         }
 
-        $sale = $this->db->table('sales')->where('sale_id', $saleId)->get()->getRow();
+        $sale          = $this->db->table('sales')->where('sale_id', $saleId)->get()->getRow();
         $dinnerTableId = $sale->dinner_table_id ?? null;
 
         return $dinnerTableId === null ? null : (int) $dinnerTableId;
@@ -1411,7 +1442,6 @@ class Sale extends Model
             'currency_id',
             'quote_payment_details',
             'quote_terms_and_conditions',
-
         ];
     }
 
@@ -1546,7 +1576,7 @@ class Sale extends Model
         return $builder->get();
     }
 
-    private function save_customer_rewards(int $customer_id, int|null $sale_id, float $total_amount, float $total_amount_used): void
+    private function save_customer_rewards(int $customer_id, ?int $sale_id, float $total_amount, float $total_amount_used): void
     {
         $config = config(OSPOS::class)->settings;
 

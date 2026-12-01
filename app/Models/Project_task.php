@@ -3,18 +3,19 @@
 namespace App\Models;
 
 use CodeIgniter\Model;
+use stdClass;
 
 class Project_task extends Model
 {
-    protected $table         = 'project_tasks';
-    protected $primaryKey   = 'task_id';
+    protected $table            = 'project_tasks';
+    protected $primaryKey       = 'task_id';
     protected $useAutoIncrement = true;
-    protected $returnType    = 'object';
-    protected $useSoftDeletes = false;
-    protected $useTimestamps = true;
-    protected $createdField  = 'created_at';
-    protected $updatedField  = 'updated_at';
-    protected $allowedFields = [
+    protected $returnType       = 'object';
+    protected $useSoftDeletes   = false;
+    protected $useTimestamps    = true;
+    protected $createdField     = 'created_at';
+    protected $updatedField     = 'updated_at';
+    protected $allowedFields    = [
         'project_id',
         'employee_id',
         'task_date',
@@ -37,7 +38,8 @@ class Project_task extends Model
         $row = $builder->get()->getRow();
 
         if ($row === null) {
-            $row = new \stdClass();
+            $row = new stdClass();
+
             foreach ($this->db->getFieldData('project_tasks') as $field) {
                 $row->{$field->name} = in_array($field->type, ['int', 'tinyint', 'decimal'], true) ? 0 : null;
             }

@@ -6,10 +6,10 @@ use CodeIgniter\Model;
 
 class OrganizationSetting extends Model
 {
-    protected $table = 'organization_settings';
-    protected $primaryKey = 'setting_key';
+    protected $table            = 'organization_settings';
+    protected $primaryKey       = 'setting_key';
     protected $useAutoIncrement = false;
-    protected $allowedFields = ['organization_id', 'setting_key', 'setting_value', 'updated_at'];
+    protected $allowedFields    = ['organization_id', 'setting_key', 'setting_value', 'updated_at'];
 
     public function getAllForOrganization(int $organizationId): array
     {
@@ -19,6 +19,7 @@ class OrganizationSetting extends Model
             ->getResultArray();
 
         $result = [];
+
         foreach ($rows as $row) {
             $result[$row['setting_key']] = $row['setting_value'];
         }
@@ -29,6 +30,7 @@ class OrganizationSetting extends Model
     public function saveSettingsForOrganization(int $organizationId, array $settings): void
     {
         $now = date('Y-m-d H:i:s');
+
         foreach ($settings as $key => $value) {
             $exists = $this->db->table($this->table)
                 ->where('organization_id', $organizationId)

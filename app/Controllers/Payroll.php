@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\AccountingPostingService;
+use App\Libraries\TenantContext;
 use App\Models\Employee;
 use App\Models\Expense;
 use App\Models\Expense_category;
@@ -76,9 +77,9 @@ class Payroll extends Secure_Controller
                 ->getRow();
 
             $statusBadge = match ($r->status) {
-                'paid'     => '<span class="label label-success">' . strtoupper(lang('Payroll.paid')) . '</span>',
-                'approved' => '<span class="label label-info">' . strtoupper(lang('Payroll.approved')) . '</span>',
-                default    => '<span class="label label-warning">' . strtoupper(lang('Payroll.draft')) . '</span>',
+                'paid'     => '<span class="label label-success">' . esc(strtoupper(lang('Payroll.paid'))) . '</span>',
+                'approved' => '<span class="label label-info">' . esc(strtoupper(lang('Payroll.approved'))) . '</span>',
+                default    => '<span class="label label-warning">' . esc(strtoupper(lang('Payroll.draft'))) . '</span>',
             };
 
             $actions = '<div class="btn-group">';
@@ -198,32 +199,49 @@ class Payroll extends Secure_Controller
 
     public function postApprove(int $runId): ResponseInterface
     {
-        $run = $this->payrollRun->get_info($runId);
-        if ($run->status === 'draft') {
-            $data = [
-                'status'      => 'approved',
-                'approved_at' => date('Y-m-d H:i:s'),
-            ];
-            $this->payrollRun->save_value($data, $runId);
-            $this->db->table('payroll_items')->where('payroll_run_id', $runId)->update(['status' => 'approved']);
-
-            return $this->response->setJSON(['success' => true, 'message' => lang('Payroll.successful_updating')]);
+        $data = ['status' => 'approved'];
+        if ($this->db->fieldExists('approved_at', 'payroll_runs')) {
+            $data['approved_at'] = date('Y-m-d H:i:s');
         }
 
-        return $this->response->setJSON(['success' => false, 'message' => 'Run cannot be approved']);
+        $this->db->transStart();
+        $updated = $this->db->table('payroll_runs')
+            ->where('payroll_run_id', $runId)
+            ->where('status', 'draft')
+            ->update($data);
+        $changed = $updated && $this->db->affectedRows() === 1;
+        if ($changed) {
+            $this->db->table('payroll_items')->where('payroll_run_id', $runId)->update(['status' => 'approved']);
+        }
+        $committed = $this->db->transComplete();
+
+        if (! $committed || ! $changed) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Run cannot be approved']);
+        }
+
+        return $this->response->setJSON(['success' => true, 'message' => lang('Payroll.successful_updating')]);
     }
 
     public function postPay(int $runId): ResponseInterface
     {
-        $run = $this->payrollRun->get_info($runId);
-        if ($run->status === 'approved' || $run->status === 'draft') {
-            $now  = date('Y-m-d H:i:s');
-            $data = [
-                'status'  => 'paid',
-                'paid_at' => $now,
-            ];
-            $this->payrollRun->save_value($data, $runId);
-            $this->db->table('payroll_items')->where('payroll_run_id', $runId)->update(['status' => 'paid', 'paid_date' => date('Y-m-d')]);
+        $run  = $this->payrollRun->get_info($runId);
+        $data = ['status' => 'paid'];
+        if ($this->db->fieldExists('paid_at', 'payroll_runs')) {
+            $data['paid_at'] = date('Y-m-d H:i:s');
+        }
+
+        $this->db->transStart();
+        $updated = $this->db->table('payroll_runs')
+            ->where('payroll_run_id', $runId)
+            ->whereIn('status', ['approved', 'draft'])
+            ->update($data);
+        $changed = $updated && $this->db->affectedRows() === 1;
+        if ($changed) {
+            $itemData = ['status' => 'paid'];
+            if ($this->db->fieldExists('paid_date', 'payroll_items')) {
+                $itemData['paid_date'] = date('Y-m-d');
+            }
+            $this->db->table('payroll_items')->where('payroll_run_id', $runId)->update($itemData);
 
             // Auto-post total payroll to Expenses under 'Salaries & Wages'
             $totalNet = $this->db->table('payroll_items')
@@ -250,14 +268,23 @@ class Payroll extends Secure_Controller
                     'deleted'             => 0,
                     '__skip_gl'           => true,
                 ];
-                $this->expense->save_value($expenseData);
-                (new AccountingPostingService($this->db))->postPayrollRun($runId, (float) $totalNet, $actorId, $periodLabel);
-            }
+                $changed = $this->expense->save_value($expenseData);
+                if ($changed) {
+                    (new AccountingPostingService($this->db))->postPayrollRun($runId, (float) $totalNet, $actorId, $periodLabel);
+                } else {
+                    $this->db->transRollback();
 
-            return $this->response->setJSON(['success' => true, 'message' => lang('Payroll.successful_updating')]);
+                    return $this->response->setJSON(['success' => false, 'message' => 'Payroll expense could not be saved.']);
+                }
+            }
+        }
+        $committed = $this->db->transComplete();
+
+        if (! $committed || ! $changed) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Run cannot be marked as paid']);
         }
 
-        return $this->response->setJSON(['success' => false, 'message' => 'Run cannot be marked as paid']);
+        return $this->response->setJSON(['success' => true, 'message' => lang('Payroll.successful_updating')]);
     }
 
     public function getPayslip(int $itemId): string
@@ -305,17 +332,18 @@ class Payroll extends Secure_Controller
 
     public function getCompliance(): string
     {
-        $rows = [];
+        $organizationId = TenantContext::getOrganizationId();
+        $rows           = [];
         if ($this->db->tableExists('payroll_compliance_settings')) {
-            if ($this->db->table('payroll_compliance_settings')->countAllResults() === 0) {
+            if ($this->db->table('payroll_compliance_settings')->where('organization_id', $organizationId)->countAllResults() === 0) {
                 $now = date('Y-m-d H:i:s');
                 $this->db->table('payroll_compliance_settings')->insertBatch([
-                    ['organization_id' => 1, 'code' => 'SDL', 'name' => 'Skills & Development Levy (SDL)', 'employee_rate_pct' => 0, 'employer_rate_pct' => 3.5, 'is_active' => 1, 'notes' => 'Employer statutory levy', 'updated_at' => $now],
-                    ['organization_id' => 1, 'code' => 'WCF', 'name' => 'Workers Compensation Fund (WCF)', 'employee_rate_pct' => 0, 'employer_rate_pct' => 0.5, 'is_active' => 1, 'notes' => 'Employer statutory contribution', 'updated_at' => $now],
-                    ['organization_id' => 1, 'code' => 'NSSF', 'name' => 'National Social Security Fund (NSSF)', 'employee_rate_pct' => 10, 'employer_rate_pct' => 10, 'is_active' => 1, 'notes' => 'Social security fund', 'updated_at' => $now],
+                    ['organization_id' => $organizationId, 'code' => 'SDL', 'name' => 'Skills & Development Levy (SDL)', 'employee_rate_pct' => 0, 'employer_rate_pct' => 3.5, 'is_active' => 1, 'notes' => 'Employer statutory levy', 'updated_at' => $now],
+                    ['organization_id' => $organizationId, 'code' => 'WCF', 'name' => 'Workers Compensation Fund (WCF)', 'employee_rate_pct' => 0, 'employer_rate_pct' => 0.5, 'is_active' => 1, 'notes' => 'Employer statutory contribution', 'updated_at' => $now],
+                    ['organization_id' => $organizationId, 'code' => 'NSSF', 'name' => 'National Social Security Fund (NSSF)', 'employee_rate_pct' => 10, 'employer_rate_pct' => 10, 'is_active' => 1, 'notes' => 'Social security fund', 'updated_at' => $now],
                 ]);
             }
-            $rows = $this->db->table('payroll_compliance_settings')->orderBy('code', 'ASC')->get()->getResultArray();
+            $rows = $this->db->table('payroll_compliance_settings')->where('organization_id', $organizationId)->orderBy('code', 'ASC')->get()->getResultArray();
         }
 
         return view('payroll/compliance', [
@@ -328,8 +356,14 @@ class Payroll extends Secure_Controller
 
     public function postSaveCompliance()
     {
+        if (! $this->db->tableExists('payroll_compliance_settings')) {
+            $this->session->setFlashdata('error', 'Apply the Payroll Compliance migration before saving compliance settings.');
+
+            return redirect()->to('payroll/compliance');
+        }
+
         $this->db->table('payroll_compliance_settings')->insert([
-            'organization_id'   => 1,
+            'organization_id'   => TenantContext::getOrganizationId(),
             'code'              => strtoupper(trim((string) $this->request->getPost('code', FILTER_SANITIZE_FULL_SPECIAL_CHARS))),
             'name'              => trim((string) $this->request->getPost('name', FILTER_SANITIZE_FULL_SPECIAL_CHARS)),
             'employee_rate_pct' => max(0.0, (float) $this->request->getPost('employee_rate_pct')),
@@ -345,18 +379,19 @@ class Payroll extends Secure_Controller
 
     public function getPaye(): string
     {
-        $rows = [];
+        $organizationId = TenantContext::getOrganizationId();
+        $rows           = [];
         if ($this->db->tableExists('payroll_paye_brackets')) {
-            if ($this->db->table('payroll_paye_brackets')->countAllResults() === 0) {
+            if ($this->db->table('payroll_paye_brackets')->where('organization_id', $organizationId)->countAllResults() === 0) {
                 $this->db->table('payroll_paye_brackets')->insertBatch([
-                    ['organization_id' => 1, 'min_income' => 0, 'max_income' => 270000, 'fixed_amount' => 0, 'rate_pct' => 0, 'is_active' => 1],
-                    ['organization_id' => 1, 'min_income' => 270001, 'max_income' => 520000, 'fixed_amount' => 0, 'rate_pct' => 8, 'is_active' => 1],
-                    ['organization_id' => 1, 'min_income' => 520001, 'max_income' => 760000, 'fixed_amount' => 20000, 'rate_pct' => 20, 'is_active' => 1],
-                    ['organization_id' => 1, 'min_income' => 760001, 'max_income' => 1000000, 'fixed_amount' => 68000, 'rate_pct' => 25, 'is_active' => 1],
-                    ['organization_id' => 1, 'min_income' => 1000001, 'max_income' => null, 'fixed_amount' => 128000, 'rate_pct' => 30, 'is_active' => 1],
+                    ['organization_id' => $organizationId, 'min_income' => 0, 'max_income' => 270000, 'fixed_amount' => 0, 'rate_pct' => 0, 'is_active' => 1],
+                    ['organization_id' => $organizationId, 'min_income' => 270001, 'max_income' => 520000, 'fixed_amount' => 0, 'rate_pct' => 8, 'is_active' => 1],
+                    ['organization_id' => $organizationId, 'min_income' => 520001, 'max_income' => 760000, 'fixed_amount' => 20000, 'rate_pct' => 20, 'is_active' => 1],
+                    ['organization_id' => $organizationId, 'min_income' => 760001, 'max_income' => 1000000, 'fixed_amount' => 68000, 'rate_pct' => 25, 'is_active' => 1],
+                    ['organization_id' => $organizationId, 'min_income' => 1000001, 'max_income' => null, 'fixed_amount' => 128000, 'rate_pct' => 30, 'is_active' => 1],
                 ]);
             }
-            $rows = $this->db->table('payroll_paye_brackets')->orderBy('min_income', 'ASC')->get()->getResultArray();
+            $rows = $this->db->table('payroll_paye_brackets')->where('organization_id', $organizationId)->orderBy('min_income', 'ASC')->get()->getResultArray();
         }
 
         return view('payroll/compliance', [
@@ -369,9 +404,16 @@ class Payroll extends Secure_Controller
 
     public function postSavePaye()
     {
+        $organizationId = TenantContext::getOrganizationId();
+        if (! $this->db->tableExists('payroll_paye_brackets')) {
+            $this->session->setFlashdata('error', 'Apply the Payroll Compliance migration before saving PAYE brackets.');
+
+            return redirect()->to('payroll/paye');
+        }
+
         $maxRaw = $this->request->getPost('max_income');
         $this->db->table('payroll_paye_brackets')->insert([
-            'organization_id' => 1,
+            'organization_id' => $organizationId,
             'min_income'      => max(0.0, (float) $this->request->getPost('min_income')),
             'max_income'      => ($maxRaw !== null && $maxRaw !== '') ? max(0.0, (float) $maxRaw) : null,
             'fixed_amount'    => max(0.0, (float) $this->request->getPost('fixed_amount')),
@@ -385,11 +427,12 @@ class Payroll extends Secure_Controller
 
     public function getHealthInsurance(): string
     {
-        $rows = [];
+        $organizationId = TenantContext::getOrganizationId();
+        $rows           = [];
         if ($this->db->tableExists('payroll_health_schemes')) {
-            if ($this->db->table('payroll_health_schemes')->countAllResults() === 0) {
+            if ($this->db->table('payroll_health_schemes')->where('organization_id', $organizationId)->countAllResults() === 0) {
                 $this->db->table('payroll_health_schemes')->insert([
-                    'organization_id'   => 1,
+                    'organization_id'   => $organizationId,
                     'scheme_name'       => 'NHIF (National Health Insurance Fund)',
                     'employee_rate_pct' => 3.0,
                     'employer_rate_pct' => 3.0,
@@ -397,7 +440,7 @@ class Payroll extends Secure_Controller
                     'is_active'         => 1,
                 ]);
             }
-            $rows = $this->db->table('payroll_health_schemes')->orderBy('scheme_name', 'ASC')->get()->getResultArray();
+            $rows = $this->db->table('payroll_health_schemes')->where('organization_id', $organizationId)->orderBy('scheme_name', 'ASC')->get()->getResultArray();
         }
 
         return view('payroll/compliance', [
@@ -410,8 +453,15 @@ class Payroll extends Secure_Controller
 
     public function postSaveHealthScheme()
     {
+        $organizationId = TenantContext::getOrganizationId();
+        if (! $this->db->tableExists('payroll_health_schemes')) {
+            $this->session->setFlashdata('error', 'Apply the Payroll Compliance migration before saving health insurance schemes.');
+
+            return redirect()->to('payroll/healthInsurance');
+        }
+
         $this->db->table('payroll_health_schemes')->insert([
-            'organization_id'   => 1,
+            'organization_id'   => $organizationId,
             'scheme_name'       => trim((string) $this->request->getPost('scheme_name', FILTER_SANITIZE_FULL_SPECIAL_CHARS)),
             'employee_rate_pct' => max(0.0, (float) $this->request->getPost('employee_rate_pct')),
             'employer_rate_pct' => max(0.0, (float) $this->request->getPost('employer_rate_pct')),
@@ -426,7 +476,7 @@ class Payroll extends Secure_Controller
     public function getReturns(): string
     {
         $rows = $this->db->tableExists('payroll_statutory_returns')
-            ? $this->db->table('payroll_statutory_returns')->orderBy('return_id', 'DESC')->get()->getResultArray()
+            ? $this->db->table('payroll_statutory_returns')->where('organization_id', TenantContext::getOrganizationId())->orderBy('return_id', 'DESC')->get()->getResultArray()
             : [];
 
         return view('payroll/compliance', [
@@ -439,8 +489,14 @@ class Payroll extends Secure_Controller
 
     public function postSaveReturn()
     {
+        if (! $this->db->tableExists('payroll_statutory_returns')) {
+            $this->session->setFlashdata('error', 'Apply the Payroll Compliance migration before saving payroll returns.');
+
+            return redirect()->to('payroll/returns');
+        }
+
         $this->db->table('payroll_statutory_returns')->insert([
-            'organization_id' => 1,
+            'organization_id' => TenantContext::getOrganizationId(),
             'return_type'     => (string) ($this->request->getPost('return_type') ?: 'PAYE'),
             'pay_period'      => (string) ($this->request->getPost('pay_period') ?: date('Y-m')),
             'total_amount'    => max(0.0, (float) $this->request->getPost('total_amount')),
@@ -456,12 +512,14 @@ class Payroll extends Secure_Controller
     public function postFileReturn()
     {
         $id = (int) $this->request->getPost('return_id');
-        if ($id > 0) {
-            $this->db->table('payroll_statutory_returns')->where('return_id', $id)->update([
+        if ($id > 0 && $this->db->tableExists('payroll_statutory_returns')) {
+            $this->db->table('payroll_statutory_returns')->where('return_id', $id)->where('organization_id', TenantContext::getOrganizationId())->update([
                 'status'   => 'filed',
                 'filed_at' => date('Y-m-d H:i:s'),
             ]);
-            $this->session->setFlashdata('success', 'Statutory return marked as filed.');
+            if ($this->db->affectedRows() > 0) {
+                $this->session->setFlashdata('success', 'Statutory return marked as filed.');
+            }
         }
 
         return redirect()->to('payroll/returns');
@@ -470,7 +528,14 @@ class Payroll extends Secure_Controller
     public function getAccountingSettings(): string
     {
         $rows = $this->db->tableExists('accounting_resource_settings')
-            ? $this->db->table('accounting_resource_settings')->like('resource_key', 'payroll')->orLike('resource_key', 'tax')->get()->getResultArray()
+            ? $this->db->table('accounting_resource_settings')
+                ->where('organization_id', TenantContext::getOrganizationId())
+                ->groupStart()
+                ->like('resource_key', 'payroll')
+                ->orLike('resource_key', 'tax')
+                ->groupEnd()
+                ->get()
+                ->getResultArray()
             : [];
         $coa = $this->db->tableExists('chart_of_accounts')
             ? $this->db->table('chart_of_accounts')->orderBy('account_code', 'ASC')->get()->getResultArray()

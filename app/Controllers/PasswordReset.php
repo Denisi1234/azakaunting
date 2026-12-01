@@ -40,8 +40,8 @@ class PasswordReset extends BaseController
             ->join('people', 'people.person_id = employees.person_id')
             ->where('employees.deleted', 0)
             ->groupStart()
-                ->where('people.email', $identifier)
-                ->orWhere('employees.username', $identifier)
+            ->where('people.email', $identifier)
+            ->orWhere('employees.username', $identifier)
             ->groupEnd()
             ->get(1)
             ->getRowArray();
@@ -67,7 +67,7 @@ class PasswordReset extends BaseController
                 . "We received a request to reset your Aza Akaunting password.\n"
                 . "Click the link below to set a new password (valid for 1 hour):\n\n"
                 . "{$resetUrl}\n\n"
-                . "If you did not request this, you can safely ignore this email.";
+                . 'If you did not request this, you can safely ignore this email.';
 
             try {
                 $emailLib = new Email_lib();
@@ -79,13 +79,13 @@ class PasswordReset extends BaseController
 
         session()->setFlashdata(
             'reset_message',
-            'If an account matches that email or username, a password reset link has been sent.'
+            'If an account matches that email or username, a password reset link has been sent.',
         );
 
         return redirect()->to('forgot_password');
     }
 
-    public function getReset(string $token): string|ResponseInterface
+    public function getReset(string $token): ResponseInterface|string
     {
         $record = $this->findValidToken($token);
         if ($record === null) {

@@ -1,4 +1,4 @@
-﻿<?php if ($active_tab === 'budgets'): ?>
+<?php if ($active_tab === 'budgets'): ?>
     <div id="toolbar" class="print_hide" style="margin-bottom: 15px;">
         <?= form_open('accounting/budgets', ['method' => 'get', 'class' => 'form-inline']) ?>
             <label>Expenditure From:&nbsp;</label>

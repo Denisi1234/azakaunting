@@ -44,17 +44,17 @@ class AddHrManagementTables extends Migration
 
         if (! $this->db->tableExists('hr_loans')) {
             $this->forge->addField([
-                'loan_id'            => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'auto_increment' => true],
-                'organization_id'    => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'default' => 1],
-                'employee_id'        => ['type' => 'INT', 'constraint' => 10],
-                'loan_type'          => ['type' => 'VARCHAR', 'constraint' => 80],
-                'principal_amount'   => ['type' => 'DECIMAL', 'constraint' => '15,2', 'default' => 0],
+                'loan_id'             => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'auto_increment' => true],
+                'organization_id'     => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'default' => 1],
+                'employee_id'         => ['type' => 'INT', 'constraint' => 10],
+                'loan_type'           => ['type' => 'VARCHAR', 'constraint' => 80],
+                'principal_amount'    => ['type' => 'DECIMAL', 'constraint' => '15,2', 'default' => 0],
                 'monthly_installment' => ['type' => 'DECIMAL', 'constraint' => '15,2', 'default' => 0],
-                'balance_amount'     => ['type' => 'DECIMAL', 'constraint' => '15,2', 'default' => 0],
-                'start_date'         => ['type' => 'DATE', 'null' => true],
-                'status'             => ['type' => 'VARCHAR', 'constraint' => 20, 'default' => 'active'],
-                'notes'              => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true],
-                'created_at'         => ['type' => 'DATETIME', 'null' => true],
+                'balance_amount'      => ['type' => 'DECIMAL', 'constraint' => '15,2', 'default' => 0],
+                'start_date'          => ['type' => 'DATE', 'null' => true],
+                'status'              => ['type' => 'VARCHAR', 'constraint' => 20, 'default' => 'active'],
+                'notes'               => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true],
+                'created_at'          => ['type' => 'DATETIME', 'null' => true],
             ]);
             $this->forge->addKey('loan_id', true);
             $this->forge->createTable('hr_loans', true);

@@ -2,13 +2,15 @@
 
 namespace App\Controllers;
 
+use App\Libraries\LoginPhone;
+use App\Libraries\SwalaSms;
 use App\Models\Employee;
 use CodeIgniter\HTTP\RedirectResponse;
 use Config\Database;
 
 class Signup extends BaseController
 {
-    public function getIndex(): string|RedirectResponse
+    public function getIndex(): RedirectResponse|string
     {
         helper('form');
 
@@ -29,9 +31,8 @@ class Signup extends BaseController
     {
         $companyName     = trim((string) $this->request->getPost('company_name', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
         $fullName        = trim((string) $this->request->getPost('full_name', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
-        $email           = trim((string) $this->request->getPost('email', FILTER_SANITIZE_EMAIL));
         $phoneNumber     = trim((string) $this->request->getPost('phone_number', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
-        $username        = trim((string) $this->request->getPost('username', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
+        $loginPhone      = LoginPhone::normalize($phoneNumber);
         $password        = (string) ($this->request->getPost('password') ?? '');
         $passwordConfirm = (string) ($this->request->getPost('password_confirm') ?? '');
         $plan            = trim((string) ($this->request->getPost('plan', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?: '4-user'));
@@ -39,9 +40,7 @@ class Signup extends BaseController
         $old = [
             'company_name' => $companyName,
             'full_name'    => $fullName,
-            'email'        => $email,
             'phone_number' => $phoneNumber,
-            'username'     => $username,
             'plan'         => $plan,
         ];
 
@@ -52,14 +51,11 @@ class Signup extends BaseController
         if ($fullName === '') {
             $errors[] = 'Your full name is required.';
         }
-        if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $errors[] = 'A valid email address is required.';
+        if ($loginPhone === null) {
+            $errors[] = 'Enter a valid phone number.';
         }
-        if ($username === '' || ! preg_match('/^[a-zA-Z0-9._-]{3,40}$/', $username)) {
-            $errors[] = 'Username must be 3–40 characters (letters, numbers, dots, hyphens, or underscores).';
-        }
-        if (strlen($password) < 8) {
-            $errors[] = 'Password must be at least 8 characters.';
+        if (mb_strlen($password) < 8 || strlen($password) > 72 || str_contains($password, "\0")) {
+            $errors[] = 'Use at least 8 characters and no more than 72 bytes for your password.';
         }
         if ($password !== $passwordConfirm) {
             $errors[] = 'Passwords do not match.';
@@ -68,11 +64,11 @@ class Signup extends BaseController
         $db = Database::connect();
         if ($errors === []) {
             $existing = $db->table('employees')
-                ->where('username', $username)
+                ->where('username', $loginPhone)
                 ->get()
                 ->getRowArray();
             if ($existing !== null) {
-                $errors[] = 'That username is already taken. Please choose another.';
+                $errors[] = 'That phone number is already registered.';
             }
         }
 
@@ -92,8 +88,8 @@ class Signup extends BaseController
         $db->table('people')->insert([
             'first_name'   => mb_substr($firstName, 0, 255),
             'last_name'    => mb_substr($lastName, 0, 255),
-            'phone_number' => mb_substr($phoneNumber, 0, 255),
-            'email'        => mb_substr($email, 0, 255),
+            'phone_number' => $loginPhone,
+            'email'        => '',
             'address_1'    => '',
             'address_2'    => '',
             'city'         => '',
@@ -105,7 +101,7 @@ class Signup extends BaseController
         $personId = (int) $db->insertID();
 
         $db->table('employees')->insert([
-            'username'      => mb_substr($username, 0, 255),
+            'username'      => $loginPhone,
             'password'      => password_hash($password, PASSWORD_DEFAULT),
             'person_id'     => $personId,
             'deleted'       => 0,
@@ -117,6 +113,7 @@ class Signup extends BaseController
         if ($db->tableExists('permissions') && $db->tableExists('grants')) {
             $permissions = $db->table('permissions')->select('permission_id')->get()->getResultArray();
             $grantRows   = [];
+
             foreach ($permissions as $perm) {
                 $grantRows[] = [
                     'permission_id' => $perm['permission_id'],
@@ -137,6 +134,8 @@ class Signup extends BaseController
 
             return redirect()->to('signup?plan=' . urlencode($plan));
         }
+
+        (new SwalaSms())->sendWelcome($loginPhone, $personId);
 
         $session = session();
         $session->regenerate(true);

@@ -1,12 +1,12 @@
 <?php
 /**
- * @var array $locations
- * @var int $location_id
+ * @var array       $locations
+ * @var int         $location_id
  * @var object|null $shift
- * @var array $movements
- * @var float $expected_cash
- * @var array $history
- * @var bool $can_review_all
+ * @var array       $movements
+ * @var float       $expected_cash
+ * @var array       $history
+ * @var bool        $can_review_all
  * @var string|null $error
  * @var string|null $success
  */

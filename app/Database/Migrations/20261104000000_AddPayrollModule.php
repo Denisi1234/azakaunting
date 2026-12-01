@@ -10,13 +10,13 @@ class AddPayrollModule extends Migration
     {
         // 1. Employee Salary Structures (Base compensation profiles)
         $this->forge->addField([
-            'employee_id'   => ['type' => 'INT', 'constraint' => 11],
-            'pay_type'      => ['type' => 'VARCHAR', 'constraint' => 20, 'default' => 'monthly'], // monthly, hourly
-            'basic_salary'  => ['type' => 'DECIMAL', 'constraint' => '15,2', 'default' => 0],
-            'hourly_rate'   => ['type' => 'DECIMAL', 'constraint' => '15,2', 'default' => 0],
-            'allowances'    => ['type' => 'DECIMAL', 'constraint' => '15,2', 'default' => 0],
-            'deductions'    => ['type' => 'DECIMAL', 'constraint' => '15,2', 'default' => 0],
-            'notes'         => ['type' => 'TEXT', 'null' => true],
+            'employee_id'  => ['type' => 'INT', 'constraint' => 11],
+            'pay_type'     => ['type' => 'VARCHAR', 'constraint' => 20, 'default' => 'monthly'], // monthly, hourly
+            'basic_salary' => ['type' => 'DECIMAL', 'constraint' => '15,2', 'default' => 0],
+            'hourly_rate'  => ['type' => 'DECIMAL', 'constraint' => '15,2', 'default' => 0],
+            'allowances'   => ['type' => 'DECIMAL', 'constraint' => '15,2', 'default' => 0],
+            'deductions'   => ['type' => 'DECIMAL', 'constraint' => '15,2', 'default' => 0],
+            'notes'        => ['type' => 'TEXT', 'null' => true],
         ]);
         $this->forge->addKey('employee_id', true);
         $this->forge->addForeignKey('employee_id', 'employees', 'person_id', 'CASCADE', 'CASCADE');

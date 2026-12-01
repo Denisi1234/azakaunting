@@ -9,13 +9,19 @@ class TenantContext
 {
     private static ?int $overrideOrganizationId = null;
 
-    /** @var array<int, ?array> */
+    /**
+     * @var array<int, ?array>
+     */
     private static array $organizationCache = [];
 
-    /** @var array<int, array<int, array<string, mixed>>> */
+    /**
+     * @var array<int, array<int, array<string, mixed>>>
+     */
     private static array $entitlementsCache = [];
 
-    /** @var array<int, array<int, array<string, mixed>>> */
+    /**
+     * @var array<int, array<int, array<string, mixed>>>
+     */
     private static array $orgSettingsCache = [];
 
     public static function setOrganizationId(?int $organizationId): void

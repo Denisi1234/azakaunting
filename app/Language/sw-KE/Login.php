@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'company_code'                  => '',
     'gcaptcha'                      => 'Mimi si roboti.',
     'go'                            => 'Nenda',
     'initialization_message'        => '',
@@ -8,6 +9,7 @@ return [
     'initialize'                    => '',
     'invalid_gcaptcha'              => 'Tafadhali thibitisha kuwa wewe si roboti.',
     'invalid_installation'          => 'Usakinishaji si sahihi, angalia faili yako ya php.ini.',
+    'invalid_phone_and_password'    => '',
     'invalid_username_and_password' => 'Jina la mtumiaji na/au nenosiri si sahihi.',
     'login'                         => 'Ingia',
     'logout'                        => 'Toka',
@@ -24,6 +26,7 @@ return [
     'migration_required'            => '',
     'migration_running'             => '',
     'password'                      => 'Nenosiri',
+    'required_phone_number'         => '',
     'required_username'             => 'Jina la mtumiaji ni lazima.',
     'too_many_attempts'             => 'Majaribio mengi mno. Tafadhali subiri kidogo kisha ujaribu tena.',
     'username'                      => 'Jina la Mtumiaji',

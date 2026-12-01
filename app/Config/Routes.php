@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 use CodeIgniter\Router\RouteCollection;
 
@@ -99,13 +99,6 @@ $routes->post('super_admin/mark_invoice_paid', 'SuperAdmin::postMarkInvoicePaid'
 $routes->post('super_admin/create_incident', 'SuperAdmin::postCreateIncident');
 $routes->post('super_admin/resolve_incident', 'SuperAdmin::postResolveIncident');
 
-
-
-
-
-
-
-
 $routes->get('assets', 'Assets::getIndex');
 $routes->post('assets/register', 'Assets::postRegister');
 $routes->get('sales/mode/(:segment)', 'Sales::getMode/$1');
@@ -146,6 +139,7 @@ $routes->post('sales_terminal/clear', 'SalesTerminal::postClear');
 $routes->post('sales_terminal/hold', 'SalesTerminal::postHold');
 $routes->post('sales_terminal/resume', 'SalesTerminal::postResume');
 $routes->post('sales_terminal/checkout', 'SalesTerminal::postCheckout');
+$routes->get('sales_terminal/csrf', 'SalesTerminal::getCsrfToken');
 
 $routes->get('sales', 'Sales::getIndex');
 $routes->get('sales/index', 'Sales::getIndex');
@@ -213,6 +207,8 @@ $routes->post('receivings/edit_item/(:any)', 'Receivings::postEditItem/$1');
 $routes->get('receivings/delete_item/(:any)', 'Receivings::getDeleteItem/$1');
 $routes->get('purchase_orders', 'PurchaseOrders::getIndex');
 $routes->get('purchase_orders/search', 'PurchaseOrders::getSearch');
+$routes->get('purchase_orders/replenishment', 'PurchaseOrders::getReplenishment');
+$routes->post('purchase_orders/replenishment', 'PurchaseOrders::postReplenishment');
 $routes->post('purchase_orders/approve/(:num)', 'PurchaseOrders::postApprove/$1');
 $routes->post('purchase_orders/receive/(:num)', 'PurchaseOrders::postReceive/$1');
 $routes->post('purchase_orders/cancel/(:num)', 'PurchaseOrders::postCancel/$1');
@@ -282,6 +278,12 @@ $routes->get('accounting', 'Accounting::getIndex');
 $routes->get('accounting/profitLoss', 'Accounting::getProfitLoss');
 $routes->get('accounting/balanceSheet', 'Accounting::getBalanceSheet');
 $routes->get('accounting/bankReconciliation', 'Accounting::getBankReconciliation');
+$routes->get('config', 'Config::getIndex');
+$routes->post('config/saveDocumentTemplate', 'Config::postSaveDocumentTemplate');
+$routes->post('accounting/saveBankRule', 'Accounting::postSaveBankRule');
+$routes->post('accounting/deleteBankRule/(:num)', 'Accounting::postDeleteBankRule/$1');
+$routes->post('accounting/saveRecurringSchedule', 'Accounting::postSaveRecurringSchedule');
+$routes->post('accounting/toggleRecurringSchedule/(:num)', 'Accounting::postToggleRecurringSchedule/$1');
 $routes->get('accounting/chartOfAccounts', 'Accounting::getChartOfAccounts');
 $routes->post('accounting/saveAccount', 'Accounting::postSaveAccount');
 $routes->get('accounting/journalEntries', 'Accounting::getJournalEntries');
@@ -334,7 +336,6 @@ $routes->post('projects/addTask/(:num)', 'Projects::postAddTask/$1');
 $routes->post('projects/logTimesheet/(:num)', 'Projects::postLogTimesheet/$1');
 $routes->post('projects/billTimesheets/(:num)', 'Projects::postBillTimesheets/$1');
 
-
 $routes->get('stores', 'Stores::getIndex');
 $routes->get('stores/list', 'Stores::getList');
 $routes->post('stores/save', 'Stores::postSave');
@@ -353,6 +354,7 @@ $routes->post('sales_terminal/clear', 'SalesTerminal::postClear');
 $routes->post('sales_terminal/hold', 'SalesTerminal::postHold');
 $routes->post('sales_terminal/resume', 'SalesTerminal::postResume');
 $routes->post('sales_terminal/checkout', 'SalesTerminal::postCheckout');
+$routes->get('sales_terminal/csrf', 'SalesTerminal::getCsrfToken');
 
 $routes->get('sales', 'Sales::getIndex');
 $routes->get('sales/index', 'Sales::getIndex');
@@ -500,6 +502,12 @@ $routes->get('accounting', 'Accounting::getIndex');
 $routes->get('accounting/profitLoss', 'Accounting::getProfitLoss');
 $routes->get('accounting/balanceSheet', 'Accounting::getBalanceSheet');
 $routes->get('accounting/bankReconciliation', 'Accounting::getBankReconciliation');
+$routes->get('config', 'Config::getIndex');
+$routes->post('config/saveDocumentTemplate', 'Config::postSaveDocumentTemplate');
+$routes->post('accounting/saveBankRule', 'Accounting::postSaveBankRule');
+$routes->post('accounting/deleteBankRule/(:num)', 'Accounting::postDeleteBankRule/$1');
+$routes->post('accounting/saveRecurringSchedule', 'Accounting::postSaveRecurringSchedule');
+$routes->post('accounting/toggleRecurringSchedule/(:num)', 'Accounting::postToggleRecurringSchedule/$1');
 $routes->get('accounting/chartOfAccounts', 'Accounting::getChartOfAccounts');
 $routes->post('accounting/saveAccount', 'Accounting::postSaveAccount');
 $routes->get('accounting/journalEntries', 'Accounting::getJournalEntries');
@@ -552,7 +560,6 @@ $routes->post('projects/addTask/(:num)', 'Projects::postAddTask/$1');
 $routes->post('projects/logTimesheet/(:num)', 'Projects::postLogTimesheet/$1');
 $routes->post('projects/billTimesheets/(:num)', 'Projects::postBillTimesheets/$1');
 
-
 $routes->get('stores', 'Stores::getIndex');
 $routes->get('stores/list', 'Stores::getList');
 $routes->post('stores/save', 'Stores::postSave');
@@ -571,6 +578,7 @@ $routes->post('sales_terminal/clear', 'SalesTerminal::postClear');
 $routes->post('sales_terminal/hold', 'SalesTerminal::postHold');
 $routes->post('sales_terminal/resume', 'SalesTerminal::postResume');
 $routes->post('sales_terminal/checkout', 'SalesTerminal::postCheckout');
+$routes->get('sales_terminal/csrf', 'SalesTerminal::getCsrfToken');
 
 $routes->get('sales', 'Sales::getIndex');
 $routes->get('sales/index', 'Sales::getIndex');
@@ -691,6 +699,12 @@ $routes->get('accounting', 'Accounting::getIndex');
 $routes->get('accounting/profitLoss', 'Accounting::getProfitLoss');
 $routes->get('accounting/balanceSheet', 'Accounting::getBalanceSheet');
 $routes->get('accounting/bankReconciliation', 'Accounting::getBankReconciliation');
+$routes->get('config', 'Config::getIndex');
+$routes->post('config/saveDocumentTemplate', 'Config::postSaveDocumentTemplate');
+$routes->post('accounting/saveBankRule', 'Accounting::postSaveBankRule');
+$routes->post('accounting/deleteBankRule/(:num)', 'Accounting::postDeleteBankRule/$1');
+$routes->post('accounting/saveRecurringSchedule', 'Accounting::postSaveRecurringSchedule');
+$routes->post('accounting/toggleRecurringSchedule/(:num)', 'Accounting::postToggleRecurringSchedule/$1');
 $routes->get('accounting/chartOfAccounts', 'Accounting::getChartOfAccounts');
 $routes->post('accounting/saveAccount', 'Accounting::postSaveAccount');
 $routes->get('accounting/journalEntries', 'Accounting::getJournalEntries');
@@ -743,7 +757,6 @@ $routes->post('projects/addTask/(:num)', 'Projects::postAddTask/$1');
 $routes->post('projects/logTimesheet/(:num)', 'Projects::postLogTimesheet/$1');
 $routes->post('projects/billTimesheets/(:num)', 'Projects::postBillTimesheets/$1');
 
-
 $routes->get('stores', 'Stores::getIndex');
 $routes->get('stores/list', 'Stores::getList');
 $routes->post('stores/save', 'Stores::postSave');
@@ -762,6 +775,7 @@ $routes->post('sales_terminal/clear', 'SalesTerminal::postClear');
 $routes->post('sales_terminal/hold', 'SalesTerminal::postHold');
 $routes->post('sales_terminal/resume', 'SalesTerminal::postResume');
 $routes->post('sales_terminal/checkout', 'SalesTerminal::postCheckout');
+$routes->get('sales_terminal/csrf', 'SalesTerminal::getCsrfToken');
 
 $routes->get('sales', 'Sales::getIndex');
 $routes->get('sales/index', 'Sales::getIndex');
@@ -887,6 +901,18 @@ $routes->get('salary_structures/view/(:num)', 'Salary_structures::getView/$1');
 $routes->post('salary_structures/save/(:num)', 'Salary_structures::postSave/$1');
 $routes->get('payroll', 'Payroll::getIndex');
 $routes->get('payroll/report', 'Payroll::getReport');
+$routes->get('payroll/compliance', 'Payroll::getCompliance');
+$routes->post('payroll/saveCompliance', 'Payroll::postSaveCompliance');
+$routes->get('payroll/paye', 'Payroll::getPaye');
+$routes->post('payroll/savePaye', 'Payroll::postSavePaye');
+$routes->get('payroll/healthInsurance', 'Payroll::getHealthInsurance');
+$routes->post('payroll/saveHealthScheme', 'Payroll::postSaveHealthScheme');
+$routes->get('payroll/returns', 'Payroll::getReturns');
+$routes->post('payroll/saveReturn', 'Payroll::postSaveReturn');
+$routes->post('payroll/fileReturn', 'Payroll::postFileReturn');
+$routes->get('payroll/accountingSettings', 'Payroll::getAccountingSettings');
+$routes->get('accounting/accountingSettings', 'Accounting::getAccountingSettings');
+$routes->post('accounting/saveAccountingSetting', 'Accounting::postSaveAccountingSetting');
 $routes->get('payroll/search', 'Payroll::getSearch');
 $routes->get('payroll/view', 'Payroll::getView');
 $routes->get('payroll/view/(:num)', 'Payroll::getView/$1');
@@ -921,7 +947,6 @@ $routes->post('projects/linkSale/(:num)', 'Projects::postLinkSale/$1');
 $routes->post('projects/unlinkSale/(:num)', 'Projects::postUnlinkSale/$1');
 $routes->post('projects/linkExpense/(:num)', 'Projects::postLinkExpense/$1');
 $routes->post('projects/unlinkExpense/(:num)', 'Projects::postUnlinkExpense/$1');
-
 
 $routes->get('notifications', 'Notifications::getIndex');
 $routes->get('notifications/unreadCount', 'Notifications::getUnreadCount');
@@ -973,6 +998,12 @@ $routes->get('accounting', 'Accounting::getIndex');
 $routes->get('accounting/profitLoss', 'Accounting::getProfitLoss');
 $routes->get('accounting/balanceSheet', 'Accounting::getBalanceSheet');
 $routes->get('accounting/bankReconciliation', 'Accounting::getBankReconciliation');
+$routes->get('config', 'Config::getIndex');
+$routes->post('config/saveDocumentTemplate', 'Config::postSaveDocumentTemplate');
+$routes->post('accounting/saveBankRule', 'Accounting::postSaveBankRule');
+$routes->post('accounting/deleteBankRule/(:num)', 'Accounting::postDeleteBankRule/$1');
+$routes->post('accounting/saveRecurringSchedule', 'Accounting::postSaveRecurringSchedule');
+$routes->post('accounting/toggleRecurringSchedule/(:num)', 'Accounting::postToggleRecurringSchedule/$1');
 $routes->get('accounting/chartOfAccounts', 'Accounting::getChartOfAccounts');
 $routes->post('accounting/saveAccount', 'Accounting::postSaveAccount');
 $routes->get('accounting/journalEntries', 'Accounting::getJournalEntries');
@@ -1024,4 +1055,3 @@ $routes->post('purchase_orders/allocateLandedCost/(:num)', 'PurchaseOrders::post
 $routes->post('projects/addTask/(:num)', 'Projects::postAddTask/$1');
 $routes->post('projects/logTimesheet/(:num)', 'Projects::postLogTimesheet/$1');
 $routes->post('projects/billTimesheets/(:num)', 'Projects::postBillTimesheets/$1');
-

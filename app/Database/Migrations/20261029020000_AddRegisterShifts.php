@@ -10,18 +10,18 @@ class AddRegisterShifts extends Migration
     {
         $this->forge->addField([
             'register_shift_id' => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'auto_increment' => true],
-            'employee_id' => ['type' => 'INT', 'constraint' => 10],
-            'location_id' => ['type' => 'INT', 'constraint' => 10],
-            'opened_at' => ['type' => 'DATETIME'],
-            'opening_cash' => ['type' => 'DECIMAL', 'constraint' => '15,2', 'default' => 0],
-            'closed_at' => ['type' => 'DATETIME', 'null' => true, 'default' => null],
-            'closed_by' => ['type' => 'INT', 'constraint' => 10, 'null' => true, 'default' => null],
-            'closing_cash' => ['type' => 'DECIMAL', 'constraint' => '15,2', 'null' => true, 'default' => null],
-            'expected_cash' => ['type' => 'DECIMAL', 'constraint' => '15,2', 'null' => true, 'default' => null],
-            'cash_variance' => ['type' => 'DECIMAL', 'constraint' => '15,2', 'null' => true, 'default' => null],
-            'opening_note' => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true, 'default' => null],
-            'closing_note' => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true, 'default' => null],
-            'active_key' => ['type' => 'VARCHAR', 'constraint' => 64, 'null' => true, 'default' => null],
+            'employee_id'       => ['type' => 'INT', 'constraint' => 10],
+            'location_id'       => ['type' => 'INT', 'constraint' => 10],
+            'opened_at'         => ['type' => 'DATETIME'],
+            'opening_cash'      => ['type' => 'DECIMAL', 'constraint' => '15,2', 'default' => 0],
+            'closed_at'         => ['type' => 'DATETIME', 'null' => true, 'default' => null],
+            'closed_by'         => ['type' => 'INT', 'constraint' => 10, 'null' => true, 'default' => null],
+            'closing_cash'      => ['type' => 'DECIMAL', 'constraint' => '15,2', 'null' => true, 'default' => null],
+            'expected_cash'     => ['type' => 'DECIMAL', 'constraint' => '15,2', 'null' => true, 'default' => null],
+            'cash_variance'     => ['type' => 'DECIMAL', 'constraint' => '15,2', 'null' => true, 'default' => null],
+            'opening_note'      => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true, 'default' => null],
+            'closing_note'      => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true, 'default' => null],
+            'active_key'        => ['type' => 'VARCHAR', 'constraint' => 64, 'null' => true, 'default' => null],
         ]);
         $this->forge->addKey('register_shift_id', true);
         $this->forge->addKey(['employee_id', 'opened_at']);
@@ -33,13 +33,13 @@ class AddRegisterShifts extends Migration
         $this->forge->createTable('register_shifts', true);
 
         $this->forge->addField([
-            'movement_id' => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'auto_increment' => true],
+            'movement_id'       => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'auto_increment' => true],
             'register_shift_id' => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true],
-            'employee_id' => ['type' => 'INT', 'constraint' => 10],
-            'movement_type' => ['type' => 'VARCHAR', 'constraint' => 8],
-            'amount' => ['type' => 'DECIMAL', 'constraint' => '15,2'],
-            'reason' => ['type' => 'VARCHAR', 'constraint' => 255],
-            'created_at' => ['type' => 'DATETIME'],
+            'employee_id'       => ['type' => 'INT', 'constraint' => 10],
+            'movement_type'     => ['type' => 'VARCHAR', 'constraint' => 8],
+            'amount'            => ['type' => 'DECIMAL', 'constraint' => '15,2'],
+            'reason'            => ['type' => 'VARCHAR', 'constraint' => 255],
+            'created_at'        => ['type' => 'DATETIME'],
         ]);
         $this->forge->addKey('movement_id', true);
         $this->forge->addKey('register_shift_id');

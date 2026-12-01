@@ -6,10 +6,10 @@ use CodeIgniter\Model;
 
 class RiskRegister extends Model
 {
-    protected $table = 'risk_register';
-    protected $primaryKey = 'risk_id';
+    protected $table            = 'risk_register';
+    protected $primaryKey       = 'risk_id';
     protected $useAutoIncrement = true;
-    protected $allowedFields = [
+    protected $allowedFields    = [
         'organization_id',
         'title',
         'category',

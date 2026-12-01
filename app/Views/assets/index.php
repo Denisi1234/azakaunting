@@ -24,6 +24,7 @@
 
 <?php
 $totalAssetValue = 0.0;
+
 foreach ($assets as $asset) {
     $totalAssetValue += (float) ($asset['purchase_cost'] ?? 0);
 }

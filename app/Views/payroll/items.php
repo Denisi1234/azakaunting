@@ -38,14 +38,18 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <?php 
-                    $sumBasic = 0; $sumAllowances = 0; $sumDeductions = 0; $sumNet = 0;
-                    foreach ($items as $item): 
-                        $sumBasic += (float) $item->basic_salary;
-                        $sumAllowances += (float) $item->allowances;
-                        $sumDeductions += (float) $item->deductions;
-                        $sumNet += (float) $item->net_pay;
-                    ?>
+                    <?php
+                    $sumBasic = 0;
+$sumAllowances                = 0;
+$sumDeductions                = 0;
+$sumNet                       = 0;
+
+foreach ($items as $item):
+    $sumBasic += (float) $item->basic_salary;
+    $sumAllowances += (float) $item->allowances;
+    $sumDeductions += (float) $item->deductions;
+    $sumNet += (float) $item->net_pay;
+    ?>
                         <tr>
                             <td><strong><?= esc($item->first_name . ' ' . $item->last_name) ?></strong> (<?= esc($item->username) ?>)</td>
                             <td><?= to_currency((float) $item->basic_salary) ?></td>

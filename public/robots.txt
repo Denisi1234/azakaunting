@@ -1,2 +1,18 @@
 User-agent: *
-Disallow: 
+Allow: /
+Disallow: /login
+Disallow: /register
+Disallow: /signup
+Disallow: /forgot_password
+Disallow: /reset_password
+Disallow: /super_admin
+Disallow: /home
+Disallow: /sales
+Disallow: /sales_terminal
+Disallow: /accounting
+Disallow: /payroll
+Disallow: /reports
+Disallow: /config
+Disallow: /migrate
+
+Sitemap: https://www.azakaunting.com/sitemap.xml

@@ -10,7 +10,7 @@ $plan = (string) ($old['plan'] ?? $selected_plan ?? '4-user');
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Create Account | Aza Akaunting</title>
     <link rel="icon" type="image/png" href="<?= base_url('images/aza-app-logo.png') ?>">
     <style>
@@ -105,6 +105,23 @@ $plan = (string) ($old['plan'] ?? $selected_plan ?? '4-user');
             grid-template-columns: 1fr 1fr;
             gap: 12px;
         }
+        @media (max-width: 480px) {
+            .row-2 {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
+            .signup-card {
+                padding: 22px 18px;
+            }
+            input, select {
+                font-size: 16px;
+                height: 46px;
+            }
+            .btn-submit {
+                height: 48px;
+                font-size: 16px;
+            }
+        }
         .btn-submit {
             width: 100%;
             height: 44px;
@@ -171,18 +188,8 @@ $plan = (string) ($old['plan'] ?? $selected_plan ?? '4-user');
             </div>
             <div class="row-2">
                 <div class="form-group">
-                    <label for="email">Email Address</label>
-                    <input type="email" id="email" name="email" required value="<?= esc($old['email'] ?? '') ?>" placeholder="name@shop.co.tz">
-                </div>
-                <div class="form-group">
                     <label for="phone_number">Phone Number</label>
-                    <input type="tel" id="phone_number" name="phone_number" value="<?= esc($old['phone_number'] ?? '') ?>" placeholder="+255 7XX XXX XXX">
-                </div>
-            </div>
-            <div class="row-2">
-                <div class="form-group">
-                    <label for="username">Username</label>
-                    <input type="text" id="username" name="username" required value="<?= esc($old['username'] ?? '') ?>" placeholder="asha.juma">
+                    <input type="tel" id="phone_number" name="phone_number" autocomplete="tel" required value="<?= esc($old['phone_number'] ?? (ENVIRONMENT === 'development' ? (string) env('LOCAL_DEFAULT_PHONE', '') : ''), 'attr') ?>" placeholder="+255 7XX XXX XXX">
                 </div>
                 <div class="form-group">
                     <label for="plan">Plan</label>

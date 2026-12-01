@@ -6,10 +6,10 @@ use CodeIgniter\Model;
 
 class Salary_structure extends Model
 {
-    protected $table = 'salary_structures';
-    protected $primaryKey = 'employee_id';
+    protected $table            = 'salary_structures';
+    protected $primaryKey       = 'employee_id';
     protected $useAutoIncrement = false;
-    protected $allowedFields = [
+    protected $allowedFields    = [
         'employee_id',
         'pay_type',
         'basic_salary',
@@ -44,6 +44,7 @@ class Salary_structure extends Model
 
         if ($exists) {
             $builder->where('employee_id', $data['employee_id']);
+
             return $builder->update($data);
         }
 

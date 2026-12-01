@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'company_code'                  => '',
     'gcaptcha'                      => 'Не съм робот.',
     'go'                            => 'Go',
     'initialization_message'        => '',
@@ -8,6 +9,7 @@ return [
     'initialize'                    => '',
     'invalid_gcaptcha'              => 'Invalid I\'m not a robot.',
     'invalid_installation'          => 'The installation is not correct, check your php.ini file.',
+    'invalid_phone_and_password'    => '',
     'invalid_username_and_password' => 'Invalid Username or Password.',
     'login'                         => 'Login',
     'logout'                        => '',
@@ -24,6 +26,7 @@ return [
     'migration_required'            => '',
     'migration_running'             => '',
     'password'                      => 'Password',
+    'required_phone_number'         => '',
     'required_username'             => '',
     'too_many_attempts'             => 'Твърде много опити. Моля, изчакайте малко и опитайте отново.',
     'username'                      => 'Username',

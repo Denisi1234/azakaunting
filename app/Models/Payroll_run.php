@@ -2,15 +2,14 @@
 
 namespace App\Models;
 
-use CodeIgniter\Database\ResultInterface;
 use CodeIgniter\Model;
 
 class Payroll_run extends Model
 {
-    protected $table = 'payroll_runs';
-    protected $primaryKey = 'payroll_run_id';
+    protected $table            = 'payroll_runs';
+    protected $primaryKey       = 'payroll_run_id';
     protected $useAutoIncrement = true;
-    protected $allowedFields = [
+    protected $allowedFields    = [
         'period_start',
         'period_end',
         'status',
@@ -29,6 +28,7 @@ class Payroll_run extends Model
     public function get_info(int $id): object
     {
         $row = $this->db->table('payroll_runs')->where('payroll_run_id', $id)->get()->getRow();
+
         return $row ?: (object) [
             'payroll_run_id' => NEW_ENTRY,
             'period_start'   => date('Y-m-01'),
@@ -44,12 +44,15 @@ class Payroll_run extends Model
         if ($id === NEW_ENTRY || ! $this->exists($id)) {
             if ($builder->insert($data)) {
                 $data['payroll_run_id'] = $this->db->insertID();
+
                 return true;
             }
+
             return false;
         }
 
         $builder->where('payroll_run_id', $id);
+
         return $builder->update($data);
     }
 

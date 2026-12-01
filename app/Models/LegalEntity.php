@@ -6,10 +6,10 @@ use CodeIgniter\Model;
 
 class LegalEntity extends Model
 {
-    protected $table = 'legal_entities';
-    protected $primaryKey = 'legal_entity_id';
+    protected $table            = 'legal_entities';
+    protected $primaryKey       = 'legal_entity_id';
     protected $useAutoIncrement = true;
-    protected $allowedFields = [
+    protected $allowedFields    = [
         'organization_id',
         'parent_entity_id',
         'name',

@@ -1,7 +1,7 @@
 <?php
 /**
- * @var array $requests
- * @var array $history
+ * @var array       $requests
+ * @var array       $history
  * @var string|null $success
  * @var string|null $error
  */

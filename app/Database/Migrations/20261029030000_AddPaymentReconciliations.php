@@ -10,14 +10,14 @@ class AddPaymentReconciliations extends Migration
     {
         $this->forge->addField([
             'reconciliation_id' => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'auto_increment' => true],
-            'business_date' => ['type' => 'DATE'],
-            'location_id' => ['type' => 'INT', 'constraint' => 10],
-            'payment_type' => ['type' => 'VARCHAR', 'constraint' => 40],
-            'expected_amount' => ['type' => 'DECIMAL', 'constraint' => '15,2'],
-            'collected_amount' => ['type' => 'DECIMAL', 'constraint' => '15,2'],
-            'note' => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true, 'default' => null],
-            'reconciled_by' => ['type' => 'INT', 'constraint' => 10],
-            'reconciled_at' => ['type' => 'DATETIME'],
+            'business_date'     => ['type' => 'DATE'],
+            'location_id'       => ['type' => 'INT', 'constraint' => 10],
+            'payment_type'      => ['type' => 'VARCHAR', 'constraint' => 40],
+            'expected_amount'   => ['type' => 'DECIMAL', 'constraint' => '15,2'],
+            'collected_amount'  => ['type' => 'DECIMAL', 'constraint' => '15,2'],
+            'note'              => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true, 'default' => null],
+            'reconciled_by'     => ['type' => 'INT', 'constraint' => 10],
+            'reconciled_at'     => ['type' => 'DATETIME'],
         ]);
         $this->forge->addKey('reconciliation_id', true);
         $this->forge->addUniqueKey(['business_date', 'location_id', 'payment_type'], 'payment_reconciliation_day_location_method');

@@ -2,16 +2,19 @@
 
 namespace App\Controllers;
 
+use App\Libraries\LoginPhone;
+use App\Libraries\SwalaSms;
 use App\Libraries\TenantProvisioningService;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Database;
+use InvalidArgumentException;
 use Throwable;
 
 class CompanyRegistration extends BaseController
 {
-    public function getIndex(): string|ResponseInterface
+    public function getIndex(): ResponseInterface|string
     {
-        $db = Database::connect();
+        $db       = Database::connect();
         $allowRow = $db->tableExists('platform_settings')
             ? $db->table('platform_settings')->where('setting_key', 'allow_self_registration')->get()->getRowArray()
             : null;
@@ -28,10 +31,13 @@ class CompanyRegistration extends BaseController
             ? $db->table('platform_settings')->where('setting_key', 'platform_name')->get()->getRowArray()
             : null;
 
+        $this->response->setHeader('Cache-Control', 'no-store, max-age=0');
+
         return view('company_registration/register', [
             'platform_name' => $platformNameRow['setting_value'] ?? 'Aza Akaunting',
             'plans'         => $plans,
             'error'         => session()->getFlashdata('error'),
+            'old'           => session()->getFlashdata('registration_old') ?? [],
             'provisioned'   => session()->getFlashdata('provisioned'),
         ]);
     }
@@ -40,14 +46,23 @@ class CompanyRegistration extends BaseController
     {
         $service = new TenantProvisioningService();
 
-        $adminUsername = trim((string) $this->request->getPost('admin_username', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
-        $adminEmail = trim((string) $this->request->getPost('admin_email', FILTER_SANITIZE_EMAIL));
-        $companyName = trim((string) $this->request->getPost('name', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
-        if ($companyName === '') {
-            $companyName = $adminUsername !== '' ? $adminUsername : strstr($adminEmail, '@', true);
-        }
+        $phoneNumber          = (string) $this->request->getPost('admin_phone');
+        $adminPhone           = LoginPhone::normalize($phoneNumber);
+        $companyName          = trim((string) $this->request->getPost('name', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
+        $password             = $this->request->getPost('admin_password');
+        $passwordConfirmation = $this->request->getPost('admin_password_confirm');
 
         try {
+            if ($adminPhone === null) {
+                throw new InvalidArgumentException('Enter a valid phone number.');
+            }
+            if (! is_string($password) || mb_strlen($password) < 8 || strlen($password) > 72 || str_contains($password, "\0")) {
+                throw new InvalidArgumentException('Use at least 8 characters and no more than 72 bytes for your password.');
+            }
+            if ($password !== $passwordConfirmation) {
+                throw new InvalidArgumentException('Passwords do not match.');
+            }
+
             $result = $service->registerOrganization([
                 'name'                    => $companyName,
                 'tenant_code'             => $this->request->getPost('tenant_code', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
@@ -57,7 +72,6 @@ class CompanyRegistration extends BaseController
                 'tax_id'                  => $this->request->getPost('tax_id', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
                 'address'                 => $this->request->getPost('address', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
                 'phone'                   => $this->request->getPost('phone', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
-                'email'                   => $this->request->getPost('email', FILTER_SANITIZE_EMAIL) ?: $adminEmail,
                 'plan_id'                 => (int) $this->request->getPost('plan_id'),
                 'base_currency_code'      => $this->request->getPost('base_currency_code', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
                 'currency_symbol'         => $this->request->getPost('currency_symbol', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
@@ -66,16 +80,20 @@ class CompanyRegistration extends BaseController
                 'branch_name'             => $this->request->getPost('branch_name', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
                 'admin_first_name'        => $this->request->getPost('admin_first_name', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
                 'admin_last_name'         => $this->request->getPost('admin_last_name', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
-                'admin_email'             => $adminEmail,
-                'admin_username'          => $adminUsername,
-                'admin_password'          => (string) $this->request->getPost('admin_password'),
+                'admin_phone'             => $adminPhone,
+                'admin_username'          => $adminPhone,
+                'admin_password'          => $password,
             ]);
         } catch (Throwable $e) {
             session()->setFlashdata('error', $e->getMessage());
 
-            return redirect()->to('register')->withInput();
+            session()->setFlashdata('registration_old', ['name' => $companyName, 'admin_phone' => $phoneNumber]);
+
+            return redirect()->to('register');
         }
 
+        (new SwalaSms())->sendWelcome($adminPhone, (int) $result['admin_person_id']);
+        $result['admin_phone'] = $adminPhone;
         session()->setFlashdata('provisioned', $result);
 
         return redirect()->to('register');

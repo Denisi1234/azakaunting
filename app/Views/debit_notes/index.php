@@ -1,10 +1,10 @@
 <?php
 /**
- * @var array $filters
- * @var array $debitNotes
- * @var array $customers
- * @var array $suppliers
- * @var array $statuses
+ * @var array       $filters
+ * @var array       $debitNotes
+ * @var array       $customers
+ * @var array       $suppliers
+ * @var array       $statuses
  * @var string|null $success
  * @var string|null $error
  */

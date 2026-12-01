@@ -7,10 +7,10 @@ use CodeIgniter\Model;
 
 class Payroll_item extends Model
 {
-    protected $table = 'payroll_items';
-    protected $primaryKey = 'payroll_item_id';
+    protected $table            = 'payroll_items';
+    protected $primaryKey       = 'payroll_item_id';
     protected $useAutoIncrement = true;
-    protected $allowedFields = [
+    protected $allowedFields    = [
         'payroll_run_id',
         'employee_id',
         'pay_type',
@@ -57,12 +57,15 @@ class Payroll_item extends Model
         if ($id === NEW_ENTRY) {
             if ($builder->insert($data)) {
                 $data['payroll_item_id'] = $this->db->insertID();
+
                 return true;
             }
+
             return false;
         }
 
         $builder->where('payroll_item_id', $id);
+
         return $builder->update($data);
     }
 }

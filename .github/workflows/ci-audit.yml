@@ -1,0 +1,137 @@
+name: CI Audit & Verification
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  php-and-build:
+    name: PHP Lint, Composer & Frontend Build
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: intl, mysqli, mbstring, xml, curl, zip, gd, dom
+          coverage: none
+
+      - name: Validate composer.json and composer.lock
+        run: composer validate --strict
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Lint all PHP files (including all locales)
+        run: |
+          find app public tests -name '*.php' -print0 | xargs -0 -n1 -P4 php -l
+
+      - name: Check PSR-12 coding standards
+        run: vendor/bin/php-cs-fixer fix --verbose --ansi --dry-run --config=.php-cs-fixer.no-header.php --using-cache=no --diff
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install npm dependencies and build assets
+        run: |
+          npm ci
+          npm run build
+
+      - name: Upload built public assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: built-public-assets
+          path: public/
+          retention-days: 1
+
+  database-and-tests:
+    name: Linux MySQL (Case-Sensitive) & PHPUnit
+    runs-on: ubuntu-22.04
+    needs: php-and-build
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root_test_password
+          MYSQL_DATABASE: ospos_tests
+        ports:
+          - 3306:3306
+        options: >-
+          --lower-case-table-names=0
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot_test_password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: intl, mysqli, mbstring, xml, curl, zip, gd, dom
+          coverage: none
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Configure test environment
+        run: |
+          cp .env.example .env
+          sed -i 's/^CI_ENVIRONMENT.*/CI_ENVIRONMENT = testing/' .env
+          echo "database.tests.hostname = 127.0.0.1" >> .env
+          echo "database.tests.database = ospos_tests" >> .env
+          echo "database.tests.username = root" >> .env
+          echo "database.tests.password = root_test_password" >> .env
+          echo "database.tests.DBDriver = MySQLi" >> .env
+          echo "database.tests.port = 3306" >> .env
+
+      - name: Run migrations on isolated test database
+        run: php spark migrate --all --env testing
+
+      - name: Run PHPUnit test suite
+        run: composer test
+
+  package-verification:
+    name: Verify Deployable Package Hygiene
+    runs-on: ubuntu-22.04
+    needs: [php-and-build, database-and-tests]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download built public assets
+        uses: actions/download-artifact@v4
+        with:
+          name: built-public-assets
+          path: public/
+
+      - name: Verify public assets and exclude secrets/logs/sessions
+        run: |
+          test -d public/assets || (echo "Missing public/assets" && exit 1)
+          test -f public/index.php || (echo "Missing public/index.php" && exit 1)
+          if [ -f .env ]; then echo "::error::.env must not be in deployable package"; exit 1; fi
+          if find writable/logs -type f ! -name 'index.html' ! -name '.htaccess' | grep -q .; then
+            echo "::error::Log files found in writable/logs"
+            exit 1
+          fi
+          if find writable/session -type f ! -name 'index.html' ! -name '.htaccess' | grep -q .; then
+            echo "::error::Session files found in writable/session"
+            exit 1
+          fi

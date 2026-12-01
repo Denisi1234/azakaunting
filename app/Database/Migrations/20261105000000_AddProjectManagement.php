@@ -9,7 +9,7 @@ class AddProjectManagement extends Migration
     private function tableExists(string $table): bool
     {
         $realTable = $this->db->prefixTable($table);
-        $row = $this->db->query('SELECT COUNT(*) AS cnt FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?', [$this->db->database, $realTable])->getRow();
+        $row       = $this->db->query('SELECT COUNT(*) AS cnt FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?', [$this->db->database, $realTable])->getRow();
 
         return (int) ($row->cnt ?? 0) > 0;
     }
@@ -17,7 +17,7 @@ class AddProjectManagement extends Migration
     private function columnExists(string $table, string $column): bool
     {
         $realTable = $this->db->prefixTable($table);
-        $row = $this->db->query('SELECT COUNT(*) AS cnt FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?', [$this->db->database, $realTable, $column])->getRow();
+        $row       = $this->db->query('SELECT COUNT(*) AS cnt FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?', [$this->db->database, $realTable, $column])->getRow();
 
         return (int) ($row->cnt ?? 0) > 0;
     }
@@ -25,7 +25,7 @@ class AddProjectManagement extends Migration
     private function foreignKeyExists(string $table, string $column): bool
     {
         $realTable = $this->db->prefixTable($table);
-        $row = $this->db->query('SELECT COUNT(*) AS cnt FROM information_schema.TABLE_CONSTRAINTS tc JOIN information_schema.KEY_COLUMN_USAGE kcu ON tc.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME WHERE tc.TABLE_SCHEMA = ? AND kcu.TABLE_NAME = ? AND kcu.COLUMN_NAME = ? AND tc.CONSTRAINT_TYPE = "FOREIGN KEY"', [$this->db->database, $realTable, $column])->getRow();
+        $row       = $this->db->query('SELECT COUNT(*) AS cnt FROM information_schema.TABLE_CONSTRAINTS tc JOIN information_schema.KEY_COLUMN_USAGE kcu ON tc.CONSTRAINT_NAME = kcu.CONSTRAINT_NAME WHERE tc.TABLE_SCHEMA = ? AND kcu.TABLE_NAME = ? AND kcu.COLUMN_NAME = ? AND tc.CONSTRAINT_TYPE = "FOREIGN KEY"', [$this->db->database, $realTable, $column])->getRow();
 
         return (int) ($row->cnt ?? 0) > 0;
     }

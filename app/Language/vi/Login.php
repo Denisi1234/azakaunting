@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'company_code'                  => '',
     'gcaptcha'                      => 'Tôi không phải là robot.',
     'go'                            => 'Đăng nhập',
     'initialization_message'        => '',
@@ -8,6 +9,7 @@ return [
     'initialize'                    => '',
     'invalid_gcaptcha'              => 'Xin vui lòng xác nhận bạn không phải là robot.',
     'invalid_installation'          => 'Phần cài đặt chưa đúng, kiểm tra tập tin php.ini của bạn.',
+    'invalid_phone_and_password'    => '',
     'invalid_username_and_password' => 'Tài khoản hoặc mật khẩu không hợp lệ.',
     'login'                         => 'Đăng nhập',
     'logout'                        => 'Đăng xuất',
@@ -24,6 +26,7 @@ return [
     'migration_required'            => '',
     'migration_running'             => '',
     'password'                      => 'Mật khẩu',
+    'required_phone_number'         => '',
     'required_username'             => '',
     'too_many_attempts'             => 'Quá nhiều lần thử. Vui lòng đợi một chút và thử lại.',
     'username'                      => 'Tài khoản',

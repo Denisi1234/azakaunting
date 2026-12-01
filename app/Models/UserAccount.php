@@ -6,10 +6,10 @@ use CodeIgniter\Model;
 
 class UserAccount extends Model
 {
-    protected $table = 'user_accounts';
-    protected $primaryKey = 'account_id';
+    protected $table            = 'user_accounts';
+    protected $primaryKey       = 'account_id';
     protected $useAutoIncrement = true;
-    protected $allowedFields = [
+    protected $allowedFields    = [
         'organization_id',
         'person_id',
         'account_type',
@@ -23,10 +23,10 @@ class UserAccount extends Model
         'created_at',
     ];
 
-    public function createAccount(array $data): int|false
+    public function createAccount(array $data): false|int
     {
-        $data['created_at'] = $data['created_at'] ?? date('Y-m-d H:i:s');
-        $data['status'] = $data['status'] ?? 'active';
+        $data['created_at'] ??= date('Y-m-d H:i:s');
+        $data['status'] ??= 'active';
 
         return $this->insert($data) ? (int) $this->getInsertID() : false;
     }

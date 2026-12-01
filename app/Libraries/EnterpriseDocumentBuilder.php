@@ -66,7 +66,7 @@ class EnterpriseDocumentBuilder
             if (! is_array($item)) {
                 continue;
             }
-            if (isset($item['print_option']) && defined('PRINT_YES') && $item['print_option'] !== PRINT_YES) {
+            if (isset($item['print_option']) && defined('PRINT_YES') && (int) $item['print_option'] !== PRINT_YES) {
                 continue;
             }
             $sku = trim((string) ($item['item_number'] ?? ''));
@@ -138,7 +138,7 @@ class EnterpriseDocumentBuilder
             foreach ($taxes as $taxKey => $taxEntry) {
                 if (is_array($taxEntry)) {
                     $taxLabel  = trim(((float) ($taxEntry['tax_rate'] ?? 0) > 0 ? ((float) $taxEntry['tax_rate'] . '% ') : '') . (string) ($taxEntry['tax_group'] ?? ($taxEntry['name'] ?? 'Tax')));
-                    $taxAmount = (float) ($taxEntry['sale_tax_amount'] ?? ($taxEntry['amount'] ?? 0));
+                    $taxAmount = (float) ($taxEntry['sale_tax_amount'] ?? $taxEntry['tax_amount'] ?? $taxEntry['amount'] ?? 0);
                 } else {
                     $taxLabel  = is_string($taxKey) ? $taxKey : 'Tax';
                     $taxAmount = (float) $taxEntry;

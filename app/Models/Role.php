@@ -6,10 +6,10 @@ use CodeIgniter\Model;
 
 class Role extends Model
 {
-    protected $table = 'roles';
-    protected $primaryKey = 'role_id';
+    protected $table            = 'roles';
+    protected $primaryKey       = 'role_id';
     protected $useAutoIncrement = true;
-    protected $allowedFields = ['organization_id', 'code', 'name', 'description', 'created_at'];
+    protected $allowedFields    = ['organization_id', 'code', 'name', 'description', 'created_at'];
 
     public function getByOrganization(int $organizationId): array
     {
@@ -19,6 +19,7 @@ class Role extends Model
     public function setRolePermissions(int $roleId, array $permissionIds): void
     {
         $this->db->table('role_permissions')->where('role_id', $roleId)->delete();
+
         foreach (array_unique($permissionIds) as $permId) {
             $perm = trim((string) $permId);
             if ($perm !== '') {

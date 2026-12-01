@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'company_code'                  => '',
     'gcaptcha'                      => '',
     'go'                            => 'Juhúúúúúú!',
     'initialization_message'        => '',
@@ -8,6 +9,7 @@ return [
     'initialize'                    => '',
     'invalid_gcaptcha'              => '',
     'invalid_installation'          => '',
+    'invalid_phone_and_password'    => '',
     'invalid_username_and_password' => 'Érvénytelen felhasználói név vagy jelszó',
     'login'                         => 'Belépés',
     'logout'                        => '',
@@ -24,6 +26,7 @@ return [
     'migration_required'            => '',
     'migration_running'             => '',
     'password'                      => 'Jelszó',
+    'required_phone_number'         => '',
     'required_username'             => '',
     'too_many_attempts'             => 'Túl sok próbálkozás. Kérjük, várjon egy kicsit, majd próbálja újra.',
     'username'                      => 'Felhasználó név',

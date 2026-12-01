@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\Barcode_lib;
+use App\Libraries\DocumentTemplateHelper;
 use App\Libraries\Mailchimp_lib;
 use App\Libraries\Receiving_lib;
 use App\Libraries\Sale_lib;
@@ -326,14 +327,8 @@ class Config extends Secure_Controller
             $batch_save_data['company_logo'] = $upload_data['raw_name'] . '.' . $upload_data['file_ext'];
         }
 
-        $stampFile = $this->request->getFile('company_stamp');
-        if ($stampFile && $stampFile->isValid() && ! $stampFile->hasMoved()) {
-            $ext = strtolower($stampFile->getExtension());
-            if (in_array($ext, ['png', 'jpg', 'jpeg', 'gif', 'webp'], true)) {
-                $stampName = 'company_stamp_' . time() . '.' . $ext;
-                $stampFile->move(FCPATH . 'uploads', $stampName, true);
-                $batch_save_data['company_stamp'] = $stampName;
-            }
+        if ($stampError = $this->addStampUpload($batch_save_data)) {
+            return $this->response->setJSON(['success' => false, 'message' => $stampError]);
         }
 
         $result  = $this->appconfig->batch_save($batch_save_data);
@@ -342,6 +337,41 @@ class Config extends Secure_Controller
         $message = $upload_success ? $message : strip_tags($upload_data['error']);
 
         return $this->response->setJSON(['success' => $success, 'message' => $message]);
+    }
+
+    private function addStampUpload(array &$settings): ?string
+    {
+        $stamp = $this->request->getFile('company_stamp');
+        if ($stamp === null || $stamp->getError() === UPLOAD_ERR_NO_FILE) {
+            return null;
+        }
+
+        if (! $stamp->isValid() || $stamp->getSize() > 2 * 1024 * 1024) {
+            return 'Upload a stamp image of 2 MB or less.';
+        }
+
+        $image = @getimagesize($stamp->getTempName());
+        $extension = match ($image[2] ?? null) {
+            IMAGETYPE_PNG => 'png',
+            IMAGETYPE_JPEG => 'jpg',
+            IMAGETYPE_GIF => 'gif',
+            IMAGETYPE_WEBP => 'webp',
+            default => null,
+        };
+        if ($extension === null) {
+            return 'Choose a PNG, JPEG, GIF, or WebP stamp image.';
+        }
+
+        $name = 'company_stamp_' . bin2hex(random_bytes(12)) . '.' . $extension;
+        try {
+            $stamp->move(FCPATH . 'uploads', $name);
+        } catch (\CodeIgniter\HTTP\Exceptions\HTTPException) {
+            return 'The stamp could not be saved. Please try again.';
+        }
+
+        $settings['company_stamp'] = $name;
+
+        return null;
     }
 
     private function upload_logo(): array
@@ -1173,12 +1203,12 @@ class Config extends Secure_Controller
     private function _infoDefaults(): array
     {
         return [
-            'company'     => 'Home',
-            'address'     => "123 Business Avenue\nCity, State 12345\nCountry",
-            'phone'       => '+1-555-123-4567',
-            'email'       => 'info@example.com',
-            'fax'         => '',
-            'website'     => 'https://example.com',
+            'company'       => 'Home',
+            'address'       => "123 Business Avenue\nCity, State 12345\nCountry",
+            'phone'         => '+1-555-123-4567',
+            'email'         => 'info@example.com',
+            'fax'           => '',
+            'website'       => 'https://example.com',
             'return_policy' => "Returns are accepted within 30 days of the purchase date, provided the items are unused, undamaged and in their original packaging.\nRefunds are issued to the original payment method within 5-7 business days after receipt.\nCustom or personalized items are non-refundable.",
         ];
     }
@@ -1208,10 +1238,10 @@ class Config extends Secure_Controller
             'recv_invoice_format'         => 'PO {PO}',
             'invoice_default_comments'    => "Payment is due within 30 days of invoice date.\nThank you for your business.",
             'invoice_email_message'       => "Hello,\n\nPlease find attached your invoice {INV} for the amount of {AMOUNT}.\nPayment is due within 30 days of invoice date.\n\nThank you for your business.",
-            'line_sequence'                => '1',
+            'line_sequence'               => '1',
             'last_used_invoice_number'    => 1,
             'last_used_quote_number'      => 1,
-            'quote_default_comments'      => "This quote is valid for 30 days from the date below.",
+            'quote_default_comments'      => 'This quote is valid for 30 days from the date below.',
             'quote_payment_details'       => "Payment is due within 30 days of invoice date.\nBank transfer details are available on request.",
             'quote_terms_and_conditions'  => "All prices are in the agreed currency and exclude taxes unless stated otherwise.\nThis quote is valid for 30 days from the date below.",
             'work_order_enable'           => 0,
@@ -1249,6 +1279,10 @@ class Config extends Secure_Controller
                 : 'invoice',
         ];
 
+        if ($stampError = $this->addStampUpload($batch_save_data)) {
+            return $this->response->setJSON(['success' => false, 'message' => $stampError]);
+        }
+
         $success = $this->appconfig->batch_save($batch_save_data);
 
         if ($success) {
@@ -1261,7 +1295,13 @@ class Config extends Secure_Controller
             }
         }
 
-        return $this->response->setJSON(['success' => $success, 'message' => lang('Config.saved_' . ($success ? '' : 'un') . 'successfully')]);
+        return $this->response->setJSON([
+            'success' => $success,
+            'message' => lang('Config.saved_' . ($success ? '' : 'un') . 'successfully'),
+            'stampUrl' => $success && isset($batch_save_data['company_stamp'])
+                ? base_url('uploads/' . $batch_save_data['company_stamp'])
+                : null,
+        ]);
     }
 
     /**
@@ -1298,5 +1338,21 @@ class Config extends Secure_Controller
         $fallback = $fieldType === 'first' ? 'name' : '';
 
         return in_array($column, $allowed, true) ? $column : $fallback;
+    }
+
+    public function postSaveDocumentTemplate(): ResponseInterface
+    {
+        $family = $this->request->getPost('document_template_family');
+        $redirect = redirect()->to(site_url('config') . '?tab=document_templates#document_templates_tab')->withCookies();
+
+        if (! is_string($family) || ! DocumentTemplateHelper::isValid($family)) {
+            return $redirect->with('document_template_error', 'Choose a valid document template.');
+        }
+
+        if (! $this->appconfig->batch_save([DocumentTemplateHelper::CONFIG_KEY => $family])) {
+            return $redirect->with('document_template_error', 'The document template could not be saved. Please try again.');
+        }
+
+        return $redirect->with('document_template_success', 'Document template saved.');
     }
 }

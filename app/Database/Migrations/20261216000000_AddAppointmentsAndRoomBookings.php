@@ -9,9 +9,9 @@ class AddAppointmentsAndRoomBookings extends Migration
     private function tableExists(string $table): bool
     {
         $realTable = $this->db->prefixTable($table);
-        $row = $this->db->query(
+        $row       = $this->db->query(
             'SELECT COUNT(*) AS cnt FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?',
-            [$this->db->database, $realTable]
+            [$this->db->database, $realTable],
         )->getRow();
 
         return (int) ($row->cnt ?? 0) > 0;
@@ -20,9 +20,9 @@ class AddAppointmentsAndRoomBookings extends Migration
     private function columnExists(string $table, string $column): bool
     {
         $realTable = $this->db->prefixTable($table);
-        $row = $this->db->query(
+        $row       = $this->db->query(
             'SELECT COUNT(*) AS cnt FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?',
-            [$this->db->database, $realTable, $column]
+            [$this->db->database, $realTable, $column],
         )->getRow();
 
         return (int) ($row->cnt ?? 0) > 0;
@@ -91,6 +91,7 @@ class AddAppointmentsAndRoomBookings extends Migration
                 'rescheduled_at'    => ['type' => 'DATETIME', 'null' => true, 'default' => null],
                 'reschedule_reason' => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true, 'default' => null],
             ];
+
             foreach ($meetingCols as $column => $definition) {
                 $this->addColumnIfMissing('meetings', $column, $definition);
             }
@@ -98,12 +99,13 @@ class AddAppointmentsAndRoomBookings extends Migration
 
         if ($this->tableExists('visitor_appointments')) {
             $aptCols = [
-                'room_id'           => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'null' => true, 'default' => null],
-                'reminder_minutes'  => ['type' => 'INT', 'constraint' => 5, 'unsigned' => true, 'default' => 30],
-                'reminder_sent_at'  => ['type' => 'DATETIME', 'null' => true, 'default' => null],
-                'reschedule_count'  => ['type' => 'INT', 'constraint' => 5, 'unsigned' => true, 'default' => 0],
-                'cancel_reason'     => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true, 'default' => null],
+                'room_id'          => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'null' => true, 'default' => null],
+                'reminder_minutes' => ['type' => 'INT', 'constraint' => 5, 'unsigned' => true, 'default' => 30],
+                'reminder_sent_at' => ['type' => 'DATETIME', 'null' => true, 'default' => null],
+                'reschedule_count' => ['type' => 'INT', 'constraint' => 5, 'unsigned' => true, 'default' => 0],
+                'cancel_reason'    => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true, 'default' => null],
             ];
+
             foreach ($aptCols as $column => $definition) {
                 $this->addColumnIfMissing('visitor_appointments', $column, $definition);
             }

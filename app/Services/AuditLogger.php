@@ -20,10 +20,10 @@ class AuditLogger
         $entityId = null,
         $before = null,
         $after = null,
-        ?int $employeeId = null
+        ?int $employeeId = null,
     ): void {
         $request = service('request');
-        $ip = $request instanceof IncomingRequest ? $request->getIPAddress() : null;
+        $ip      = $request instanceof IncomingRequest ? $request->getIPAddress() : null;
 
         $this->model->insert([
             'employee_id' => $employeeId,

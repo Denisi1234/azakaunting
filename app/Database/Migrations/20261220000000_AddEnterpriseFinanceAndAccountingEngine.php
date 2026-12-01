@@ -46,11 +46,12 @@ class AddEnterpriseFinanceAndAccountingEngine extends Migration
                 'cost_centre_required' => ['type' => 'TINYINT', 'constraint' => 1, 'default' => 0],
                 'is_active'            => ['type' => 'TINYINT', 'constraint' => 1, 'default' => 1],
             ];
+
             foreach ($coaColumns as $col => $def) {
                 $this->addColumnIfMissing('chart_of_accounts', $col, $def);
             }
 
-            $now = date('Y-m-d H:i:s');
+            $now                = date('Y-m-d H:i:s');
             $enterpriseAccounts = [
                 ['account_code' => '1020', 'account_name' => 'Petty Cash Imprest Fund', 'account_type' => 'asset', 'normal_balance' => 'debit', 'opening_balance' => 0, 'currency_code' => 'USD', 'description' => 'Custodian petty cash floats and vouchers', 'is_system' => 1, 'deleted' => 0, 'created_at' => $now],
                 ['account_code' => '1210', 'account_name' => 'Goods Received Not Invoiced (GRNI)', 'account_type' => 'liability', 'normal_balance' => 'credit', 'opening_balance' => 0, 'currency_code' => 'USD', 'description' => 'Procurement stock clearing prior to supplier invoice match', 'is_system' => 1, 'deleted' => 0, 'created_at' => $now],
@@ -74,6 +75,7 @@ class AddEnterpriseFinanceAndAccountingEngine extends Migration
                 '2000' => ['sub_type' => 'ap', 'is_control_account' => 1],
                 '2100' => ['sub_type' => 'tax', 'is_control_account' => 1],
             ];
+
             foreach ($controlUpdates as $code => $patch) {
                 $this->db->table('chart_of_accounts')->where('account_code', $code)->update($patch);
             }
@@ -96,6 +98,7 @@ class AddEnterpriseFinanceAndAccountingEngine extends Migration
                 'approved_at'          => ['type' => 'DATETIME', 'null' => true, 'default' => null],
                 'posted_at'            => ['type' => 'DATETIME', 'null' => true, 'default' => null],
             ];
+
             foreach ($jeColumns as $col => $def) {
                 $this->addColumnIfMissing('journal_entries', $col, $def);
             }
@@ -112,6 +115,7 @@ class AddEnterpriseFinanceAndAccountingEngine extends Migration
                 'base_debit'      => ['type' => 'DECIMAL', 'constraint' => '15,4', 'default' => 0],
                 'base_credit'     => ['type' => 'DECIMAL', 'constraint' => '15,4', 'default' => 0],
             ];
+
             foreach ($jelColumns as $col => $def) {
                 $this->addColumnIfMissing('journal_entry_lines', $col, $def);
             }
@@ -119,22 +123,22 @@ class AddEnterpriseFinanceAndAccountingEngine extends Migration
 
         if (! $this->tableExists('accounting_periods')) {
             $this->forge->addField([
-                'period_id'               => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'auto_increment' => true],
-                'organization_id'         => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true],
-                'fiscal_year'             => ['type' => 'INT', 'constraint' => 4],
-                'period_code'             => ['type' => 'VARCHAR', 'constraint' => 20],
-                'name'                    => ['type' => 'VARCHAR', 'constraint' => 100],
-                'start_date'              => ['type' => 'DATE'],
-                'end_date'                => ['type' => 'DATE'],
-                'status'                  => ['type' => 'VARCHAR', 'constraint' => 20, 'default' => 'open'],
+                'period_id'                => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'auto_increment' => true],
+                'organization_id'          => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true],
+                'fiscal_year'              => ['type' => 'INT', 'constraint' => 4],
+                'period_code'              => ['type' => 'VARCHAR', 'constraint' => 20],
+                'name'                     => ['type' => 'VARCHAR', 'constraint' => 100],
+                'start_date'               => ['type' => 'DATE'],
+                'end_date'                 => ['type' => 'DATE'],
+                'status'                   => ['type' => 'VARCHAR', 'constraint' => 20, 'default' => 'open'],
                 'closing_journal_entry_id' => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'null' => true, 'default' => null],
-                'net_income_closed'       => ['type' => 'DECIMAL', 'constraint' => '15,4', 'null' => true, 'default' => null],
-                'closed_by'               => ['type' => 'INT', 'constraint' => 10, 'null' => true, 'default' => null],
-                'closed_at'               => ['type' => 'DATETIME', 'null' => true, 'default' => null],
-                'reopened_by'             => ['type' => 'INT', 'constraint' => 10, 'null' => true, 'default' => null],
-                'reopened_at'             => ['type' => 'DATETIME', 'null' => true, 'default' => null],
-                'notes'                   => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true, 'default' => null],
-                'created_at'              => ['type' => 'DATETIME'],
+                'net_income_closed'        => ['type' => 'DECIMAL', 'constraint' => '15,4', 'null' => true, 'default' => null],
+                'closed_by'                => ['type' => 'INT', 'constraint' => 10, 'null' => true, 'default' => null],
+                'closed_at'                => ['type' => 'DATETIME', 'null' => true, 'default' => null],
+                'reopened_by'              => ['type' => 'INT', 'constraint' => 10, 'null' => true, 'default' => null],
+                'reopened_at'              => ['type' => 'DATETIME', 'null' => true, 'default' => null],
+                'notes'                    => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true, 'default' => null],
+                'created_at'               => ['type' => 'DATETIME'],
             ]);
             $this->forge->addKey('period_id', true);
             $this->forge->addUniqueKey(['organization_id', 'period_code'], 'acct_periods_org_code_uq');
@@ -144,16 +148,16 @@ class AddEnterpriseFinanceAndAccountingEngine extends Migration
 
         if (! $this->tableExists('cost_centres')) {
             $this->forge->addField([
-                'cost_centre_id' => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'auto_increment' => true],
+                'cost_centre_id'  => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'auto_increment' => true],
                 'organization_id' => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true],
-                'code'           => ['type' => 'VARCHAR', 'constraint' => 30],
-                'name'           => ['type' => 'VARCHAR', 'constraint' => 150],
-                'department_id'  => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'null' => true, 'default' => null],
-                'manager_id'     => ['type' => 'INT', 'constraint' => 10, 'null' => true, 'default' => null],
-                'status'         => ['type' => 'VARCHAR', 'constraint' => 20, 'default' => 'active'],
-                'description'    => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true, 'default' => null],
-                'created_at'     => ['type' => 'DATETIME'],
-                'updated_at'     => ['type' => 'DATETIME', 'null' => true, 'default' => null],
+                'code'            => ['type' => 'VARCHAR', 'constraint' => 30],
+                'name'            => ['type' => 'VARCHAR', 'constraint' => 150],
+                'department_id'   => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'null' => true, 'default' => null],
+                'manager_id'      => ['type' => 'INT', 'constraint' => 10, 'null' => true, 'default' => null],
+                'status'          => ['type' => 'VARCHAR', 'constraint' => 20, 'default' => 'active'],
+                'description'     => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true, 'default' => null],
+                'created_at'      => ['type' => 'DATETIME'],
+                'updated_at'      => ['type' => 'DATETIME', 'null' => true, 'default' => null],
             ]);
             $this->forge->addKey('cost_centre_id', true);
             $this->forge->addUniqueKey(['organization_id', 'code'], 'cost_centres_org_code_uq');
@@ -337,22 +341,22 @@ class AddEnterpriseFinanceAndAccountingEngine extends Migration
 
         if (! $this->tableExists('spending_limit_policies')) {
             $this->forge->addField([
-                'policy_id'                   => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'auto_increment' => true],
-                'organization_id'             => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true],
-                'name'                        => ['type' => 'VARCHAR', 'constraint' => 150],
-                'scope_type'                  => ['type' => 'VARCHAR', 'constraint' => 30, 'default' => 'global'],
-                'department_id'               => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'null' => true, 'default' => null],
-                'cost_centre_id'              => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'null' => true, 'default' => null],
-                'role_id'                     => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'null' => true, 'default' => null],
-                'transaction_type'            => ['type' => 'VARCHAR', 'constraint' => 30, 'default' => 'all'],
-                'single_txn_limit'            => ['type' => 'DECIMAL', 'constraint' => '15,4', 'default' => 0],
-                'daily_limit'                 => ['type' => 'DECIMAL', 'constraint' => '15,4', 'null' => true, 'default' => null],
-                'monthly_limit'               => ['type' => 'DECIMAL', 'constraint' => '15,4', 'null' => true, 'default' => null],
-                'requires_approval_above'     => ['type' => 'DECIMAL', 'constraint' => '15,4', 'default' => 0],
-                'approver_employee_id'        => ['type' => 'INT', 'constraint' => 10, 'null' => true, 'default' => null],
-                'is_active'                   => ['type' => 'TINYINT', 'constraint' => 1, 'default' => 1],
-                'created_by'                  => ['type' => 'INT', 'constraint' => 10, 'null' => true, 'default' => null],
-                'created_at'                  => ['type' => 'DATETIME'],
+                'policy_id'               => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'auto_increment' => true],
+                'organization_id'         => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true],
+                'name'                    => ['type' => 'VARCHAR', 'constraint' => 150],
+                'scope_type'              => ['type' => 'VARCHAR', 'constraint' => 30, 'default' => 'global'],
+                'department_id'           => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'null' => true, 'default' => null],
+                'cost_centre_id'          => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'null' => true, 'default' => null],
+                'role_id'                 => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'null' => true, 'default' => null],
+                'transaction_type'        => ['type' => 'VARCHAR', 'constraint' => 30, 'default' => 'all'],
+                'single_txn_limit'        => ['type' => 'DECIMAL', 'constraint' => '15,4', 'default' => 0],
+                'daily_limit'             => ['type' => 'DECIMAL', 'constraint' => '15,4', 'null' => true, 'default' => null],
+                'monthly_limit'           => ['type' => 'DECIMAL', 'constraint' => '15,4', 'null' => true, 'default' => null],
+                'requires_approval_above' => ['type' => 'DECIMAL', 'constraint' => '15,4', 'default' => 0],
+                'approver_employee_id'    => ['type' => 'INT', 'constraint' => 10, 'null' => true, 'default' => null],
+                'is_active'               => ['type' => 'TINYINT', 'constraint' => 1, 'default' => 1],
+                'created_by'              => ['type' => 'INT', 'constraint' => 10, 'null' => true, 'default' => null],
+                'created_at'              => ['type' => 'DATETIME'],
             ]);
             $this->forge->addKey('policy_id', true);
             $this->forge->addKey(['organization_id', 'transaction_type', 'is_active']);
@@ -405,6 +409,7 @@ class AddEnterpriseFinanceAndAccountingEngine extends Migration
                 'approval_status'  => ['type' => 'VARCHAR', 'constraint' => 30, 'default' => 'approved'],
                 'journal_entry_id' => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'null' => true, 'default' => null],
             ];
+
             foreach ($expenseCols as $col => $def) {
                 $this->addColumnIfMissing('expenses', $col, $def);
             }
@@ -418,6 +423,7 @@ class AddEnterpriseFinanceAndAccountingEngine extends Migration
                 'exchange_rate'    => ['type' => 'DECIMAL', 'constraint' => '15,6', 'default' => 1],
                 'journal_entry_id' => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'null' => true, 'default' => null],
             ];
+
             foreach ($poiCols as $col => $def) {
                 $this->addColumnIfMissing('purchase_order_invoices', $col, $def);
             }

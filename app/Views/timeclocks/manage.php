@@ -1,11 +1,11 @@
 <?php
 /**
- * @var string $controller_name
- * @var string $table_headers
- * @var array $filters
- * @var array $selected_filters
- * @var array $config
- * @var bool $can_manage
+ * @var string      $controller_name
+ * @var string      $table_headers
+ * @var array       $filters
+ * @var array       $selected_filters
+ * @var array       $config
+ * @var bool        $can_manage
  * @var string|null $start_date
  * @var string|null $end_date
  */
@@ -49,14 +49,14 @@
         });
 
         $('#clock_in_button').on('click', function() {
-            $.post('<?= esc("$controller_name/clockIn") ?>', function(response) {
+            $.post('<?= esc("{$controller_name}/clockIn") ?>', function(response) {
                 alert(response.message);
                 table_support.refresh();
             }, 'json');
         });
 
         $('#clock_out_button').on('click', function() {
-            $.post('<?= esc("$controller_name/clockOut") ?>', function(response) {
+            $.post('<?= esc("{$controller_name}/clockOut") ?>', function(response) {
                 alert(response.message);
                 table_support.refresh();
             }, 'json');
@@ -69,7 +69,7 @@
 
 <div id="title_bar" class="print_hide btn-toolbar">
     <?php if ($can_manage): ?>
-        <button class="btn btn-info btn-sm pull-right modal-dlg" data-btn-submit="<?= lang('Common.submit') ?>" data-href="<?= "$controller_name/view" ?>" title="<?= lang('Timeclocks.new') ?>">
+        <button class="btn btn-info btn-sm pull-right modal-dlg" data-btn-submit="<?= lang('Common.submit') ?>" data-href="<?= "{$controller_name}/view" ?>" title="<?= lang('Timeclocks.new') ?>">
             <span class="glyphicon glyphicon-time">&nbsp;</span><?= lang('Timeclocks.new') ?>
         </button>
     <?php endif; ?>
@@ -95,7 +95,7 @@
             'class'                     => 'selectpicker show-menu-arrow',
             'data-selected-text-format' => 'count > 1',
             'data-style'                => 'btn-default btn-sm',
-            'data-width'                => 'fit'
+            'data-width'                => 'fit',
         ]) ?>
     </div>
 </div>

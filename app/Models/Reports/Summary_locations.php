@@ -10,13 +10,13 @@ class Summary_locations extends Summary_report
     {
         return [
             ['location_name' => lang('Reports.stock_location')],
-            ['sales'         => lang('Reports.sales'), 'sorter' => 'number_sorter'],
-            ['quantity'      => lang('Reports.quantity'), 'sorter' => 'number_sorter'],
-            ['subtotal'      => lang('Reports.subtotal'), 'sorter' => 'number_sorter'],
-            ['tax'           => lang('Reports.tax'), 'sorter' => 'number_sorter'],
-            ['total'         => lang('Reports.total'), 'sorter' => 'number_sorter'],
-            ['cost'          => lang('Reports.cost'), 'sorter' => 'number_sorter'],
-            ['profit'        => lang('Reports.profit'), 'sorter' => 'number_sorter']
+            ['sales' => lang('Reports.sales'), 'sorter' => 'number_sorter'],
+            ['quantity' => lang('Reports.quantity'), 'sorter' => 'number_sorter'],
+            ['subtotal' => lang('Reports.subtotal'), 'sorter' => 'number_sorter'],
+            ['tax' => lang('Reports.tax'), 'sorter' => 'number_sorter'],
+            ['total' => lang('Reports.total'), 'sorter' => 'number_sorter'],
+            ['cost' => lang('Reports.cost'), 'sorter' => 'number_sorter'],
+            ['profit' => lang('Reports.profit'), 'sorter' => 'number_sorter'],
         ];
     }
 
@@ -41,6 +41,7 @@ class Summary_locations extends Summary_report
 
         if (empty($inputs['allowed_location_ids'])) {
             $builder->where('sales_items.item_location', 0);
+
             return;
         }
 

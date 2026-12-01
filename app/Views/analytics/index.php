@@ -329,6 +329,7 @@ $reportTitle = match ($active_view) {
 <?php elseif ($active_view === 'projects') : ?>
     <?php
     $projStatusCounts = [];
+
     foreach ($projects as $p) {
         $st                    = ucwords(str_replace('_', ' ', (string) ($p['status'] ?? 'active')));
         $projStatusCounts[$st] = ($projStatusCounts[$st] ?? 0) + 1;
@@ -572,6 +573,7 @@ $reportTitle = match ($active_view) {
 <?php else : ?>
     <?php
     $poByStatus = [];
+
     foreach ($openPOs as $po) {
         $st              = ucwords(str_replace('_', ' ', (string) ($po['status'] ?? 'open')));
         $poByStatus[$st] = ($poByStatus[$st] ?? 0) + 1;

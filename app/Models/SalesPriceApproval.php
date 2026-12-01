@@ -6,10 +6,10 @@ use CodeIgniter\Model;
 
 class SalesPriceApproval extends Model
 {
-    protected $table = 'sales_price_approvals';
-    protected $primaryKey = 'approval_id';
+    protected $table            = 'sales_price_approvals';
+    protected $primaryKey       = 'approval_id';
     protected $useAutoIncrement = true;
-    protected $allowedFields = [
+    protected $allowedFields    = [
         'requester_id',
         'approver_id',
         'location_id',
@@ -75,7 +75,7 @@ class SalesPriceApproval extends Model
         return $this->asArray()->find($approvalId);
     }
 
-    public function requestPriceChange(array $request): int|false
+    public function requestPriceChange(array $request): false|int
     {
         $existing = $this->asArray()
             ->where('requester_id', $request['requester_id'])
@@ -93,7 +93,7 @@ class SalesPriceApproval extends Model
             return (int) $existing['approval_id'];
         }
 
-        $request['status'] = 'pending';
+        $request['status']     = 'pending';
         $request['created_at'] = date('Y-m-d H:i:s');
 
         return $this->insert($request) === false ? false : (int) $this->getInsertID();
@@ -109,10 +109,10 @@ class SalesPriceApproval extends Model
             ->where('status', 'pending')
             ->where('requester_id !=', $approverId)
             ->update([
-                'approver_id'    => $approverId,
-                'status'         => $decision,
+                'approver_id'     => $approverId,
+                'status'          => $decision,
                 'decision_reason' => trim($reason),
-                'decided_at'     => date('Y-m-d H:i:s'),
+                'decided_at'      => date('Y-m-d H:i:s'),
             ]);
     }
 
@@ -128,9 +128,9 @@ class SalesPriceApproval extends Model
         string $oldDiscount,
         string $requestedDiscount,
         int $oldDiscountType,
-        int $requestedDiscountType
+        int $requestedDiscountType,
     ): bool {
-        $precision = totals_decimals();
+        $precision  = totals_decimals();
         $candidates = $this->asArray()
             ->where('requester_id', $requesterId)
             ->where('session_key', $sessionKey)

@@ -6,10 +6,10 @@ use CodeIgniter\Model;
 
 class AuditLog extends Model
 {
-    protected $table = 'audit_logs';
-    protected $primaryKey = 'audit_id';
+    protected $table            = 'audit_logs';
+    protected $primaryKey       = 'audit_id';
     protected $useAutoIncrement = true;
-    protected $allowedFields = [
+    protected $allowedFields    = [
         'organization_id',
         'actor_id',
         'action',
@@ -27,8 +27,8 @@ class AuditLog extends Model
         string $entityType,
         int $entityId,
         ?array $before = null,
-        ?array $after = null
-    ): int|false {
+        ?array $after = null,
+    ): false|int {
         $inserted = $this->insert([
             'organization_id' => $organizationId,
             'actor_id'        => $actorId,

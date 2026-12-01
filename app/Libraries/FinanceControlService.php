@@ -2,13 +2,11 @@
 
 namespace App\Libraries;
 
-use App\Models\AccountingModel;
 use App\Models\AuditLog;
 use App\Models\PurchaseOrder;
 use CodeIgniter\Database\BaseConnection;
 use Config\Database;
 use Config\OSPOS;
-use DateTimeImmutable;
 
 class FinanceControlService
 {
@@ -28,7 +26,7 @@ class FinanceControlService
         return $this->periods->getAccountingPeriods($organizationId);
     }
 
-    public function saveAccountingPeriod(int $organizationId, array $data): int|false
+    public function saveAccountingPeriod(int $organizationId, array $data): false|int
     {
         return $this->periods->saveAccountingPeriod($organizationId, $data);
     }
@@ -42,12 +40,13 @@ class FinanceControlService
     {
         $equityId = $this->posting->ensureAccount($organizationId, '3000', 'Owner Equity & Retained Earnings', 'equity', 'credit');
         $accounts = $this->db->table('chart_of_accounts')->where('deleted', 0)->get()->getResultArray();
-        $map = [];
+        $map      = [];
+
         foreach ($accounts as $a) {
             $map[(int) $a['account_id']] = $a;
         }
 
-        $lines = [];
+        $lines         = [];
         $netEquityPlug = 0.0;
 
         foreach ($accountBalances as $item) {
@@ -59,9 +58,9 @@ class FinanceControlService
             $acc = $map[$accId];
             $this->db->table('chart_of_accounts')->where('account_id', $accId)->update(['opening_balance' => $amt]);
             $isCredit = $acc['normal_balance'] === 'credit';
-            $debit = (!$isCredit && $amt > 0) || ($isCredit && $amt < 0) ? abs($amt) : 0.0;
-            $credit = ($isCredit && $amt > 0) || (!$isCredit && $amt < 0) ? abs($amt) : 0.0;
-            $lines[] = ['account_id' => $accId, 'debit' => $debit, 'credit' => $credit, 'memo' => 'Opening balance ' . $acc['account_code']];
+            $debit    = (! $isCredit && $amt > 0) || ($isCredit && $amt < 0) ? abs($amt) : 0.0;
+            $credit   = ($isCredit && $amt > 0)   || (! $isCredit && $amt < 0) ? abs($amt) : 0.0;
+            $lines[]  = ['account_id' => $accId, 'debit' => $debit, 'credit' => $credit, 'memo' => 'Opening balance ' . $acc['account_code']];
             $netEquityPlug += ($debit - $credit);
         }
 
@@ -128,7 +127,7 @@ class FinanceControlService
         return $centres;
     }
 
-    public function saveCostCentre(int $organizationId, int $actorId, array $data): int|false
+    public function saveCostCentre(int $organizationId, int $actorId, array $data): false|int
     {
         if (! $this->db->tableExists('cost_centres')) {
             return false;
@@ -159,7 +158,7 @@ class FinanceControlService
         }
 
         $payload['created_at'] = date('Y-m-d H:i:s');
-        $inserted = $this->db->table('cost_centres')->insert($payload);
+        $inserted              = $this->db->table('cost_centres')->insert($payload);
         if (! $inserted) {
             return false;
         }
@@ -186,6 +185,7 @@ class FinanceControlService
         }
 
         $budgets = $builder->orderBy('b.fiscal_year', 'DESC')->orderBy('b.budget_id', 'DESC')->get()->getResultArray();
+
         foreach ($budgets as &$b) {
             $b['lines'] = $this->db->table('budget_lines AS bl')
                 ->select('bl.*, coa.account_code, coa.account_name')
@@ -194,32 +194,32 @@ class FinanceControlService
                 ->get()
                 ->getResultArray();
             $b['total_committed'] = array_sum(array_map(static fn (array $l): float => (float) $l['committed_amount'], $b['lines']));
-            $b['total_spent'] = array_sum(array_map(static fn (array $l): float => (float) $l['spent_amount'], $b['lines']));
-            $b['remaining'] = round((float) $b['total_allocated'] - $b['total_committed'] - $b['total_spent'], 2);
+            $b['total_spent']     = array_sum(array_map(static fn (array $l): float => (float) $l['spent_amount'], $b['lines']));
+            $b['remaining']       = round((float) $b['total_allocated'] - $b['total_committed'] - $b['total_spent'], 2);
         }
         unset($b);
 
         return $budgets;
     }
 
-    public function createBudget(int $organizationId, int $actorId, array $data): int|false
+    public function createBudget(int $organizationId, int $actorId, array $data): false|int
     {
         if (! $this->db->tableExists('budgets') || ! $this->db->tableExists('budget_lines')) {
             return false;
         }
 
-        $code = strtoupper(trim((string) ($data['budget_code'] ?? ('BDG-' . date('YmdHis')))));
-        $name = trim((string) ($data['name'] ?? ''));
+        $code      = strtoupper(trim((string) ($data['budget_code'] ?? ('BDG-' . date('YmdHis')))));
+        $name      = trim((string) ($data['name'] ?? ''));
         $allocated = round((float) ($data['allocated_amount'] ?? 0), 4);
-        $fy = (int) ($data['fiscal_year'] ?? date('Y'));
+        $fy        = (int) ($data['fiscal_year'] ?? date('Y'));
         if ($name === '' || $allocated <= 0) {
             return false;
         }
 
-        $deptId = ! empty($data['department_id']) ? (int) $data['department_id'] : null;
-        $ccId = ! empty($data['cost_centre_id']) ? (int) $data['cost_centre_id'] : null;
+        $deptId    = ! empty($data['department_id']) ? (int) $data['department_id'] : null;
+        $ccId      = ! empty($data['cost_centre_id']) ? (int) $data['cost_centre_id'] : null;
         $accountId = ! empty($data['account_id']) ? (int) $data['account_id'] : null;
-        $now = date('Y-m-d H:i:s');
+        $now       = date('Y-m-d H:i:s');
 
         $this->db->transStart();
         $this->db->table('budgets')->insert([
@@ -301,7 +301,7 @@ class FinanceControlService
             $builder->groupStart()
                 ->where('bl.account_id', $accountId)
                 ->orWhere('bl.account_id IS NULL', null, false)
-            ->groupEnd();
+                ->groupEnd();
         }
 
         $line = $builder->orderBy('bl.account_id IS NULL', 'ASC', false)->get()->getRowArray();
@@ -337,10 +337,11 @@ class FinanceControlService
         }
 
         $depts = $this->db->table('departments')->where('organization_id', $organizationId)->orderBy('name', 'ASC')->get()->getResultArray();
-        $rows = [];
+        $rows  = [];
+
         foreach ($depts as $dept) {
             $deptId = (int) $dept['department_id'];
-            $exp = $this->db->table('expenses')
+            $exp    = $this->db->table('expenses')
                 ->selectSum('amount', 'total_exp')
                 ->where('deleted', 0)
                 ->where('organization_id', $organizationId)
@@ -396,15 +397,15 @@ class FinanceControlService
             ->getResultArray();
     }
 
-    public function saveCashBankAccount(int $organizationId, int $actorId, array $data): int|false
+    public function saveCashBankAccount(int $organizationId, int $actorId, array $data): false|int
     {
         if (! $this->db->tableExists('cash_bank_accounts')) {
             return false;
         }
 
-        $code = strtoupper(trim((string) ($data['account_code'] ?? '')));
-        $name = trim((string) ($data['account_name'] ?? ''));
-        $type = trim((string) ($data['account_type'] ?? 'bank'));
+        $code    = strtoupper(trim((string) ($data['account_code'] ?? '')));
+        $name    = trim((string) ($data['account_name'] ?? ''));
+        $type    = trim((string) ($data['account_type'] ?? 'bank'));
         $opening = round((float) ($data['opening_balance'] ?? 0), 4);
         if ($code === '' || $name === '' || ! in_array($type, ['bank', 'cash', 'petty_cash', 'mobile_money'], true)) {
             return false;
@@ -416,7 +417,7 @@ class FinanceControlService
             default      => $this->posting->ensureAccount($organizationId, '1010', 'Bank & Digital Accounts', 'asset', 'debit', 'bank'),
         };
 
-        $now = date('Y-m-d H:i:s');
+        $now      = date('Y-m-d H:i:s');
         $inserted = $this->db->table('cash_bank_accounts')->insert([
             'organization_id' => $organizationId,
             'account_code'    => mb_substr($code, 0, 30),
@@ -480,7 +481,7 @@ class FinanceControlService
         return $jeId;
     }
 
-    public function createBankReconciliation(int $organizationId, int $cashAccountId, string $statementDate, string $reference, float $endingBalance, int $actorId): int|false
+    public function createBankReconciliation(int $organizationId, int $cashAccountId, string $statementDate, string $reference, float $endingBalance, int $actorId): false|int
     {
         if (! $this->db->tableExists('bank_reconciliations') || $endingBalance === 0.0 && $reference === '') {
             return false;
@@ -492,7 +493,7 @@ class FinanceControlService
         }
 
         $bookBalance = round((float) $ca['current_balance'], 4);
-        $inserted = $this->db->table('bank_reconciliations')->insert([
+        $inserted    = $this->db->table('bank_reconciliations')->insert([
             'organization_id'          => $organizationId,
             'cash_account_id'          => $cashAccountId,
             'statement_reference'      => $reference !== '' ? mb_substr($reference, 0, 64) : ('STMT-' . str_replace('-', '', $statementDate)),
@@ -509,7 +510,7 @@ class FinanceControlService
         return $inserted ? (int) $this->db->insertID() : false;
     }
 
-    public function addBankStatementLine(int $organizationId, int $reconciliationId, array $data): int|false
+    public function addBankStatementLine(int $organizationId, int $reconciliationId, array $data): false|int
     {
         if (! $this->db->tableExists('bank_statement_lines')) {
             return false;
@@ -520,9 +521,9 @@ class FinanceControlService
             return false;
         }
 
-        $deposit = round(max(0.0, (float) ($data['deposit_amount'] ?? 0)), 4);
+        $deposit    = round(max(0.0, (float) ($data['deposit_amount'] ?? 0)), 4);
         $withdrawal = round(max(0.0, (float) ($data['withdrawal_amount'] ?? 0)), 4);
-        $desc = trim((string) ($data['description'] ?? ''));
+        $desc       = trim((string) ($data['description'] ?? ''));
         if ($desc === '' || ($deposit <= 0 && $withdrawal <= 0)) {
             return false;
         }
@@ -632,22 +633,22 @@ class FinanceControlService
             ->getResultArray();
     }
 
-    public function createPettyCashVoucher(int $organizationId, int $actorId, array $data): int|false
+    public function createPettyCashVoucher(int $organizationId, int $actorId, array $data): false|int
     {
         if (! $this->db->tableExists('petty_cash_vouchers')) {
             return false;
         }
 
         $cashAccountId = (int) ($data['cash_account_id'] ?? 0);
-        $amount = round((float) ($data['amount'] ?? 0), 4);
-        $payee = trim((string) ($data['payee_name'] ?? ''));
-        $purpose = trim((string) ($data['purpose'] ?? ''));
-        $type = trim((string) ($data['voucher_type'] ?? 'disbursement'));
+        $amount        = round((float) ($data['amount'] ?? 0), 4);
+        $payee         = trim((string) ($data['payee_name'] ?? ''));
+        $purpose       = trim((string) ($data['purpose'] ?? ''));
+        $type          = trim((string) ($data['voucher_type'] ?? 'disbursement'));
         if ($cashAccountId < 1 || $amount <= 0 || $payee === '' || $purpose === '' || ! in_array($type, ['disbursement', 'replenishment'], true)) {
             return false;
         }
 
-        $number = 'PCV-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(2)));
+        $number   = 'PCV-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(2)));
         $inserted = $this->db->table('petty_cash_vouchers')->insert([
             'organization_id'    => $organizationId,
             'voucher_number'     => $number,
@@ -698,14 +699,14 @@ class FinanceControlService
             }
         }
 
-        $fund = $this->db->table('cash_bank_accounts')->where('cash_account_id', (int) $voucher['cash_account_id'])->get()->getRowArray();
+        $fund     = $this->db->table('cash_bank_accounts')->where('cash_account_id', (int) $voucher['cash_account_id'])->get()->getRowArray();
         $fundGlId = ! empty($fund['gl_account_id'])
             ? (int) $fund['gl_account_id']
             : $this->posting->ensureAccount($organizationId, '1020', 'Petty Cash Imprest Fund', 'asset', 'debit', 'petty_cash');
 
         if ($voucher['voucher_type'] === 'replenishment') {
             $bankGlId = $this->posting->ensureAccount($organizationId, '1010', 'Bank & Digital Accounts', 'asset', 'debit', 'bank');
-            $lines = [
+            $lines    = [
                 ['account_id' => $fundGlId, 'debit' => $amount, 'credit' => 0, 'memo' => 'Petty cash replenishment ' . $voucher['voucher_number']],
                 ['account_id' => $bankGlId, 'debit' => 0, 'credit' => $amount, 'memo' => 'Imprest funding ' . $voucher['voucher_number']],
             ];
@@ -773,13 +774,13 @@ class FinanceControlService
         return ['success' => true, 'journal_entry_id' => $jeId];
     }
 
-    public function saveSpendingLimitPolicy(int $organizationId, int $actorId, array $data): int|false
+    public function saveSpendingLimitPolicy(int $organizationId, int $actorId, array $data): false|int
     {
         if (! $this->db->tableExists('spending_limit_policies')) {
             return false;
         }
 
-        $name = trim((string) ($data['name'] ?? ''));
+        $name        = trim((string) ($data['name'] ?? ''));
         $singleLimit = max(0.0, (float) ($data['single_txn_limit'] ?? 0));
         if ($name === '' || $singleLimit <= 0) {
             return false;
@@ -821,15 +822,15 @@ class FinanceControlService
             ->where('organization_id', $organizationId)
             ->where('is_active', 1)
             ->groupStart()
-                ->where('transaction_type', $txnType)
-                ->orWhere('transaction_type', 'all')
+            ->where('transaction_type', $txnType)
+            ->orWhere('transaction_type', 'all')
             ->groupEnd();
 
         if ($departmentId !== null && $departmentId > 0) {
             $builder->groupStart()
                 ->where('department_id', $departmentId)
                 ->orWhere('department_id IS NULL', null, false)
-            ->groupEnd();
+                ->groupEnd();
         } else {
             $builder->where('department_id IS NULL', null, false);
         }
@@ -840,7 +841,7 @@ class FinanceControlService
         }
 
         foreach ($policies as $pol) {
-            $single = (float) $pol['single_txn_limit'];
+            $single    = (float) $pol['single_txn_limit'];
             $threshold = (float) $pol['requires_approval_above'];
             if ($amount > $single) {
                 return [
@@ -870,14 +871,14 @@ class FinanceControlService
         }
 
         $amount = round((float) ($data['amount'] ?? 0), 4);
-        $desc = trim((string) ($data['description'] ?? ''));
+        $desc   = trim((string) ($data['description'] ?? ''));
         if ($amount <= 0 || $desc === '') {
             return ['success' => false, 'message' => 'Positive amount and description are required.'];
         }
 
-        $deptId = ! empty($data['department_id']) ? (int) $data['department_id'] : null;
-        $ccId = ! empty($data['cost_centre_id']) ? (int) $data['cost_centre_id'] : null;
-        $accId = ! empty($data['account_id']) ? (int) $data['account_id'] : null;
+        $deptId     = ! empty($data['department_id']) ? (int) $data['department_id'] : null;
+        $ccId       = ! empty($data['cost_centre_id']) ? (int) $data['cost_centre_id'] : null;
+        $accId      = ! empty($data['account_id']) ? (int) $data['account_id'] : null;
         $sourceType = trim((string) ($data['source_type'] ?? 'manual_disbursement')) ?: 'manual_disbursement';
 
         $budgetCheck = $this->verifyBudget($organizationId, date('Y-m-d'), $deptId, $ccId, $accId, $amount);
@@ -886,7 +887,7 @@ class FinanceControlService
         }
 
         $limitCheck = $this->evaluateSpendingLimit($organizationId, 'ap_payment', $deptId, $amount);
-        $now = date('Y-m-d H:i:s');
+        $now        = date('Y-m-d H:i:s');
         $authNumber = 'PA-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(2)));
 
         $this->db->table('payment_authorizations')->insert([
@@ -972,7 +973,7 @@ class FinanceControlService
         }
 
         $amount = round((float) $auth['amount'], 4);
-        $jeId = -1;
+        $jeId   = -1;
 
         if ($auth['source_type'] === 'po_invoice' && ! empty($auth['source_id'])) {
             $ok = model(PurchaseOrder::class)->addPayment(
@@ -987,7 +988,7 @@ class FinanceControlService
                 return ['success' => false, 'message' => 'Unable to apply authorized payment to supplier bill.'];
             }
             $latestJe = $this->db->table('journal_entries')->orderBy('journal_entry_id', 'DESC')->get(1)->getRowArray();
-            $jeId = (int) ($latestJe['journal_entry_id'] ?? -1);
+            $jeId     = (int) ($latestJe['journal_entry_id'] ?? -1);
         } elseif ($auth['source_type'] === 'ap_schedule' && ! empty($auth['source_id']) && $this->db->tableExists('supplier_payment_schedules')) {
             $schedule = $this->db->table('supplier_payment_schedules')->where('schedule_id', (int) $auth['source_id'])->get()->getRowArray();
             if ($schedule !== null && ! empty($schedule['po_invoice_id'])) {
@@ -1001,7 +1002,7 @@ class FinanceControlService
                 );
                 if ($ok) {
                     $latestJe = $this->db->table('journal_entries')->orderBy('journal_entry_id', 'DESC')->get(1)->getRowArray();
-                    $jeId = (int) ($latestJe['journal_entry_id'] ?? -1);
+                    $jeId     = (int) ($latestJe['journal_entry_id'] ?? -1);
                     $this->db->table('supplier_payment_schedules')->where('schedule_id', (int) $schedule['schedule_id'])->update([
                         'status'           => 'paid',
                         'authorized_by'    => $auth['approved_by'],
@@ -1091,7 +1092,7 @@ class FinanceControlService
             return null;
         }
 
-        $txns = [];
+        $txns           = [];
         $openingBalance = 0.0;
 
         $salesRows = $this->db->table('sales')
@@ -1102,8 +1103,8 @@ class FinanceControlService
             ->getResultArray();
 
         foreach ($salesRows as $s) {
-            $sDate = substr((string) $s['sale_time'], 0, 10);
-            $inv = $this->computeSaleAmounts((int) $s['sale_id']);
+            $sDate     = substr((string) $s['sale_time'], 0, 10);
+            $inv       = $this->computeSaleAmounts((int) $s['sale_id']);
             $netCharge = $inv['due'];
             if ($netCharge <= 0.001 && $inv['total'] > 0) {
                 $txns_candidate = [
@@ -1150,6 +1151,7 @@ class FinanceControlService
                   )
                 ORDER BY pr.payment_date ASC
             ", [$customerId])->getResultArray();
+
             foreach ($receipts as $rc) {
                 $rDate = substr((string) $rc['payment_date'], 0, 10);
                 $amt   = (float) $rc['payment_amount'];
@@ -1175,9 +1177,10 @@ class FinanceControlService
                 ->where('deleted', 0)
                 ->get()
                 ->getResultArray();
+
             foreach ($cns as $cn) {
                 $cDate = substr((string) $cn['credit_date'], 0, 10);
-                $amt = (float) $cn['total'];
+                $amt   = (float) $cn['total'];
                 if ($cDate < $startDate) {
                     $openingBalance -= $amt;
                 } elseif ($cDate <= $endDate) {
@@ -1195,8 +1198,9 @@ class FinanceControlService
 
         usort($txns, static fn (array $a, array $b): int => strcmp($a['date'], $b['date']));
         $running = round($openingBalance, 2);
+
         foreach ($txns as &$t) {
-            $running = round($running + (float) $t['debit'] - (float) $t['credit'], 2);
+            $running      = round($running + (float) $t['debit'] - (float) $t['credit'], 2);
             $t['balance'] = $running;
         }
         unset($t);
@@ -1288,18 +1292,21 @@ class FinanceControlService
         ", $params)->getResultArray();
 
         $byCustomer = [];
+
         foreach ($dueRows as $row) {
-            $cid = (int) ($row['customer_id'] ?? 0);
+            $cid                = (int) ($row['customer_id'] ?? 0);
             $byCustomer[$cid][] = $row;
         }
 
         $result = [];
+
         foreach ($customers as $c) {
-            $cid = (int) $c['person_id'];
-            $terms = max(0, (int) ($c['credit_terms_days'] ?? 30));
+            $cid     = (int) $c['person_id'];
+            $terms   = max(0, (int) ($c['credit_terms_days'] ?? 30));
             $buckets = ['current' => 0.0, '1_30' => 0.0, '31_60' => 0.0, '61_90' => 0.0, 'over_90' => 0.0, 'total' => 0.0];
+
             foreach ($byCustomer[$cid] ?? [] as $inv) {
-                $amt = (float) $inv['due_amount'];
+                $amt     = (float) $inv['due_amount'];
                 $pastDue = ((int) $inv['age_days']) - $terms;
                 if ($pastDue <= 0) {
                     $buckets['current'] += $amt;
@@ -1314,7 +1321,7 @@ class FinanceControlService
                 }
                 $buckets['total'] += $amt;
             }
-            $limit = $c['credit_limit'] !== null ? (float) $c['credit_limit'] : null;
+            $limit    = $c['credit_limit'] !== null ? (float) $c['credit_limit'] : null;
             $result[] = [
                 'person_id'         => $cid,
                 'name'              => trim(($c['first_name'] ?? '') . ' ' . ($c['last_name'] ?? '')),
@@ -1343,15 +1350,15 @@ class FinanceControlService
             ->getResultArray();
 
         $supplierAging = [];
-        $todayTs = strtotime($asOfDate);
+        $todayTs       = strtotime($asOfDate);
 
         foreach ($bills as &$bill) {
-            $outstanding = round(max(0.0, (float) $bill['invoice_amount'] - (float) $bill['paid_amount']), 4);
-            $bill['outstanding'] = $outstanding;
-            $dueDate = ! empty($bill['due_date']) ? $bill['due_date'] : date('Y-m-d', strtotime($bill['invoice_date'] . ' +30 days'));
+            $outstanding                = round(max(0.0, (float) $bill['invoice_amount'] - (float) $bill['paid_amount']), 4);
+            $bill['outstanding']        = $outstanding;
+            $dueDate                    = ! empty($bill['due_date']) ? $bill['due_date'] : date('Y-m-d', strtotime($bill['invoice_date'] . ' +30 days'));
             $bill['due_date_effective'] = $dueDate;
-            $pastDue = (int) floor(($todayTs - strtotime($dueDate)) / 86400);
-            $bill['days_past_due'] = max(0, $pastDue);
+            $pastDue                    = (int) floor(($todayTs - strtotime($dueDate)) / 86400);
+            $bill['days_past_due']      = max(0, $pastDue);
 
             if ($outstanding > 0.001) {
                 $sid = (int) $bill['supplier_id'];
@@ -1431,9 +1438,9 @@ class FinanceControlService
             return;
         }
 
-        $now = date('Y-m-d H:i:s');
-        $cashGl = $this->posting->ensureAccount($organizationId, '1000', 'Cash on Hand', 'asset', 'debit', 'cash');
-        $bankGl = $this->posting->ensureAccount($organizationId, '1010', 'Bank & Digital Accounts', 'asset', 'debit', 'bank');
+        $now     = date('Y-m-d H:i:s');
+        $cashGl  = $this->posting->ensureAccount($organizationId, '1000', 'Cash on Hand', 'asset', 'debit', 'cash');
+        $bankGl  = $this->posting->ensureAccount($organizationId, '1010', 'Bank & Digital Accounts', 'asset', 'debit', 'bank');
         $pettyGl = $this->posting->ensureAccount($organizationId, '1020', 'Petty Cash Imprest Fund', 'asset', 'debit', 'petty_cash');
 
         $this->db->table('cash_bank_accounts')->ignore(true)->insertBatch([
@@ -1457,12 +1464,13 @@ class FinanceControlService
             ->getResultArray();
 
         $netMatched = 0.0;
+
         foreach ($matchedRows as $m) {
             $netMatched += ((float) $m['deposit_amount'] - (float) $m['withdrawal_amount']);
         }
 
         $clearedBalance = round((float) $recon['opening_balance'] + $netMatched, 4);
-        $variance = round((float) $recon['statement_ending_balance'] - $clearedBalance, 4);
+        $variance       = round((float) $recon['statement_ending_balance'] - $clearedBalance, 4);
 
         $this->db->table('bank_reconciliations')->where('reconciliation_id', $reconciliationId)->update([
             'cleared_balance' => $clearedBalance,
@@ -1473,7 +1481,8 @@ class FinanceControlService
     private function computeSaleAmounts(int $saleId): array
     {
         $items = $this->db->table('sales_items')->where('sale_id', $saleId)->get()->getResultArray();
-        $sub = 0.0;
+        $sub   = 0.0;
+
         foreach ($items as $it) {
             $q = (float) $it['quantity_purchased'];
             $p = (float) $it['item_unit_price'];
@@ -1481,10 +1490,11 @@ class FinanceControlService
             $sub += (int) $it['discount_type'] === PERCENT ? ($q * $p * (1 - $d / 100)) : ($q * ($p - $d));
         }
         $taxRow = $this->db->table('sales_taxes')->selectSum('sale_tax_amount', 't')->where('sale_id', $saleId)->get()->getRowArray();
-        $total = round($sub + (float) ($taxRow['t'] ?? 0), 2);
+        $total  = round($sub + (float) ($taxRow['t'] ?? 0), 2);
 
         $payments = $this->db->table('sales_payments')->where('sale_id', $saleId)->get()->getResultArray();
         $paid     = 0.0;
+
         foreach ($payments as $p) {
             if ((int) ($p['cash_adjustment'] ?? 0) !== 0) {
                 continue;

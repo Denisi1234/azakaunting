@@ -1,7 +1,5 @@
 <?php
-/**
- * @var array $config
- */
+/** @var array $config */
 ?>
 
 <?= form_open('config/saveLocale/', ['id' => 'locale_config_form', 'class' => 'form-horizontal']) ?>

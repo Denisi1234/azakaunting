@@ -9,6 +9,7 @@ class TotpService
     public function generateSecret(int $length = 16): string
     {
         $secret = '';
+
         for ($i = 0; $i < $length; $i++) {
             $secret .= self::BASE32_ALPHABET[random_int(0, 31)];
         }
@@ -21,10 +22,10 @@ class TotpService
         $timeSlice = intdiv($timestamp ?? time(), 30);
         $secretKey = $this->base32Decode($secret);
         $timeBytes = pack('N*', 0, $timeSlice);
-        $hmac = hash_hmac('sha1', $timeBytes, $secretKey, true);
-        $offset = ord(substr($hmac, -1)) & 0x0F;
-        $hashPart = substr($hmac, $offset, 4);
-        $value = unpack('N', $hashPart)[1] & 0x7FFFFFFF;
+        $hmac      = hash_hmac('sha1', $timeBytes, $secretKey, true);
+        $offset    = ord(substr($hmac, -1)) & 0x0F;
+        $hashPart  = substr($hmac, $offset, 4);
+        $value     = unpack('N', $hashPart)[1] & 0x7FFFFFFF;
 
         return str_pad((string) ($value % 1000000), 6, '0', STR_PAD_LEFT);
     }
@@ -37,6 +38,7 @@ class TotpService
         }
 
         $now = $timestamp ?? time();
+
         for ($offset = -$window; $offset <= $window; $offset++) {
             $expected = $this->getCode($secret, $now + ($offset * 30));
             if (hash_equals($expected, $normalized)) {
@@ -54,16 +56,16 @@ class TotpService
             rawurlencode($issuer),
             rawurlencode($accountName),
             $secret,
-            rawurlencode($issuer)
+            rawurlencode($issuer),
         );
     }
 
     private function base32Decode(string $secret): string
     {
-        $clean = strtoupper(preg_replace('/[^A-Z2-7]/', '', $secret) ?? '');
-        $buffer = 0;
+        $clean    = strtoupper(preg_replace('/[^A-Z2-7]/', '', $secret) ?? '');
+        $buffer   = 0;
         $bitsLeft = 0;
-        $output = '';
+        $output   = '';
 
         for ($i = 0, $len = strlen($clean); $i < $len; $i++) {
             $val = strpos(self::BASE32_ALPHABET, $clean[$i]);

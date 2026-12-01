@@ -83,6 +83,7 @@ class ServiceSlaPolicy extends Model
         }
 
         $now = date('Y-m-d H:i:s');
+
         foreach (self::DEFAULT_POLICIES as $policy) {
             $this->insert([
                 'organization_id'          => $organizationId,
@@ -129,7 +130,7 @@ class ServiceSlaPolicy extends Model
             ->getResultArray();
     }
 
-    public function savePolicy(int $organizationId, int $actorId, array $data, ?int $policyId = null): int|false
+    public function savePolicy(int $organizationId, int $actorId, array $data, ?int $policyId = null): false|int
     {
         if ($organizationId <= 0 || ! $this->db->tableExists($this->table)) {
             return false;
@@ -141,8 +142,8 @@ class ServiceSlaPolicy extends Model
             return false;
         }
 
-        $firstResponse = max(5, (int) ($data['first_response_minutes'] ?? 60));
-        $resolution = max($firstResponse, (int) ($data['resolution_minutes'] ?? 1440));
+        $firstResponse   = max(5, (int) ($data['first_response_minutes'] ?? 60));
+        $resolution      = max($firstResponse, (int) ($data['resolution_minutes'] ?? 1440));
         $escalationAfter = isset($data['escalation_after_minutes']) && $data['escalation_after_minutes'] !== ''
             ? max(5, (int) $data['escalation_after_minutes'])
             : null;
@@ -154,7 +155,7 @@ class ServiceSlaPolicy extends Model
                 ->update(['is_default' => 0]);
         }
 
-        $now = date('Y-m-d H:i:s');
+        $now     = date('Y-m-d H:i:s');
         $payload = [
             'organization_id'          => $organizationId,
             'code'                     => mb_substr($code, 0, 40),
@@ -197,12 +198,12 @@ class ServiceSlaPolicy extends Model
             return null;
         }
 
-        $bestScore = -1;
+        $bestScore  = -1;
         $bestPolicy = null;
 
         foreach ($policies as $policy) {
-            $typeMatch = $policy['case_type'] === null || $policy['case_type'] === '';
-            $priorityMatch = $policy['priority'] === null || $policy['priority'] === '';
+            $typeMatch     = $policy['case_type'] === null || $policy['case_type'] === '';
+            $priorityMatch = $policy['priority'] === null  || $policy['priority'] === '';
 
             if (! $typeMatch && $policy['case_type'] !== $ticketType) {
                 continue;
@@ -216,7 +217,7 @@ class ServiceSlaPolicy extends Model
                 + (! empty($policy['is_default']) ? 1 : 0);
 
             if ($score > $bestScore) {
-                $bestScore = $score;
+                $bestScore  = $score;
                 $bestPolicy = $policy;
             }
         }

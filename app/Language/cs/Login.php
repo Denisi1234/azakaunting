@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'company_code'                  => '',
     'gcaptcha'                      => 'Nejsem robot.',
     'go'                            => 'Přihlásit',
     'initialization_message'        => '',
@@ -8,6 +9,7 @@ return [
     'initialize'                    => '',
     'invalid_gcaptcha'              => 'Špatné zadání.',
     'invalid_installation'          => 'Instalace není v pořádku, zkontrolujte soubor php.ini.',
+    'invalid_phone_and_password'    => '',
     'invalid_username_and_password' => 'Neplatné jméno nebo heslo.',
     'login'                         => 'Login',
     'logout'                        => '',
@@ -24,6 +26,7 @@ return [
     'migration_required'            => '',
     'migration_running'             => '',
     'password'                      => 'Heslo',
+    'required_phone_number'         => '',
     'required_username'             => '',
     'too_many_attempts'             => 'Příliš mnoho pokusů. Počkejte chvíli a zkuste to znovu.',
     'username'                      => 'Uživatelské jméno',

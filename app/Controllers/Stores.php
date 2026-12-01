@@ -6,6 +6,7 @@ use App\Libraries\Sale_lib;
 use App\Libraries\TenantContext;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Database;
+use Throwable;
 
 class Stores extends Secure_Controller
 {
@@ -53,7 +54,7 @@ class Stores extends Secure_Controller
         ]);
     }
 
-    public function postSave(int $data_item_id = NEW_ENTRY): ResponseInterface|false
+    public function postSave(int $data_item_id = NEW_ENTRY): false|ResponseInterface
     {
         $payload = $this->readPayload();
         $orgId   = (int) ($payload['organization_id'] ?? $data_item_id);
@@ -122,8 +123,10 @@ class Stores extends Secure_Controller
             if ($newLocId > 0) {
                 $empId = (int) $this->session->get('person_id');
                 $clean = preg_replace('/\s+/', '_', $name) ?? 'store';
+
                 foreach (['items', 'sales', 'receivings'] as $mod) {
                     $permId = $mod . '_' . $clean . '_' . $newLocId;
+
                     try {
                         $db->table('permissions')->ignore(true)->insert([
                             'permission_id' => $permId,
@@ -137,7 +140,7 @@ class Stores extends Secure_Controller
                                 'menu_group'    => 'home',
                             ]);
                         }
-                    } catch (\Throwable) {
+                    } catch (Throwable) {
                     }
                 }
             }
@@ -241,27 +244,30 @@ class Stores extends Secure_Controller
                 ->orderBy('organization_id', 'ASC')
                 ->get()
                 ->getResultArray();
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return [];
         }
 
         $itemCounts = [];
+
         try {
             foreach ($db->table('items')->select('organization_id, COUNT(*) AS cnt')->where('deleted', 0)->groupBy('organization_id')->get()->getResultArray() as $r) {
                 $itemCounts[(int) $r['organization_id']] = (int) $r['cnt'];
             }
-        } catch (\Throwable) {
+        } catch (Throwable) {
         }
 
         $saleCounts = [];
+
         try {
             foreach ($db->table('sales')->select('organization_id, COUNT(*) AS cnt')->groupBy('organization_id')->get()->getResultArray() as $r) {
                 $saleCounts[(int) $r['organization_id']] = (int) $r['cnt'];
             }
-        } catch (\Throwable) {
+        } catch (Throwable) {
         }
 
         $result = [];
+
         foreach ($orgs as $org) {
             $id       = (int) $org['organization_id'];
             $result[] = [

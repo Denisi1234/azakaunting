@@ -6,10 +6,10 @@ use CodeIgniter\Model;
 
 class UserSession extends Model
 {
-    protected $table = 'user_sessions';
-    protected $primaryKey = 'session_row_id';
+    protected $table            = 'user_sessions';
+    protected $primaryKey       = 'session_row_id';
     protected $useAutoIncrement = true;
-    protected $allowedFields = [
+    protected $allowedFields    = [
         'organization_id',
         'account_id',
         'person_id',
@@ -25,7 +25,7 @@ class UserSession extends Model
     public function recordLogin(int $organizationId, ?int $accountId, ?int $personId, string $ipAddress, string $userAgent): string
     {
         $token = bin2hex(random_bytes(32));
-        $now = date('Y-m-d H:i:s');
+        $now   = date('Y-m-d H:i:s');
         $this->insert([
             'organization_id' => $organizationId,
             'account_id'      => $accountId,

@@ -64,6 +64,7 @@ class Analytics extends Secure_Controller
                     ->groupBy('project_id')
                     ->get()
                     ->getResultArray();
+
                 foreach ($rows as $r) {
                     $laborByProj[(int) $r['project_id']] = [
                         'cost'  => (float) ($r['labor_cost'] ?? 0),
@@ -81,6 +82,7 @@ class Analytics extends Secure_Controller
                     ->groupBy('project_id')
                     ->get()
                     ->getResultArray();
+
                 foreach ($rows as $r) {
                     $expByProj[(int) $r['project_id']] = (float) ($r['exp_total'] ?? 0);
                 }
@@ -102,7 +104,7 @@ class Analytics extends Secure_Controller
                     $totals['active']++;
                 }
                 $totals['budget'] += $budget;
-                $totals['spend']  += $spend;
+                $totals['spend'] += $spend;
             }
             unset($proj);
         }
@@ -125,27 +127,28 @@ class Analytics extends Secure_Controller
             ->get()
             ->getResultArray();
 
-        $payrollRuns   = [];
-        $totalGross    = 0.0;
-        $totalNet      = 0.0;
+        $payrollRuns = [];
+        $totalGross  = 0.0;
+        $totalNet    = 0.0;
         if ($db->tableExists('payroll_runs')) {
             $payrollRuns = $db->table('payroll_runs')
                 ->orderBy('payroll_run_id', 'DESC')
                 ->limit(25)
                 ->get()
                 ->getResultArray();
+
             foreach ($payrollRuns as $run) {
                 $totalGross += (float) ($run['total_gross'] ?? 0);
-                $totalNet   += (float) ($run['total_net'] ?? 0);
+                $totalNet += (float) ($run['total_net'] ?? 0);
             }
         }
 
         return view('analytics/index', [
-            'active_view'  => 'hr',
-            'employees'    => $employees,
-            'payrollRuns'  => $payrollRuns,
-            'totalGross'   => $totalGross,
-            'totalNet'     => $totalNet,
+            'active_view' => 'hr',
+            'employees'   => $employees,
+            'payrollRuns' => $payrollRuns,
+            'totalGross'  => $totalGross,
+            'totalNet'    => $totalNet,
         ]);
     }
 
@@ -231,8 +234,8 @@ class Analytics extends Secure_Controller
             ->where('sales.sale_status', 0)
             ->get()
             ->getRowArray();
-        $cashIn     = max(0.0, (float) ($payRow['cash_in'] ?? 0));
-        $unpaidInv  = max(0.0, $revenue - $cashIn);
+        $cashIn    = max(0.0, (float) ($payRow['cash_in'] ?? 0));
+        $unpaidInv = max(0.0, $revenue - $cashIn);
 
         // Expenditures
         $expRow = $db->table('expenses')
@@ -257,6 +260,7 @@ class Analytics extends Secure_Controller
 
         // Monthly Cash In vs Out
         $monthly = [];
+
         for ($m = 1; $m <= 12; $m++) {
             $monthly[$m] = ['month' => date('M', mktime(0, 0, 0, $m, 1)), 'in' => 0.0, 'out' => 0.0];
         }
@@ -270,6 +274,7 @@ class Analytics extends Secure_Controller
             ->groupBy("MONTH({$salesTable}.sale_time)")
             ->get()
             ->getResultArray();
+
         foreach ($monthlyIn as $mi) {
             $m = (int) ($mi['m'] ?? 0);
             if (isset($monthly[$m])) {
@@ -285,6 +290,7 @@ class Analytics extends Secure_Controller
             ->groupBy('MONTH(date)')
             ->get()
             ->getResultArray();
+
         foreach ($monthlyOut as $mo) {
             $m = (int) ($mo['m'] ?? 0);
             if (isset($monthly[$m])) {
@@ -298,7 +304,7 @@ class Analytics extends Secure_Controller
         $netProfit   = $grossProfit - $expenditures;
 
         // Monthly Revenue Trend
-        $monthlyRev = array_fill(1, 12, 0.0);
+        $monthlyRev  = array_fill(1, 12, 0.0);
         $revTrendQry = $db->table('sales_items')
             ->select("MONTH({$salesTable}.sale_time) AS m, SUM({$salesItemsTable}.item_unit_price * {$salesItemsTable}.quantity_purchased) AS total", false)
             ->join('sales', 'sales.sale_id = sales_items.sale_id')
@@ -308,6 +314,7 @@ class Analytics extends Secure_Controller
         if ($locationId > 0) {
             $revTrendQry->where('sales_items.item_location', $locationId);
         }
+
         foreach ($revTrendQry->groupBy("MONTH({$salesTable}.sale_time)")->get()->getResultArray() as $mr) {
             $m = (int) ($mr['m'] ?? 0);
             if (isset($monthlyRev[$m])) {

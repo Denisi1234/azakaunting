@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'company_code'                  => '',
     'gcaptcha'                      => '',
     'go'                            => '',
     'initialization_message'        => '',
@@ -8,6 +9,7 @@ return [
     'initialize'                    => '',
     'invalid_gcaptcha'              => '',
     'invalid_installation'          => '',
+    'invalid_phone_and_password'    => '',
     'invalid_username_and_password' => '',
     'login'                         => '',
     'logout'                        => '',
@@ -24,6 +26,7 @@ return [
     'migration_required'            => '',
     'migration_running'             => '',
     'password'                      => '',
+    'required_phone_number'         => '',
     'required_username'             => '',
     'too_many_attempts'             => 'بہت زیادہ کوششیں۔ براہ کرم تھوڑی دیر انتظار کریں اور دوبارہ کوشش کریں۔',
     'username'                      => '',

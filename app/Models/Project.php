@@ -6,10 +6,10 @@ use CodeIgniter\Model;
 
 class Project extends Model
 {
-    protected $table = 'projects';
-    protected $primaryKey = 'project_id';
+    protected $table            = 'projects';
+    protected $primaryKey       = 'project_id';
     protected $useAutoIncrement = true;
-    protected $allowedFields = [
+    protected $allowedFields    = [
         'organization_id',
         'project_number',
         'project_name',

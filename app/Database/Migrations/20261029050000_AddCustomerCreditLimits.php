@@ -10,18 +10,18 @@ class AddCustomerCreditLimits extends Migration
     {
         $this->forge->addColumn('customers', [
             'credit_limit' => [
-                'type' => 'DECIMAL',
+                'type'       => 'DECIMAL',
                 'constraint' => '15,4',
-                'null' => true,
-                'default' => null,
-                'after' => 'discount_type',
+                'null'       => true,
+                'default'    => null,
+                'after'      => 'discount_type',
             ],
             'credit_terms_days' => [
-                'type' => 'SMALLINT',
+                'type'       => 'SMALLINT',
                 'constraint' => 5,
-                'unsigned' => true,
-                'default' => 30,
-                'after' => 'credit_limit',
+                'unsigned'   => true,
+                'default'    => 30,
+                'after'      => 'credit_limit',
             ],
         ]);
     }

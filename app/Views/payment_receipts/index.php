@@ -1,9 +1,9 @@
 <?php
 /**
- * @var array $filters
- * @var array $receipts
- * @var array $customers
- * @var array $statuses
+ * @var array       $filters
+ * @var array       $receipts
+ * @var array       $customers
+ * @var array       $statuses
  * @var string|null $success
  * @var string|null $error
  */
@@ -12,6 +12,7 @@
 
 <?php
 $totalReceiptsAmount = 0.0;
+
 foreach ($receipts as $r) {
     $totalReceiptsAmount += (float) ($r['payment_amount'] ?? 0);
 }

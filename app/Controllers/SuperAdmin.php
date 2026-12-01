@@ -9,7 +9,7 @@ use Throwable;
 
 class SuperAdmin extends BaseController
 {
-    public function getLogin(): string|ResponseInterface
+    public function getLogin(): ResponseInterface|string
     {
         if (session()->get('super_admin_id')) {
             return redirect()->to('super_admin');
@@ -22,10 +22,10 @@ class SuperAdmin extends BaseController
 
     public function postLogin(): ResponseInterface
     {
-        $email = trim((string) $this->request->getPost('email', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
+        $email    = trim((string) $this->request->getPost('email', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
         $password = (string) $this->request->getPost('password');
 
-        $db = Database::connect();
+        $db   = Database::connect();
         $user = $db->table('platform_users')->where('email', $email)->where('status', 'active')->get()->getRowArray();
 
         if ($user === null || ! password_verify($password, (string) ($user['password_hash'] ?? ''))) {
@@ -55,7 +55,7 @@ class SuperAdmin extends BaseController
         return redirect()->to('super_admin/login');
     }
 
-    public function getIndex(string $section = 'a1'): string|ResponseInterface
+    public function getIndex(string $section = 'a1'): ResponseInterface|string
     {
         if (! session()->get('super_admin_id')) {
             return redirect()->to('super_admin/login');
@@ -66,31 +66,32 @@ class SuperAdmin extends BaseController
             $section = 'a1';
         }
 
-        $db = Database::connect();
+        $db            = Database::connect();
         $organizations = $db->table('organizations')->orderBy('organization_id', 'DESC')->get()->getResultArray();
-        $plans = $db->table('subscription_plans')->orderBy('monthly_price', 'ASC')->get()->getResultArray();
-        $entitlements = $db->table('tenant_module_entitlements')->get()->getResultArray();
+        $plans         = $db->table('subscription_plans')->orderBy('monthly_price', 'ASC')->get()->getResultArray();
+        $entitlements  = $db->table('tenant_module_entitlements')->get()->getResultArray();
         $platformUsers = $db->table('platform_users')->orderBy('platform_user_id', 'DESC')->get()->getResultArray();
-        $invoices = $db->table('platform_invoices')->orderBy('invoice_id', 'DESC')->get()->getResultArray();
-        $incidents = $db->table('platform_incidents')->orderBy('incident_id', 'DESC')->get()->getResultArray();
-        $settingsRows = $db->table('platform_settings')->get()->getResultArray();
-        $settings = [];
+        $invoices      = $db->table('platform_invoices')->orderBy('invoice_id', 'DESC')->get()->getResultArray();
+        $incidents     = $db->table('platform_incidents')->orderBy('incident_id', 'DESC')->get()->getResultArray();
+        $settingsRows  = $db->table('platform_settings')->get()->getResultArray();
+        $settings      = [];
+
         foreach ($settingsRows as $row) {
             $settings[$row['setting_key']] = $row['setting_value'];
         }
 
         $mrrRow = $db->table('tenant_subscriptions')->selectSum('mrr')->where('status', 'active')->get()->getRowArray();
-        $mrr = (float) ($mrrRow['mrr'] ?? 0);
+        $mrr    = (float) ($mrrRow['mrr'] ?? 0);
 
         $selectedTenant = null;
-        $tenantId = (int) $this->request->getGet('tenant_id');
+        $tenantId       = (int) $this->request->getGet('tenant_id');
         if ($tenantId > 0) {
             $tenantRow = $db->table('organizations')->where('organization_id', $tenantId)->get()->getRowArray();
             if ($tenantRow !== null) {
-                $selectedTenant = $tenantRow;
+                $selectedTenant                   = $tenantRow;
                 $selectedTenant['employee_count'] = $db->table('employees')->where('organization_id', $tenantId)->where('deleted', 0)->countAllResults();
-                $selectedTenant['entity_count'] = $db->table('legal_entities')->where('organization_id', $tenantId)->countAllResults();
-                $selectedTenant['branch_count'] = $db->tableExists('branches')
+                $selectedTenant['entity_count']   = $db->table('legal_entities')->where('organization_id', $tenantId)->countAllResults();
+                $selectedTenant['branch_count']   = $db->tableExists('branches')
                     ? $db->table('branches')->where('organization_id', $tenantId)->countAllResults()
                     : 0;
                 $selectedTenant['subscription'] = $db->table('tenant_subscriptions')
@@ -162,8 +163,8 @@ class SuperAdmin extends BaseController
             return redirect()->to('super_admin/login');
         }
 
-        $db = Database::connect();
-        $orgId = (int) $this->request->getPost('organization_id');
+        $db     = Database::connect();
+        $orgId  = (int) $this->request->getPost('organization_id');
         $status = (string) $this->request->getPost('status');
 
         if ($orgId > 0 && in_array($status, ['active', 'suspended', 'trial'], true)) {
@@ -181,13 +182,13 @@ class SuperAdmin extends BaseController
             return redirect()->to('super_admin/login');
         }
 
-        $db = Database::connect();
-        $orgId = (int) $this->request->getPost('organization_id');
+        $db     = Database::connect();
+        $orgId  = (int) $this->request->getPost('organization_id');
         $planId = (int) $this->request->getPost('plan_id');
-        $plan = $db->table('subscription_plans')->where('plan_id', $planId)->get()->getRowArray();
+        $plan   = $db->table('subscription_plans')->where('plan_id', $planId)->get()->getRowArray();
 
         if ($orgId > 0 && $plan !== null) {
-            $now = date('Y-m-d H:i:s');
+            $now    = date('Y-m-d H:i:s');
             $status = ($plan['code'] ?? '') === 'trial' ? 'trial' : 'active';
             $db->table('organizations')->where('organization_id', $orgId)->update(['status' => $status, 'updated_at' => $now]);
 
@@ -219,11 +220,11 @@ class SuperAdmin extends BaseController
             return redirect()->to('super_admin/login');
         }
 
-        $db = Database::connect();
-        $code = strtolower(trim((string) $this->request->getPost('code', FILTER_SANITIZE_FULL_SPECIAL_CHARS)));
-        $name = trim((string) $this->request->getPost('name', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
-        $monthly = max(0.0, (float) $this->request->getPost('monthly_price'));
-        $maxUsers = max(1, (int) $this->request->getPost('max_users'));
+        $db          = Database::connect();
+        $code        = strtolower(trim((string) $this->request->getPost('code', FILTER_SANITIZE_FULL_SPECIAL_CHARS)));
+        $name        = trim((string) $this->request->getPost('name', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
+        $monthly     = max(0.0, (float) $this->request->getPost('monthly_price'));
+        $maxUsers    = max(1, (int) $this->request->getPost('max_users'));
         $maxBranches = max(1, (int) ($this->request->getPost('max_branches') ?: 1));
 
         if ($code === '' || $name === '') {
@@ -253,9 +254,9 @@ class SuperAdmin extends BaseController
             return redirect()->to('super_admin/login');
         }
 
-        $db = Database::connect();
-        $orgId = (int) $this->request->getPost('organization_id');
-        $moduleKey = trim((string) $this->request->getPost('module_key', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
+        $db          = Database::connect();
+        $orgId       = (int) $this->request->getPost('organization_id');
+        $moduleKey   = trim((string) $this->request->getPost('module_key', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
         $accessLevel = (string) ($this->request->getPost('access_level') ?? 'full');
 
         if ($orgId > 0 && $moduleKey !== '') {
@@ -289,11 +290,11 @@ class SuperAdmin extends BaseController
             return redirect()->to('super_admin/login');
         }
 
-        $db = Database::connect();
-        $email = trim((string) $this->request->getPost('email', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
+        $db       = Database::connect();
+        $email    = trim((string) $this->request->getPost('email', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
         $fullName = trim((string) $this->request->getPost('full_name', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
         $password = (string) ($this->request->getPost('password') ?: 'admin');
-        $role = (string) ($this->request->getPost('role') ?? 'platform_admin');
+        $role     = (string) ($this->request->getPost('role') ?? 'platform_admin');
 
         if ($email === '' || $fullName === '') {
             session()->setFlashdata('error', 'Username/email and full name are required.');
@@ -320,8 +321,9 @@ class SuperAdmin extends BaseController
             return redirect()->to('super_admin/login');
         }
 
-        $db = Database::connect();
+        $db  = Database::connect();
         $now = date('Y-m-d H:i:s');
+
         foreach (['platform_name', 'default_currency', 'default_timezone', 'support_email', 'allow_self_registration', 'default_trial_plan'] as $key) {
             $val = trim((string) $this->request->getPost($key, FILTER_SANITIZE_FULL_SPECIAL_CHARS));
             if ($val !== '') {
@@ -344,8 +346,8 @@ class SuperAdmin extends BaseController
             return redirect()->to('super_admin/login');
         }
 
-        $db = Database::connect();
-        $orgId = (int) $this->request->getPost('organization_id');
+        $db     = Database::connect();
+        $orgId  = (int) $this->request->getPost('organization_id');
         $amount = max(0.0, (float) $this->request->getPost('amount'));
 
         if ($orgId > 0 && $amount > 0) {
@@ -368,7 +370,7 @@ class SuperAdmin extends BaseController
             return redirect()->to('super_admin/login');
         }
 
-        $db = Database::connect();
+        $db        = Database::connect();
         $invoiceId = (int) $this->request->getPost('invoice_id');
         if ($invoiceId > 0) {
             $db->table('platform_invoices')
@@ -386,10 +388,10 @@ class SuperAdmin extends BaseController
             return redirect()->to('super_admin/login');
         }
 
-        $db = Database::connect();
-        $title = trim((string) $this->request->getPost('title', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
+        $db       = Database::connect();
+        $title    = trim((string) $this->request->getPost('title', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
         $severity = (string) ($this->request->getPost('severity') ?? 'medium');
-        $orgId = (int) $this->request->getPost('organization_id');
+        $orgId    = (int) $this->request->getPost('organization_id');
 
         if ($title !== '') {
             $db->table('platform_incidents')->insert([
@@ -411,7 +413,7 @@ class SuperAdmin extends BaseController
             return redirect()->to('super_admin/login');
         }
 
-        $db = Database::connect();
+        $db         = Database::connect();
         $incidentId = (int) $this->request->getPost('incident_id');
         if ($incidentId > 0) {
             $db->table('platform_incidents')->where('incident_id', $incidentId)->update(['status' => 'resolved']);

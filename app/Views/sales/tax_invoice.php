@@ -36,6 +36,7 @@ if (isset($error_message)) {
 $doc = EnterpriseDocumentBuilder::fromSale('tax_invoice', get_defined_vars(), $config ?? null);
 
 $amountPaid = 0.0;
+
 foreach ($payments ?? [] as $payment) {
     if (is_array($payment)) {
         $paymentType = strtolower(trim((string) ($payment['payment_type'] ?? '')));

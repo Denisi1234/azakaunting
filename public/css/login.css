@@ -73,24 +73,45 @@ footer a:not(:hover) {
 @media (max-width: 767.98px) {
     .container-login {
         min-height: auto;
+        margin: 10px 8px !important;
+        padding: 20px 16px !important;
+        border-radius: 14px !important;
     }
 
     .box-logo,
     .box-login {
         width: 100%;
+        padding: 0 !important;
     }
 
     .box-logo {
         border-right: none !important;
+        margin-bottom: 12px;
     }
 
     .logo {
-        max-height: 150px;
+        max-height: 110px;
+    }
+
+    .box-login .form-control {
+        font-size: 16px !important;
+        min-height: 48px;
+    }
+
+    .box-login .btn-lg,
+    #submit-button,
+    #register-form button[type="submit"] {
+        min-height: 48px;
+        font-size: 16px;
+        font-weight: 700;
+        border-radius: 10px;
     }
 
     .footer {
         max-width: 100%;
-        border-radius: 0 !important;
+        margin: 0 8px 12px !important;
+        padding: 12px 14px !important;
+        border-radius: 12px !important;
     }
 }
 

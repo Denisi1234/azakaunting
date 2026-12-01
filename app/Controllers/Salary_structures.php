@@ -4,7 +4,6 @@ namespace App\Controllers;
 
 use App\Models\Employee;
 use App\Models\Salary_structure;
-use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
 
 class Salary_structures extends Secure_Controller
@@ -23,7 +22,7 @@ class Salary_structures extends Secure_Controller
     public function getIndex(): string
     {
         $employees = $this->employee->get_all()->getResult();
-        $list = [];
+        $list      = [];
 
         foreach ($employees as $emp) {
             if ($emp->deleted) {
@@ -31,19 +30,20 @@ class Salary_structures extends Secure_Controller
             }
             $struct = $this->salaryStructure->get_info($emp->person_id);
             $list[] = [
-                'employee_id'   => $emp->person_id,
-                'name'          => $emp->first_name . ' ' . $emp->last_name,
-                'username'      => $emp->username,
-                'pay_type'      => $struct->pay_type ?? 'monthly',
-                'basic_salary'  => (float) ($struct->basic_salary ?? 0),
-                'hourly_rate'   => (float) ($struct->hourly_rate ?? 0),
-                'allowances'    => (float) ($struct->allowances ?? 0),
-                'deductions'    => (float) ($struct->deductions ?? 0),
-                'notes'         => $struct->notes ?? '',
+                'employee_id'  => $emp->person_id,
+                'name'         => $emp->first_name . ' ' . $emp->last_name,
+                'username'     => $emp->username,
+                'pay_type'     => $struct->pay_type ?? 'monthly',
+                'basic_salary' => (float) ($struct->basic_salary ?? 0),
+                'hourly_rate'  => (float) ($struct->hourly_rate ?? 0),
+                'allowances'   => (float) ($struct->allowances ?? 0),
+                'deductions'   => (float) ($struct->deductions ?? 0),
+                'notes'        => $struct->notes ?? '',
             ];
         }
 
         $data['structures'] = $list;
+
         return view('payroll/salary_structures', $data);
     }
 
@@ -70,6 +70,7 @@ class Salary_structures extends Secure_Controller
         ];
 
         $this->salaryStructure->save_value($data);
+
         return $this->response->redirect(site_url('salary_structures'));
     }
 }

@@ -9,7 +9,7 @@ class PublicSite extends BaseController
 {
     public function getIndex(): ResponseInterface|string
     {
-        $employee = model(Employee::class);
+        $employee   = model(Employee::class);
         $isLoggedIn = $employee->is_logged_in();
 
         return view('public/landing', [

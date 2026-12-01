@@ -1,4 +1,4 @@
-﻿<?php if ($active_tab === 'accounts_receivable'): ?>
+<?php if ($active_tab === 'accounts_receivable'): ?>
     <?php
     $paymentMethods = $payment_methods ?? [
         'Cash'          => 'Cash',
@@ -7,8 +7,10 @@
         'Credit Card'   => 'Credit Card',
     ];
     $allOpenInvoices = [];
+
     foreach ($ar ?? [] as $customerRow) {
         $customerLabel = $customerRow['name'] ?: $customerRow['company_name'];
+
         foreach ($customerRow['open_invoices'] ?? [] as $inv) {
             $inv['customer_name'] = $customerLabel;
             $inv['person_id']     = (int) $customerRow['person_id'];

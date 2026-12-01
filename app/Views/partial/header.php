@@ -20,11 +20,13 @@ $request = Services::request();
 
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <base href="<?= base_url() ?>">
     <title><?= esc($config['company']) . ' | Aza Akaunting ' . esc(config('App')->application_version) ?></title>
     <meta name="robots" content="noindex, nofollow">
     <link rel="shortcut icon" type="image/x-icon" href="images/favicon.ico">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2c3e50">
     <?php $theme = (empty($config['theme']) ? 'flatly' : esc($config['theme'])); ?>
     <link rel="stylesheet" href="resources/bootswatch/<?= "{$theme}" ?>/bootstrap.min.css">
 
@@ -32,7 +34,7 @@ $request = Services::request();
     $useDebugAssets = get_cookie('debug') === 'true'
         || $request->getGet('debug') === 'true'
         || ! file_exists(FCPATH . 'resources/opensourcepos-6802c36072.min.js');
-    ?>
+?>
     <?php if ($useDebugAssets) : ?>
         <!-- inject:debug:css -->
         <link rel="stylesheet" href="resources/css/jquery-ui-49d1c743e3.css">
@@ -253,6 +255,96 @@ $request = Services::request();
             border-radius: 6px;
             font-size: 13px;
         }
+        @media (max-width: 767px) {
+            .ospos-pos-dashboard {
+                padding: 12px 8px 16px;
+            }
+            .ospos-pos-dashboard .dash-page-title {
+                margin-bottom: 12px;
+                font-size: 20px;
+            }
+            .ospos-pos-dashboard .dash-kpi-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+                margin-bottom: 14px;
+            }
+            .ospos-pos-dashboard .dash-kpi-card {
+                min-width: 0;
+                min-height: 0;
+                padding: 10px;
+                border-radius: 12px;
+                border: 1px solid #e9e6f4;
+            }
+            .ospos-pos-dashboard .dash-kpi-icon {
+                width: 28px;
+                height: 28px;
+                border-radius: 8px;
+                margin-bottom: 6px;
+                font-size: 13px;
+                color: #172033;
+            }
+            .ospos-pos-dashboard .dash-kpi-label {
+                color: #4b5563;
+                font-weight: 600;
+                line-height: 1.3;
+                margin-bottom: 4px;
+            }
+            .ospos-pos-dashboard .dash-kpi-value {
+                font-size: clamp(14px, 4vw, 18px);
+                font-variant-numeric: tabular-nums;
+                overflow-wrap: anywhere;
+            }
+            .ospos-pos-dashboard .dash-kpi-foot {
+                flex-wrap: wrap;
+                gap: 2px 4px;
+                line-height: 1.3;
+            }
+            .ospos-pos-dashboard .dash-trend-up {
+                color: #0f766e;
+            }
+            .ospos-pos-dashboard .dash-trend-down {
+                color: #b91c1c;
+            }
+            .ospos-pos-dashboard .dash-chart-card {
+                min-width: 0;
+                padding: 12px;
+                border-radius: 14px;
+            }
+            .ospos-pos-dashboard .dash-card-head {
+                flex-direction: row;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 8px;
+            }
+            .ospos-pos-dashboard .dash-card-title {
+                font-size: 16px;
+            }
+            .ospos-pos-dashboard .dash-select {
+                width: auto;
+                max-width: 100%;
+                min-height: 44px;
+                font-size: 16px;
+            }
+            .ospos-pos-dashboard .dash-sales-chart {
+                height: 200px;
+                min-width: 0;
+            }
+            .ospos-pos-dashboard #dash-sales-chart .ct-label {
+                font-size: 10px;
+                color: #4b5563;
+            }
+            .ospos-pos-dashboard #dash-sales-chart .ct-bar {
+                stroke-width: 4px;
+            }
+            .ospos-pos-dashboard .dash-chart-legend {
+                justify-content: flex-start;
+                gap: 6px 12px;
+                font-size: 11px;
+            }
+            .ospos-pos-dashboard .dash-chart-legend span {
+                white-space: nowrap;
+            }
+        }
         @media (prefers-reduced-motion: reduce) {
             #ospos-nav-progress .ospos-nav-progress-bar,
             .ospos-btn-spinner,
@@ -399,6 +491,52 @@ $request = Services::request();
                 @media (max-width: 991px) {
                     .topbar .topbar-center {
                         text-align: left !important;
+                        max-width: 50vw;
+                    }
+                }
+                @media (max-width: 767px) {
+                    .topbar .topbar-inner {
+                        padding: 6px 10px !important;
+                        gap: 8px;
+                        min-height: 40px;
+                    }
+                    .topbar .topbar-left {
+                        display: none !important;
+                    }
+                    .topbar .topbar-center {
+                        font-size: 13px;
+                        font-weight: 700;
+                        max-width: 44vw;
+                        letter-spacing: normal;
+                    }
+                    .topbar .topbar-right {
+                        gap: 6px;
+                        font-size: 11px;
+                    }
+                    .topbar .topbar-user-link {
+                        max-width: 105px;
+                        overflow: hidden;
+                        text-overflow: ellipsis;
+                        display: inline-block;
+                        vertical-align: middle;
+                        white-space: nowrap;
+                    }
+                }
+                @media (max-width: 480px) {
+                    .topbar .topbar-center {
+                        max-width: 38vw;
+                    }
+                    .topbar .topbar-divider {
+                        display: none !important;
+                    }
+                    .topbar .topbar-user-link {
+                        max-width: 75px;
+                    }
+                    .topbar .topbar-logout-link {
+                        padding: 2px 6px;
+                        border-radius: 4px;
+                        background: rgba(239, 68, 68, 0.2);
+                        color: #fca5a5 !important;
                     }
                 }
                 @media (min-width: 992px) {
@@ -538,6 +676,11 @@ $request = Services::request();
                         outline: 2px solid #0f172a !important;
                         outline-offset: 2px;
                     }
+                    #ospos-drawer-backdrop {
+                        -webkit-backdrop-filter: none;
+                        backdrop-filter: none;
+                        transition: none;
+                    }
                     body.drawer-open,
                     body.drawer-open .wrapper,
                     body.drawer-open .ospos-main {
@@ -584,6 +727,48 @@ $request = Services::request();
                     #toolbar .pull-right {
                         float: none !important;
                         width: 100%;
+                    }
+                    #toolbar .btn-toolbar {
+                        display: flex !important;
+                        flex-wrap: wrap !important;
+                        align-items: center !important;
+                        gap: 6px !important;
+                        margin-left: 0 !important;
+                    }
+                    #toolbar .btn-toolbar > .btn,
+                    #toolbar .btn-toolbar > .btn-group {
+                        float: none !important;
+                        margin-left: 0 !important;
+                        border-radius: 2px !important;
+                    }
+                    .fixed-table-toolbar {
+                        display: flex !important;
+                        flex-wrap: wrap !important;
+                        align-items: center !important;
+                        justify-content: space-between !important;
+                        gap: 8px !important;
+                        margin-bottom: 10px !important;
+                    }
+                    .fixed-table-toolbar .bs-bars {
+                        float: none !important;
+                        margin: 0 !important;
+                        flex: 1 1 auto !important;
+                    }
+                    .fixed-table-toolbar .columns {
+                        float: none !important;
+                        margin: 0 !important;
+                        margin-left: auto !important;
+                    }
+                    .fixed-table-toolbar .columns .btn {
+                        border-radius: 2px !important;
+                    }
+                    .fixed-table-toolbar .search {
+                        float: none !important;
+                        width: 100% !important;
+                        margin: 0 !important;
+                    }
+                    .fixed-table-toolbar .search input {
+                        border-radius: 2px !important;
                     }
                     #toolbar .form-inline {
                         display: flex;
@@ -656,10 +841,101 @@ $request = Services::request();
                         max-width: calc(100vw - 16px) !important;
                         margin: 8px auto !important;
                     }
+                    .modal-content {
+                        border-radius: 14px !important;
+                        overflow: hidden;
+                        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2) !important;
+                    }
+                    .modal-header {
+                        position: sticky !important;
+                        top: 0 !important;
+                        background: #ffffff !important;
+                        z-index: 10 !important;
+                        border-bottom: 1px solid #e2e8f0 !important;
+                        padding: 12px 16px !important;
+                    }
+                    .modal-header .close {
+                        min-width: 38px;
+                        min-height: 38px;
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-size: 24px;
+                    }
                     .modal-body {
                         max-height: calc(100dvh - 150px) !important;
                         overflow-y: auto !important;
                         -webkit-overflow-scrolling: touch;
+                        padding: 14px 16px !important;
+                    }
+                    .modal-body .form-group {
+                        margin-bottom: 14px;
+                    }
+                    .modal-body .control-label {
+                        text-align: left !important;
+                        display: block !important;
+                        margin-bottom: 4px !important;
+                        font-size: 13px !important;
+                        font-weight: 600 !important;
+                        color: #334155 !important;
+                    }
+                    .modal-body .form-control {
+                        width: 100% !important;
+                        min-height: 42px !important;
+                        font-size: 16px !important;
+                        border-radius: 8px !important;
+                    }
+                    .modal-footer {
+                        position: sticky !important;
+                        bottom: 0 !important;
+                        background: #ffffff !important;
+                        z-index: 10 !important;
+                        border-top: 1px solid #e2e8f0 !important;
+                        padding: 10px 16px !important;
+                        box-shadow: 0 -3px 12px rgba(15, 23, 42, 0.06);
+                        display: flex !important;
+                        flex-wrap: wrap !important;
+                        gap: 8px !important;
+                    }
+                    .modal-footer .btn {
+                        flex: 1 1 auto;
+                        min-height: 42px !important;
+                        margin: 0 !important;
+                        font-size: 14px !important;
+                        font-weight: 600 !important;
+                    }
+                    /* Mobile Table Pagination & Search */
+                    .fixed-table-pagination {
+                        display: flex !important;
+                        flex-direction: column !important;
+                        align-items: center !important;
+                        text-align: center !important;
+                        gap: 8px !important;
+                        padding: 8px 0 !important;
+                    }
+                    .fixed-table-pagination .pagination-detail,
+                    .fixed-table-pagination div.pagination {
+                        float: none !important;
+                        margin: 4px 0 !important;
+                        width: 100% !important;
+                        display: flex !important;
+                        justify-content: center !important;
+                        flex-wrap: wrap !important;
+                    }
+                    .fixed-table-pagination .pagination {
+                        margin: 0 !important;
+                    }
+                    .pagination > li > a,
+                    .pagination > li > span {
+                        padding: 8px 12px !important;
+                        min-height: 40px !important;
+                        min-width: 40px !important;
+                        display: inline-flex !important;
+                        align-items: center !important;
+                        justify-content: center !important;
+                        font-size: 14px !important;
+                        border-radius: 6px !important;
+                        margin: 0 2px !important;
                     }
                     /* Mobile collapsible filter toggle */
                     .mobile-filter-toggle-btn {
@@ -820,7 +1096,7 @@ $request = Services::request();
                     text-align: center;
                     font-size: 13px;
                 }
-                @media (min-width: 768px) {
+                @media screen and (min-width: 768px) {
                     html, body, .wrapper {
                         height: 100vh !important;
                         min-height: 0 !important;
@@ -867,8 +1143,20 @@ $request = Services::request();
                     }
                 }
                 @media print {
-                    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-                    .topbar, .ospos-sidebar, .ospos-drawer-backdrop, .print_hide,
+                    html, body, *, *::before, *::after {
+                        color-adjust: exact !important;
+                        -webkit-print-color-adjust: exact !important;
+                        print-color-adjust: exact !important;
+                    }
+                    html, body, .wrapper, .ospos-layout, .ospos-main, .ospos-main > .container {
+                        height: auto !important;
+                        min-height: 0 !important;
+                        max-height: none !important;
+                        overflow: visible !important;
+                        background: #fff !important;
+                    }
+                    .topbar, .ospos-sidebar, .ospos-drawer-backdrop, .print_hide, #footer,
+                    #ospos-nav-progress, #ospos-loading-indicator,
                     #debug-icon, #toolbarContainer, .fixed-table-toolbar, .fixed-table-pagination {
                         display: none !important;
                     }
@@ -881,8 +1169,107 @@ $request = Services::request();
                     }
                     a[href]:after { content: "" !important; }
                 }
+                @media (max-width: 991px) {
+                    .ospos-sidebar .drawer-footer {
+                        flex-direction: column;
+                        align-items: stretch;
+                        gap: 0;
+                        padding: 4px 12px max(4px, env(safe-area-inset-bottom));
+                    }
+                    .ospos-sidebar .drawer-footer .drawer-footer-link {
+                        flex: none;
+                        justify-content: flex-start;
+                        gap: 10px;
+                        min-height: 44px;
+                        padding: 0 10px;
+                        border: 0;
+                        border-radius: 4px;
+                        background: transparent !important;
+                        font-weight: 500;
+                    }
+                    .ospos-sidebar .drawer-footer .drawer-footer-link:hover,
+                    .ospos-sidebar .drawer-footer .drawer-footer-link:focus-visible {
+                        background: #e9eef2 !important;
+                    }
+                    .ospos-sidebar.flatly-navigation .drawer-footer .drawer-footer-link:hover,
+                    .ospos-sidebar.flatly-navigation .drawer-footer .drawer-footer-link:focus-visible {
+                        background: rgba(255, 255, 255, 0.12) !important;
+                    }
+                    .ospos-sidebar.flatly-navigation {
+                        --drawer-primary: #2c3e50;
+                        --drawer-accent: #18bc9c;
+                        --drawer-highlight: rgba(24, 188, 156, 0.16);
+                    }
+                    .flatly-navigation .navbar-header,
+                    .flatly-navigation .drawer-header,
+                    .ospos-sidebar.flatly-navigation #ospos-sidebar-collapse,
+                    .flatly-navigation .drawer-nav-wrapper,
+                    .flatly-navigation .drawer-footer {
+                        background: var(--drawer-primary) !important;
+                    }
+                    .flatly-navigation #ospos-mobile-page-title,
+                    .flatly-navigation .modern-hamburger-btn,
+                    .flatly-navigation .drawer-close-btn,
+                    .flatly-navigation .drawer-user-name {
+                        color: #fff !important;
+                    }
+                    .flatly-navigation .drawer-company-name {
+                        color: #dce5ed !important;
+                    }
+                    .flatly-navigation .modern-hamburger-btn:hover,
+                    .flatly-navigation .modern-hamburger-btn:focus,
+                    .flatly-navigation .drawer-close-btn:hover,
+                    .flatly-navigation .drawer-close-btn:focus {
+                        background: rgba(255, 255, 255, 0.15) !important;
+                    }
+                    .flatly-navigation .modern-hamburger-btn:focus-visible,
+                    .flatly-navigation .drawer-close-btn:focus-visible {
+                        outline-color: #fff !important;
+                    }
+                    .flatly-navigation .ospos-mobile-header-pos-btn {
+                        background: var(--drawer-accent);
+                        border-color: var(--drawer-accent);
+                        color: #152635;
+                    }
+                    .ospos-sidebar.flatly-navigation .ospos-sidebar-nav > li > a,
+                    .ospos-sidebar.flatly-navigation summary.sidebar-dropdown-header,
+                    .ospos-sidebar.flatly-navigation .sidebar-dropdown-link,
+                    .ospos-sidebar.flatly-navigation .sidebar-submenu > li > a,
+                    .flatly-navigation .drawer-footer-link {
+                        color: #f4f8fa !important;
+                    }
+                    .ospos-sidebar.flatly-navigation .ospos-sidebar-nav a:hover,
+                    .ospos-sidebar.flatly-navigation .ospos-sidebar-nav a:focus-visible,
+                    .ospos-sidebar.flatly-navigation summary.sidebar-dropdown-header:hover,
+                    .ospos-sidebar.flatly-navigation summary.sidebar-dropdown-header:focus-visible,
+                    .flatly-navigation .drawer-footer-link:hover,
+                    .flatly-navigation .drawer-footer-link:focus-visible {
+                        background: rgba(255, 255, 255, 0.15) !important;
+                    }
+                    .flatly-navigation .drawer-header,
+                    .flatly-navigation .drawer-footer,
+                    .flatly-navigation .drawer-footer-link {
+                        border-color: rgba(255, 255, 255, 0.22) !important;
+                    }
+                    .ospos-sidebar.flatly-navigation .sidebar-dropdown.active > details > summary.sidebar-dropdown-header {
+                        background: transparent !important;
+                        color: #fff !important;
+                    }
+                    .ospos-sidebar.flatly-navigation .ospos-sidebar-nav > li.active > a,
+                    .ospos-sidebar.flatly-navigation .sidebar-submenu > li.active > a {
+                        background: var(--drawer-highlight) !important;
+                        color: #fff !important;
+                    }
+                    .ospos-sidebar.flatly-navigation .ospos-sidebar-nav .menu-icon-box {
+                        background: rgba(255, 255, 255, 0.08) !important;
+                    }
+                    .ospos-sidebar.flatly-navigation .sidebar-submenu {
+                        background: rgba(0, 0, 0, 0.15) !important;
+                        border-left-color: var(--drawer-accent) !important;
+                    }
+                }
             </style>
-            <div class="navbar navbar-default ospos-sidebar" role="navigation">
+            <div class="navbar navbar-default ospos-sidebar<?= $theme === 'flatly' ? ' flatly-navigation' : '' ?>" role="navigation">
                 <div class="navbar-header">
                     <button type="button" class="navbar-toggle modern-hamburger-btn" id="mobile-hamburger-btn" aria-label="Open navigation menu" aria-controls="ospos-sidebar-collapse" aria-expanded="false">
                         <span class="sr-only">Toggle navigation</span>
@@ -894,6 +1281,9 @@ $request = Services::request();
                     </button>
 
                     <a class="navbar-brand" href="<?= site_url() ?>" id="ospos-mobile-page-title">Aza Akaunting</a>
+                    <a href="<?= site_url('sales_terminal') ?>" class="btn btn-xs btn-primary visible-xs visible-sm ospos-mobile-header-pos-btn" title="Open Sales Terminal" style="margin-left: auto; margin-right: 12px; display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; font-weight: 600; border-radius: 6px;">
+                        <span class="glyphicon glyphicon-barcode"></span> <span>POS</span>
+                    </a>
                 </div>
 
                 <div class="navbar-collapse collapse" id="ospos-sidebar-collapse" aria-hidden="true">
@@ -922,253 +1312,261 @@ $request = Services::request();
                     <div class="drawer-nav-wrapper">
                         <ul class="nav navbar-nav ospos-sidebar-nav">
                             <?php
-                                $uriSegments          = $request->getUri()->getSegments();
-                                $currentSegment       = $uriSegments[0] ?? '';
-                                $currentSecondSegment = $uriSegments[1] ?? '';
-                                $currentThirdSegment  = $uriSegments[2] ?? '';
-                                $allowedModuleMap     = [];
-                                foreach ($allowed_modules as $allowedModule) {
-                                    $allowedModuleMap[$allowedModule->module_id] = $allowedModule;
-                                }
+                            $uriSegments = $request->getUri()->getSegments();
+$currentSegment                          = $uriSegments[0] ?? '';
+$currentSecondSegment                    = $uriSegments[1] ?? '';
+$currentThirdSegment                     = $uriSegments[2] ?? '';
+$allowedModuleMap                        = [];
 
-                                $grantRows = Database::connect()
-                                    ->table('grants')
-                                    ->select('permission_id')
-                                    ->where('person_id', $user_info->person_id)
-                                    ->get()
-                                    ->getResultArray();
-                                $grantedPermissions = [];
-                                foreach ($grantRows as $grantRow) {
-                                    $grantedPermissions[(string) $grantRow['permission_id']] = true;
-                                }
-                                $hasGrant               = static fn (string $module): bool => isset($grantedPermissions[$module]);
-                                $canAccessEmployeeTools = $hasGrant('employees');
-                                $canAccessReception     = $canAccessEmployeeTools || $hasGrant('reception_desk');
-                                $canAccessPurchasing    = $hasGrant('receivings') && TenantContext::isModuleEnabled('procurement');
+foreach ($allowed_modules as $allowedModule) {
+    $allowedModuleMap[$allowedModule->module_id] = $allowedModule;
+}
 
-                                $departmentGroups = [];
+$grantRows = Database::connect()
+    ->table('grants')
+    ->select('permission_id')
+    ->where('person_id', $user_info->person_id)
+    ->get()
+    ->getResultArray();
+$grantedPermissions = [];
 
-                                // 1. POS / Register
-                                $posItems = [];
-                                if ($hasGrant('sales')) {
-                                    $posItems['sales']           = ['Point of Sale', 'glyphicon-shopping-cart'];
-                                    $posItems['sales_terminal']  = ['Sales Terminal', 'glyphicon-barcode'];
-                                    $posItems['register_shifts'] = ['Register Shifts', 'glyphicon-time'];
-                                    $posItems['cashups']         = ['Cashups', 'glyphicon-usd'];
-                                    $posItems['giftcards']       = ['Gift Cards', 'glyphicon-gift'];
-                                    $posItems['discounts']       = ['Discounts', 'glyphicon-tag'];
-                                }
-                                if ($posItems !== []) {
-                                    $departmentGroups[] = ['POS / Register', 'glyphicon-shopping-cart', $posItems];
-                                }
+foreach ($grantRows as $grantRow) {
+    $grantedPermissions[(string) $grantRow['permission_id']] = true;
+}
+$hasGrant               = static fn (string $module): bool => isset($grantedPermissions[$module]);
+$canAccessEmployeeTools = $hasGrant('employees');
+$canAccessReception     = $canAccessEmployeeTools || $hasGrant('reception_desk');
+$canAccessPurchasing    = $hasGrant('receivings') && TenantContext::isModuleEnabled('procurement');
 
-                                // 2. Sales & Invoicing
-                                $salesItems = [];
-                                if ($hasGrant('sales')) {
-                                    $salesItems['sales/mode/sale_invoice']       = ['Invoices', 'glyphicon-file'];
-                                    $salesItems['sales/mode/sale_quote']         = ['Proforma / Quotes', 'glyphicon-duplicate'];
-                                    $salesItems['payment_receipts']              = ['Invoice Payments', 'glyphicon-credit-card'];
-                                    $salesItems['sales/manage']                  = ['Sales Receipts / History', 'glyphicon-list-alt'];
-                                    $salesItems['accounting/accountsReceivable'] = ['Accounts Receivable', 'glyphicon-log-in'];
-                                    $salesItems['credit_notes']                  = ['Credit Memos', 'glyphicon-minus-sign'];
-                                    $salesItems['sales/mode/return']             = ['Sales Refunds', 'glyphicon-retweet'];
-                                    $salesItems['delivery_notes']                = ['Delivery Notes', 'glyphicon-send'];
-                                }
-                                if ($salesItems !== []) {
-                                    $departmentGroups[] = ['Sales & Invoicing', 'glyphicon-file', $salesItems];
-                                }
+$departmentGroups = [];
 
-                                // 3. Customers
-                                $customerItems = [];
-                                if ($hasGrant('customers')) {
-                                    $customerItems['customers'] = ['Customers', 'glyphicon-user'];
-                                }
-                                if ($hasGrant('messages')) {
-                                    $customerItems['messages'] = ['Messages', 'glyphicon-envelope'];
-                                }
-                                if ($customerItems !== []) {
-                                    $departmentGroups[] = ['Customers', 'glyphicon-user', $customerItems];
-                                }
+// Keep account settings visible even when company configuration is restricted.
+$settingsItems = [
+    "home/changePassword/{$user_info->person_id}" => [lang('Employees.change_password'), 'glyphicon-lock', true],
+];
+if (model(Employee::class)->has_module_grant('config', (int) $user_info->person_id)) {
+    $settingsItems = [
+        'config'                       => ['Configuration', 'glyphicon-cog'],
+        'config?tab=document_templates' => ['Document Templates', 'glyphicon-file'],
+        'stores'                       => ['Stores / Branches', 'glyphicon-home'],
+    ] + $settingsItems;
+}
+$departmentGroups[] = ['Settings', 'glyphicon-cog', $settingsItems];
 
-                                // 4. Product & Services
-                                $inventoryItems = [];
-                                if ($hasGrant('items')) {
-                                    $inventoryItems['items']              = ['Inventory', 'glyphicon-barcode'];
-                                    $inventoryItems['items?stock_type=1'] = ['Non-inventory', 'glyphicon-inbox'];
-                                    $inventoryItems['items?item_type=1']  = ['Service', 'glyphicon-wrench'];
-                                }
-                                if ($hasGrant('item_kits')) {
-                                    $inventoryItems['item_kits'] = ['Bundle', 'glyphicon-th'];
-                                }
-                                if ($hasGrant('attributes')) {
-                                    $inventoryItems['attributes'] = ['Attributes', 'glyphicon-tags'];
-                                }
-                                if ($canAccessPurchasing) {
-                                    $inventoryItems['stock_transfers'] = ['Stock Transfers', 'glyphicon-transfer'];
-                                }
-                                if ($inventoryItems !== []) {
-                                    $departmentGroups[] = ['Product & Services', 'glyphicon-barcode', $inventoryItems];
-                                }
+// 1. POS / Register
+$posItems = [];
+if ($hasGrant('sales')) {
+    $posItems['sales']           = ['Point of Sale', 'glyphicon-shopping-cart'];
+    $posItems['sales_terminal']  = ['Sales Terminal', 'glyphicon-barcode'];
+    $posItems['register_shifts'] = ['Register Shifts', 'glyphicon-time'];
+    $posItems['cashups']         = ['Cashups', 'glyphicon-usd'];
+    $posItems['giftcards']       = ['Gift Cards', 'glyphicon-gift'];
+    $posItems['discounts']       = ['Discounts', 'glyphicon-tag'];
+}
+if ($posItems !== []) {
+    $departmentGroups[] = ['POS / Register', 'glyphicon-shopping-cart', $posItems];
+}
 
-                                // 5. Purchases & Expenses
-                                $purchaseExpenseItems = [];
-                                if ($hasGrant('expenses')) {
-                                    $purchaseExpenseItems['expenses'] = ['Expenses', 'glyphicon-usd'];
-                                }
-                                if ($hasGrant('expenses_categories')) {
-                                    $purchaseExpenseItems['expenses_categories'] = ['Expense Categories', 'glyphicon-list'];
-                                }
-                                if ($hasGrant('suppliers')) {
-                                    $purchaseExpenseItems['suppliers'] = ['Suppliers', 'glyphicon-road'];
-                                }
-                                if ($canAccessPurchasing) {
-                                    $purchaseExpenseItems['purchase_orders'] = [lang('Receivings.purchase_orders') ?: 'Purchase Orders', 'glyphicon-list-alt'];
-                                    $purchaseExpenseItems['receivings']      = [lang('Module.receivings') ?: 'Receivings / Bills', 'glyphicon-import'];
-                                }
-                                if ($hasGrant('reports')) {
-                                    $purchaseExpenseItems['accounting/accountsPayable'] = ['Accounts Payable', 'glyphicon-log-out'];
-                                }
-                                if ($purchaseExpenseItems !== []) {
-                                    $departmentGroups[] = ['Purchases & Expenses', 'glyphicon-usd', $purchaseExpenseItems];
-                                }
+// 2. Sales & Invoicing
+$salesItems = [];
+if ($hasGrant('sales')) {
+    $salesItems['sales/mode/sale_invoice']       = ['Invoices', 'glyphicon-file'];
+    $salesItems['sales/mode/sale_quote']         = ['Proforma / Quotes', 'glyphicon-duplicate'];
+    $salesItems['payment_receipts']              = ['Invoice Payments', 'glyphicon-credit-card'];
+    $salesItems['sales/manage']                  = ['Sales Receipts / History', 'glyphicon-list-alt'];
+    $salesItems['accounting/accountsReceivable'] = ['Accounts Receivable', 'glyphicon-log-in'];
+    $salesItems['credit_notes']                  = ['Credit Memos', 'glyphicon-minus-sign'];
+    $salesItems['sales/mode/return']             = ['Sales Refunds', 'glyphicon-retweet'];
+    $salesItems['delivery_notes']                = ['Delivery Notes', 'glyphicon-send'];
+}
+if ($salesItems !== []) {
+    $departmentGroups[] = ['Sales & Invoicing', 'glyphicon-file', $salesItems];
+}
 
-                                // 6. Finance & Accounting
-                                $financeItems = [];
-                                if ($hasGrant('reports')) {
-                                    $financeItems['accounting/profitLoss']      = ['Profit & Loss', 'glyphicon-stats'];
-                                    $financeItems['accounting/balanceSheet']    = ['Balance Sheet', 'glyphicon-equalizer'];
-                                    $financeItems['accounting/trialBalance']    = ['Trial Balance', 'glyphicon-list-alt'];
-                                    $financeItems['accounting/chartOfAccounts'] = ['Chart of Accounts', 'glyphicon-th-list'];
-                                    $financeItems['accounting/cashBank']        = ['Cash & Bank', 'glyphicon-piggy-bank'];
-                                    $financeItems['accounting/bankReconciliation'] = ['Bank Reconciliation', 'glyphicon-check'];
-                                    $financeItems['accounting']                 = ['Accounting & GL Hub', 'glyphicon-book'];
-                                    if ($hasGrant('reports_payments')) {
-                                        $financeItems['payment_reconciliation'] = ['Payment Reconciliation', 'glyphicon-check'];
-                                    }
-                                }
-                                if ($hasGrant('accounting') && $hasGrant('debit_notes') && TenantContext::isModuleEnabled('accounting')) {
-                                    $financeItems['debit_notes'] = ['Debit Notes', 'glyphicon-file'];
-                                }
-                                if ($canAccessEmployeeTools) {
-                                    $financeItems['assets'] = ['Fixed Assets', 'glyphicon-hdd'];
-                                }
-                                if ($hasGrant('taxes')) {
-                                    $financeItems['taxes'] = ['Taxes', 'glyphicon-scale'];
-                                }
-                                if ($financeItems !== []) {
-                                    $departmentGroups[] = ['Finance & Accounting', 'glyphicon-book', $financeItems];
-                                }
+// 3. Customers
+$customerItems = [];
+if ($hasGrant('customers')) {
+    $customerItems['customers'] = ['Customers', 'glyphicon-user'];
+}
+if ($hasGrant('messages')) {
+    $customerItems['messages'] = ['Messages', 'glyphicon-envelope'];
+}
+if ($customerItems !== []) {
+    $departmentGroups[] = ['Customers', 'glyphicon-user', $customerItems];
+}
 
-                                // 7. Reports
-                                if ($hasGrant('reports')) {
-                                    $departmentGroups[] = ['Reports', 'glyphicon-stats', [
-                                        'reports'            => ['Operational Reports', 'glyphicon-stats'],
-                                        'analytics/business' => ['Business Analytics', 'glyphicon-signal'],
-                                        'analytics/projects' => ['Project Dashboard', 'glyphicon-briefcase'],
-                                        'analytics/hr'       => ['HR Analytics', 'glyphicon-user'],
-                                        'analytics/progress' => ['Business On-Progress', 'glyphicon-tasks'],
-                                    ]];
-                                }
+// 4. Product & Services
+$inventoryItems = [];
+if ($hasGrant('items')) {
+    $inventoryItems['items']              = ['Inventory', 'glyphicon-barcode'];
+    $inventoryItems['items?stock_type=1'] = ['Non-inventory', 'glyphicon-inbox'];
+    $inventoryItems['items?item_type=1']  = ['Service', 'glyphicon-wrench'];
+}
+if ($hasGrant('item_kits')) {
+    $inventoryItems['item_kits'] = ['Bundle', 'glyphicon-th'];
+}
+if ($hasGrant('attributes')) {
+    $inventoryItems['attributes'] = ['Attributes', 'glyphicon-tags'];
+}
+if ($canAccessPurchasing) {
+    $inventoryItems['stock_transfers'] = ['Stock Transfers', 'glyphicon-transfer'];
+    $inventoryItems['purchase_orders/replenishment'] = ['Replenishment', 'glyphicon-refresh'];
+}
+if ($inventoryItems !== []) {
+    $departmentGroups[] = ['Product & Services', 'glyphicon-barcode', $inventoryItems];
+}
 
-                                // 5. HR & Payroll
-                                $hrItems = [];
-                                if ($canAccessEmployeeTools) {
-                                    $hrItems['employees'] = ['Employees', 'glyphicon-user'];
-                                }
-                                if ($hasGrant('payroll') && TenantContext::isModuleEnabled('hr')) {
-                                    $hrItems['payroll'] = ['Payroll', 'glyphicon-usd'];
-                                }
-                                if ($hrItems !== []) {
-                                    $departmentGroups[] = ['HR & Payroll', 'glyphicon-user', $hrItems];
-                                }
+// 5. Purchases & Expenses
+$purchaseExpenseItems = [];
+if ($hasGrant('expenses')) {
+    $purchaseExpenseItems['expenses'] = ['Expenses', 'glyphicon-usd'];
+}
+if ($hasGrant('expenses_categories')) {
+    $purchaseExpenseItems['expenses_categories'] = ['Expense Categories', 'glyphicon-list'];
+}
+if ($hasGrant('suppliers')) {
+    $purchaseExpenseItems['suppliers'] = ['Suppliers', 'glyphicon-road'];
+}
+if ($canAccessPurchasing) {
+    $purchaseExpenseItems['purchase_orders'] = [lang('Receivings.purchase_orders') ?: 'Purchase Orders', 'glyphicon-list-alt'];
+    $purchaseExpenseItems['receivings']      = [lang('Module.receivings') ?: 'Receivings / Bills', 'glyphicon-import'];
+}
+if ($hasGrant('reports')) {
+    $purchaseExpenseItems['accounting/accountsPayable'] = ['Accounts Payable', 'glyphicon-log-out'];
+}
+if ($purchaseExpenseItems !== []) {
+    $departmentGroups[] = ['Purchases & Expenses', 'glyphicon-usd', $purchaseExpenseItems];
+}
 
-                                // 6. Projects
-                                if ($canAccessEmployeeTools) {
-                                    $departmentGroups[] = ['Projects', 'glyphicon-briefcase', [
-                                        'projects' => ['Projects', 'glyphicon-briefcase'],
-                                    ]];
-                                }
+// 6. Finance & Accounting
+$financeItems = [];
+if ($hasGrant('reports')) {
+    $financeItems['accounting/profitLoss']         = ['Profit & Loss', 'glyphicon-stats'];
+    $financeItems['accounting/balanceSheet']       = ['Balance Sheet', 'glyphicon-equalizer'];
+    $financeItems['accounting/trialBalance']       = ['Trial Balance', 'glyphicon-list-alt'];
+    $financeItems['accounting/chartOfAccounts']    = ['Chart of Accounts', 'glyphicon-th-list'];
+    $financeItems['accounting/cashBank']           = ['Cash & Bank', 'glyphicon-piggy-bank'];
+    $financeItems['accounting/bankReconciliation'] = ['Bank Reconciliation', 'glyphicon-check'];
+    $financeItems['accounting']                    = ['Accounting & GL Hub', 'glyphicon-book'];
+    if ($hasGrant('reports_payments')) {
+        $financeItems['payment_reconciliation'] = ['Payment Reconciliation', 'glyphicon-check'];
+    }
+}
+if ($hasGrant('accounting') && $hasGrant('debit_notes') && TenantContext::isModuleEnabled('accounting')) {
+    $financeItems['debit_notes'] = ['Debit Notes', 'glyphicon-file'];
+}
+if ($canAccessEmployeeTools) {
+    $financeItems['assets'] = ['Fixed Assets', 'glyphicon-hdd'];
+}
+if ($hasGrant('taxes')) {
+    $financeItems['taxes'] = ['Taxes', 'glyphicon-scale'];
+}
+if ($financeItems !== []) {
+    $departmentGroups[] = ['Finance & Accounting', 'glyphicon-book', $financeItems];
+}
 
-                                // 7. System & Settings
-                                $adminItems = [];
-                                if ($hasGrant('config')) {
-                                    $adminItems['stores'] = ['Stores / Branches', 'glyphicon-home'];
-                                    $adminItems['config'] = ['Configuration', 'glyphicon-cog'];
-                                }
-                                if ($adminItems !== []) {
-                                    $departmentGroups[] = ['System & Settings', 'glyphicon-cog', $adminItems];
-                                }
+// 7. Reports
+if ($hasGrant('reports')) {
+    $departmentGroups[] = ['Reports', 'glyphicon-stats', [
+        'reports'            => ['Operational Reports', 'glyphicon-stats'],
+        'analytics/business' => ['Business Analytics', 'glyphicon-signal'],
+        'analytics/projects' => ['Project Dashboard', 'glyphicon-briefcase'],
+        'analytics/hr'       => ['HR Analytics', 'glyphicon-user'],
+        'analytics/progress' => ['Business On-Progress', 'glyphicon-tasks'],
+    ]];
+}
 
-                                $groupedModuleIds = [];
-                                foreach ($departmentGroups as [, , $groupItems]) {
-                                    foreach (array_keys($groupItems) as $itemPath) {
-                                        $baseSeg                    = explode('/', $itemPath)[0];
-                                        $groupedModuleIds[$baseSeg] = true;
-                                    }
-                                }
-                            ?>
+// 5. HR & Payroll
+$hrItems = [];
+if ($canAccessEmployeeTools) {
+    $hrItems['employees'] = ['Employees', 'glyphicon-user'];
+}
+if ($hasGrant('payroll') && TenantContext::isModuleEnabled('hr')) {
+    $hrItems['payroll'] = ['Payroll', 'glyphicon-usd'];
+}
+if ($hrItems !== []) {
+    $departmentGroups[] = ['HR & Payroll', 'glyphicon-user', $hrItems];
+}
+
+// 6. Projects
+if ($canAccessEmployeeTools) {
+    $departmentGroups[] = ['Projects', 'glyphicon-briefcase', [
+        'projects' => ['Projects', 'glyphicon-briefcase'],
+    ]];
+}
+
+$groupedModuleIds = [];
+
+foreach ($departmentGroups as [, , $groupItems]) {
+    foreach (array_keys($groupItems) as $itemPath) {
+        $baseSeg                    = explode('/', explode('?', $itemPath, 2)[0], 2)[0];
+        $groupedModuleIds[$baseSeg] = true;
+    }
+}
+?>
                             <?php
-                                $currentPath  = trim(implode('/', $uriSegments), '/');
-                                $currentQuery = $request->getUri()->getQuery();
-                                $isMenuPathActive = static function (string $path) use ($currentPath, $currentSegment, $currentSecondSegment, $currentThirdSegment, $currentQuery): bool {
-                                    [$itemPath, $itemQuery] = array_pad(explode('?', $path, 2), 2, '');
-                                    $itemPath               = trim($itemPath, '/');
+    $currentPath  = trim(implode('/', $uriSegments), '/');
+$currentQuery     = $request->getUri()->getQuery();
+$isMenuPathActive = static function (string $path) use ($currentPath, $currentSegment, $currentSecondSegment, $currentThirdSegment, $currentQuery): bool {
+    [$itemPath, $itemQuery] = array_pad(explode('?', $path, 2), 2, '');
+    $itemPath               = trim($itemPath, '/');
 
-                                    if ($itemQuery !== '') {
-                                        if ($currentPath !== $itemPath) {
-                                            return false;
-                                        }
-                                        parse_str($itemQuery, $expectedParams);
-                                        parse_str($currentQuery, $actualParams);
-                                        foreach ($expectedParams as $key => $val) {
-                                            if (($actualParams[$key] ?? null) !== $val) {
-                                                return false;
-                                            }
-                                        }
+    if ($itemQuery !== '') {
+        if ($currentPath !== $itemPath) {
+            return false;
+        }
+        parse_str($itemQuery, $expectedParams);
+        parse_str($currentQuery, $actualParams);
 
-                                        return true;
-                                    }
+        foreach ($expectedParams as $key => $val) {
+            if (($actualParams[$key] ?? null) !== $val) {
+                return false;
+            }
+        }
 
-                                    if ($itemPath === 'items') {
-                                        parse_str($currentQuery, $actualParams);
+        return true;
+    }
 
-                                        return $currentSegment === 'items'
-                                            && ! isset($actualParams['stock_type'])
-                                            && ! isset($actualParams['item_type']);
-                                    }
+    if ($itemPath === 'items') {
+        parse_str($currentQuery, $actualParams);
 
-                                    if ($itemPath === 'sales/quick') {
-                                        return $currentSegment === 'sales' && $currentSecondSegment === 'quick';
-                                    }
-                                    if ($itemPath === 'sales/manage') {
-                                        return $currentSegment === 'sales' && $currentSecondSegment === 'manage';
-                                    }
-                                    if ($itemPath === 'sales') {
-                                        return $currentSegment === 'sales'
-                                            && $currentSecondSegment !== 'manage'
-                                            && $currentSecondSegment !== 'quick'
-                                            && $currentSecondSegment !== 'mode';
-                                    }
-                                    if ($itemPath === 'accounting/accountsReceivable') {
-                                        return $currentSegment === 'accounting' && $currentSecondSegment === 'accountsReceivable';
-                                    }
-                                    if ($itemPath === 'accounting') {
-                                        return $currentSegment === 'accounting' && $currentSecondSegment !== 'accountsReceivable';
-                                    }
-                                    if ($itemPath === 'visitors/section/appointments') {
-                                        return $currentSegment === 'visitors' && $currentThirdSegment === 'appointments';
-                                    }
-                                    if ($itemPath === 'visitors') {
-                                        return $currentSegment === 'visitors' && $currentThirdSegment !== 'appointments';
-                                    }
+        return $currentSegment === 'items'
+            && ! isset($actualParams['stock_type'])
+            && ! isset($actualParams['item_type']);
+    }
 
-                                    if (str_contains($itemPath, '/')) {
-                                        return $currentPath === $itemPath || str_starts_with($currentPath, $itemPath . '/');
-                                    }
+    if ($itemPath === 'sales/quick') {
+        return $currentSegment === 'sales' && $currentSecondSegment === 'quick';
+    }
+    if ($itemPath === 'sales/manage') {
+        return $currentSegment === 'sales' && $currentSecondSegment === 'manage';
+    }
+    if ($itemPath === 'sales') {
+        return $currentSegment === 'sales'
+            && $currentSecondSegment !== 'manage'
+            && $currentSecondSegment !== 'quick'
+            && $currentSecondSegment !== 'mode';
+    }
+    if ($itemPath === 'accounting/accountsReceivable') {
+        return $currentSegment === 'accounting' && $currentSecondSegment === 'accountsReceivable';
+    }
+    if ($itemPath === 'accounting') {
+        return $currentSegment === 'accounting' && $currentSecondSegment !== 'accountsReceivable';
+    }
+    if ($itemPath === 'visitors/section/appointments') {
+        return $currentSegment === 'visitors' && $currentThirdSegment === 'appointments';
+    }
+    if ($itemPath === 'visitors') {
+        return $currentSegment === 'visitors' && $currentThirdSegment !== 'appointments';
+    }
 
-                                    return $currentSegment === $itemPath;
-                                };
-                            ?>
+    if (str_contains($itemPath, '/')) {
+        return $currentPath === $itemPath || str_starts_with($currentPath, $itemPath . '/');
+    }
+
+    return $currentSegment === $itemPath;
+};
+?>
                             <li class="<?= ($currentSegment === '' || $currentSegment === 'home') ? 'active' : '' ?>">
                                 <a href="<?= base_url('home') ?>" title="Dashboard" class="menu-icon" <?= ($currentSegment === '' || $currentSegment === 'home') ? 'aria-current="page"' : '' ?>>
                                     <span class="menu-icon-box">
@@ -1178,33 +1576,34 @@ $request = Services::request();
                                 </a>
                             </li>
                             <?php
-                                $groupIconColors = [
-                                    'Dashboard Analytics'  => '#38bdf8',
-                                    'POS / Register'       => '#10b981',
-                                    'Sales & Invoicing'    => '#22c55e',
-                                    'Customers'            => '#a78bfa',
-                                    'Product & Services'   => '#f59e0b',
-                                    'Purchases & Expenses' => '#f87171',
-                                    'Finance & Accounting' => '#60a5fa',
-                                    'Reports'              => '#2dd4bf',
-                                    'HR & Payroll'         => '#f472b6',
-                                    'Projects'             => '#facc15',
-                                    'System & Settings'    => '#94a3b8',
-                                ];
-                            ?>
+    $groupIconColors = [
+        'Dashboard Analytics'  => '#38bdf8',
+        'POS / Register'       => '#10b981',
+        'Sales & Invoicing'    => '#22c55e',
+        'Customers'            => '#a78bfa',
+        'Product & Services'   => '#f59e0b',
+        'Purchases & Expenses' => '#f87171',
+        'Finance & Accounting' => '#60a5fa',
+        'Reports'              => '#2dd4bf',
+        'HR & Payroll'         => '#f472b6',
+        'Projects'             => '#facc15',
+        'Settings'             => '#94a3b8',
+    ];
+?>
                             <?php foreach ($departmentGroups as [$groupLabel, $groupIcon, $groupItems]): ?>
                                 <?php
-                                    $isGroupActive = false;
-                                    foreach (array_keys($groupItems) as $itemPath) {
-                                        if ($isMenuPathActive($itemPath)) {
-                                            $isGroupActive = true;
-                                            break;
-                                        }
+        $isGroupActive = false;
+
+                                foreach (array_keys($groupItems) as $itemPath) {
+                                    if ($isMenuPathActive($itemPath)) {
+                                        $isGroupActive = true;
+                                        break;
                                     }
-                                    $firstPath = (string) array_key_first($groupItems);
-                                    $iconColor = $groupIconColors[$groupLabel] ?? '#38bdf8';
+                                }
+                                $firstPath = (string) array_key_first($groupItems);
+                                $iconColor = $groupIconColors[$groupLabel] ?? '#38bdf8';
                                 ?>
-                                <?php if (count($groupItems) === 1): ?>
+                                <?php if (count($groupItems) === 1 && $groupLabel !== 'Settings'): ?>
                                     <li class="<?= $isGroupActive ? 'active' : '' ?>">
                                         <a href="<?= site_url($firstPath) ?>" class="menu-icon" <?= $isGroupActive ? 'aria-current="page"' : '' ?>>
                                             <span class="menu-icon-box"><span class="glyphicon <?= esc($groupIcon, 'attr') ?>" style="color: <?= esc($iconColor, 'attr') ?>;" aria-hidden="true"></span></span>
@@ -1220,10 +1619,14 @@ $request = Services::request();
                                             <span class="sidebar-dropdown-caret" aria-hidden="true">&#9662;</span>
                                         </summary>
                                     <ul class="sidebar-submenu">
-                                        <?php foreach ($groupItems as $path => [$label, $icon]): ?>
-                                            <?php $isItemActive = $isMenuPathActive($path); ?>
+                                        <?php foreach ($groupItems as $path => $item): ?>
+                                            <?php
+                                            [$label, $icon] = $item;
+                                            $isPasswordDialog = $item[2] ?? false;
+                                            $isItemActive = $isMenuPathActive($path);
+                                            ?>
                                             <li class="<?= $isItemActive ? 'active' : '' ?>">
-                                                <a href="<?= site_url($path) ?>" <?= $isItemActive ? 'aria-current="page"' : '' ?>>
+                                                <a href="<?= site_url($path) ?>" <?= $isItemActive ? 'aria-current="page"' : '' ?><?= $isPasswordDialog ? ' class="modal-dlg" data-btn-submit="' . esc(lang('Common.submit'), 'attr') . '" title="' . esc($label, 'attr') . '"' : '' ?>>
                                                     <span class="submenu-icon glyphicon <?= esc($icon, 'attr') ?>" style="color: <?= esc($iconColor, 'attr') ?>;" aria-hidden="true"></span>
                                                     <span><?= esc($label) ?></span>
                                                 </a>
@@ -1235,7 +1638,9 @@ $request = Services::request();
                                 <?php endif; ?>
                             <?php endforeach; ?>
                             <?php foreach ($allowed_modules as $module): ?>
-                                <?php if (isset($groupedModuleIds[$module->module_id]) || in_array($module->module_id, ['home', 'office', 'reports', 'expenses', 'expenses_categories'], true)) continue; ?>
+                                <?php if (isset($groupedModuleIds[$module->module_id]) || in_array($module->module_id, ['home', 'office', 'reports', 'expenses', 'expenses_categories'], true)) {
+                                    continue;
+                                } ?>
                                 <li class="<?= $module->module_id === $currentSegment ? 'active' : '' ?>">
                                     <a href="<?= base_url($module->module_id) ?>" title="<?= lang("Module.{$module->module_id}") ?>" class="menu-icon" <?= $module->module_id === $currentSegment ? 'aria-current="page"' : '' ?>>
                                         <span class="menu-icon-box">

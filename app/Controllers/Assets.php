@@ -15,7 +15,7 @@ class Assets extends Secure_Controller
     {
         parent::__construct('employees');
 
-        $this->asset = model(Asset::class);
+        $this->asset    = model(Asset::class);
         $this->auditLog = model(AuditLog::class);
     }
 
@@ -31,10 +31,10 @@ class Assets extends Secure_Controller
     public function postRegister(): ResponseInterface
     {
         $employeeId = (int) $this->session->get('person_id');
-        $assetTag = trim((string) $this->request->getPost('asset_tag', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
-        $name = trim((string) $this->request->getPost('name', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
-        $category = trim((string) ($this->request->getPost('category', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?? 'equipment'));
-        $cost = max(0.0, (float) $this->request->getPost('purchase_cost'));
+        $assetTag   = trim((string) $this->request->getPost('asset_tag', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
+        $name       = trim((string) $this->request->getPost('name', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
+        $category   = trim((string) ($this->request->getPost('category', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?? 'equipment'));
+        $cost       = max(0.0, (float) $this->request->getPost('purchase_cost'));
 
         if ($assetTag === '' || $name === '') {
             $this->session->setFlashdata('error', 'Asset tag and name are required.');

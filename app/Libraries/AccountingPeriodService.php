@@ -31,7 +31,7 @@ class AccountingPeriodService
             ->getResultArray();
     }
 
-    public function saveAccountingPeriod(int $organizationId, array $data): int|false
+    public function saveAccountingPeriod(int $organizationId, array $data): false|int
     {
         if (! $this->db->tableExists('accounting_periods')) {
             return false;
@@ -132,6 +132,7 @@ class AccountingPeriodService
                     ];
                 }
             }
+
             foreach ($pl['expense_lines'] as $e) {
                 $bal = round((float) $e['amount'], 4);
                 if (abs($bal) > 0.001) {

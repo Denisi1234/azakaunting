@@ -9,9 +9,9 @@ class AddCorePlatformFoundation extends Migration
     private function tableExists(string $table): bool
     {
         $realTable = $this->db->prefixTable($table);
-        $row = $this->db->query(
+        $row       = $this->db->query(
             'SELECT COUNT(*) AS cnt FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?',
-            [$this->db->database, $realTable]
+            [$this->db->database, $realTable],
         )->getRow();
 
         return (int) ($row->cnt ?? 0) > 0;
@@ -20,9 +20,9 @@ class AddCorePlatformFoundation extends Migration
     private function columnExists(string $table, string $column): bool
     {
         $realTable = $this->db->prefixTable($table);
-        $row = $this->db->query(
+        $row       = $this->db->query(
             'SELECT COUNT(*) AS cnt FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?',
-            [$this->db->database, $realTable, $column]
+            [$this->db->database, $realTable, $column],
         )->getRow();
 
         return (int) ($row->cnt ?? 0) > 0;
@@ -31,9 +31,9 @@ class AddCorePlatformFoundation extends Migration
     private function indexExists(string $table, string $indexName): bool
     {
         $realTable = $this->db->prefixTable($table);
-        $row = $this->db->query(
+        $row       = $this->db->query(
             'SELECT COUNT(*) AS cnt FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND INDEX_NAME = ?',
-            [$this->db->database, $realTable, $indexName]
+            [$this->db->database, $realTable, $indexName],
         )->getRow();
 
         return (int) ($row->cnt ?? 0) > 0;
@@ -65,6 +65,7 @@ class AddCorePlatformFoundation extends Migration
                 'time_format'             => ['type' => 'VARCHAR', 'constraint' => 32, 'default' => 'H:i:s'],
                 'updated_at'              => ['type' => 'DATETIME', 'null' => true, 'default' => null],
             ];
+
             foreach ($orgColumns as $column => $definition) {
                 $this->addColumnIfMissing('organizations', $column, $definition);
             }
@@ -89,6 +90,7 @@ class AddCorePlatformFoundation extends Migration
                 'address'            => ['type' => 'TEXT', 'null' => true, 'default' => null],
                 'status'             => ['type' => 'VARCHAR', 'constraint' => 20, 'default' => 'active'],
             ];
+
             foreach ($entityColumns as $column => $definition) {
                 $this->addColumnIfMissing('legal_entities', $column, $definition);
             }
@@ -188,7 +190,7 @@ class AddCorePlatformFoundation extends Migration
         }
 
         if ($this->tableExists('platform_settings')) {
-            $now = date('Y-m-d H:i:s');
+            $now      = date('Y-m-d H:i:s');
             $defaults = [
                 'platform_name'           => 'Aza Group Business OS',
                 'default_currency'        => 'USD',
@@ -197,6 +199,7 @@ class AddCorePlatformFoundation extends Migration
                 'allow_self_registration' => '1',
                 'default_trial_plan'      => 'trial',
             ];
+
             foreach ($defaults as $key => $value) {
                 if ($this->db->table('platform_settings')->where('setting_key', $key)->countAllResults() === 0) {
                     $this->db->table('platform_settings')->insert([

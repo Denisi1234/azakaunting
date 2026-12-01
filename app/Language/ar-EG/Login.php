@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'company_code'                  => '',
     'gcaptcha'                      => 'أنا لست بوت.',
     'go'                            => 'البدء',
     'initialization_message'        => '',
@@ -8,6 +9,7 @@ return [
     'initialize'                    => '',
     'invalid_gcaptcha'              => 'يرجى التأكيد على أنك لست روبوتا.',
     'invalid_installation'          => 'يوجد مشكلة بالتنصيب, الرجاء التحقق من ملف php.ini.',
+    'invalid_phone_and_password'    => '',
     'invalid_username_and_password' => 'اسم مستخدم/كلمة سر غير صحيح.',
     'login'                         => 'دخول',
     'logout'                        => 'تسجيل خروج',
@@ -24,6 +26,7 @@ return [
     'migration_required'            => '',
     'migration_running'             => '',
     'password'                      => 'كلمة السر',
+    'required_phone_number'         => '',
     'required_username'             => '',
     'too_many_attempts'             => 'تم تجاوز عدد المحاولات المسموح بها. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.',
     'username'                      => 'اسم المستخدم',

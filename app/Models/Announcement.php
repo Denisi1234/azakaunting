@@ -12,19 +12,17 @@ class Announcement extends Model
         'department' => 'Specific Department',
         'branch'     => 'Specific Branch',
     ];
-
     public const PRIORITIES = [
         'normal'    => 'Normal',
         'important' => 'Important',
         'critical'  => 'Critical',
     ];
-
     public const STATUSES = ['scheduled', 'published', 'archived'];
 
-    protected $table = 'announcements';
-    protected $primaryKey = 'announcement_id';
+    protected $table            = 'announcements';
+    protected $primaryKey       = 'announcement_id';
     protected $useAutoIncrement = true;
-    protected $allowedFields = [
+    protected $allowedFields    = [
         'organization_id',
         'title',
         'body',
@@ -43,14 +41,14 @@ class Announcement extends Model
         'updated_at',
     ];
 
-    public function publish(array $data): int|false
+    public function publish(array $data): false|int
     {
         $organizationId = (int) ($data['organization_id'] ?? 0);
-        $createdBy = (int) ($data['created_by'] ?? 0);
-        $title = trim((string) ($data['title'] ?? ''));
-        $body = trim((string) ($data['body'] ?? ''));
-        $audienceType = (string) ($data['audience_type'] ?? 'all');
-        $audienceId = ! empty($data['audience_id']) ? (int) $data['audience_id'] : null;
+        $createdBy      = (int) ($data['created_by'] ?? 0);
+        $title          = trim((string) ($data['title'] ?? ''));
+        $body           = trim((string) ($data['body'] ?? ''));
+        $audienceType   = (string) ($data['audience_type'] ?? 'all');
+        $audienceId     = ! empty($data['audience_id']) ? (int) $data['audience_id'] : null;
 
         if ($organizationId <= 0 || $createdBy <= 0 || $title === '' || $body === '' || ! array_key_exists($audienceType, self::AUDIENCES)) {
             return false;
@@ -62,7 +60,7 @@ class Announcement extends Model
             $audienceId = null;
         }
 
-        $now = date('Y-m-d H:i:s');
+        $now       = date('Y-m-d H:i:s');
         $publishAt = $this->normalizeDateTime($data['publish_at'] ?? null) ?? $now;
         $expiresAt = $this->normalizeDateTime($data['expires_at'] ?? null);
         if ($expiresAt !== null && $expiresAt <= $publishAt) {
@@ -70,7 +68,7 @@ class Announcement extends Model
         }
 
         $priority = array_key_exists((string) ($data['priority'] ?? ''), self::PRIORITIES) ? (string) $data['priority'] : 'normal';
-        $status = $publishAt <= $now ? 'published' : 'scheduled';
+        $status   = $publishAt <= $now ? 'published' : 'scheduled';
 
         if (! $this->insert([
             'organization_id'          => $organizationId,
@@ -124,21 +122,22 @@ class Announcement extends Model
         }
 
         $audience = $this->getAudiencePersonIds($organizationId, (string) $announcement['audience_type'], $announcement['audience_id'] !== null ? (int) $announcement['audience_id'] : null);
-        $service = new CommunicationService($this->db);
-        $type = match ($announcement['priority']) {
+        $service  = new CommunicationService($this->db);
+        $type     = match ($announcement['priority']) {
             'critical'  => 'danger',
             'important' => 'warning',
             default     => 'info',
         };
-        $link = 'communications/section/announcements?announcement_id=' . $announcementId;
-        $preview = mb_strimwidth(strip_tags((string) $announcement['body']), 0, 180, '...');
+        $link        = 'communications/section/announcements?announcement_id=' . $announcementId;
+        $preview     = mb_strimwidth(strip_tags((string) $announcement['body']), 0, 180, '...');
         $titlePrefix = (int) $announcement['requires_acknowledgement'] === 1 ? 'Action required: ' : 'Announcement: ';
-        $authorId = (int) $announcement['created_by'];
+        $authorId    = (int) $announcement['created_by'];
 
         $notified = $service->notifyMany($organizationId, $audience, $authorId, 'announcements', $titlePrefix . $announcement['title'], $preview, $type, $link, 'announcement', $announcementId);
 
         if ((int) $announcement['send_email'] === 1) {
             $prefs = [];
+
             foreach ($audience as $personId) {
                 if ($personId === $authorId) {
                     continue;
@@ -169,7 +168,7 @@ class Announcement extends Model
             return array_values(array_unique(array_map('intval', array_column($rows, 'person_id'))));
         }
 
-        $ids = [];
+        $ids    = [];
         $column = $audienceType === 'branch' ? 'branch_id' : 'department_id';
         if ($this->db->tableExists('employee_assignments') && $this->db->fieldExists($column, 'employee_assignments')) {
             $builder = $this->db->table('employee_assignments')
@@ -203,7 +202,7 @@ class Announcement extends Model
             return [];
         }
 
-        $now = date('Y-m-d H:i:s');
+        $now                         = date('Y-m-d H:i:s');
         [$departmentIds, $branchIds] = $this->getPersonScopes($organizationId, $personId);
 
         $builder = $this->db->table('announcements')
@@ -214,24 +213,24 @@ class Announcement extends Model
             ->where('announcements.status', 'published')
             ->where('announcements.publish_at <=', $now)
             ->groupStart()
-                ->where('announcements.expires_at IS NULL', null, false)
-                ->orWhere('announcements.expires_at >', $now)
+            ->where('announcements.expires_at IS NULL', null, false)
+            ->orWhere('announcements.expires_at >', $now)
             ->groupEnd()
             ->groupStart()
-                ->where('announcements.audience_type', 'all')
-                ->orWhere('announcements.created_by', $personId);
+            ->where('announcements.audience_type', 'all')
+            ->orWhere('announcements.created_by', $personId);
 
         if ($departmentIds !== []) {
             $builder->orGroupStart()
                 ->where('announcements.audience_type', 'department')
                 ->whereIn('announcements.audience_id', $departmentIds)
-            ->groupEnd();
+                ->groupEnd();
         }
         if ($branchIds !== []) {
             $builder->orGroupStart()
                 ->where('announcements.audience_type', 'branch')
                 ->whereIn('announcements.audience_id', $branchIds)
-            ->groupEnd();
+                ->groupEnd();
         }
 
         $rows = $builder->groupEnd()
@@ -361,14 +360,14 @@ class Announcement extends Model
     {
         return count(array_filter(
             $this->getVisibleForPerson($organizationId, $personId),
-            static fn (array $row): bool => $row['read_at'] === null && (int) $row['created_by'] !== $personId
+            static fn (array $row): bool => $row['read_at'] === null && (int) $row['created_by'] !== $personId,
         ));
     }
 
     private function getPersonScopes(int $organizationId, int $personId): array
     {
         $departmentIds = [];
-        $branchIds = [];
+        $branchIds     = [];
 
         if ($this->db->tableExists('employee_assignments')) {
             $builder = $this->db->table('employee_assignments')
@@ -377,6 +376,7 @@ class Announcement extends Model
             if ($this->db->fieldExists('status', 'employee_assignments')) {
                 $builder->where('status', 'active');
             }
+
             foreach ($builder->get()->getResultArray() as $assignment) {
                 if (! empty($assignment['department_id'])) {
                     $departmentIds[] = (int) $assignment['department_id'];

@@ -7,6 +7,7 @@
 ?>
 
 <?= view('partial/header') ?>
+<p><?= anchor('purchase_orders/replenishment', 'Replenishment', ['class' => 'btn btn-primary']) ?></p>
 
 <script type="text/javascript">
     $(document).ready(function() {

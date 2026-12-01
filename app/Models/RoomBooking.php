@@ -13,10 +13,10 @@ class RoomBooking extends Model
         'completed' => 'Completed',
     ];
 
-    protected $table = 'room_bookings';
-    protected $primaryKey = 'booking_id';
+    protected $table            = 'room_bookings';
+    protected $primaryKey       = 'booking_id';
     protected $useAutoIncrement = true;
-    protected $allowedFields = [
+    protected $allowedFields    = [
         'organization_id',
         'reference',
         'room_id',
@@ -41,11 +41,11 @@ class RoomBooking extends Model
         }
 
         $organizationId = (int) ($data['organization_id'] ?? 0);
-        $roomId = (int) ($data['room_id'] ?? 0);
-        $bookedBy = (int) ($data['booked_by'] ?? 0);
-        $title = trim((string) ($data['title'] ?? ''));
-        $startsAt = $this->normalizeDateTime($data['starts_at'] ?? null);
-        $endsAt = $this->normalizeDateTime($data['ends_at'] ?? null);
+        $roomId         = (int) ($data['room_id'] ?? 0);
+        $bookedBy       = (int) ($data['booked_by'] ?? 0);
+        $title          = trim((string) ($data['title'] ?? ''));
+        $startsAt       = $this->normalizeDateTime($data['starts_at'] ?? null);
+        $endsAt         = $this->normalizeDateTime($data['ends_at'] ?? null);
 
         if ($organizationId <= 0 || $roomId <= 0 || $bookedBy <= 0 || $title === '' || $startsAt === null) {
             return ['success' => false, 'message' => 'Room, title, and valid start time are required.'];
@@ -55,7 +55,7 @@ class RoomBooking extends Model
         }
 
         $roomModel = model(MeetingRoom::class);
-        $room = $roomModel->asArray()->where('organization_id', $organizationId)->find($roomId);
+        $room      = $roomModel->asArray()->where('organization_id', $organizationId)->find($roomId);
         if ($room === null) {
             return ['success' => false, 'message' => 'Selected meeting room not found.'];
         }
@@ -66,9 +66,9 @@ class RoomBooking extends Model
             return ['success' => false, 'message' => 'Booking conflict: "' . $room['name'] . '" is already reserved during that time window.'];
         }
 
-        $now = date('Y-m-d H:i:s');
+        $now       = date('Y-m-d H:i:s');
         $reference = $this->generateReference($organizationId);
-        $inserted = $this->insert([
+        $inserted  = $this->insert([
             'organization_id' => $organizationId,
             'reference'       => $reference,
             'room_id'         => $roomId,
@@ -109,7 +109,7 @@ class RoomBooking extends Model
         int $actorId,
         string $title,
         string $startsAt,
-        string $endsAt
+        string $endsAt,
     ): array {
         if (! $this->db->tableExists($this->table)) {
             return ['success' => true, 'booking_id' => null];
@@ -167,7 +167,7 @@ class RoomBooking extends Model
         int $actorId,
         string $title,
         string $startsAt,
-        string $endsAt
+        string $endsAt,
     ): array {
         if (! $this->db->tableExists($this->table)) {
             return ['success' => true, 'booking_id' => null];

@@ -6,10 +6,10 @@ use CodeIgniter\Model;
 
 class Organization extends Model
 {
-    protected $table = 'organizations';
-    protected $primaryKey = 'organization_id';
+    protected $table            = 'organizations';
+    protected $primaryKey       = 'organization_id';
     protected $useAutoIncrement = true;
-    protected $allowedFields = [
+    protected $allowedFields    = [
         'name',
         'tenant_code',
         'legal_name',

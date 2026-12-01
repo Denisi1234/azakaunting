@@ -258,6 +258,7 @@ class PaymentReceipts extends Secure_Controller
     private function buildCustomerOptions(array $customerRows): array
     {
         $options = [];
+
         foreach ($customerRows as $row) {
             $personId = (int) ($row['person_id'] ?? 0);
             if ($personId <= 0) {

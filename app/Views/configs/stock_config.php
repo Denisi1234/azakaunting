@@ -1,7 +1,5 @@
 <?php
-/**
- * @var array $stock_locations
- */
+/** @var array $stock_locations */
 ?>
 
 <?= form_open('config/saveLocations/', ['id' => 'location_config_form', 'class' => 'form-horizontal']) ?>
@@ -26,7 +24,7 @@
                 'name'  => 'submit_stock',
                 'id'    => 'submit_stock',
                 'value' => lang('Common.submit'),
-                'class' => 'btn btn-primary btn-sm pull-right'
+                'class' => 'btn btn-primary btn-sm pull-right',
             ]) ?>
 
         </fieldset>
@@ -36,7 +34,7 @@
 <script type="text/javascript">
     // Validation and submit handling
     $(document).ready(function() {
-        let location_count = <?= sizeof($stock_locations) ?>;
+        let location_count = <?= count($stock_locations) ?>;
         let new_location_counter = 0;
 
         const hide_show_remove = function() {
@@ -127,7 +125,7 @@
                             type: response.success ? 'success' : 'danger'
                         });
                         if (response.success) {
-                            $("#stock_locations").load('<?= "config/stockLocations" ?>', function() {
+                            $("#stock_locations").load('<?= 'config/stockLocations' ?>', function() {
                                 init_add_remove_locations();
                                 init_sortable_locations();
                             });

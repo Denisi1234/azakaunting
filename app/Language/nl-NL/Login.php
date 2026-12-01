@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'company_code'                  => '',
     'gcaptcha'                      => 'Ik ben geen robot.',
     'go'                            => 'Aanmelden',
     'initialization_message'        => '',
@@ -8,6 +9,7 @@ return [
     'initialize'                    => '',
     'invalid_gcaptcha'              => 'Bewijs dat je geen robot bent.',
     'invalid_installation'          => 'De installatie is niet juist, controleer uw php.ini bestand.',
+    'invalid_phone_and_password'    => '',
     'invalid_username_and_password' => 'Ongeldige gebruikersnaam en/of wachtwoord.',
     'login'                         => 'Aanmelden',
     'logout'                        => 'Afmelden',
@@ -24,6 +26,7 @@ return [
     'migration_required'            => 'Database migratie vereist',
     'migration_running'             => 'Databasemigraties uitvoeren...',
     'password'                      => 'Wachtwoord',
+    'required_phone_number'         => '',
     'required_username'             => 'Het gebruikersnaam veld is verplicht.',
     'too_many_attempts'             => 'Te veel pogingen. Wacht even en probeer het opnieuw.',
     'username'                      => 'Gebruikersnaam',

@@ -103,6 +103,7 @@ class AddCustomerServiceEngine extends Migration
                 'csat_score'            => ['type' => 'TINYINT', 'constraint' => 3, 'unsigned' => true, 'null' => true, 'default' => null],
                 'updated_at'            => ['type' => 'DATETIME', 'null' => true, 'default' => null],
             ];
+
             foreach ($columns as $column => $definition) {
                 $this->addColumnIfMissing('service_tickets', $column, $definition);
             }
@@ -152,24 +153,24 @@ class AddCustomerServiceEngine extends Migration
 
         if (! $this->tableExists('service_ticket_feedback')) {
             $this->forge->addField([
-                'feedback_id'                  => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'auto_increment' => true],
-                'organization_id'              => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true],
-                'ticket_id'                    => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true],
-                'customer_id'                  => ['type' => 'INT', 'constraint' => 10, 'null' => true, 'default' => null],
-                'visitor_id'                   => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'null' => true, 'default' => null],
-                'respondent_name'              => ['type' => 'VARCHAR', 'constraint' => 150, 'null' => true, 'default' => null],
-                'respondent_email'             => ['type' => 'VARCHAR', 'constraint' => 150, 'null' => true, 'default' => null],
-                'channel'                      => ['type' => 'VARCHAR', 'constraint' => 30, 'default' => 'portal'],
-                'overall_rating'               => ['type' => 'TINYINT', 'constraint' => 3, 'unsigned' => true],
-                'response_speed_rating'        => ['type' => 'TINYINT', 'constraint' => 3, 'unsigned' => true, 'null' => true, 'default' => null],
-                'resolution_quality_rating'    => ['type' => 'TINYINT', 'constraint' => 3, 'unsigned' => true, 'null' => true, 'default' => null],
-                'would_recommend'              => ['type' => 'TINYINT', 'constraint' => 3, 'unsigned' => true, 'null' => true, 'default' => null],
+                'feedback_id'                   => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'auto_increment' => true],
+                'organization_id'               => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true],
+                'ticket_id'                     => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true],
+                'customer_id'                   => ['type' => 'INT', 'constraint' => 10, 'null' => true, 'default' => null],
+                'visitor_id'                    => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'null' => true, 'default' => null],
+                'respondent_name'               => ['type' => 'VARCHAR', 'constraint' => 150, 'null' => true, 'default' => null],
+                'respondent_email'              => ['type' => 'VARCHAR', 'constraint' => 150, 'null' => true, 'default' => null],
+                'channel'                       => ['type' => 'VARCHAR', 'constraint' => 30, 'default' => 'portal'],
+                'overall_rating'                => ['type' => 'TINYINT', 'constraint' => 3, 'unsigned' => true],
+                'response_speed_rating'         => ['type' => 'TINYINT', 'constraint' => 3, 'unsigned' => true, 'null' => true, 'default' => null],
+                'resolution_quality_rating'     => ['type' => 'TINYINT', 'constraint' => 3, 'unsigned' => true, 'null' => true, 'default' => null],
+                'would_recommend'               => ['type' => 'TINYINT', 'constraint' => 3, 'unsigned' => true, 'null' => true, 'default' => null],
                 'issue_resolved_satisfactorily' => ['type' => 'TINYINT', 'constraint' => 1, 'default' => 1],
-                'comments'                     => ['type' => 'TEXT', 'null' => true, 'default' => null],
-                'follow_up_required'           => ['type' => 'TINYINT', 'constraint' => 1, 'default' => 0],
-                'follow_up_notes'              => ['type' => 'TEXT', 'null' => true, 'default' => null],
-                'submitted_at'                 => ['type' => 'DATETIME'],
-                'created_at'                   => ['type' => 'DATETIME'],
+                'comments'                      => ['type' => 'TEXT', 'null' => true, 'default' => null],
+                'follow_up_required'            => ['type' => 'TINYINT', 'constraint' => 1, 'default' => 0],
+                'follow_up_notes'               => ['type' => 'TEXT', 'null' => true, 'default' => null],
+                'submitted_at'                  => ['type' => 'DATETIME'],
+                'created_at'                    => ['type' => 'DATETIME'],
             ]);
             $this->forge->addKey('feedback_id', true);
             $this->forge->addKey(['organization_id', 'ticket_id']);
@@ -199,6 +200,7 @@ class AddCustomerServiceEngine extends Migration
             'closed_at', 'closed_by', 'reopened_count', 'feedback_requested_at',
             'feedback_submitted_at', 'csat_score', 'updated_at',
         ];
+
         foreach ($addedColumns as $column) {
             if ($this->tableExists('service_tickets') && $this->columnExists('service_tickets', $column)) {
                 $this->forge->dropColumn('service_tickets', $column);

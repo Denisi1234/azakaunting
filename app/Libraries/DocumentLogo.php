@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Libraries;
+
+use SplQueue;
+
+final class DocumentLogo
+{
+    public static function transparentSource(string $path): ?string
+    {
+        if (! function_exists('imagecreatefromstring') || ! is_file($path) || ! is_readable($path)) {
+            return null;
+        }
+
+        $size = @getimagesize($path);
+        if ($size === false || ! in_array($size[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)
+            || $size[0] < 3 || $size[1] < 3 || $size[0] * $size[1] > 1_000_000) {
+            return null;
+        }
+
+        $bytes = file_get_contents($path);
+        $image = $bytes === false ? false : @imagecreatefromstring($bytes);
+        if ($image === false || ! imagepalettetotruecolor($image)) {
+            return null;
+        }
+
+        [$width, $height] = $size;
+        $background = imagecolorat($image, 0, 0);
+        // A dark or strongly coloured panel may be part of the brand artwork.
+        if (min(($background >> 16) & 255, ($background >> 8) & 255, $background & 255) < 220) {
+            return null;
+        }
+        $corners = [[0, 0], [$width - 1, 0], [0, $height - 1], [$width - 1, $height - 1]];
+        foreach ($corners as [$x, $y]) {
+            if (! self::matches(imagecolorat($image, $x, $y), $background)) {
+                return null;
+            }
+        }
+
+        imagealphablending($image, false);
+        imagesavealpha($image, true);
+        $transparent = $background | 0x7f000000;
+        $queue = new SplQueue();
+        $queue->enqueue(0);
+        imagesetpixel($image, 0, 0, $transparent);
+        $removed = 1;
+
+        while (! $queue->isEmpty()) {
+            $position = $queue->dequeue();
+            $x = $position % $width;
+            $y = intdiv($position, $width);
+            foreach ([[$x - 1, $y], [$x + 1, $y], [$x, $y - 1], [$x, $y + 1]] as [$nextX, $nextY]) {
+                if ($nextX < 0 || $nextY < 0 || $nextX >= $width || $nextY >= $height
+                    || ! self::matches(imagecolorat($image, $nextX, $nextY), $background)) {
+                    continue;
+                }
+
+                imagesetpixel($image, $nextX, $nextY, $transparent);
+                $queue->enqueue($nextY * $width + $nextX);
+                $removed++;
+            }
+        }
+
+        if ($removed > $width * $height * 0.98) {
+            return null;
+        }
+
+        ob_start();
+        $encoded = imagepng($image);
+        $png = ob_get_clean();
+
+        return $encoded && $png !== false ? 'data:image/png;base64,' . base64_encode($png) : null;
+    }
+
+    private static function matches(int $color, int $background): bool
+    {
+        return ($color >> 24) === 0
+            && abs((($color >> 16) & 255) - (($background >> 16) & 255)) <= 16
+            && abs((($color >> 8) & 255) - (($background >> 8) & 255)) <= 16
+            && abs(($color & 255) - ($background & 255)) <= 16;
+    }
+}

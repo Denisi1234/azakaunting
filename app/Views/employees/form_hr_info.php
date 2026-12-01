@@ -1,7 +1,5 @@
 <?php
-/**
- * @var object $person_info
- */
+/** @var object $person_info */
 ?>
 
 <div class="form-group form-group-sm">
@@ -11,7 +9,7 @@
             'name'  => 'employee_number',
             'id'    => 'employee_number',
             'class' => 'form-control input-sm',
-            'value' => $person_info->employee_number
+            'value' => $person_info->employee_number,
         ]) ?>
     </div>
 </div>
@@ -23,7 +21,7 @@
             'name'  => 'job_title',
             'id'    => 'job_title',
             'class' => 'form-control input-sm',
-            'value' => $person_info->job_title
+            'value' => $person_info->job_title,
         ]) ?>
     </div>
 </div>
@@ -35,7 +33,7 @@
             'name'  => 'department',
             'id'    => 'department',
             'class' => 'form-control input-sm',
-            'value' => $person_info->department
+            'value' => $person_info->department,
         ]) ?>
     </div>
 </div>
@@ -48,7 +46,7 @@
             'id'    => 'hire_date',
             'type'  => 'date',
             'class' => 'form-control input-sm',
-            'value' => $person_info->hire_date
+            'value' => $person_info->hire_date,
         ]) ?>
     </div>
 </div>
@@ -64,10 +62,10 @@
                 'part_time' => lang('Employees.employment_part_time'),
                 'contract'  => lang('Employees.employment_contract'),
                 'intern'    => lang('Employees.employment_intern'),
-                'temporary' => lang('Employees.employment_temporary')
+                'temporary' => lang('Employees.employment_temporary'),
             ],
             $person_info->employment_type,
-            ['class' => 'form-control input-sm', 'id' => 'employment_type']
+            ['class' => 'form-control input-sm', 'id' => 'employment_type'],
         ) ?>
     </div>
 </div>
@@ -79,7 +77,7 @@
             'name'  => 'hourly_rate',
             'id'    => 'hourly_rate',
             'class' => 'form-control input-sm',
-            'value' => $person_info->hourly_rate
+            'value' => $person_info->hourly_rate,
         ]) ?>
     </div>
 </div>
@@ -91,7 +89,7 @@
             'name'  => 'emergency_contact_name',
             'id'    => 'emergency_contact_name',
             'class' => 'form-control input-sm',
-            'value' => $person_info->emergency_contact_name
+            'value' => $person_info->emergency_contact_name,
         ]) ?>
     </div>
 </div>
@@ -103,7 +101,7 @@
             'name'  => 'emergency_contact_phone',
             'id'    => 'emergency_contact_phone',
             'class' => 'form-control input-sm',
-            'value' => $person_info->emergency_contact_phone
+            'value' => $person_info->emergency_contact_phone,
         ]) ?>
     </div>
 </div>
@@ -115,7 +113,7 @@
             'name'  => 'emergency_contact_relation',
             'id'    => 'emergency_contact_relation',
             'class' => 'form-control input-sm',
-            'value' => $person_info->emergency_contact_relation
+            'value' => $person_info->emergency_contact_relation,
         ]) ?>
     </div>
 </div>

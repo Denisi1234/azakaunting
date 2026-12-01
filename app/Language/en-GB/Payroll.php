@@ -26,17 +26,17 @@ return [
     'pay_type'                   => 'Pay Type',
     'payroll'                    => 'Payroll',
     'payslip'                    => 'Payslip',
-    'payslip_for'                => 'Payslip for'
+    'payslip_for'                => 'Payslip for',
     'payslip_no'                 => 'Payslip No.',
-    'authorized_signature'                    => 'Authorized Signature',
-    'amount'                    => 'Amount',
-    'employee_signature'                    => 'Employee Signature',
-    'earnings'                    => 'Earnings & Deductions',
-    'payslip_footer'                    => 'This is a computer-generated payslip. Please verify all details and report discrepancies within 7 days.',
-    'hours'                    => 'hrs',
-    'generated'                    => 'Generated',
-    'description'                    => 'Description',
-    'period'                    => 'Period',
+    'authorized_signature'       => 'Authorized Signature',
+    'amount'                     => 'Amount',
+    'employee_signature'         => 'Employee Signature',
+    'earnings'                   => 'Earnings & Deductions',
+    'payslip_footer'             => 'This is a computer-generated payslip. Please verify all details and report discrepancies within 7 days.',
+    'hours'                      => 'hrs',
+    'generated'                  => 'Generated',
+    'description'                => 'Description',
+    'period'                     => 'Period',
     'period_end'                 => 'Period End',
     'period_start'               => 'Period Start',
     'print_payslip'              => 'Print Payslip',
@@ -51,5 +51,3 @@ return [
     'total_net_pay'              => 'Total Net Pay',
     'view_items'                 => 'View Payslips',
 ];
-
-

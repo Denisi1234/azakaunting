@@ -1,6 +1,6 @@
 <?php
 /**
- * @var array $statuses
+ * @var array       $statuses
  * @var string|null $success
  * @var string|null $error
  */

@@ -899,14 +899,14 @@ class AccountingModel extends Model
         $periodCredit = 0.0;
 
         foreach ($rows as &$row) {
-            $rate     = max(0.000001, (float) ($row['exchange_rate'] ?? 1.0));
-            $dr       = round((float) $row['debit'] * $rate, 4);
-            $cr       = round((float) $row['credit'] * $rate, 4);
+            $rate         = max(0.000001, (float) ($row['exchange_rate'] ?? 1.0));
+            $dr           = round((float) $row['debit'] * $rate, 4);
+            $cr           = round((float) $row['credit'] * $rate, 4);
             $periodDebit  = round($periodDebit + $dr, 4);
             $periodCredit = round($periodCredit + $cr, 4);
 
-            $normal = $account !== null ? $account['normal_balance'] : $row['normal_balance'];
-            $delta  = $normal === 'credit' ? ($cr - $dr) : ($dr - $cr);
+            $normal  = $account !== null ? $account['normal_balance'] : $row['normal_balance'];
+            $delta   = $normal === 'credit' ? ($cr - $dr) : ($dr - $cr);
             $running = round($running + $delta, 4);
 
             $row['base_debit']      = $dr;
@@ -983,8 +983,8 @@ class AccountingModel extends Model
             $credit = (float) ($row['total_credit'] ?? 0);
 
             if ($row['account_type'] === 'revenue') {
-                $amount       = round($credit - $debit, 4);
-                $totalRevenue = round($totalRevenue + $amount, 4);
+                $amount         = round($credit - $debit, 4);
+                $totalRevenue   = round($totalRevenue + $amount, 4);
                 $revenueLines[] = [
                     'account_id'   => (int) $row['account_id'],
                     'account_code' => $row['account_code'],
@@ -1053,6 +1053,7 @@ class AccountingModel extends Model
         $totalsRows = $jeBuilder->groupBy('jel.account_id')->get()->getResultArray();
 
         $totals = [];
+
         foreach ($totalsRows as $row) {
             $totals[(int) $row['account_id']] = [
                 'debit'  => (float) ($row['total_debit'] ?? 0),
@@ -1095,7 +1096,7 @@ class AccountingModel extends Model
             }
         }
 
-        $allTimePl = $this->getLedgerProfitLoss($organizationId, '1970-01-01', $asOfDate);
+        $allTimePl          = $this->getLedgerProfitLoss($organizationId, '1970-01-01', $asOfDate);
         $currentNetEarnings = (float) $allTimePl['net_profit'];
 
         // Subtract unclosed revenue/expense closing entries already absorbed into 3000 via prior closes
@@ -1118,16 +1119,16 @@ class AccountingModel extends Model
         $totalLiabAndEquity      = round($totalLiab + $totalEquityWithEarnings, 4);
 
         return [
-            'as_of_date'                => $asOfDate,
-            'assets'                    => $assets,
-            'liabilities'               => $liabilities,
-            'equity'                    => $equity,
-            'current_net_earnings'      => $currentNetEarnings,
-            'total_assets'              => $totalAssets,
-            'total_liabilities'         => $totalLiab,
-            'total_equity'              => $totalEquityWithEarnings,
-            'total_liabilities_equity'  => $totalLiabAndEquity,
-            'is_balanced'               => abs($totalAssets - $totalLiabAndEquity) <= 0.05,
+            'as_of_date'               => $asOfDate,
+            'assets'                   => $assets,
+            'liabilities'              => $liabilities,
+            'equity'                   => $equity,
+            'current_net_earnings'     => $currentNetEarnings,
+            'total_assets'             => $totalAssets,
+            'total_liabilities'        => $totalLiab,
+            'total_equity'             => $totalEquityWithEarnings,
+            'total_liabilities_equity' => $totalLiabAndEquity,
+            'is_balanced'              => abs($totalAssets - $totalLiabAndEquity) <= 0.05,
         ];
     }
 
@@ -1139,6 +1140,7 @@ class AccountingModel extends Model
         }
 
         $rates = [];
+
         foreach ($this->db->table('currencies')->where('deleted', 0)->get()->getResultArray() as $cur) {
             $rates[strtoupper((string) $cur['code'])] = max(0.000001, (float) $cur['exchange_rate']);
         }
@@ -1181,10 +1183,10 @@ class AccountingModel extends Model
                 ->get()
                 ->getRowArray();
 
-            $bookBase    = round((float) ($glRow['book_base'] ?? 0), 4);
-            $foreignBal  = round((float) $acct['current_balance'], 4);
-            $revalBase   = round($foreignBal * $rates[$curr], 4);
-            $diff        = round($revalBase - $bookBase, 4);
+            $bookBase   = round((float) ($glRow['book_base'] ?? 0), 4);
+            $foreignBal = round((float) $acct['current_balance'], 4);
+            $revalBase  = round($foreignBal * $rates[$curr], 4);
+            $diff       = round($revalBase - $bookBase, 4);
 
             if (abs($diff) < 0.01) {
                 continue;
@@ -1197,7 +1199,7 @@ class AccountingModel extends Model
                 $lines[] = ['account_id' => $glAccountId, 'debit' => $diff, 'credit' => 0.0, 'memo' => "FX reval {$acct['account_name']} ({$curr})"];
                 $lines[] = ['account_id' => $fxGainId, 'debit' => 0.0, 'credit' => $diff, 'memo' => "Unrealized FX gain ({$curr})"];
             } else {
-                $abs = abs($diff);
+                $abs     = abs($diff);
                 $lines[] = ['account_id' => $fxLossId, 'debit' => $abs, 'credit' => 0.0, 'memo' => "Unrealized FX loss ({$curr})"];
                 $lines[] = ['account_id' => $glAccountId, 'debit' => 0.0, 'credit' => $abs, 'memo' => "FX reval {$acct['account_name']} ({$curr})"];
             }

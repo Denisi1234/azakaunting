@@ -58,12 +58,12 @@ $kpiCards = [
     <div class="dash-card dash-chart-card">
         <div class="dash-card-head">
             <h4 class="dash-card-title">Sales &amp; Purchases</h4>
-            <select class="dash-select" id="dash-chart-range">
+            <select class="dash-select" id="dash-chart-range" aria-label="Sales chart date range">
                 <option value="monthly" selected>6 Months</option>
                 <option value="daily">7 Days</option>
             </select>
         </div>
-        <div id="dash-sales-chart" class="dash-sales-chart"></div>
+        <div id="dash-sales-chart" class="dash-sales-chart" role="img" aria-label="Sales target, sales, and purchases by period"></div>
         <div class="dash-chart-legend">
             <span><i class="dash-dot" style="background:#dedbf1"></i> Sales Target</span>
             <span><i class="dash-dot" style="background:#f87171"></i> Sales</span>
@@ -77,6 +77,23 @@ $kpiCards = [
         const monthlyData = <?= json_encode($monthlySeries) ?>;
         const dailyData = <?= json_encode($dailySeries) ?>;
 
+        let salesChart = null;
+        const mobileChartOptions = [
+            ['(max-width: 767px)', {
+                seriesBarDistance: 7,
+                axisX: {
+                    labelInterpolationFnc: function (label) {
+                        return label.split(' ').pop();
+                    }
+                },
+                axisY: { offset: 32, scaleMinSpace: 32 },
+                chartPadding: { right: 4 }
+            }],
+            ['(max-width: 380px)', {
+                seriesBarDistance: 5
+            }]
+        ];
+
         const renderSalesChart = function (seriesList) {
             const labels = seriesList.map(function (item) { return item.label; });
             const targetSeries = seriesList.map(function (item) { return Number(item.target) || 0; });
@@ -87,16 +104,22 @@ $kpiCards = [
                 return;
             }
 
-            new Chartist.Bar('#dash-sales-chart', {
-                labels: labels,
-                series: [targetSeries, salesSeries, purchasesSeries]
-            }, {
+            const chartData = { labels: labels, series: [targetSeries, salesSeries, purchasesSeries] };
+            if (salesChart !== null) {
+                salesChart.update(chartData);
+                return;
+            }
+
+            salesChart = new Chartist.Bar('#dash-sales-chart', chartData, {
                 seriesBarDistance: 16,
                 low: 0,
                 axisY: {
                     offset: 42,
                     scaleMinSpace: 26,
                     labelInterpolationFnc: function (value) {
+                        if (value >= 1000000) {
+                            return Number((value / 1000000).toFixed(1)) + 'm';
+                        }
                         if (value >= 1000) {
                             const shortValue = value / 1000;
                             return (shortValue % 1 === 0 ? shortValue.toFixed(0) : shortValue.toFixed(1)) + 'k';
@@ -110,7 +133,7 @@ $kpiCards = [
                     bottom: 0,
                     left: 0
                 }
-            });
+            }, mobileChartOptions);
         };
 
         renderSalesChart(monthlyData);

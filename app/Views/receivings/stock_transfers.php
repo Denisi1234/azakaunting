@@ -48,8 +48,13 @@
                             <?php if (in_array($transfer['status'], ['in_transit', 'partially_received'], true) && $transfer['canReceive']) { ?>
                                 <div class="col-xs-12"><form method="post" action="<?= site_url('stock_transfers/receive/' . $transfer['transfer_id']) ?>"><?= csrf_field() ?>
                                     <h4><?= lang('Receivings.transfer_receive') ?></h4>
-                                    <?php foreach ($transfer['items'] as $item) { $remaining = (float) $item['dispatched_quantity'] - (float) $item['received_quantity']; if ($remaining <= 0) { continue; } ?>
-                                        <div class="form-group row"><label class="col-sm-4 control-label"><?= esc($item['name']) ?> (<?= lang('Receivings.transfer_remaining') ?>: <?= esc($remaining) ?>)</label><div class="col-sm-3"><input class="form-control" type="number" min="0" max="<?= esc($remaining) ?>" step="0.0001" name="received_quantity[<?= (int) $item['item_id'] ?>]" value="0" required></div></div>
+                                    <?= view('receivings/barcode_input') ?>
+                                    <?php foreach ($transfer['items'] as $item) {
+                                        $remaining = (float) $item['dispatched_quantity'] - (float) $item['received_quantity'];
+                                        if ($remaining <= 0) {
+                                            continue;
+                                        } ?>
+                                        <div class="form-group row"><label class="col-sm-4 control-label"><?= esc($item['name']) ?> (<?= lang('Receivings.transfer_remaining') ?>: <?= esc($remaining) ?>)</label><div class="col-sm-3"><input class="form-control" type="number" min="0" max="<?= esc($remaining) ?>" step="0.0001" name="received_quantity[<?= (int) $item['item_id'] ?>]" value="0" aria-label="<?= esc($item['name'], 'attr') ?>" data-item-barcode="<?= esc($item['item_number'] ?? '', 'attr') ?>" required></div></div>
                                     <?php } ?>
                                     <div class="checkbox"><label><input type="checkbox" name="finalize" value="1"> <?= lang('Receivings.transfer_finalize') ?></label></div>
                                     <div class="form-group"><label><?= lang('Receivings.transfer_discrepancy') ?></label><input class="form-control" type="text" name="discrepancy_note" maxlength="255"></div>
@@ -69,4 +74,5 @@
     </div>
 </div>
 
+<?= view('receivings/barcode_script') ?>
 <?= view('partial/footer') ?>

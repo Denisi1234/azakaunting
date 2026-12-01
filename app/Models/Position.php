@@ -6,10 +6,10 @@ use CodeIgniter\Model;
 
 class Position extends Model
 {
-    protected $table = 'positions';
-    protected $primaryKey = 'position_id';
+    protected $table            = 'positions';
+    protected $primaryKey       = 'position_id';
     protected $useAutoIncrement = true;
-    protected $allowedFields = [
+    protected $allowedFields    = [
         'organization_id',
         'department_id',
         'title',

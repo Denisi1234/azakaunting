@@ -6,10 +6,10 @@ use CodeIgniter\Model;
 
 class PaymentReconciliation extends Model
 {
-    protected $table = 'payment_reconciliations';
-    protected $primaryKey = 'reconciliation_id';
+    protected $table            = 'payment_reconciliations';
+    protected $primaryKey       = 'reconciliation_id';
     protected $useAutoIncrement = true;
-    protected $allowedFields = [
+    protected $allowedFields    = [
         'business_date',
         'location_id',
         'payment_type',
@@ -67,11 +67,12 @@ class PaymentReconciliation extends Model
         }
 
         $summary = [];
+
         foreach ($expectedRows as $row) {
-            $key = $row['location_id'] . '|' . $row['payment_type'];
+            $key            = $row['location_id'] . '|' . $row['payment_type'];
             $reconciliation = $saved[$key] ?? null;
-            $collected = $reconciliation === null ? null : (float) $reconciliation['collected_amount'];
-            $summary[$key] = [
+            $collected      = $reconciliation === null ? null : (float) $reconciliation['collected_amount'];
+            $summary[$key]  = [
                 'reconciliation_id' => $reconciliation['reconciliation_id'] ?? null,
                 'location_id'       => (int) $row['location_id'],
                 'payment_type'      => $row['payment_type'],
@@ -121,15 +122,15 @@ class PaymentReconciliation extends Model
         float $expectedAmount,
         float $collectedAmount,
         ?string $note,
-        int $employeeId
+        int $employeeId,
     ): bool {
         $existing = $this->asArray()->where('business_date', $businessDate)
             ->where('location_id', $locationId)
             ->where('payment_type', $paymentType)
             ->first();
-        $now = date('Y-m-d H:i:s');
+        $now         = date('Y-m-d H:i:s');
         $hasVariance = abs(round($collectedAmount - $expectedAmount, 2)) > 0.0;
-        $data = [
+        $data        = [
             'business_date'    => $businessDate,
             'location_id'      => $locationId,
             'payment_type'     => $paymentType,

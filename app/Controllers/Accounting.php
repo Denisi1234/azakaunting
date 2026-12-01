@@ -137,6 +137,7 @@ class Accounting extends Secure_Controller
         ", $expParams)->getResultArray();
 
         $totalExpenses = 0.0;
+
         foreach ($expenseRows as $exp) {
             $totalExpenses += (float) $exp['category_total'];
         }
@@ -168,10 +169,10 @@ class Accounting extends Secure_Controller
                 $costCentreId > 0 ? $costCentreId : null,
                 $departmentId > 0 ? $departmentId : null,
             ),
-            'cost_centres'         => $this->financeControl->getCostCentres($orgId),
-            'departments'          => $departments,
+            'cost_centres'          => $this->financeControl->getCostCentres($orgId),
+            'departments'           => $departments,
             'filter_cost_centre_id' => $costCentreId,
-            'filter_department_id' => $departmentId,
+            'filter_department_id'  => $departmentId,
         ]));
     }
 
@@ -205,6 +206,7 @@ class Accounting extends Secure_Controller
         ")->getResultArray();
 
         $totalBankDigital = 0.0;
+
         foreach ($bankRow as $b) {
             $totalBankDigital += (float) $b['amount'];
         }
@@ -442,7 +444,7 @@ class Accounting extends Secure_Controller
 
     public function getTrialBalance(): string
     {
-        $asOfDate     = (string) ($this->request->getGet('end_date') ?: date('Y-m-d'));
+        $asOfDate = (string) ($this->request->getGet('end_date') ?: date('Y-m-d'));
         $this->postingService->syncUnpostedCompletedSales($this->orgId(), $this->actorId(), null, $asOfDate);
         $trialBalance = $this->accountingModel->getTrialBalance($asOfDate);
 
@@ -487,9 +489,9 @@ class Accounting extends Secure_Controller
 
     public function postClosePeriod(): RedirectResponse
     {
-        $periodId   = (int) $this->request->getPost('period_id', FILTER_SANITIZE_NUMBER_INT);
-        $closeToRe  = $this->request->getPost('close_to_retained_earnings') === '1';
-        $result     = $this->financeControl->closeAccountingPeriod($this->orgId(), $periodId, $this->actorId(), $closeToRe);
+        $periodId  = (int) $this->request->getPost('period_id', FILTER_SANITIZE_NUMBER_INT);
+        $closeToRe = $this->request->getPost('close_to_retained_earnings') === '1';
+        $result    = $this->financeControl->closeAccountingPeriod($this->orgId(), $periodId, $this->actorId(), $closeToRe);
 
         $this->session->setFlashdata(
             ! empty($result['success']) ? 'success' : 'error',
@@ -558,8 +560,8 @@ class Accounting extends Secure_Controller
             return redirect()->to($targetUrl);
         }
 
-        $db         = Database::connect();
-        $saleQuery  = $db->table('sales')->where('sale_id', $saleId)->where('sale_status', COMPLETED);
+        $db        = Database::connect();
+        $saleQuery = $db->table('sales')->where('sale_id', $saleId)->where('sale_status', COMPLETED);
         if ($db->fieldExists('organization_id', 'sales')) {
             $saleQuery->where('organization_id', $orgId);
         }
@@ -699,7 +701,7 @@ class Accounting extends Secure_Controller
         $termsDays      = max(0, (int) $this->request->getPost('credit_terms_days', FILTER_SANITIZE_NUMBER_INT));
         $creditLimit    = $creditLimitRaw === '' ? null : round((float) $creditLimitRaw, 2);
 
-        $db = Database::connect();
+        $db      = Database::connect();
         $updated = $db->table('customers')
             ->where('person_id', $customerId)
             ->update([
@@ -729,7 +731,7 @@ class Accounting extends Secure_Controller
 
     public function postScheduleSupplierPayment(): RedirectResponse
     {
-        $orgId     = $this->orgId();
+        $orgId      = $this->orgId();
         $supplierId = (int) $this->request->getPost('supplier_id', FILTER_SANITIZE_NUMBER_INT);
         $invoiceId  = (int) $this->request->getPost('po_invoice_id', FILTER_SANITIZE_NUMBER_INT);
         $dueDate    = (string) ($this->request->getPost('scheduled_date', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?: date('Y-m-d'));
@@ -972,13 +974,13 @@ class Accounting extends Secure_Controller
         $db        = Database::connect();
 
         return view('accounting/manage', $this->baseViewData('budgets', [
-            'start_date'      => $startDate,
-            'end_date'        => $endDate,
-            'cost_centres'    => $this->financeControl->getCostCentres($orgId),
-            'budgets'         => $this->financeControl->getBudgets($orgId),
-            'dept_spend'      => $this->financeControl->getDepartmentalExpenditure($orgId, $startDate, $endDate),
-            'accounts'        => $this->accountingModel->getAccounts(),
-            'departments'     => $db->tableExists('departments')
+            'start_date'   => $startDate,
+            'end_date'     => $endDate,
+            'cost_centres' => $this->financeControl->getCostCentres($orgId),
+            'budgets'      => $this->financeControl->getBudgets($orgId),
+            'dept_spend'   => $this->financeControl->getDepartmentalExpenditure($orgId, $startDate, $endDate),
+            'accounts'     => $this->accountingModel->getAccounts(),
+            'departments'  => $db->tableExists('departments')
                 ? $db->table('departments')->where('organization_id', $orgId)->orderBy('name', 'asc')->get()->getResultArray()
                 : [],
         ]));
@@ -1039,7 +1041,7 @@ class Accounting extends Secure_Controller
             'currency_code'   => $code,
             'currency_name'   => $name !== '' ? $name : $code,
             'currency_symbol' => $symbol !== '' ? $symbol : $code,
-            'exchange_rate' => round($rate, 6),
+            'exchange_rate'   => round($rate, 6),
         ];
 
         if ($existing !== null) {
@@ -1128,10 +1130,10 @@ class Accounting extends Secure_Controller
             $taxCategories = $tcatBuilder->get()->getResultArray();
         }
 
-        $accounts = $this->accountingModel->getAccounts();
+        $accounts    = $this->accountingModel->getAccounts();
         $taxAccounts = array_values(array_filter(
             $accounts,
-            static fn(array $acct): bool => in_array((string) $acct['account_code'], ['2100', '2110'], true),
+            static fn (array $acct): bool => in_array((string) $acct['account_code'], ['2100', '2110'], true),
         ));
 
         return view('accounting/manage', $this->baseViewData('tax_compliance', [
@@ -1347,6 +1349,7 @@ class Accounting extends Secure_Controller
                 ['general_expenses', 'General Operating Expenses'],
             ];
             $batch = [];
+
             foreach ($resources as [$key, $label]) {
                 $batch[] = [
                     'organization_id'     => $orgId,
@@ -1534,5 +1537,95 @@ class Accounting extends Secure_Controller
         }
 
         return redirect()->to('accounting/journalTypes');
+    }
+
+    public function postSaveBankRule(): RedirectResponse
+    {
+        $ruleName  = trim((string) $this->request->getPost('rule_name', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
+        $matchVal  = trim((string) $this->request->getPost('match_value', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
+        $matchOp   = trim((string) $this->request->getPost('match_operator', FILTER_SANITIZE_FULL_SPECIAL_CHARS)) ?: 'contains';
+        $txType    = trim((string) $this->request->getPost('tx_type', FILTER_SANITIZE_FULL_SPECIAL_CHARS)) ?: 'spend';
+        $accountId = (int) $this->request->getPost('target_account_id');
+        $priority  = (int) ($this->request->getPost('priority') ?: 10);
+
+        if ($ruleName === '' || $matchVal === '') {
+            $this->session->setFlashdata('error', 'Rule name and match value are required.');
+
+            return redirect()->to('accounting/bankReconciliation');
+        }
+
+        model(\App\Models\BankRule::class)->insert([
+            'company_id'        => $this->orgId(),
+            'rule_name'         => $ruleName,
+            'match_field'       => 'description',
+            'match_operator'    => $matchOp,
+            'match_value'       => $matchVal,
+            'target_account_id' => $accountId > 0 ? $accountId : null,
+            'tx_type'           => $txType,
+            'priority'          => $priority,
+            'is_active'         => 1,
+            'created_at'        => date('Y-m-d H:i:s'),
+        ]);
+
+        $this->session->setFlashdata('success', 'Bank rule saved.');
+
+        return redirect()->to('accounting/bankReconciliation');
+    }
+
+    public function postDeleteBankRule(int $ruleId): RedirectResponse
+    {
+        if ($ruleId > 0) {
+            model(\App\Models\BankRule::class)
+                ->where('rule_id', $ruleId)
+                ->where('company_id', $this->orgId())
+                ->delete();
+            $this->session->setFlashdata('success', 'Bank rule deleted.');
+        }
+
+        return redirect()->to('accounting/bankReconciliation');
+    }
+
+    public function postSaveRecurringSchedule(): RedirectResponse
+    {
+        $docType     = trim((string) $this->request->getPost('doc_type', FILTER_SANITIZE_FULL_SPECIAL_CHARS)) ?: 'invoice';
+        $templateId  = (int) $this->request->getPost('template_id');
+        $frequency   = trim((string) $this->request->getPost('frequency', FILTER_SANITIZE_FULL_SPECIAL_CHARS)) ?: 'monthly';
+        $nextRunDate = trim((string) $this->request->getPost('next_run_date', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
+        $endDate     = trim((string) $this->request->getPost('end_date', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
+
+        if ($templateId <= 0 || $nextRunDate === '') {
+            $this->session->setFlashdata('error', 'Template ID and next run date are required.');
+
+            return redirect()->to('accounting/accountsReceivable');
+        }
+
+        model(\App\Models\RecurringSchedule::class)->insert([
+            'company_id'    => $this->orgId(),
+            'doc_type'      => $docType,
+            'template_id'   => $templateId,
+            'frequency'     => $frequency,
+            'next_run_date' => $nextRunDate,
+            'end_date'      => $endDate !== '' ? $endDate : null,
+            'status'        => 'active',
+            'created_at'    => date('Y-m-d H:i:s'),
+        ]);
+
+        $this->session->setFlashdata('success', 'Recurring schedule created.');
+
+        return redirect()->to('accounting/accountsReceivable');
+    }
+
+    public function postToggleRecurringSchedule(int $scheduleId): RedirectResponse
+    {
+        $model    = model(\App\Models\RecurringSchedule::class);
+        $schedule = $model->where('schedule_id', $scheduleId)->where('company_id', $this->orgId())->first();
+
+        if ($schedule) {
+            $newStatus = ($schedule['status'] ?? 'active') === 'active' ? 'paused' : 'active';
+            $model->update($scheduleId, ['status' => $newStatus]);
+            $this->session->setFlashdata('success', 'Recurring schedule updated to ' . $newStatus . '.');
+        }
+
+        return redirect()->to('accounting/accountsReceivable');
     }
 }

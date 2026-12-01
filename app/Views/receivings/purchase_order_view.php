@@ -454,4 +454,26 @@
     });
 </script>
 
+<?php if ($canReceive): ?>
+    <section class="panel panel-default">
+        <div class="panel-heading">Receive by barcode</div>
+        <div class="panel-body">
+            <?= form_open('purchase_orders/receive/' . $order->purchase_order_id) ?>
+            <?= view('receivings/barcode_input') ?>
+            <?php foreach ($items as $item): ?>
+                <?php $remaining = (float) $item['ordered_quantity'] - (float) $item['received_quantity']; ?>
+                <?php if ($remaining <= 0) { continue; } ?>
+                <div class="form-group">
+                    <label><?= esc($item['name']) ?> · <?= esc($remaining) ?> outstanding
+                        <input type="number" class="form-control" name="scanned_quantity[<?= (int) $item['item_id'] ?>]" min="0" max="<?= esc($remaining) ?>" step="0.0001" value="0"
+                            aria-label="<?= esc($item['name'], 'attr') ?>" data-item-barcode="<?= esc($item['item_number'] ?? '', 'attr') ?>">
+                    </label>
+                </div>
+            <?php endforeach; ?>
+            <button type="submit" class="btn btn-primary">Review scanned receipt</button>
+            <?= form_close() ?>
+        </div>
+    </section>
+    <?= view('receivings/barcode_script') ?>
+<?php endif; ?>
 <?= view('partial/footer') ?>

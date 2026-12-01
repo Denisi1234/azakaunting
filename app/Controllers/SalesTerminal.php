@@ -9,8 +9,8 @@ use App\Models\RegisterShift;
 use App\Models\Sale;
 use App\Models\Stock_location;
 use CodeIgniter\HTTP\ResponseInterface;
-use Config\Database;
 use Config\OSPOS;
+use Throwable;
 
 class SalesTerminal extends Secure_Controller
 {
@@ -54,6 +54,7 @@ class SalesTerminal extends Secure_Controller
 
         $initialProducts = $this->loadStoreProducts($locationId);
         $categories      = [];
+
         foreach ($initialProducts as $prod) {
             if ($prod['category'] !== '' && ! in_array($prod['category'], $categories, true)) {
                 $categories[] = $prod['category'];
@@ -61,15 +62,20 @@ class SalesTerminal extends Secure_Controller
         }
         sort($categories);
 
+        $cashPayment = array_key_exists(lang('Sales.cash'), $paymentOptions) ? lang('Sales.cash') : '';
+
         return view('sales_terminal/index', [
             'controller_name'  => 'sales_terminal',
+            'employee_id'      => $employeeId,
             'stock_location'   => $locationId,
             'location_name'    => $locationName,
             'categories'       => $categories,
             'initial_products' => $initialProducts,
             'payment_options'  => $paymentOptions,
             'default_payment'  => $defaultPayment,
+            'cash_payment'     => $cashPayment,
             'has_open_shift'   => $activeShift !== null,
+            'active_shift_id'  => $activeShift !== null ? (int) $activeShift['register_shift_id'] : 0,
             'can_change_price' => $this->employee->has_grant('sales_change_price', $employeeId),
             'currency_symbol'  => $this->config['currency_symbol'] ?: 'TZS ',
             'currency_side'    => ! empty($this->config['currency_side']),
@@ -117,6 +123,7 @@ class SalesTerminal extends Secure_Controller
 
         $qLower = mb_strtolower($query);
         $result = [];
+
         foreach ($rows as $row) {
             if ((int) ($row['item_type'] ?? 0) === ITEM_TEMP) {
                 continue;
@@ -143,6 +150,16 @@ class SalesTerminal extends Secure_Controller
     public function getBasket(): ResponseInterface
     {
         return $this->response->setJSON($this->buildBasketPayload());
+    }
+
+    public function getCsrfToken(): ResponseInterface
+    {
+        return $this->response
+            ->setHeader('Cache-Control', 'no-store, max-age=0')
+            ->setJSON([
+                'csrf_name' => csrf_token(),
+                'csrf_hash' => csrf_hash(),
+            ]);
     }
 
     public function postAdd(): ResponseInterface
@@ -184,6 +201,7 @@ class SalesTerminal extends Secure_Controller
 
         $basket = $this->getSessionBasket();
         $found  = false;
+
         foreach ($basket as &$line) {
             if ((int) $line['item_id'] === (int) $product['item_id']) {
                 $newQty = round((float) $line['quantity'] + $quantity, 3);
@@ -225,7 +243,7 @@ class SalesTerminal extends Secure_Controller
 
         return $this->response->setJSON(array_merge(
             ['added_item' => $product['name']],
-            $this->buildBasketPayload()
+            $this->buildBasketPayload(),
         ));
     }
 
@@ -244,8 +262,9 @@ class SalesTerminal extends Secure_Controller
             ]);
         }
 
-        $basket = $this->getSessionBasket();
+        $basket  = $this->getSessionBasket();
         $updated = [];
+
         foreach ($basket as $line) {
             if ((int) $line['item_id'] === $itemId) {
                 if ($quantity !== null) {
@@ -281,7 +300,7 @@ class SalesTerminal extends Secure_Controller
 
         $basket = array_values(array_filter(
             $this->getSessionBasket(),
-            static fn (array $line): bool => (int) $line['item_id'] !== $itemId
+            static fn (array $line): bool => (int) $line['item_id'] !== $itemId,
         ));
 
         $this->saveSessionBasket($basket);
@@ -330,7 +349,7 @@ class SalesTerminal extends Secure_Controller
 
         return $this->response->setJSON(array_merge(
             ['message' => "Sale held ({$label})."],
-            $this->buildBasketPayload()
+            $this->buildBasketPayload(),
         ));
     }
 
@@ -342,9 +361,11 @@ class SalesTerminal extends Secure_Controller
 
         $target    = null;
         $remaining = [];
+
         foreach ($held as $entry) {
             if ($entry['id'] === $heldId && $target === null) {
                 $target = $entry;
+
                 continue;
             }
             $remaining[] = $entry;
@@ -362,18 +383,41 @@ class SalesTerminal extends Secure_Controller
 
         return $this->response->setJSON(array_merge(
             ['message' => "Resumed {$target['label']}."],
-            $this->buildBasketPayload()
+            $this->buildBasketPayload(),
         ));
     }
 
     public function postCheckout(): ResponseInterface
     {
-        $payload      = $this->readPayload();
-        $requestToken = trim((string) ($payload['request_token'] ?? ''));
-        $paymentType  = trim((string) ($payload['payment_type'] ?? lang('Sales.cash')));
-        $received     = isset($payload['amount_received']) && $payload['amount_received'] !== ''
+        $payload          = $this->readPayload();
+        $requestToken     = trim((string) ($payload['request_token'] ?? ''));
+        $clientUuid       = trim((string) ($payload['client_uuid'] ?? ''));
+        $clientEmployeeId = (int) ($payload['employee_id'] ?? 0);
+        $locationHint     = (int) ($payload['location_id'] ?? 0);
+        $paymentType      = trim((string) ($payload['payment_type'] ?? lang('Sales.cash')));
+        $received         = isset($payload['amount_received']) && $payload['amount_received'] !== ''
             ? (float) $payload['amount_received']
             : null;
+
+        if ($clientUuid !== '' && preg_match('/^[A-Za-z0-9._-]{8,64}$/', $clientUuid) !== 1) {
+            return $this->response->setStatusCode(422)->setJSON([
+                'success' => false,
+                'message' => 'Invalid client sale reference.',
+            ]);
+        }
+
+        if ($clientUuid !== '') {
+            $existingSaleId = $this->sale->get_by_client_uuid($clientUuid);
+            if ($existingSaleId !== null) {
+                return $this->response->setJSON([
+                    'success'     => true,
+                    'duplicate'   => true,
+                    'sale_id'     => $existingSaleId,
+                    'sale_code'   => 'POS ' . $existingSaleId,
+                    'receipt_url' => site_url('sales/receipt/' . $existingSaleId),
+                ]);
+            }
+        }
 
         // Idempotency guard against duplicate sales from repeat taps
         $lastToken  = (string) ($this->session->get(self::SESSION_LAST_TOKEN) ?? '');
@@ -388,10 +432,32 @@ class SalesTerminal extends Secure_Controller
             ]);
         }
 
+        $employeeId = (int) $this->employee->get_logged_in_employee_info()->person_id;
+
+        if ($clientEmployeeId > 0 && $clientEmployeeId !== $employeeId) {
+            return $this->response->setStatusCode(403)->setJSON([
+                'success' => false,
+                'message' => 'This offline sale belongs to a different employee. Sign in as that employee to sync it.',
+            ]);
+        }
+
+        $locationId = $this->resolveLocationId($locationHint > 0 ? $locationHint : null);
+
+        $registerShiftId = (int) ($payload['register_shift_id'] ?? 0);
+        if ($registerShiftId > 0) {
+            $shift = model(RegisterShift::class)->getShift($registerShiftId);
+            if ($shift === null || (int) $shift->employee_id !== $employeeId || (int) $shift->location_id !== $locationId) {
+                return $this->response->setStatusCode(400)->setJSON([
+                    'success' => false,
+                    'message' => 'The register shift for this offline sale is no longer valid.',
+                ]);
+            }
+        }
+
         $basket = $this->getSessionBasket();
         if (isset($payload['items']) && is_array($payload['items']) && $payload['items'] !== []) {
-            $locationId = $this->resolveLocationId();
-            $basket     = [];
+            $basket = [];
+
             foreach ($payload['items'] as $entry) {
                 $itemId = (int) ($entry['item_id'] ?? 0);
                 $qty    = round((float) ($entry['quantity'] ?? 0), 3);
@@ -436,14 +502,16 @@ class SalesTerminal extends Secure_Controller
             ]);
         }
 
-        $locationId  = $this->resolveLocationId();
-        $employeeId  = (int) $this->employee->get_logged_in_employee_info()->person_id;
-        $activeShift = model(RegisterShift::class)->getActive($employeeId, $locationId);
-        if ($activeShift === null) {
-            return $this->response->setStatusCode(400)->setJSON([
-                'success' => false,
-                'message' => lang('Sales.shift_required'),
-            ]);
+        if ($registerShiftId <= 0) {
+            $activeShift = model(RegisterShift::class)->getActive($employeeId, $locationId);
+            if ($activeShift === null) {
+                return $this->response->setStatusCode(400)->setJSON([
+                    'success' => false,
+                    'message' => lang('Sales.shift_required'),
+                ]);
+            }
+
+            $registerShiftId = (int) $activeShift['register_shift_id'];
         }
 
         // Build OSPOS cart array locally without touching Sale_lib's session cart
@@ -457,22 +525,25 @@ class SalesTerminal extends Secure_Controller
 
         $taxDetails = $this->taxLib->get_taxes($cart);
         $subtotal   = 0.0;
+
         foreach ($cart as $line) {
             $subtotal += (float) $line['discounted_total'];
         }
         $taxTotal = 0.0;
+
         foreach ($taxDetails[0] as $taxGroup) {
-            if (($taxGroup['tax_group_type'] ?? 0) !== 1) {
+            if ((string) ($taxGroup['tax_type'] ?? '') === Tax_lib::TAX_TYPE_EXCLUDED) {
                 $taxTotal += (float) ($taxGroup['sale_tax_amount'] ?? 0);
             }
         }
         $total = round($subtotal + $taxTotal, 2);
 
-        $amountReceived = ($received !== null && $received > 0) ? round($received, 2) : $total;
+        $amountReceived = $received === null ? $total : round($received, 2);
         if ($amountReceived + 0.001 < $total) {
             return $this->response->setStatusCode(422)->setJSON([
-                'success' => false,
-                'message' => 'Amount received is less than the total due.',
+                'success'    => false,
+                'message'    => 'Amount received is less than the total due.',
+                'amount_due' => $total,
             ]);
         }
 
@@ -510,7 +581,9 @@ class SalesTerminal extends Secure_Controller
             $saleType,
             $payments,
             $dinnerTable,
-            $taxDetails
+            $taxDetails,
+            [],
+            $registerShiftId,
         );
 
         if ($saleIdNum === NEW_ENTRY || $saleIdNum < 0) {
@@ -518,6 +591,21 @@ class SalesTerminal extends Secure_Controller
                 'success' => false,
                 'message' => lang('Sales.transaction_failed'),
             ]);
+        }
+
+        if ($clientUuid !== '') {
+            try {
+                $this->sale->set_client_uuid($saleIdNum, $clientUuid);
+            } catch (Throwable $exception) {
+                $existingSaleId = $this->sale->get_by_client_uuid($clientUuid);
+                if ($existingSaleId !== null && $existingSaleId !== $saleIdNum) {
+                    log_message('error', 'Client sale reference collision for {clientUuid}: existing sale {existingSaleId}, new sale {saleIdNum}.', [
+                        'clientUuid'     => $clientUuid,
+                        'existingSaleId' => $existingSaleId,
+                        'saleIdNum'      => $saleIdNum,
+                    ]);
+                }
+            }
         }
 
         if ($requestToken !== '') {
@@ -611,10 +699,11 @@ class SalesTerminal extends Secure_Controller
     {
         $itemCount = 0.0;
         $subtotal  = 0.0;
+
         foreach ($basket as $line) {
             $qty = (float) $line['quantity'];
             $itemCount += $qty;
-            $subtotal  += $qty * (float) $line['unit_price'];
+            $subtotal += $qty * (float) $line['unit_price'];
         }
 
         return [
@@ -628,6 +717,7 @@ class SalesTerminal extends Secure_Controller
     private function findExactByBarcodeOrSku(string $code, int $locationId): ?array
     {
         $products = $this->loadStoreProducts($locationId);
+
         foreach ($products as $product) {
             if ($product['item_number'] !== '' && $product['item_number'] === $code) {
                 return $product;
@@ -644,6 +734,7 @@ class SalesTerminal extends Secure_Controller
     private function findByItemId(int $itemId, int $locationId): ?array
     {
         $products = $this->loadStoreProducts($locationId);
+
         foreach ($products as $product) {
             if ($product['item_id'] === $itemId) {
                 return $product;
@@ -697,6 +788,7 @@ class SalesTerminal extends Secure_Controller
         $stockName = (string) ($locations[$locationId] ?? '');
         $cart      = [];
         $line      = 1;
+
         foreach ($basket as $entry) {
             $itemInfo = $this->item->get_info((int) $entry['item_id']);
             if (empty($itemInfo->item_id)) {
@@ -707,30 +799,30 @@ class SalesTerminal extends Secure_Controller
             $lineTotal = round($qty * $price, 2);
 
             $cart[$line] = [
-                'item_id'            => (int) $itemInfo->item_id,
-                'item_location'      => $locationId,
-                'stock_name'         => $stockName,
-                'line'               => $line,
-                'name'               => (string) $itemInfo->name,
-                'item_number'        => (string) ($itemInfo->item_number ?? ''),
-                'description'        => (string) ($itemInfo->description ?? ''),
-                'serialnumber'       => '',
+                'item_id'               => (int) $itemInfo->item_id,
+                'item_location'         => $locationId,
+                'stock_name'            => $stockName,
+                'line'                  => $line,
+                'name'                  => (string) $itemInfo->name,
+                'item_number'           => (string) ($itemInfo->item_number ?? ''),
+                'description'           => (string) ($itemInfo->description ?? ''),
+                'serialnumber'          => '',
                 'allow_alt_description' => (int) ($itemInfo->allow_alt_description ?? 0),
-                'is_serialized'      => (int) ($itemInfo->is_serialized ?? 0),
-                'quantity'           => $qty,
-                'discount'           => 0.0,
-                'discount_type'      => 0,
-                'in_stock'           => (float) ($entry['stock_quantity'] ?? 0),
-                'price'              => $price,
-                'cost_price'         => (float) ($itemInfo->cost_price ?? 0),
-                'total'              => $lineTotal,
-                'discounted_total'   => $lineTotal,
-                'print_option'       => PRINT_YES,
-                'stock_type'         => (string) ($itemInfo->stock_type ?? '0'),
-                'item_type'          => (int) ($itemInfo->item_type ?? ITEM),
-                'tax_category_id'    => (int) ($itemInfo->tax_category_id ?? 0),
-                'attribute_values'   => '',
-                'attribute_dtvalues' => '',
+                'is_serialized'         => (int) ($itemInfo->is_serialized ?? 0),
+                'quantity'              => $qty,
+                'discount'              => 0.0,
+                'discount_type'         => 0,
+                'in_stock'              => (float) ($entry['stock_quantity'] ?? 0),
+                'price'                 => $price,
+                'cost_price'            => (float) ($itemInfo->cost_price ?? 0),
+                'total'                 => $lineTotal,
+                'discounted_total'      => $lineTotal,
+                'print_option'          => PRINT_YES,
+                'stock_type'            => (string) ($itemInfo->stock_type ?? '0'),
+                'item_type'             => (int) ($itemInfo->item_type ?? ITEM),
+                'tax_category_id'       => (int) ($itemInfo->tax_category_id ?? 0),
+                'attribute_values'      => '',
+                'attribute_dtvalues'    => '',
             ];
             $line++;
         }

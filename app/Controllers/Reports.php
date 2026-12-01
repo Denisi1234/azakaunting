@@ -4,8 +4,6 @@ namespace App\Controllers;
 
 use App\Models\Attribute;
 use App\Models\Customer;
-use App\Models\Stock_location;
-use App\Models\Supplier;
 use App\Models\Reports\Detailed_item_sales;
 use App\Models\Reports\Detailed_receivings;
 use App\Models\Reports\Detailed_sales;
@@ -27,10 +25,14 @@ use App\Models\Reports\Summary_sales;
 use App\Models\Reports\Summary_sales_taxes;
 use App\Models\Reports\Summary_suppliers;
 use App\Models\Reports\Summary_taxes;
+use App\Models\Stock_location;
+use App\Models\Supplier;
 use CodeIgniter\HTTP\Exceptions\RedirectException;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\OSPOS;
 use Config\Services;
+use DateTimeImmutable;
+use Dompdf\Dompdf;
 
 class Reports extends Secure_Controller
 {
@@ -59,33 +61,33 @@ class Reports extends Secure_Controller
     public function __construct()
     {
         parent::__construct('reports');
-        $request = Services::request();
+        $request    = Services::request();
         $methodName = urldecode($request->getUri()->getSegment(2));
-        $exploder = explode('_', $methodName);
+        $exploder   = explode('_', $methodName);
 
-        $this->attribute = config(Attribute::class);
-        $this->config = config(OSPOS::class)->settings;
-        $this->customer = model(Customer::class);
-        $this->stock_location = model(Stock_location::class);
-        $this->summary_sales = model(Summary_sales::class);
-        $this->summary_sales_taxes = model(Summary_sales_taxes::class);
-        $this->summary_categories = model(Summary_categories::class);
+        $this->attribute                   = config(Attribute::class);
+        $this->config                      = config(OSPOS::class)->settings;
+        $this->customer                    = model(Customer::class);
+        $this->stock_location              = model(Stock_location::class);
+        $this->summary_sales               = model(Summary_sales::class);
+        $this->summary_sales_taxes         = model(Summary_sales_taxes::class);
+        $this->summary_categories          = model(Summary_categories::class);
         $this->summary_expenses_categories = model(Summary_expenses_categories::class);
-        $this->summary_customers = model(Summary_customers::class);
-        $this->summary_items = model(Summary_items::class);
-        $this->summary_locations = model(Summary_locations::class);
-        $this->summary_suppliers = model(Summary_suppliers::class);
-        $this->summary_employees = model(Summary_employees::class);
-        $this->summary_taxes = model(Summary_taxes::class);
-        $this->summary_discounts = model(Summary_discounts::class);
-        $this->summary_payments = model(Summary_payments::class);
-        $this->detailed_item_sales = model(Detailed_item_sales::class);
-        $this->detailed_sales = model(Detailed_sales::class);
-        $this->supplier = model(Supplier::class);
-        $this->detailed_receivings = model(Detailed_receivings::class);
-        $this->inventory_summary = model(Inventory_summary::class);
+        $this->summary_customers           = model(Summary_customers::class);
+        $this->summary_items               = model(Summary_items::class);
+        $this->summary_locations           = model(Summary_locations::class);
+        $this->summary_suppliers           = model(Summary_suppliers::class);
+        $this->summary_employees           = model(Summary_employees::class);
+        $this->summary_taxes               = model(Summary_taxes::class);
+        $this->summary_discounts           = model(Summary_discounts::class);
+        $this->summary_payments            = model(Summary_payments::class);
+        $this->detailed_item_sales         = model(Detailed_item_sales::class);
+        $this->detailed_sales              = model(Detailed_sales::class);
+        $this->supplier                    = model(Supplier::class);
+        $this->detailed_receivings         = model(Detailed_receivings::class);
+        $this->inventory_summary           = model(Inventory_summary::class);
 
-        if (sizeof($exploder) > 1) {
+        if (count($exploder) > 1) {
             preg_match('/(?:inventory)|([^_.]*)(?:_graph|_row)?$/', $methodName, $matches);
             preg_match('/^(.*?)([sy])?$/', array_pop($matches), $matches);
             $submoduleId = $matches[1] . ((count($matches) > 2) ? $matches[2] : 's');
@@ -95,16 +97,13 @@ class Reports extends Secure_Controller
 
         // Check access to report submodule
         $reportPermission = $methodName === 'summary_locations' ? 'reports_sales' : 'reports_' . $submoduleId;
-        if ($submoduleId !== null && !$this->employee->has_grant($reportPermission, $this->employee->get_logged_in_employee_info()->person_id)) {
+        if ($submoduleId !== null && ! $this->employee->has_grant($reportPermission, $this->employee->get_logged_in_employee_info()->person_id)) {
             throw new RedirectException('no_access/reports/reports_' . $submoduleId);
         }
 
         helper('report');
     }
 
-    /**
-     * @return void
-     */
     public function index(): void
     {
         $this->getIndex();
@@ -112,12 +111,11 @@ class Reports extends Secure_Controller
 
     /**
      * Initial Report listing screen
-     * @return string
      */
     public function getIndex(): string
     {
-        $person_id = $this->session->get('person_id');
-        $grants = $this->employee->get_employee_grants($this->session->get('person_id'));
+        $person_id       = $this->session->get('person_id');
+        $grants          = $this->employee->get_employee_grants($this->session->get('person_id'));
         $permissions_ids = array_column($grants, 'permission_id');
 
         $data = [
@@ -131,13 +129,8 @@ class Reports extends Secure_Controller
 
     /**
      * Summary Sales Report.
-     * @param string $start_date
-     * @param string $end_date
-     * @param string $sale_type
-     * @param string $location_id
-     * @return string
      */
-    public function summary_sales(string $start_date, string $end_date, string $sale_type, string $location_id = 'all'): string    // TODO: Perhaps these need to be passed as an array?  Too many parameters in the signature.
+    public function summary_sales(string $start_date, string $end_date, string $sale_type, string $location_id = 'all'): string|ResponseInterface
     {   // TODO: Duplicated code
         $this->clearCache();
 
@@ -145,13 +138,14 @@ class Reports extends Secure_Controller
             'start_date'  => $start_date,
             'end_date'    => $end_date,
             'sale_type'   => $sale_type,
-            'location_id' => $location_id
+            'location_id' => $location_id,
         ];
 
         $report_data = $this->summary_sales->getData($inputs);
-        $summary = $this->summary_sales->getSummaryData($inputs);
+        $summary     = $this->summary_sales->getSummaryData($inputs);
 
         $tabular_data = [];
+
         foreach ($report_data as $row) {
             $tabular_data[] = [
                 'sale_date' => to_date(strtotime($row['sale_date'])),
@@ -161,7 +155,7 @@ class Reports extends Secure_Controller
                 'tax'       => to_currency_tax($row['tax']),
                 'total'     => to_currency($row['total']),
                 'cost'      => to_currency($row['cost']),
-                'profit'    => to_currency($row['profit'])
+                'profit'    => to_currency($row['profit']),
             ];
         }
 
@@ -170,8 +164,59 @@ class Reports extends Secure_Controller
             'subtitle'     => $this->_get_subtitle_report(['start_date' => $start_date, 'end_date' => $end_date]),
             'headers'      => $this->summary_sales->getDataColumns(),
             'data'         => $tabular_data,
-            'summary_data' => $summary
+            'summary_data' => $summary,
+            'report_export' => true,
         ];
+
+        $format = $this->request->getGet('export');
+        if ($this->request->getGet('compare') === 'previous') {
+            $withTime = ! empty($this->config['date_or_time_format']);
+            $dateFormat = $withTime ? 'Y-m-d H:i:s' : 'Y-m-d';
+            $start = DateTimeImmutable::createFromFormat('!' . $dateFormat, rawurldecode($start_date));
+            $end = DateTimeImmutable::createFromFormat('!' . $dateFormat, rawurldecode($end_date));
+            if ($start !== false && $end !== false && $end >= $start) {
+                $duration = $end->getTimestamp() - $start->getTimestamp() + ($withTime ? 1 : 86400);
+                $previous = $inputs;
+                $previous['start_date'] = $start->setTimestamp($start->getTimestamp() - $duration)->format($dateFormat);
+                $previous['end_date'] = $end->setTimestamp($end->getTimestamp() - $duration)->format($dateFormat);
+                $data['comparison'] = $this->summary_sales->getSummaryData($previous);
+                $data['comparisonPeriod'] = $this->_get_subtitle_report($previous);
+            }
+        }
+        if (in_array($format, ['print', 'pdf'], true)) {
+            $locations = $this->stock_location->get_allowed_locations('reports');
+            $data['report_filters'] = [
+                'Location' => $location_id === 'all' ? 'All permitted locations' : ($locations[$location_id] ?? $location_id),
+                'Sale type' => $sale_type,
+                'Currency' => $this->config['currency_code'] ?? '',
+            ];
+            $data['company'] = $this->config['company'] ?? '';
+            $data['companyLogo'] = '';
+            $logo = FCPATH . 'uploads/' . basename((string) ($this->config['company_logo'] ?? ''));
+            if (is_file($logo) && is_readable($logo)) {
+                $mime = mime_content_type($logo);
+                $contents = file_get_contents($logo);
+                if ($contents !== false && in_array($mime, ['image/png', 'image/jpeg', 'image/gif'], true)) {
+                    $data['companyLogo'] = 'data:' . $mime . ';base64,' . base64_encode($contents);
+                }
+            }
+            $data['showFinancialColumns'] = $this->request->getGet('financial') === '1';
+            $data['showPrintButton'] = $format === 'print';
+            $html = view('reports/print_summary', $data);
+            if ($format === 'print') {
+                return $html;
+            }
+
+            $pdf = new Dompdf(['isRemoteEnabled' => false, 'isPhpEnabled' => false]);
+            $pdf->setPaper('A4', 'landscape');
+            $pdf->loadHtml($html, 'UTF-8');
+            $pdf->render();
+
+            return $this->response
+                ->setContentType('application/pdf')
+                ->setHeader('Content-Disposition', 'attachment; filename="sales-summary.pdf"')
+                ->setBody($pdf->output());
+        }
 
         return view('reports/tabular', $data);
     }
@@ -181,16 +226,16 @@ class Reports extends Secure_Controller
         $this->clearCache();
 
         $inputs = [
-            'start_date'  => $start_date,
-            'end_date'    => $end_date,
-            'sale_type'   => $sale_type,
-            'location_id' => $location_id,
-            'allowed_location_ids' => array_map('intval', array_keys($this->stock_location->get_allowed_locations('sales')))
+            'start_date'           => $start_date,
+            'end_date'             => $end_date,
+            'sale_type'            => $sale_type,
+            'location_id'          => $location_id,
+            'allowed_location_ids' => array_map('intval', array_keys($this->stock_location->get_allowed_locations('sales'))),
         ];
 
-        $reportData = $this->summary_locations->getData($inputs);
+        $reportData  = $this->summary_locations->getData($inputs);
         $tabularData = [];
-        $summary = ['subtotal' => 0, 'tax' => 0, 'total' => 0, 'cost' => 0, 'profit' => 0, 'total_quantity' => 0];
+        $summary     = ['subtotal' => 0, 'tax' => 0, 'total' => 0, 'cost' => 0, 'profit' => 0, 'total_quantity' => 0];
 
         foreach ($reportData as $row) {
             foreach (['subtotal', 'tax', 'total', 'cost', 'profit'] as $summaryKey) {
@@ -206,7 +251,7 @@ class Reports extends Secure_Controller
                 'tax'           => to_currency_tax($row['tax']),
                 'total'         => to_currency($row['total']),
                 'cost'          => to_currency($row['cost']),
-                'profit'        => to_currency($row['profit'])
+                'profit'        => to_currency($row['profit']),
             ];
         }
 
@@ -215,17 +260,12 @@ class Reports extends Secure_Controller
             'subtitle'     => $this->_get_subtitle_report(['start_date' => $start_date, 'end_date' => $end_date]),
             'headers'      => $this->summary_locations->getDataColumns(),
             'data'         => $tabularData,
-            'summary_data' => $summary
+            'summary_data' => $summary,
         ]);
     }
 
     /**
      * Summary Categories report.
-     * @param string $start_date
-     * @param string $end_date
-     * @param string $sale_type
-     * @param string $location_id
-     * @return string
      */
     public function summary_categories(string $start_date, string $end_date, string $sale_type, string $location_id = 'all'): string
     {   // TODO: Duplicated code
@@ -235,13 +275,14 @@ class Reports extends Secure_Controller
             'start_date'  => $start_date,
             'end_date'    => $end_date,
             'sale_type'   => $sale_type,
-            'location_id' => $location_id
+            'location_id' => $location_id,
         ];
 
         $report_data = $this->summary_categories->getData($inputs);
-        $summary = $this->summary_categories->getSummaryData($inputs);
+        $summary     = $this->summary_categories->getSummaryData($inputs);
 
         $tabular_data = [];
+
         foreach ($report_data as $row) {
             $tabular_data[] = [
                 'category' => $row['category'],
@@ -250,7 +291,7 @@ class Reports extends Secure_Controller
                 'tax'      => to_currency_tax($row['tax']),
                 'total'    => to_currency($row['total']),
                 'cost'     => to_currency($row['cost']),
-                'profit'   => to_currency($row['profit'])
+                'profit'   => to_currency($row['profit']),
             ];
         }
 
@@ -259,7 +300,7 @@ class Reports extends Secure_Controller
             'subtitle'     => $this->_get_subtitle_report(['start_date' => $start_date, 'end_date' => $end_date]),
             'headers'      => $this->summary_categories->getDataColumns(),
             'data'         => $tabular_data,
-            'summary_data' => $summary
+            'summary_data' => $summary,
         ];
 
         return view('reports/tabular', $data);
@@ -267,10 +308,6 @@ class Reports extends Secure_Controller
 
     /**
      * Summary Expenses by Categories report.
-     * @param string $start_date
-     * @param string $end_date
-     * @param string $sale_type
-     * @return string
      */
     public function summary_expenses_categories(string $start_date, string $end_date, string $sale_type): string
     {
@@ -279,15 +316,16 @@ class Reports extends Secure_Controller
         $inputs = ['start_date' => $start_date, 'end_date' => $end_date, 'sale_type' => $sale_type];    // TODO: Duplicated Code
 
         $report_data = $this->summary_expenses_categories->getData($inputs);
-        $summary = $this->summary_expenses_categories->getSummaryData($inputs);
+        $summary     = $this->summary_expenses_categories->getSummaryData($inputs);
 
         $tabular_data = [];
+
         foreach ($report_data as $row) {
             $tabular_data[] = [
                 'category_name'    => $row['category_name'],
                 'count'            => $row['count'],
                 'total_amount'     => to_currency($row['total_amount']),
-                'total_tax_amount' => to_currency($row['total_tax_amount'])
+                'total_tax_amount' => to_currency($row['total_tax_amount']),
             ];
         }
 
@@ -296,7 +334,7 @@ class Reports extends Secure_Controller
             'subtitle'     => $this->_get_subtitle_report(['start_date' => $start_date, 'end_date' => $end_date]),
             'headers'      => $this->summary_expenses_categories->getDataColumns(),
             'data'         => $tabular_data,
-            'summary_data' => $summary
+            'summary_data' => $summary,
         ];
 
         return view('reports/tabular', $data);
@@ -304,11 +342,6 @@ class Reports extends Secure_Controller
 
     /**
      * Summary Customers report.
-     * @param string $start_date
-     * @param string $end_date
-     * @param string $sale_type
-     * @param string $location_id
-     * @return string
      */
     public function summary_customers(string $start_date, string $end_date, string $sale_type, string $location_id = 'all'): string
     {
@@ -318,11 +351,11 @@ class Reports extends Secure_Controller
             'start_date'  => $start_date,
             'end_date'    => $end_date,
             'sale_type'   => $sale_type,
-            'location_id' => $location_id
+            'location_id' => $location_id,
         ];
 
         $report_data = $this->summary_customers->getData($inputs);
-        $summary = $this->summary_customers->getSummaryData($inputs);
+        $summary     = $this->summary_customers->getSummaryData($inputs);
 
         $tabular_data = [];
 
@@ -335,7 +368,7 @@ class Reports extends Secure_Controller
                 'tax'           => to_currency_tax($row['tax']),
                 'total'         => to_currency($row['total']),
                 'cost'          => to_currency($row['cost']),
-                'profit'        => to_currency($row['profit'])
+                'profit'        => to_currency($row['profit']),
             ];
         }
 
@@ -344,7 +377,7 @@ class Reports extends Secure_Controller
             'subtitle'     => $this->_get_subtitle_report(['start_date' => $start_date, 'end_date' => $end_date]),
             'headers'      => $this->summary_customers->getDataColumns(),
             'data'         => $tabular_data,
-            'summary_data' => $summary
+            'summary_data' => $summary,
         ];
 
         return view('reports/tabular', $data);
@@ -352,11 +385,6 @@ class Reports extends Secure_Controller
 
     /**
      * Summary Suppliers report.
-     * @param string $start_date
-     * @param string $end_date
-     * @param string $sale_type
-     * @param string $location_id
-     * @return string
      */
     public function summary_suppliers(string $start_date, string $end_date, string $sale_type, string $location_id = 'all'): string
     {   // TODO: Duplicated Code
@@ -366,13 +394,14 @@ class Reports extends Secure_Controller
             'start_date'  => $start_date,
             'end_date'    => $end_date,
             'sale_type'   => $sale_type,
-            'location_id' => $location_id
+            'location_id' => $location_id,
         ];
 
         $report_data = $this->summary_suppliers->getData($inputs);
-        $summary = $this->summary_suppliers->getSummaryData($inputs);
+        $summary     = $this->summary_suppliers->getSummaryData($inputs);
 
         $tabular_data = [];
+
         foreach ($report_data as $row) {
             $tabular_data[] = [
                 'supplier_name' => $row['supplier'],
@@ -381,7 +410,7 @@ class Reports extends Secure_Controller
                 'tax'           => to_currency_tax($row['tax']),
                 'total'         => to_currency($row['total']),
                 'cost'          => to_currency($row['cost']),
-                'profit'        => to_currency($row['profit'])
+                'profit'        => to_currency($row['profit']),
             ];
         }
 
@@ -390,7 +419,7 @@ class Reports extends Secure_Controller
             'subtitle'     => $this->_get_subtitle_report(['start_date' => $start_date, 'end_date' => $end_date]),
             'headers'      => $this->summary_suppliers->getDataColumns(),
             'data'         => $tabular_data,
-            'summary_data' => $summary
+            'summary_data' => $summary,
         ];
 
         return view('reports/tabular', $data);
@@ -398,11 +427,6 @@ class Reports extends Secure_Controller
 
     /**
      * Summary Items report.
-     * @param string $start_date
-     * @param string $end_date
-     * @param string $sale_type
-     * @param string $location_id
-     * @return string
      */
     public function summary_items(string $start_date, string $end_date, string $sale_type, string $location_id = 'all'): string
     {
@@ -412,11 +436,11 @@ class Reports extends Secure_Controller
             'start_date'  => $start_date,
             'end_date'    => $end_date,
             'sale_type'   => $sale_type,
-            'location_id' => $location_id
+            'location_id' => $location_id,
         ];
 
         $report_data = $this->summary_items->getData($inputs);
-        $summary = $this->summary_items->getSummaryData($inputs);
+        $summary     = $this->summary_items->getSummaryData($inputs);
 
         $tabular_data = [];
 
@@ -431,7 +455,7 @@ class Reports extends Secure_Controller
                 'tax'        => to_currency_tax($row['tax']),
                 'total'      => to_currency($row['total']),
                 'cost'       => to_currency($row['cost']),
-                'profit'     => to_currency($row['profit'])
+                'profit'     => to_currency($row['profit']),
             ];
         }
 
@@ -440,7 +464,7 @@ class Reports extends Secure_Controller
             'subtitle'     => $this->_get_subtitle_report(['start_date' => $start_date, 'end_date' => $end_date]),
             'headers'      => $this->summary_items->getDataColumns(),
             'data'         => $tabular_data,
-            'summary_data' => $summary
+            'summary_data' => $summary,
         ];
 
         return view('reports/tabular', $data);
@@ -448,11 +472,6 @@ class Reports extends Secure_Controller
 
     /**
      * Summary Employees report.
-     * @param string $start_date
-     * @param string $end_date
-     * @param string $sale_type
-     * @param string $location_id
-     * @return string
      */
     public function summary_employees(string $start_date, string $end_date, string $sale_type, string $location_id = 'all'): string
     {
@@ -462,11 +481,11 @@ class Reports extends Secure_Controller
             'start_date'  => $start_date,
             'end_date'    => $end_date,
             'sale_type'   => $sale_type,
-            'location_id' => $location_id
+            'location_id' => $location_id,
         ];
 
         $report_data = $this->summary_employees->getData($inputs);
-        $summary = $this->summary_employees->getSummaryData($inputs);
+        $summary     = $this->summary_employees->getSummaryData($inputs);
 
         $tabular_data = [];
 
@@ -479,7 +498,7 @@ class Reports extends Secure_Controller
                 'tax'           => to_currency_tax($row['tax']),
                 'total'         => to_currency($row['total']),
                 'cost'          => to_currency($row['cost']),
-                'profit'        => to_currency($row['profit'])
+                'profit'        => to_currency($row['profit']),
             ];
         }
 
@@ -488,7 +507,7 @@ class Reports extends Secure_Controller
             'subtitle'     => $this->_get_subtitle_report(['start_date' => $start_date, 'end_date' => $end_date]),
             'headers'      => $this->summary_employees->getDataColumns(),
             'data'         => $tabular_data,
-            'summary_data' => $summary
+            'summary_data' => $summary,
         ];
 
         return view('reports/tabular', $data);
@@ -496,11 +515,6 @@ class Reports extends Secure_Controller
 
     /**
      * Summary Taxes report.
-     * @param string $start_date
-     * @param string $end_date
-     * @param string $sale_type
-     * @param string $location_id
-     * @return string
      */
     public function summary_taxes(string $start_date, string $end_date, string $sale_type, string $location_id = 'all'): string
     {   // TODO: Duplicate Code
@@ -510,11 +524,11 @@ class Reports extends Secure_Controller
             'start_date'  => $start_date,
             'end_date'    => $end_date,
             'sale_type'   => $sale_type,
-            'location_id' => $location_id
+            'location_id' => $location_id,
         ];
 
         $report_data = $this->summary_taxes->getData($inputs);
-        $summary = $this->summary_taxes->getSummaryData($inputs);
+        $summary     = $this->summary_taxes->getSummaryData($inputs);
 
         $tabular_data = [];
 
@@ -525,7 +539,7 @@ class Reports extends Secure_Controller
                 'report_count' => $row['count'],
                 'subtotal'     => to_currency($row['subtotal']),
                 'tax'          => to_currency_tax($row['tax']),
-                'total'        => to_currency($row['total'])
+                'total'        => to_currency($row['total']),
             ];
         }
 
@@ -534,7 +548,7 @@ class Reports extends Secure_Controller
             'subtitle'     => $this->_get_subtitle_report(['start_date' => $start_date, 'end_date' => $end_date]),
             'headers'      => $this->summary_taxes->getDataColumns(),
             'data'         => $tabular_data,
-            'summary_data' => $summary
+            'summary_data' => $summary,
         ];
 
         return view('reports/tabular', $data);
@@ -542,7 +556,6 @@ class Reports extends Secure_Controller
 
     /**
      * Summary Sales Taxes report
-     * @return string
      */
     public function summary_sales_taxes(string $start_date, string $end_date, string $sale_type, string $location_id = 'all'): string
     {   // TODO: Duplicated code
@@ -552,20 +565,21 @@ class Reports extends Secure_Controller
             'start_date'  => $start_date,
             'end_date'    => $end_date,
             'sale_type'   => $sale_type,
-            'location_id' => $location_id
+            'location_id' => $location_id,
         ];
 
         $report_data = $this->summary_sales_taxes->getData($inputs);
-        $summary = $this->summary_sales_taxes->getSummaryData($inputs);
+        $summary     = $this->summary_sales_taxes->getSummaryData($inputs);
 
         $tabular_data = [];
+
         foreach ($report_data as $row) {
             $tabular_data[] = [
                 'reporting_authority' => $row['reporting_authority'],
                 'jurisdiction_name'   => $row['jurisdiction_name'],
                 'tax_category'        => $row['tax_category'],
                 'tax_rate'            => $row['tax_rate'],
-                'tax'                 => to_currency_tax($row['tax'])
+                'tax'                 => to_currency_tax($row['tax']),
             ];
         }
 
@@ -574,7 +588,7 @@ class Reports extends Secure_Controller
             'subtitle'     => $this->_get_subtitle_report(['start_date' => $start_date, 'end_date' => $end_date]),
             'headers'      => $this->summary_sales_taxes->getDataColumns(),
             'data'         => $tabular_data,
-            'summary_data' => $summary
+            'summary_data' => $summary,
         ];
 
         return view('reports/tabular', $data);
@@ -583,27 +597,25 @@ class Reports extends Secure_Controller
     /**
      * Summary Discounts report input. Used in app/Config/Routes.php
      *
-     * @return string
      * @noinspection PhpUnused
      */
     public function summary_discounts_input(): string
     {
         $this->clearCache();
 
-        $stock_locations = $data = $this->stock_location->get_allowed_locations('sales');
-        $stock_locations['all'] = lang('Reports.all');
-        $data['stock_locations'] = array_reverse($stock_locations, true);
-        $data['mode'] = 'sale';
+        $stock_locations               = $data = $this->stock_location->get_allowed_locations('sales');
+        $stock_locations['all']        = lang('Reports.all');
+        $data['stock_locations']       = array_reverse($stock_locations, true);
+        $data['mode']                  = 'sale';
         $data['discount_type_options'] = ['0' => lang('Reports.discount_percent'), '1' => lang('Reports.discount_fixed')];
-        $data['sale_type_options'] = $this->get_sale_type_options();
+        $data['sale_type_options']     = $this->get_sale_type_options();
 
         return view('reports/date_input', $data);
     }
 
     /**
      * Summary Discounts report
-     * @return string
-     **/
+     */
     public function summary_discounts(string $start_date, string $end_date, string $sale_type, string $location_id = 'all', int $discount_type = 0): string
     {   // TODO: Duplicated Code
         $this->clearCache();
@@ -613,18 +625,19 @@ class Reports extends Secure_Controller
             'end_date'      => $end_date,
             'sale_type'     => $sale_type,
             'location_id'   => $location_id,
-            'discount_type' => $discount_type
+            'discount_type' => $discount_type,
         ];
 
         $report_data = $this->summary_discounts->getData($inputs);
-        $summary = $this->summary_discounts->getSummaryData($inputs);
+        $summary     = $this->summary_discounts->getSummaryData($inputs);
 
         $tabular_data = [];
+
         foreach ($report_data as $row) {
             $tabular_data[] = [
                 'total'    => to_currency($row['total']),
                 'discount' => $row['discount'],
-                'count'    => $row['count']
+                'count'    => $row['count'],
             ];
         }
 
@@ -633,7 +646,7 @@ class Reports extends Secure_Controller
             'subtitle'     => $this->_get_subtitle_report(['start_date' => $start_date, 'end_date' => $end_date]),
             'headers'      => $this->summary_discounts->getDataColumns(),
             'data'         => $tabular_data,
-            'summary_data' => $summary
+            'summary_data' => $summary,
         ];
 
         return view('reports/tabular', $data);
@@ -641,7 +654,6 @@ class Reports extends Secure_Controller
 
     /**
      * Summary Payments report
-     * @return string
      */
     public function summary_payments(string $start_date, string $end_date): string
     {
@@ -651,16 +663,16 @@ class Reports extends Secure_Controller
             'start_date'  => $start_date,
             'end_date'    => $end_date,
             'sale_type'   => 'complete',
-            'location_id' => 'all'
+            'location_id' => 'all',
         ];
 
         $report_data = $this->summary_payments->getData($inputs);
-        $summary = $this->summary_payments->getSummaryData($inputs);
+        $summary     = $this->summary_payments->getSummaryData($inputs);
 
         $tabular_data = [];
 
         foreach ($report_data as $row) {
-            if ($row['trans_group'] == '<HR>') {
+            if ($row['trans_group'] === '<HR>') {
                 $tabular_data[] = [
                     'trans_group'    => '--',
                     'trans_type'     => '--',
@@ -668,7 +680,7 @@ class Reports extends Secure_Controller
                     'trans_amount'   => '--',
                     'trans_payments' => '--',
                     'trans_refunded' => '--',
-                    'trans_due'      => '--'
+                    'trans_due'      => '--',
                 ];
             } else {
                 if (empty($row['trans_type'])) {
@@ -682,7 +694,7 @@ class Reports extends Secure_Controller
                     'trans_amount'   => to_currency($row['trans_amount']),
                     'trans_payments' => to_currency($row['trans_payments']),
                     'trans_refunded' => to_currency($row['trans_refunded']),
-                    'trans_due'      => to_currency($row['trans_due'])
+                    'trans_due'      => to_currency($row['trans_due']),
                 ];
             }
         }
@@ -692,7 +704,7 @@ class Reports extends Secure_Controller
             'subtitle'     => $this->_get_subtitle_report(['start_date' => $start_date, 'end_date' => $end_date]),
             'headers'      => $this->summary_payments->getDataColumns(),
             'data'         => $tabular_data,
-            'summary_data' => $summary
+            'summary_data' => $summary,
         ];
 
         return view('reports/tabular', $data);
@@ -701,17 +713,16 @@ class Reports extends Secure_Controller
     /**
      * Input for reports that require only a date range. Used in app/Config/Routes.php
      *
-     * @return string
      * @noinspection PhpUnused
      */
     public function date_input(): string
     {   // TODO: Duplicated Code
         $this->clearCache();
 
-        $stock_locations = $data = $this->stock_location->get_allowed_locations('sales');
-        $stock_locations['all'] = lang('Reports.all');
-        $data['stock_locations'] = array_reverse($stock_locations, true);
-        $data['mode'] = 'sale';
+        $stock_locations           = $data = $this->stock_location->get_allowed_locations('sales');
+        $stock_locations['all']    = lang('Reports.all');
+        $data['stock_locations']   = array_reverse($stock_locations, true);
+        $data['mode']              = 'sale';
         $data['sale_type_options'] = $this->get_sale_type_options();
 
         return view('reports/date_input', $data);
@@ -720,7 +731,6 @@ class Reports extends Secure_Controller
     /**
      * Input for reports that require only a date range. Used in app/Config/Routes.php
      *
-     * @return string
      * @noinspection PhpUnused
      */
     public function date_input_only(): string
@@ -728,23 +738,23 @@ class Reports extends Secure_Controller
         $this->clearCache();
 
         $data = [];
+
         return view('reports/date_input', $data);
     }
 
     /**
      * Input for reports that require only a date range. Used in app/Config/Routes.php
      *
-     * @return string
      * @noinspection PhpUnused
      */
     public function date_input_sales(): string
     {   // TODO: Duplicated Code
         $this->clearCache();
 
-        $stock_locations = $data = $this->stock_location->get_allowed_locations('sales');
-        $stock_locations['all'] =  lang('Reports.all');
-        $data['stock_locations'] = array_reverse($stock_locations, true);
-        $data['mode'] = 'sale';
+        $stock_locations           = $data = $this->stock_location->get_allowed_locations('sales');
+        $stock_locations['all']    = lang('Reports.all');
+        $data['stock_locations']   = array_reverse($stock_locations, true);
+        $data['mode']              = 'sale';
         $data['sale_type_options'] = $this->get_sale_type_options();
 
         return view('reports/date_input', $data);
@@ -754,13 +764,13 @@ class Reports extends Secure_Controller
     {
         $this->clearCache();
 
-        $stockLocations = $data = $this->stock_location->get_allowed_locations('sales');
-        $stockLocations['all'] = lang('Reports.all');
-        $data['stock_locations'] = array_reverse($stockLocations, true);
-        $data['mode'] = 'sale';
-        $data['sale_type_options'] = $this->get_sale_type_options();
-        $data['selected_sale_type'] = 'sales';
-        $data['discount_type_options'] = ['all' => lang('Reports.all'), '0' => lang('Reports.discount_percent'), '1' => lang('Reports.discount_fixed')];
+        $stockLocations                 = $data = $this->stock_location->get_allowed_locations('sales');
+        $stockLocations['all']          = lang('Reports.all');
+        $data['stock_locations']        = array_reverse($stockLocations, true);
+        $data['mode']                   = 'sale';
+        $data['sale_type_options']      = $this->get_sale_type_options();
+        $data['selected_sale_type']     = 'sales';
+        $data['discount_type_options']  = ['all' => lang('Reports.all'), '0' => lang('Reports.discount_percent'), '1' => lang('Reports.discount_fixed')];
         $data['selected_discount_type'] = 'all';
 
         return view('reports/date_input', $data);
@@ -769,15 +779,14 @@ class Reports extends Secure_Controller
     /**
      * Receivings date input. Used in app/Config/Routes.php
      *
-     * @return string
      * @noinspection PhpUnused
      */
     public function date_input_recv(): string
     {
-        $stock_locations = $data = $this->stock_location->get_allowed_locations('receivings');
-        $stock_locations['all'] =  lang('Reports.all');
+        $stock_locations         = $data = $this->stock_location->get_allowed_locations('receivings');
+        $stock_locations['all']  = lang('Reports.all');
         $data['stock_locations'] = array_reverse($stock_locations, true);
-        $data['mode'] = 'receiving';
+        $data['mode']            = 'receiving';
 
         return view('reports/date_input', $data);
     }
@@ -785,10 +794,6 @@ class Reports extends Secure_Controller
     /**
      * Graphical Expenses by Categories report. Used in app/Config/Routes.php
      *
-     * @param string $start_date
-     * @param string $end_date
-     * @param string $sale_type
-     * @return string
      * @noinspection PhpUnused
      */
     public function graphical_summary_expenses_categories(string $start_date, string $end_date, string $sale_type): string
@@ -798,19 +803,20 @@ class Reports extends Secure_Controller
         $inputs = [
             'start_date' => $start_date,
             'end_date'   => $end_date,
-            'sale_type'  => $sale_type
+            'sale_type'  => $sale_type,
         ];
 
         $report_data = $this->summary_expenses_categories->getData($inputs);
-        $summary = $this->summary_expenses_categories->getSummaryData($inputs);
+        $summary     = $this->summary_expenses_categories->getSummaryData($inputs);
 
         $labels = [];
         $series = [];
+
         foreach ($report_data as $row) {
             $labels[] = $row['category_name'];
             $series[] = [
                 'meta'  => $row['category_name'] . ' ' . round($row['total_amount'] / $summary['expenses_total_amount'] * 100, 2) . '%',
-                'value' => $row['total_amount']
+                'value' => $row['total_amount'],
             ];
         }
 
@@ -821,7 +827,7 @@ class Reports extends Secure_Controller
             'labels_1'       => $labels,
             'series_data_1'  => $series,
             'summary_data_1' => $summary,
-            'show_currency'  => true
+            'show_currency'  => true,
         ];
 
         return view('reports/graphical', $data);
@@ -829,12 +835,6 @@ class Reports extends Secure_Controller
 
     /**
      * Graphical summary sales report
-     *
-     * @param string $start_date
-     * @param string $end_date
-     * @param string $sale_type
-     * @param string $location_id
-     * @return string
      */
     public function graphical_summary_sales(string $start_date, string $end_date, string $sale_type, string $location_id = 'all'): string
     {
@@ -844,16 +844,17 @@ class Reports extends Secure_Controller
             'start_date'  => $start_date,
             'end_date'    => $end_date,
             'sale_type'   => $sale_type,
-            'location_id' => $location_id
+            'location_id' => $location_id,
         ];
 
         $report_data = $this->summary_sales->getData($inputs);
-        $summary = $this->summary_sales->getSummaryData($inputs);
+        $summary     = $this->summary_sales->getSummaryData($inputs);
 
         $labels = [];
         $series = [];
+
         foreach ($report_data as $row) {
-            $date = to_date(strtotime($row['sale_date']));
+            $date     = to_date(strtotime($row['sale_date']));
             $labels[] = $date;
             $series[] = ['meta' => $date, 'value' => $row['total']];
         }
@@ -867,7 +868,7 @@ class Reports extends Secure_Controller
             'summary_data_1' => $summary,
             'yaxis_title'    => lang('Reports.revenue'),
             'xaxis_title'    => lang('Reports.date'),
-            'show_currency'  => true
+            'show_currency'  => true,
         ];
 
         return view('reports/graphical', $data);
@@ -875,12 +876,6 @@ class Reports extends Secure_Controller
 
     /**
      * Graphical summary items report
-     *
-     * @param string $start_date
-     * @param string $end_date
-     * @param string $sale_type
-     * @param string $location_id
-     * @return string
      */
     public function graphical_summary_items(string $start_date, string $end_date, string $sale_type, string $location_id = 'all'): string
     {
@@ -890,12 +885,11 @@ class Reports extends Secure_Controller
             'start_date'  => $start_date,
             'end_date'    => $end_date,
             'sale_type'   => $sale_type,
-            'location_id' => $location_id
+            'location_id' => $location_id,
         ];
 
-
         $report_data = $this->summary_items->getData($inputs);
-        $summary = $this->summary_items->getSummaryData($inputs);
+        $summary     = $this->summary_items->getSummaryData($inputs);
 
         $labels = [];
         $series = [];
@@ -914,7 +908,7 @@ class Reports extends Secure_Controller
             'summary_data_1' => $summary,
             'yaxis_title'    => lang('Reports.items'),
             'xaxis_title'    => lang('Reports.revenue'),
-            'show_currency'  => true
+            'show_currency'  => true,
         ];
 
         return view('reports/graphical', $data);
@@ -922,12 +916,6 @@ class Reports extends Secure_Controller
 
     /**
      * Graphical summary customers report.
-     *
-     * @param string $start_date
-     * @param string $end_date
-     * @param string $sale_type
-     * @param string $location_id
-     * @return string
      */
     public function graphical_summary_categories(string $start_date, string $end_date, string $sale_type, string $location_id = 'all'): string
     {   // TODO: Duplicated Code
@@ -937,14 +925,15 @@ class Reports extends Secure_Controller
             'start_date'  => $start_date,
             'end_date'    => $end_date,
             'sale_type'   => $sale_type,
-            'location_id' => $location_id
+            'location_id' => $location_id,
         ];
 
         $report_data = $this->summary_categories->getData($inputs);
-        $summary = $this->summary_categories->getSummaryData($inputs);
+        $summary     = $this->summary_categories->getSummaryData($inputs);
 
         $labels = [];
         $series = [];
+
         foreach ($report_data as $row) {
             $labels[] = $row['category'];
             $series[] = ['meta' => $row['category'] . ' ' . round($row['total'] / $summary['total'] * 100, 2) . '%', 'value' => $row['total']];
@@ -957,7 +946,7 @@ class Reports extends Secure_Controller
             'labels_1'       => $labels,
             'series_data_1'  => $series,
             'summary_data_1' => $summary,
-            'show_currency'  => true
+            'show_currency'  => true,
         ];
 
         return view('reports/graphical', $data);
@@ -965,12 +954,6 @@ class Reports extends Secure_Controller
 
     /**
      * Graphical summary suppliers report
-     *
-     * @param string $start_date
-     * @param string $end_date
-     * @param string $sale_type
-     * @param string $location_id
-     * @return string
      */
     public function graphical_summary_suppliers(string $start_date, string $end_date, string $sale_type, string $location_id = 'all'): string
     {   // TODO: Duplicated Code
@@ -980,12 +963,11 @@ class Reports extends Secure_Controller
             'start_date'  => $start_date,
             'end_date'    => $end_date,
             'sale_type'   => $sale_type,
-            'location_id' => $location_id
+            'location_id' => $location_id,
         ];
 
-
         $report_data = $this->summary_suppliers->getData($inputs);
-        $summary = $this->summary_suppliers->getSummaryData($inputs);
+        $summary     = $this->summary_suppliers->getSummaryData($inputs);
 
         $labels = [];
         $series = [];
@@ -1002,7 +984,7 @@ class Reports extends Secure_Controller
             'labels_1'       => $labels,
             'series_data_1'  => $series,
             'summary_data_1' => $summary,
-            'show_currency'  => true
+            'show_currency'  => true,
         ];
 
         return view('reports/graphical', $data);
@@ -1010,12 +992,6 @@ class Reports extends Secure_Controller
 
     /**
      * Graphical summary employees report
-     *
-     * @param string $start_date
-     * @param string $end_date
-     * @param string $sale_type
-     * @param string $location_id
-     * @return string
      */
     public function graphical_summary_employees(string $start_date, string $end_date, string $sale_type, string $location_id = 'all'): string
     {
@@ -1025,11 +1001,11 @@ class Reports extends Secure_Controller
             'start_date'  => $start_date,
             'end_date'    => $end_date,
             'sale_type'   => $sale_type,
-            'location_id' => $location_id
+            'location_id' => $location_id,
         ];
 
         $report_data = $this->summary_employees->getData($inputs);
-        $summary = $this->summary_employees->getSummaryData($inputs);
+        $summary     = $this->summary_employees->getSummaryData($inputs);
 
         $labels = [];
         $series = [];
@@ -1046,7 +1022,7 @@ class Reports extends Secure_Controller
             'labels_1'       => $labels,
             'series_data_1'  => $series,
             'summary_data_1' => $summary,
-            'show_currency'  => true
+            'show_currency'  => true,
         ];
 
         return view('reports/graphical', $data);
@@ -1054,12 +1030,6 @@ class Reports extends Secure_Controller
 
     /**
      * Graphical summary taxes report
-     *
-     * @param string $start_date
-     * @param string $end_date
-     * @param string $sale_type
-     * @param string $location_id
-     * @return string
      */
     public function graphical_summary_taxes(string $start_date, string $end_date, string $sale_type, string $location_id = 'all'): string
     {   // TODO: Duplicated Code
@@ -1069,11 +1039,11 @@ class Reports extends Secure_Controller
             'start_date'  => $start_date,
             'end_date'    => $end_date,
             'sale_type'   => $sale_type,
-            'location_id' => $location_id
+            'location_id' => $location_id,
         ];
 
         $report_data = $this->summary_taxes->getData($inputs);
-        $summary = $this->summary_taxes->getSummaryData($inputs);
+        $summary     = $this->summary_taxes->getSummaryData($inputs);
 
         $labels = [];
         $series = [];
@@ -1090,7 +1060,7 @@ class Reports extends Secure_Controller
             'labels_1'       => $labels,
             'series_data_1'  => $series,
             'summary_data_1' => $summary,
-            'show_currency'  => true
+            'show_currency'  => true,
         ];
 
         return view('reports/graphical', $data);
@@ -1098,12 +1068,6 @@ class Reports extends Secure_Controller
 
     /**
      * Graphical summary sales taxes report
-     *
-     * @param string $start_date
-     * @param string $end_date
-     * @param string $sale_type
-     * @param string $location_id
-     * @return string
      */
     public function graphical_summary_sales_taxes(string $start_date, string $end_date, string $sale_type, string $location_id = 'all'): string
     {   // TODO: Duplicated Code
@@ -1113,11 +1077,11 @@ class Reports extends Secure_Controller
             'start_date'  => $start_date,
             'end_date'    => $end_date,
             'sale_type'   => $sale_type,
-            'location_id' => $location_id
+            'location_id' => $location_id,
         ];
 
         $report_data = $this->summary_sales_taxes->getData($inputs);
-        $summary = $this->summary_sales_taxes->getSummaryData($inputs);
+        $summary     = $this->summary_sales_taxes->getSummaryData($inputs);
 
         $labels = [];
         $series = [];
@@ -1134,7 +1098,7 @@ class Reports extends Secure_Controller
             'labels_1'       => $labels,
             'series_data_1'  => $series,
             'summary_data_1' => $summary,
-            'show_currency'  => true
+            'show_currency'  => true,
         ];
 
         return view('reports/graphical', $data);
@@ -1142,12 +1106,6 @@ class Reports extends Secure_Controller
 
     /**
      * Graphical summary customers report.
-     *
-     * @param string $start_date
-     * @param string $end_date
-     * @param string $sale_type
-     * @param string $location_id
-     * @return string
      */
     public function graphical_summary_customers(string $start_date, string $end_date, string $sale_type, string $location_id = 'all'): string
     {   // TODO: Duplicated Code
@@ -1157,11 +1115,11 @@ class Reports extends Secure_Controller
             'start_date'  => $start_date,
             'end_date'    => $end_date,
             'sale_type'   => $sale_type,
-            'location_id' => $location_id
+            'location_id' => $location_id,
         ];
 
         $report_data = $this->summary_customers->getData($inputs);
-        $summary = $this->summary_customers->getSummaryData($inputs);
+        $summary     = $this->summary_customers->getSummaryData($inputs);
 
         $labels = [];
         $series = [];
@@ -1180,7 +1138,7 @@ class Reports extends Secure_Controller
             'summary_data_1' => $summary,
             'yaxis_title'    => lang('Reports.customers'),
             'xaxis_title'    => lang('Reports.revenue'),
-            'show_currency'  => true
+            'show_currency'  => true,
         ];
 
         return view('reports/graphical', $data);
@@ -1189,12 +1147,10 @@ class Reports extends Secure_Controller
     /**
      * Graphical summary discounts report. Used in app/Config/Routes.php
      *
-     * @param string $start_date Start date of the report
-     * @param string $end_date End date of the report
-     * @param string $sale_type
+     * @param string $start_date  Start date of the report
+     * @param string $end_date    End date of the report
      * @param string $location_id ID of the location to be reported or 'all' if none is specified
-     * @param int $discount_type
-     * @return string
+     *
      * @noinspection PhpUnused
      */
     public function graphical_summary_discounts(string $start_date, string $end_date, string $sale_type, string $location_id = 'all', int $discount_type = 0): string
@@ -1206,11 +1162,11 @@ class Reports extends Secure_Controller
             'end_date'      => $end_date,
             'sale_type'     => $sale_type,
             'location_id'   => $location_id,
-            'discount_type' => $discount_type
+            'discount_type' => $discount_type,
         ];
 
         $report_data = $this->summary_discounts->getData($inputs);
-        $summary = $this->summary_discounts->getSummaryData($inputs);
+        $summary     = $this->summary_discounts->getSummaryData($inputs);
 
         $labels = [];
         $series = [];
@@ -1229,7 +1185,7 @@ class Reports extends Secure_Controller
             'summary_data_1' => $summary,
             'yaxis_title'    => lang('Reports.count'),
             'xaxis_title'    => lang('Reports.discount'),
-            'show_currency'  => false
+            'show_currency'  => false,
         ];
 
         return view('reports/graphical', $data);
@@ -1237,12 +1193,6 @@ class Reports extends Secure_Controller
 
     /**
      * Graphical summary payments report
-     *
-     * @param string $start_date
-     * @param string $end_date
-     * @param string $sale_type
-     * @param string $location_id
-     * @return string
      */
     public function graphical_summary_payments(string $start_date, string $end_date, string $sale_type, string $location_id = 'all'): string
     {
@@ -1252,17 +1202,17 @@ class Reports extends Secure_Controller
             'start_date'  => $start_date,
             'end_date'    => $end_date,
             'sale_type'   => $sale_type,
-            'location_id' => $location_id
+            'location_id' => $location_id,
         ];
 
         $report_data = $this->summary_payments->getData($inputs);
-        $summary = $this->summary_payments->getSummaryData($inputs);
+        $summary     = $this->summary_payments->getSummaryData($inputs);
 
         $labels = [];
         $series = [];
 
         foreach ($report_data as $row) {
-            if ($row['trans_group'] == lang('Reports.trans_payments') && !empty($row['trans_amount'])) {
+            if ($row['trans_group'] === lang('Reports.trans_payments') && ! empty($row['trans_amount'])) {
                 $labels[] = $row['trans_type'];
                 $series[] = ['meta' => $row['trans_type'] . ' ' . round($row['trans_amount'] / $summary['total'] * 100, 2) . '%', 'value' => $row['trans_amount']];
             }
@@ -1275,7 +1225,7 @@ class Reports extends Secure_Controller
             'labels_1'       => $labels,
             'series_data_1'  => $series,
             'summary_data_1' => $summary,
-            'show_currency'  => true
+            'show_currency'  => true,
         ];
 
         return view('reports/graphical', $data);
@@ -1284,33 +1234,31 @@ class Reports extends Secure_Controller
     /**
      * Gets the specific customer input view. Used in app/Config/Routes.php
      *
-     * @return string
      * @noinspection PhpUnused
      */
     public function specific_customer_input(): string
     {
         $this->clearCache();
 
-        $data = [];
+        $data                        = [];
         $data['specific_input_name'] = lang('Reports.customer');
-        $customers = [];
+        $customers                   = [];
+
         foreach ($this->customer->get_all()->getResult() as $customer) {
             if (isset($customer->company_name)) {
-                $customers[$customer->person_id] = $customer->first_name . ' ' . $customer->last_name . ' ' . ' [ ' . $customer->company_name . ' ] ';
+                $customers[$customer->person_id] = $customer->first_name . ' ' . $customer->last_name . '  [ ' . $customer->company_name . ' ] ';
             } else {
                 $customers[$customer->person_id] = $customer->first_name . ' ' . $customer->last_name;
             }
         }
         $data['specific_input_data'] = $customers;
-        $data['sale_type_options'] = $this->get_sale_type_options();
+        $data['sale_type_options']   = $this->get_sale_type_options();
 
         $data['payment_type'] = $this->get_payment_type();
+
         return view('reports/specific_customer_input', $data);
     }
 
-    /**
-     * @return array
-     */
     public function get_payment_type(): array
     {
         $paymentTypes = [
@@ -1322,7 +1270,7 @@ class Reports extends Secure_Controller
             'debit'         => lang('Sales.debit'),
             'bank_transfer' => lang('Sales.bank_transfer'),
             'wallet'        => lang('Sales.wallet'),
-            'invoices'      => lang('Sales.invoice')
+            'invoices'      => lang('Sales.invoice'),
         ];
 
         foreach (getCustomPaymentMethods() as $index => $paymentMethod) {
@@ -1335,12 +1283,6 @@ class Reports extends Secure_Controller
     /**
      * Detailed customer report. Used in app/Config/Routes.php
      *
-     * @param string $start_date
-     * @param string $end_date
-     * @param string $customer_id
-     * @param string $sale_type
-     * @param string $payment_type
-     * @return string
      * @noinspection PhpUnused
      */
     public function specific_customers(string $start_date, string $end_date, string $customer_id, string $sale_type, string $payment_type): string
@@ -1353,19 +1295,19 @@ class Reports extends Secure_Controller
 
         $specific_customer->create($inputs);
 
-        $headers = $specific_customer->getDataColumns();
+        $headers     = $specific_customer->getDataColumns();
         $report_data = $specific_customer->getData($inputs);
 
-        $summary_data = [];
-        $details_data = [];
+        $summary_data         = [];
+        $details_data         = [];
         $details_data_rewards = [];
 
         foreach ($report_data['summary'] as $key => $row) {
-            if ($row['sale_status'] == CANCELED) {
-                $button_key = 'data-btn-restore';
+            if ($row['sale_status'] === CANCELED) {
+                $button_key   = 'data-btn-restore';
                 $button_label = lang('Common.restore');
             } else {
-                $button_key = 'data-btn-delete';
+                $button_key   = 'data-btn-delete';
                 $button_label = lang('Common.delete');
             }
 
@@ -1389,9 +1331,9 @@ class Reports extends Secure_Controller
                         'class'           => 'modal-dlg print_hide',
                         $button_key       => $button_label,
                         'data-btn-submit' => lang('Common.submit'),
-                        'title'           => lang('Sales.update')
-                    ]
-                )
+                        'title'           => lang('Sales.update'),
+                    ],
+                ),
             ];
 
             foreach ($report_data['details'][$key] as $drow) {    // TODO: Duplicated Code
@@ -1406,7 +1348,7 @@ class Reports extends Secure_Controller
                     to_currency($drow['total']),
                     to_currency($drow['cost']),
                     to_currency($drow['profit']),
-                    ($drow['discount_type'] == PERCENT) ? $drow['discount'] . '%' : to_currency($drow['discount'])
+                    ($drow['discount_type'] === PERCENT) ? $drow['discount'] . '%' : to_currency($drow['discount']),
                 ];
             }
 
@@ -1418,8 +1360,8 @@ class Reports extends Secure_Controller
         }
 
         $customer_info = $this->customer->get_info($customer_id);
-        $customer_name = !empty($customer_info->company_name)    // TODO: This variable is not used anywhere in the code. Should it be or can it be deleted?
-            ? "[ $customer_info->company_name ]"
+        $customer_name = ! empty($customer_info->company_name)    // TODO: This variable is not used anywhere in the code. Should it be or can it be deleted?
+            ? "[ {$customer_info->company_name} ]"
             : $customer_info->company_name;
 
         // TODO: Duplicated Code
@@ -1431,7 +1373,7 @@ class Reports extends Secure_Controller
             'summary_data'         => $summary_data,
             'details_data'         => $details_data,
             'details_data_rewards' => $details_data_rewards,
-            'overall_summary_data' => $specific_customer->getSummaryData($inputs)
+            'overall_summary_data' => $specific_customer->getSummaryData($inputs),
         ];
 
         return view('reports/tabular_details', $data);
@@ -1440,22 +1382,22 @@ class Reports extends Secure_Controller
     /**
      * Detailed employee report input form. Used in app/Config/Routes.php
      *
-     * @return string
      * @noinspection PhpUnused
      */
     public function specific_employee_input(): string
     {
         $this->clearCache();
 
-        $data = [];
+        $data                        = [];
         $data['specific_input_name'] = lang('Reports.employee');
 
         $employees = [];
+
         foreach ($this->employee->get_all()->getResult() as $employee) {
             $employees[$employee->person_id] = $employee->first_name . ' ' . $employee->last_name;
         }
         $data['specific_input_data'] = $employees;
-        $data['sale_type_options'] = $this->get_sale_type_options();
+        $data['sale_type_options']   = $this->get_sale_type_options();
 
         return view('reports/specific_input', $data);
     }
@@ -1463,11 +1405,6 @@ class Reports extends Secure_Controller
     /**
      * Detailed employee report. Used in app/Config/Routes.php
      *
-     * @param string $start_date
-     * @param string $end_date
-     * @param string $employee_id
-     * @param string $sale_type
-     * @return string
      * @noinspection PhpUnused
      */
     public function specific_employees(string $start_date, string $end_date, string $employee_id, string $sale_type): string
@@ -1480,19 +1417,19 @@ class Reports extends Secure_Controller
 
         $specific_employee->create($inputs);
 
-        $headers = $specific_employee->getDataColumns();
+        $headers     = $specific_employee->getDataColumns();
         $report_data = $specific_employee->getData($inputs);
 
-        $summary_data = [];
-        $details_data = [];
+        $summary_data         = [];
+        $details_data         = [];
         $details_data_rewards = [];
 
         foreach ($report_data['summary'] as $key => $row) {
-            if ($row['sale_status'] == CANCELED) {
-                $button_key = 'data-btn-restore';
+            if ($row['sale_status'] === CANCELED) {
+                $button_key   = 'data-btn-restore';
                 $button_label = lang('Common.restore');
             } else {
-                $button_key = 'data-btn-delete';
+                $button_key   = 'data-btn-delete';
                 $button_label = lang('Common.delete');
             }
 
@@ -1516,10 +1453,11 @@ class Reports extends Secure_Controller
                         'class'           => 'modal-dlg print_hide',
                         $button_key       => $button_label,
                         'data-btn-submit' => lang('Common.submit'),
-                        'title'           => lang('Sales.update')
-                    ]
-                )
+                        'title'           => lang('Sales.update'),
+                    ],
+                ),
             ];
+
             // TODO: Duplicated Code
             foreach ($report_data['details'][$key] as $drow) {
                 $details_data[$row['sale_id']][] = [
@@ -1533,7 +1471,7 @@ class Reports extends Secure_Controller
                     to_currency($drow['total']),
                     to_currency($drow['cost']),
                     to_currency($drow['profit']),
-                    ($drow['discount_type'] == PERCENT) ? $drow['discount'] . '%' : to_currency($drow['discount'])
+                    ($drow['discount_type'] === PERCENT) ? $drow['discount'] . '%' : to_currency($drow['discount']),
                 ];
             }
 
@@ -1554,7 +1492,7 @@ class Reports extends Secure_Controller
             'summary_data'         => $summary_data,
             'details_data'         => $details_data,
             'details_data_rewards' => $details_data_rewards,
-            'overall_summary_data' => $specific_employee->getSummaryData($inputs)
+            'overall_summary_data' => $specific_employee->getSummaryData($inputs),
         ];
 
         return view('reports/tabular_details', $data);
@@ -1563,23 +1501,23 @@ class Reports extends Secure_Controller
     /**
      * Detailed discount report. Used in app/Config/Routes.php
      *
-     * @return string
      * @noinspection PhpUnused
      */
     public function specific_discount_input(): string
     {
         $this->clearCache();
 
-        $data = [];
+        $data                        = [];
         $data['specific_input_name'] = lang('Reports.discount');
 
         $discounts = [];
+
         for ($i = 0; $i <= 100; $i += 10) {
             $discounts[$i] = $i . '%';
         }
-        $data['specific_input_data'] = $discounts;
+        $data['specific_input_data']   = $discounts;
         $data['discount_type_options'] = ['0' => lang('Reports.discount_percent'), '1' => lang('Reports.discount_fixed')];
-        $data['sale_type_options'] = $this->get_sale_type_options();
+        $data['sale_type_options']     = $this->get_sale_type_options();
 
         return view('reports/specific_input', $data);
     }
@@ -1587,12 +1525,6 @@ class Reports extends Secure_Controller
     /**
      * Detailed discount report. Used in app/Config/Routes.php
      *
-     * @param string $start_date
-     * @param string $end_date
-     * @param string $discount
-     * @param string $sale_type
-     * @param string $discount_type
-     * @return string
      * @noinspection PhpUnused
      */
     public function specific_discounts(string $start_date, string $end_date, string $discount, string $sale_type, string $discount_type): string
@@ -1604,26 +1536,26 @@ class Reports extends Secure_Controller
             'end_date'      => $end_date,
             'discount'      => $discount,
             'sale_type'     => $sale_type,
-            'discount_type' => $discount_type
+            'discount_type' => $discount_type,
         ];
 
         $specific_discount = model(Specific_discount::class);
 
         $specific_discount->create($inputs);
 
-        $headers = $specific_discount->getDataColumns();
+        $headers     = $specific_discount->getDataColumns();
         $report_data = $specific_discount->getData($inputs);
 
-        $summary_data = [];
-        $details_data = [];
+        $summary_data         = [];
+        $details_data         = [];
         $details_data_rewards = [];
 
         foreach ($report_data['summary'] as $key => $row) {    // TODO: Duplicated Code
-            if ($row['sale_status'] == CANCELED) {
-                $button_key = 'data-btn-restore';
+            if ($row['sale_status'] === CANCELED) {
+                $button_key   = 'data-btn-restore';
                 $button_label = lang('Common.restore');
             } else {
-                $button_key = 'data-btn-delete';
+                $button_key   = 'data-btn-delete';
                 $button_label = lang('Common.delete');
             }
 
@@ -1648,10 +1580,11 @@ class Reports extends Secure_Controller
                         'class'           => 'modal-dlg print_hide',
                         $button_key       => $button_label,
                         'data-btn-submit' => lang('Common.submit'),
-                        'title'           => lang('Sales.update')
-                    ]
-                )
+                        'title'           => lang('Sales.update'),
+                    ],
+                ),
             ];
+
             // TODO: Duplicated Code
             foreach ($report_data['details'][$key] as $drow) {
                 $details_data[$row['sale_id']][] = [
@@ -1665,9 +1598,9 @@ class Reports extends Secure_Controller
                     to_currency($drow['total']),
                     to_currency($drow['cost']),
                     to_currency($drow['profit']),
-                    ($drow['discount_type'] == PERCENT)
+                    ($drow['discount_type'] === PERCENT)
                         ? $drow['discount'] . '%'
-                        : to_currency($drow['discount'])
+                        : to_currency($drow['discount']),
                 ];
             }
 
@@ -1685,7 +1618,7 @@ class Reports extends Secure_Controller
             'summary_data'         => $summary_data,
             'details_data'         => $details_data,
             'details_data_rewards' => $details_data_rewards,
-            'overall_summary_data' => $specific_discount->getSummaryData($inputs)
+            'overall_summary_data' => $specific_discount->getSummaryData($inputs),
         ];
 
         return view('reports/tabular_details', $data);
@@ -1694,8 +1627,6 @@ class Reports extends Secure_Controller
     /**
      * Gets the detailed sales data row for given sale_id. Used in app/Views/reports/tabular_details.php
      *
-     * @param string $sale_id
-     * @return ResponseInterface
      * @noinspection PhpUnused
      */
     public function getGet_detailed_sales_row(string $sale_id): ResponseInterface
@@ -1708,11 +1639,11 @@ class Reports extends Secure_Controller
 
         $report_data = $this->detailed_sales->getDataBySaleId($sale_id);
 
-        if ($report_data['sale_status'] == CANCELED) {
-            $button_key = 'data-btn-restore';
+        if ($report_data['sale_status'] === CANCELED) {
+            $button_key   = 'data-btn-restore';
             $button_label = lang('Common.restore');
         } else {
-            $button_key = 'data-btn-delete';
+            $button_key   = 'data-btn-delete';
             $button_label = lang('Common.delete');
         }
 
@@ -1736,9 +1667,9 @@ class Reports extends Secure_Controller
                     'class'           => 'modal-dlg print_hide',
                     $button_key       => $button_label,
                     'data-btn-submit' => lang('Common.submit'),
-                    'title'           => lang('Sales.update')
-                ]
-            )
+                    'title'           => lang('Sales.update'),
+                ],
+            ),
         ];
 
         return $this->response->setJSON([$sale_id => $summary_data]);
@@ -1747,34 +1678,28 @@ class Reports extends Secure_Controller
     /**
      * Detailed Supplier report input form. Used in app/Config/Routes.php
      *
-     * @return string
      * @noinspection PhpUnused
      */
     public function specific_supplier_input(): string
     {
         $this->clearCache();
 
-        $data = [];
+        $data                        = [];
         $data['specific_input_name'] = lang('Reports.supplier');
 
         $suppliers = [];
+
         foreach ($this->supplier->get_all()->getResult() as $supplier) {
             $suppliers[$supplier->person_id] = $supplier->company_name . ' (' . $supplier->first_name . ' ' . $supplier->last_name . ')';
         }
         $data['specific_input_data'] = $suppliers;
-        $data['sale_type_options'] = $this->get_sale_type_options();
+        $data['sale_type_options']   = $this->get_sale_type_options();
 
         return view('reports/specific_input', $data);
     }
 
     /**
      * Detailed suppliers report.
-     *
-     * @param string $start_date
-     * @param string $end_date
-     * @param string $supplier_id
-     * @param string $sale_type
-     * @return string
      */
     public function specific_suppliers(string $start_date, string $end_date, string $supplier_id, string $sale_type): string
     {
@@ -1782,7 +1707,7 @@ class Reports extends Secure_Controller
             'start_date'  => $start_date,
             'end_date'    => $end_date,
             'supplier_id' => $supplier_id,
-            'sale_type'   => $sale_type
+            'sale_type'   => $sale_type,
         ];
 
         $specific_supplier = model(Specific_supplier::class);
@@ -1792,6 +1717,7 @@ class Reports extends Secure_Controller
         $report_data = $specific_supplier->getData($inputs);
 
         $tabular_data = [];
+
         foreach ($report_data as $row) {
             $tabular_data[] = [
                 'id'          => $row['sale_id'],
@@ -1806,30 +1732,27 @@ class Reports extends Secure_Controller
                 'total'       => to_currency($row['total']),
                 'cost'        => to_currency($row['cost']),
                 'profit'      => to_currency($row['profit']),
-                'discount'    => ($row['discount_type'] == PERCENT) ? $row['discount'] . '%' : to_currency($row['discount'])
+                'discount'    => ($row['discount_type'] === PERCENT) ? $row['discount'] . '%' : to_currency($row['discount']),
             ];
         }
 
         $supplier_info = $this->supplier->get_info((int) $supplier_id);
-        $data = [
+        $data          = [
             'title'        => $supplier_info->company_name . ' (' . $supplier_info->first_name . ' ' . $supplier_info->last_name . ') ' . lang('Reports.report'),
             'subtitle'     => $this->_get_subtitle_report(['start_date' => $start_date, 'end_date' => $end_date]),
             'headers'      => $specific_supplier->getDataColumns(),
             'data'         => $tabular_data,
-            'summary_data' => $specific_supplier->getSummaryData($inputs)
+            'summary_data' => $specific_supplier->getSummaryData($inputs),
         ];
 
         return view('reports/tabular', $data);
     }
 
-    /**
-     * @return array
-     */
     public function get_sale_type_options(): array
     {
-        $sale_type_options = [];
+        $sale_type_options             = [];
         $sale_type_options['complete'] = lang('Reports.complete');
-        $sale_type_options['sales'] = lang('Reports.completed_sales');
+        $sale_type_options['sales']    = lang('Reports.completed_sales');
         if ($this->config['invoice_enable']) {
             $sale_type_options['quotes'] = lang('Reports.quotes');
             if ($this->config['work_order_enable']) {
@@ -1837,29 +1760,23 @@ class Reports extends Secure_Controller
             }
         }
         $sale_type_options['canceled'] = lang('Reports.canceled');
-        $sale_type_options['returns'] = lang('Reports.returns');
+        $sale_type_options['returns']  = lang('Reports.returns');
+
         return $sale_type_options;
     }
 
-    /**
-     * @param string $start_date
-     * @param string $end_date
-     * @param string $sale_type
-     * @param string $location_id
-     * @return string
-     */
     public function detailed_sales(string $start_date, string $end_date, string $sale_type, string $location_id = 'all'): string
     {
         $this->clearCache();
 
-        $definition_names = $this->attribute->getDefinitionsByFlags(attribute::SHOW_IN_SALES, true);
+        $definition_names = $this->attribute->getDefinitionsByFlags(Attribute::SHOW_IN_SALES, true);
 
         $inputs = [
             'start_date'     => $start_date,
             'end_date'       => $end_date,
             'sale_type'      => $sale_type,
             'location_id'    => $location_id,
-            'definition_ids' => array_keys($definition_names)
+            'definition_ids' => array_keys($definition_names),
         ];
 
         $this->detailed_sales->create($inputs);
@@ -1867,6 +1784,7 @@ class Reports extends Secure_Controller
         $columns = $this->detailed_sales->getDataColumns();
         // Extract just names for column headers
         $definitionHeaders = [];
+
         foreach ($definition_names as $definition_id => $definitionInfo) {
             $definitionHeaders[$definition_id] = $definitionInfo['name'];
         }
@@ -1876,18 +1794,18 @@ class Reports extends Secure_Controller
 
         $report_data = $this->detailed_sales->getData($inputs);
 
-        $summary_data = [];
-        $details_data = [];
+        $summary_data         = [];
+        $details_data         = [];
         $details_data_rewards = [];
 
         $show_locations = $this->stock_location->multipleLocations();
 
         foreach ($report_data['summary'] as $key => $row) {    // TODO: Duplicated Code
-            if ($row['sale_status'] == CANCELED) {
-                $button_key = 'data-btn-restore';
+            if ($row['sale_status'] === CANCELED) {
+                $button_key   = 'data-btn-restore';
                 $button_label = lang('Common.restore');
             } else {
-                $button_key = 'data-btn-delete';
+                $button_key   = 'data-btn-delete';
                 $button_label = lang('Common.delete');
             }
 
@@ -1912,9 +1830,9 @@ class Reports extends Secure_Controller
                         'class'           => 'modal-dlg print_hide',
                         $button_key       => $button_label,
                         'data-btn-submit' => lang('Common.submit'),
-                        'title'           => lang('Sales.update')
-                    ]
-                )
+                        'title'           => lang('Sales.update'),
+                    ],
+                ),
             ];
 
             foreach ($report_data['details'][$key] as $drow) {
@@ -1936,7 +1854,7 @@ class Reports extends Secure_Controller
                     to_currency($drow['total']),
                     to_currency($drow['cost']),
                     to_currency($drow['profit']),
-                    ($drow['discount_type'] == PERCENT) ? $drow['discount'] . '%' : to_currency($drow['discount'])
+                    ($drow['discount_type'] === PERCENT) ? $drow['discount'] . '%' : to_currency($drow['discount']),
                 ], $attribute_values);
             }
 
@@ -1955,8 +1873,9 @@ class Reports extends Secure_Controller
             'summary_data'         => $summary_data,
             'details_data'         => $details_data,
             'details_data_rewards' => $details_data_rewards,
-            'overall_summary_data' => $this->detailed_sales->getSummaryData($inputs)
+            'overall_summary_data' => $this->detailed_sales->getSummaryData($inputs),
         ];
+
         return view('reports/tabular_details', $data);
     }
 
@@ -1964,8 +1883,8 @@ class Reports extends Secure_Controller
     {
         $this->clearCache();
 
-        $saleType = array_key_exists($saleType, $this->get_sale_type_options()) ? $saleType : 'sales';
-        $locationId = ctype_digit($locationId) ? (string) (int) $locationId : 'all';
+        $saleType     = array_key_exists($saleType, $this->get_sale_type_options()) ? $saleType : 'sales';
+        $locationId   = ctype_digit($locationId) ? (string) (int) $locationId : 'all';
         $discountType = in_array($discountType, ['all', (string) PERCENT, (string) FIXED], true) ? $discountType : 'all';
 
         $inputs = [
@@ -1973,13 +1892,13 @@ class Reports extends Secure_Controller
             'end_date'      => $endDate,
             'sale_type'     => $saleType,
             'location_id'   => $locationId,
-            'discount_type' => $discountType
+            'discount_type' => $discountType,
         ];
 
         $this->detailed_item_sales->create($inputs);
 
         $reportData = $this->detailed_item_sales->getData($inputs);
-        $summary = $this->detailed_item_sales->getSummaryData($inputs);
+        $summary    = $this->detailed_item_sales->getSummaryData($inputs);
 
         $tabularData = [];
 
@@ -1993,7 +1912,7 @@ class Reports extends Secure_Controller
                 'item_number'   => $row['item_number'],
                 'quantity'      => to_quantity_decimals($row['quantity_purchased']),
                 'unit_price'    => to_currency($row['item_unit_price']),
-                'discount'      => ($row['discount_type'] == PERCENT) ? $row['discount'] . '%' : to_currency($row['discount']),
+                'discount'      => ($row['discount_type'] === PERCENT) ? $row['discount'] . '%' : to_currency($row['discount']),
                 'subtotal'      => to_currency($row['subtotal']),
                 'tax'           => to_currency_tax($row['tax']),
                 'total'         => to_currency($row['total']),
@@ -2001,7 +1920,7 @@ class Reports extends Secure_Controller
                 'profit'        => to_currency($row['profit']),
                 'employee_name' => $row['employee_name'],
                 'payment_type'  => $row['payment_type'],
-                'comment'       => $row['comment']
+                'comment'       => $row['comment'],
             ];
         }
 
@@ -2010,7 +1929,7 @@ class Reports extends Secure_Controller
             'subtitle'     => $this->_get_subtitle_report(['start_date' => $startDate, 'end_date' => $endDate]),
             'headers'      => $this->detailed_item_sales->getDataColumns(),
             'data'         => $tabularData,
-            'summary_data' => $summary
+            'summary_data' => $summary,
         ];
 
         return view('reports/tabular', $data);
@@ -2019,8 +1938,6 @@ class Reports extends Secure_Controller
     /**
      * Returns detailed receivings row for given receiving_id. Used in app/Views/reports/tabular_details.php
      *
-     * @param string $receiving_id
-     * @return ResponseInterface
      * @noinspection PhpUnused
      */
     public function getGet_detailed_receivings_row(string $receiving_id): ResponseInterface
@@ -2048,26 +1965,19 @@ class Reports extends Secure_Controller
                     'class'           => 'modal-dlg print_hide',
                     'data-btn-submit' => lang('Common.submit'),
                     'data-btn-delete' => lang('Common.delete'),
-                    'title'           => lang('Receivings.update')
-                ]
-            )
+                    'title'           => lang('Receivings.update'),
+                ],
+            ),
         ];
 
         return $this->response->setJSON([$receiving_id => $summary_data]);
     }
 
-    /**
-     * @param string $start_date
-     * @param string $end_date
-     * @param string $receiving_type
-     * @param string $location_id
-     * @return string
-     */
     public function detailed_receivings(string $start_date, string $end_date, string $receiving_type, string $location_id = 'all'): string
     {
         $this->clearCache();
 
-        $definition_names = $this->attribute->getDefinitionsByFlags(attribute::SHOW_IN_RECEIVINGS, true);
+        $definition_names = $this->attribute->getDefinitionsByFlags(Attribute::SHOW_IN_RECEIVINGS, true);
 
         $inputs = ['start_date' => $start_date, 'end_date' => $end_date, 'receiving_type' => $receiving_type, 'location_id' => $location_id, 'definition_ids' => array_keys($definition_names)];
 
@@ -2076,12 +1986,13 @@ class Reports extends Secure_Controller
         $columns = $this->detailed_receivings->getDataColumns();
         // Extract just names for column headers
         $definitionHeaders = [];
+
         foreach ($definition_names as $definition_id => $definitionInfo) {
             $definitionHeaders[$definition_id] = $definitionInfo['name'];
         }
         $columns['details'] = array_merge($columns['details'], $definitionHeaders);
 
-        $headers = $columns;
+        $headers     = $columns;
         $report_data = $this->detailed_receivings->getData($inputs);
 
         $summary_data = [];
@@ -2108,9 +2019,9 @@ class Reports extends Secure_Controller
                         'class'           => 'modal-dlg print_hide',
                         'data-btn-delete' => lang('Common.delete'),
                         'data-btn-submit' => lang('Common.submit'),
-                        'title'           => lang('Receivings.update')
-                    ]
-                )
+                        'title'           => lang('Receivings.update'),
+                    ],
+                ),
             ];
 
             foreach ($report_data['details'][$key] as $drow) {
@@ -2127,7 +2038,7 @@ class Reports extends Secure_Controller
                     $drow['category'],
                     $quantity_purchased,
                     to_currency($drow['total']),
-                    ($drow['discount_type'] == PERCENT) ? $drow['discount'] . '%' : to_currency($drow['discount'])
+                    ($drow['discount_type'] === PERCENT) ? $drow['discount'] . '%' : to_currency($drow['discount']),
                 ], $attribute_values);
             }
         }
@@ -2139,15 +2050,12 @@ class Reports extends Secure_Controller
             'editable'             => 'receivings',
             'summary_data'         => $summary_data,
             'details_data'         => $details_data,
-            'overall_summary_data' => $this->detailed_receivings->getSummaryData($inputs)
+            'overall_summary_data' => $this->detailed_receivings->getSummaryData($inputs),
         ];
 
         return view('reports/tabular_details', $data);
     }
 
-    /**
-     * @return string
-     */
     public function inventory_low(): string
     {
         $this->clearCache();
@@ -2159,13 +2067,14 @@ class Reports extends Secure_Controller
         $report_data = $inventory_low->getData($inputs);
 
         $tabular_data = [];
+
         foreach ($report_data as $row) {
             $tabular_data[] = [
                 'item_name'     => $row['name'],
                 'item_number'   => $row['item_number'],
                 'quantity'      => to_quantity_decimals($row['quantity']),
                 'reorder_level' => to_quantity_decimals($row['reorder_level']),
-                'location_name' => $row['location_name']
+                'location_name' => $row['location_name'],
             ];
         }
 
@@ -2174,7 +2083,7 @@ class Reports extends Secure_Controller
             'subtitle'     => '',
             'headers'      => $inventory_low->getDataColumns(),
             'data'         => $tabular_data,
-            'summary_data' => $inventory_low->getSummaryData($inputs)
+            'summary_data' => $inventory_low->getSummaryData($inputs),
         ];
 
         return view('reports/tabular', $data);
@@ -2183,28 +2092,22 @@ class Reports extends Secure_Controller
     /**
      * Gets the inventory summary input view. Used in app/Config/Routes.php
      *
-     * @return string
      * @noinspection PhpUnused
      */
     public function inventory_summary_input(): string
     {
         $this->clearCache();
 
-        $data = [];
+        $data               = [];
         $data['item_count'] = $this->inventory_summary->getItemCountDropdownArray();
 
-        $stock_locations = $this->stock_location->get_allowed_locations();
-        $stock_locations['all'] = lang('Reports.all');
+        $stock_locations         = $this->stock_location->get_allowed_locations();
+        $stock_locations['all']  = lang('Reports.all');
         $data['stock_locations'] = array_reverse($stock_locations, true);
 
         return view('reports/inventory_summary_input', $data);
     }
 
-    /**
-     * @param string $location_id
-     * @param string $item_count
-     * @return string
-     */
     public function inventory_summary(string $location_id = 'all', string $item_count = 'all'): string
     {
         $this->clearCache();
@@ -2214,6 +2117,7 @@ class Reports extends Secure_Controller
         $report_data = $this->inventory_summary->getData($inputs);
 
         $tabular_data = [];
+
         foreach ($report_data as $row) {
             $tabular_data[] = [
                 'item_name'         => $row['name'],
@@ -2225,7 +2129,7 @@ class Reports extends Secure_Controller
                 'location_name'     => $row['location_name'],
                 'cost_price'        => to_currency($row['cost_price']),
                 'unit_price'        => to_currency($row['unit_price']),
-                'subtotal'          => to_currency($row['sub_total_value'])
+                'subtotal'          => to_currency($row['sub_total_value']),
             ];
         }
 
@@ -2234,7 +2138,7 @@ class Reports extends Secure_Controller
             'subtitle'     => '',
             'headers'      => $this->inventory_summary->getDataColumns(),
             'data'         => $tabular_data,
-            'summary_data' => $this->inventory_summary->getSummaryData($report_data)
+            'summary_data' => $this->inventory_summary->getSummaryData($report_data),
         ];
 
         return view('reports/tabular', $data);
@@ -2256,9 +2160,6 @@ class Reports extends Secure_Controller
         return $subtitle;
     }
 
-    /**
-     * @return void
-     */
     private function clearCache(): void
     {
         // Make sure the report is not cached by the browser

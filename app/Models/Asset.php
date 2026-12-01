@@ -6,10 +6,10 @@ use CodeIgniter\Model;
 
 class Asset extends Model
 {
-    protected $table = 'assets';
-    protected $primaryKey = 'asset_id';
+    protected $table            = 'assets';
+    protected $primaryKey       = 'asset_id';
     protected $useAutoIncrement = true;
-    protected $allowedFields = [
+    protected $allowedFields    = [
         'organization_id',
         'asset_tag',
         'name',

@@ -1,9 +1,9 @@
 <?php
 /**
- * @var string $business_date
- * @var array $locations
- * @var array $rows
- * @var int $current_employee_id
+ * @var string      $business_date
+ * @var array       $locations
+ * @var array       $rows
+ * @var int         $current_employee_id
  * @var string|null $success
  * @var string|null $error
  */
@@ -14,6 +14,7 @@
 $totalExpected   = 0.0;
 $totalCollected  = 0.0;
 $reconciledCount = 0;
+
 foreach ($rows as $r) {
     $totalExpected += (float) ($r['expected_amount'] ?? 0);
     if ($r['collected_amount'] !== null) {

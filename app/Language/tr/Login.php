@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'company_code'                  => '',
     'gcaptcha'                      => 'Ben robot değilim.',
     'go'                            => 'Giriş',
     'initialization_message'        => '',
@@ -8,6 +9,7 @@ return [
     'initialize'                    => '',
     'invalid_gcaptcha'              => 'Robot olmadığınızı kanıtlayınız.',
     'invalid_installation'          => 'Yükleme doğru değil, php.ini dosyanızı gözden geçirin.',
+    'invalid_phone_and_password'    => '',
     'invalid_username_and_password' => 'Geçersiz kullanıcı adı ve/veya parola.',
     'login'                         => 'Giriş',
     'logout'                        => 'Çıkış',
@@ -24,6 +26,7 @@ return [
     'migration_required'            => 'Veritabanı Göçü Gerekli',
     'migration_running'             => 'Veritabanı göçleri çalışıyor...',
     'password'                      => 'Parola',
+    'required_phone_number'         => '',
     'required_username'             => 'Kullanıcı adı alanı gereklidir.',
     'too_many_attempts'             => 'Çok fazla deneme yapıldı. Lütfen bir süre bekleyip tekrar deneyin.',
     'username'                      => 'Kullanıcı Adı',

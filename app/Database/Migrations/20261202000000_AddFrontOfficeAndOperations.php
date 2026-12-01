@@ -9,16 +9,16 @@ class AddFrontOfficeAndOperations extends Migration
     public function up(): void
     {
         $this->forge->addField([
-            'visit_id'        => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'auto_increment' => true],
-            'organization_id' => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true],
-            'visitor_name'    => ['type' => 'VARCHAR', 'constraint' => 150],
-            'visitor_phone'   => ['type' => 'VARCHAR', 'constraint' => 40, 'null' => true, 'default' => null],
-            'company_name'    => ['type' => 'VARCHAR', 'constraint' => 150, 'null' => true, 'default' => null],
+            'visit_id'         => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true, 'auto_increment' => true],
+            'organization_id'  => ['type' => 'INT', 'constraint' => 10, 'unsigned' => true],
+            'visitor_name'     => ['type' => 'VARCHAR', 'constraint' => 150],
+            'visitor_phone'    => ['type' => 'VARCHAR', 'constraint' => 40, 'null' => true, 'default' => null],
+            'company_name'     => ['type' => 'VARCHAR', 'constraint' => 150, 'null' => true, 'default' => null],
             'host_employee_id' => ['type' => 'INT', 'constraint' => 10],
-            'purpose'         => ['type' => 'VARCHAR', 'constraint' => 255],
-            'badge_no'        => ['type' => 'VARCHAR', 'constraint' => 30, 'null' => true, 'default' => null],
-            'checked_in_at'   => ['type' => 'DATETIME'],
-            'checked_out_at'  => ['type' => 'DATETIME', 'null' => true, 'default' => null],
+            'purpose'          => ['type' => 'VARCHAR', 'constraint' => 255],
+            'badge_no'         => ['type' => 'VARCHAR', 'constraint' => 30, 'null' => true, 'default' => null],
+            'checked_in_at'    => ['type' => 'DATETIME'],
+            'checked_out_at'   => ['type' => 'DATETIME', 'null' => true, 'default' => null],
         ]);
         $this->forge->addKey('visit_id', true);
         $this->forge->addKey(['organization_id', 'checked_in_at']);

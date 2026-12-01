@@ -15,23 +15,23 @@ class Detailed_item_sales extends Report
     public function getDataColumns(): array
     {
         return [
-            ['sale_time'     => lang('Reports.date')],
-            ['sale_id'       => lang('Reports.sale_id')],
+            ['sale_time' => lang('Reports.date')],
+            ['sale_id' => lang('Reports.sale_id')],
             ['customer_name' => lang('Reports.sold_to')],
-            ['item_name'     => lang('Reports.item')],
-            ['category'      => lang('Reports.category')],
-            ['item_number'   => lang('Reports.item_number')],
-            ['quantity'      => lang('Reports.quantity'), 'sorter' => 'number_sorter'],
-            ['unit_price'    => lang('Reports.unit_price'), 'sorter' => 'number_sorter'],
-            ['discount'      => lang('Reports.discount'), 'sorter' => 'number_sorter'],
-            ['subtotal'      => lang('Reports.subtotal'), 'sorter' => 'number_sorter'],
-            ['tax'           => lang('Reports.tax'), 'sorter' => 'number_sorter'],
-            ['total'         => lang('Reports.total'), 'sorter' => 'number_sorter'],
-            ['cost'          => lang('Reports.cost'), 'sorter' => 'number_sorter'],
-            ['profit'        => lang('Reports.profit'), 'sorter' => 'number_sorter'],
+            ['item_name' => lang('Reports.item')],
+            ['category' => lang('Reports.category')],
+            ['item_number' => lang('Reports.item_number')],
+            ['quantity' => lang('Reports.quantity'), 'sorter' => 'number_sorter'],
+            ['unit_price' => lang('Reports.unit_price'), 'sorter' => 'number_sorter'],
+            ['discount' => lang('Reports.discount'), 'sorter' => 'number_sorter'],
+            ['subtotal' => lang('Reports.subtotal'), 'sorter' => 'number_sorter'],
+            ['tax' => lang('Reports.tax'), 'sorter' => 'number_sorter'],
+            ['total' => lang('Reports.total'), 'sorter' => 'number_sorter'],
+            ['cost' => lang('Reports.cost'), 'sorter' => 'number_sorter'],
+            ['profit' => lang('Reports.profit'), 'sorter' => 'number_sorter'],
             ['employee_name' => lang('Reports.sold_by')],
-            ['payment_type'  => lang('Reports.payment_type')],
-            ['comment'       => lang('Reports.comments')],
+            ['payment_type' => lang('Reports.payment_type')],
+            ['comment' => lang('Reports.comments')],
         ];
     }
 

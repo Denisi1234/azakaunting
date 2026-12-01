@@ -6,12 +6,21 @@
  */
 ?>
 
-<?= form_open('config/saveInvoice/', ['id' => 'invoice_config_form', 'class' => 'form-horizontal']) ?>
+<?= form_open_multipart('config/saveInvoice/', ['id' => 'invoice_config_form', 'class' => 'form-horizontal']) ?>
     <div id="config_wrapper">
         <fieldset id="config_info">
 
             <div id="required_fields_message"><?= lang('Common.fields_required_message') ?></div>
             <ul id="invoice_error_message_box" class="error_message_box"></ul>
+
+            <div class="form-group form-group-sm">
+                <?= form_label('Official Stamp', 'invoice_company_stamp', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
+                <div class="col-xs-9 col-sm-6">
+                    <img id="invoice_stamp_preview" src="<?= esc($stamp_src ?? '', 'attr') ?>" alt="Current official stamp" <?= empty($stamp_src) ? 'hidden' : '' ?> style="max-width:160px;max-height:100px;margin-bottom:8px;">
+                    <input type="file" id="invoice_company_stamp" name="company_stamp" accept="image/png,image/jpeg,image/gif,image/webp" aria-describedby="invoice_stamp_help">
+                    <span class="help-block" id="invoice_stamp_help">Appears on printed invoices and invoice PDFs. Maximum size 2 MB.</span>
+                </div>
+            </div>
 
             <div class="form-group form-group-sm">
                 <?= form_label(lang('Config.invoice_enable'), 'invoice_enable', ['class' => 'control-label col-xs-3 col-sm-2']) ?>
@@ -20,7 +29,7 @@
                         'name'    => 'invoice_enable',
                         'value'   => 'invoice_enable',
                         'id'      => 'invoice_enable',
-                        'checked' => $config['invoice_enable'] == 1
+                        'checked' => $config['invoice_enable'] === 1,
                     ]) ?>
                 </div>
             </div>
@@ -32,7 +41,7 @@
                         'invoice_type',
                         $invoice_type_options,
                         $config['invoice_type'],
-                        'class="form-control input-sm"'
+                        'class="form-control input-sm"',
                     ) ?>
                 </div>
             </div>
@@ -44,7 +53,7 @@
                         'name'  => 'recv_invoice_format',
                         'id'    => 'recv_invoice_format',
                         'class' => 'form-control input-sm',
-                        'value' => $config['recv_invoice_format']
+                        'value' => $config['recv_invoice_format'],
                     ]) ?>
                 </div>
             </div>
@@ -57,7 +66,7 @@
                         'id'    => 'invoice_default_comments',
                         'class' => 'form-control input-sm',
                         'style' => 'resize: vertical',
-                        'value' => $config['invoice_default_comments']
+                        'value' => $config['invoice_default_comments'],
                     ]) ?>
                 </div>
             </div>
@@ -70,7 +79,7 @@
                         'id'    => 'invoice_email_message',
                         'class' => 'form-control input-sm',
                         'style' => 'resize: vertical',
-                        'value' => $config['invoice_email_message']
+                        'value' => $config['invoice_email_message'],
                     ]) ?>
                 </div>
             </div>
@@ -82,7 +91,7 @@
                         'line_sequence',
                         $line_sequence_options,
                         $config['line_sequence'],
-                        'class="form-control input-sm"'
+                        'class="form-control input-sm"',
                     ) ?>
                 </div>
             </div>
@@ -94,7 +103,7 @@
                         'name'  => 'sales_invoice_format',
                         'id'    => 'sales_invoice_format',
                         'class' => 'form-control input-sm',
-                        'value' => $config['sales_invoice_format']
+                        'value' => $config['sales_invoice_format'],
                     ]) ?>
                 </div>
             </div>
@@ -107,7 +116,7 @@
                         'name'  => 'last_used_invoice_number',
                         'id'    => 'last_used_invoice_number',
                         'class' => 'form-control input-sm required',
-                        'value' => $config['last_used_invoice_number']
+                        'value' => $config['last_used_invoice_number'],
                     ]) ?>
                 </div>
             </div>
@@ -119,7 +128,7 @@
                         'name'  => 'sales_quote_format',
                         'id'    => 'sales_quote_format',
                         'class' => 'form-control input-sm',
-                        'value' => $config['sales_quote_format']
+                        'value' => $config['sales_quote_format'],
                     ]) ?>
                 </div>
             </div>
@@ -132,7 +141,7 @@
                         'name'  => 'last_used_quote_number',
                         'id'    => 'last_used_quote_number',
                         'class' => 'form-control input-sm required',
-                        'value' => $config['last_used_quote_number']
+                        'value' => $config['last_used_quote_number'],
                     ]) ?>
                 </div>
             </div>
@@ -145,7 +154,7 @@
                         'id'    => 'quote_default_comments',
                         'class' => 'form-control input-sm',
                         'style' => 'resize: vertical',
-                        'value' => $config['quote_default_comments']
+                        'value' => $config['quote_default_comments'],
                     ]) ?>
                 </div>
             </div>
@@ -158,7 +167,7 @@
                         'class' => 'form-control input-sm',
                         'style' => 'resize: vertical',
                         'rows'  => 5,
-                        'value' => $config['quote_payment_details'] ?? ''
+                        'value' => $config['quote_payment_details'] ?? '',
                     ]) ?>
                 </div>
             </div>
@@ -172,7 +181,7 @@
                         'class' => 'form-control input-sm',
                         'style' => 'resize: vertical',
                         'rows'  => 4,
-                        'value' => $config['quote_terms_and_conditions'] ?? ''
+                        'value' => $config['quote_terms_and_conditions'] ?? '',
                     ]) ?>
                 </div>
             </div>
@@ -184,7 +193,7 @@
                         'name'    => 'work_order_enable',
                         'value'   => 'work_order_enable',
                         'id'      => 'work_order_enable',
-                        'checked' => $config['work_order_enable'] == 1
+                        'checked' => $config['work_order_enable'] === 1,
                     ]) ?>
                 </div>
             </div>
@@ -196,7 +205,7 @@
                         'name'  => 'work_order_format',
                         'id'    => 'work_order_format',
                         'class' => 'form-control input-sm',
-                        'value' => $config['work_order_format']
+                        'value' => $config['work_order_format'],
                     ]) ?>
                 </div>
             </div>
@@ -209,7 +218,7 @@
                         'name'  => 'last_used_work_order_number',
                         'id'    => 'last_used_work_order_number',
                         'class' => 'form-control input-sm required',
-                        'value' => $config['last_used_work_order_number']
+                        'value' => $config['last_used_work_order_number'],
                     ]) ?>
                 </div>
             </div>
@@ -218,7 +227,7 @@
                 'name'  => 'submit_invoice',
                 'id'    => 'submit_invoice',
                 'value' => lang('Common.submit'),
-                'class' => 'btn btn-primary btn-sm pull-right'
+                'class' => 'btn btn-primary btn-sm pull-right',
             ]) ?>
 
         </fieldset>
@@ -264,6 +273,10 @@
                         return true;
                     },
                     success: function(response) {
+                        if (response.success && response.stampUrl) {
+                            $("#invoice_stamp_preview").attr("src", response.stampUrl).prop("hidden", false);
+                            $("#invoice_company_stamp").val("");
+                        }
                         $.notify({
                             message: response.message
                         }, {

@@ -16,11 +16,11 @@ class Receiving extends Model
 {
     use TenantScopedTrait;
 
-    protected $table = 'receivings';
-    protected $primaryKey = 'receiving_id';
+    protected $table            = 'receivings';
+    protected $primaryKey       = 'receiving_id';
     protected $useAutoIncrement = true;
-    protected $useSoftDeletes = false;
-    protected $allowedFields = [
+    protected $useSoftDeletes   = false;
+    protected $allowedFields    = [
         'receiving_time',
         'supplier_id',
         'employee_id',
@@ -34,10 +34,6 @@ class Receiving extends Model
         'organization_id',
     ];
 
-    /**
-     * @param int $receiving_id
-     * @return ResultInterface
-     */
     public function get_info(int $receiving_id): ResultInterface
     {
         $builder = $this->db->table('receivings');
@@ -48,10 +44,6 @@ class Receiving extends Model
         return $builder->get();
     }
 
-    /**
-     * @param string $reference
-     * @return ResultInterface
-     */
     public function get_receiving_by_reference(string $reference): ResultInterface
     {
         $builder = $this->db->table('receivings');
@@ -60,43 +52,30 @@ class Receiving extends Model
         return $builder->get();
     }
 
-    /**
-     * @param string $receipt_receiving_id
-     * @return bool
-     */
     public function is_valid_receipt(string $receipt_receiving_id): bool    // TODO: maybe receipt_receiving_id should be an array rather than a space delimited string
     {
-        if (!empty($receipt_receiving_id)) {
+        if (! empty($receipt_receiving_id)) {
             // RECV #
             $pieces = explode(' ', $receipt_receiving_id);
 
-            if (count($pieces) == 2 && preg_match('/(RECV|KIT)/', $pieces[0])) {
+            if (count($pieces) === 2 && preg_match('/(RECV|KIT)/', $pieces[0])) {
                 return $this->exists($pieces[1]);
-            } else {
-                return $this->get_receiving_by_reference($receipt_receiving_id)->getNumRows() > 0;
             }
+
+            return $this->get_receiving_by_reference($receipt_receiving_id)->getNumRows() > 0;
         }
 
         return false;
     }
 
-    /**
-     * @param int $receiving_id
-     * @return bool
-     */
     public function exists(int $receiving_id): bool
     {
         $builder = $this->db->table('receivings');
         $builder->where('receiving_id', $receiving_id);
 
-        return ($builder->get()->getNumRows() == 1);
+        return $builder->get()->getNumRows() === 1;
     }
 
-    /**
-     * @param $receiving_id
-     * @param $receiving_data
-     * @return bool
-     */
     public function update($receiving_id = null, $receiving_data = null): bool
     {
         $builder = $this->db->table('receivings');
@@ -110,13 +89,13 @@ class Receiving extends Model
      */
     public function save_value(array $items, int $supplierId, int $employeeId, string $comment, string $reference, ?string $paymentType, int $stockLocationId, ?int $purchaseOrderId = null, ?string $receiptToken = null, ?string $purchaseOrderDiscrepancy = null): int
     {
-        $attribute = model(Attribute::class);
-        $inventory = model('Inventory');
-        $item = model(Item::class);
+        $attribute    = model(Attribute::class);
+        $inventory    = model('Inventory');
+        $item         = model(Item::class);
         $itemQuantity = model(Item_quantity::class);
-        $supplier = model(Supplier::class);
+        $supplier     = model(Supplier::class);
 
-        if (count($items) == 0) {
+        if (count($items) === 0) {
             return -1;    // TODO: Replace -1 with a constant
         }
 
@@ -126,7 +105,7 @@ class Receiving extends Model
             'employee_id'    => $employeeId,
             'payment_type'   => $paymentType,
             'comment'        => $comment,
-            'reference'      => $reference
+            'reference'      => $reference,
         ];
 
         // Run these queries as a transaction, we want to make sure we do all or nothing
@@ -142,10 +121,10 @@ class Receiving extends Model
             }
         }
 
-        $receivingsData['purchase_order_id'] = $purchaseOrderId;
+        $receivingsData['purchase_order_id']            = $purchaseOrderId;
         $receivingsData['purchase_order_receipt_token'] = $purchaseOrderId === null ? null : $receiptToken;
-        $receivingsData['purchase_order_discrepancy'] = $purchaseOrderId === null ? null : $purchaseOrderDiscrepancy;
-        $receivingsData = $this->withTenantOrganization($receivingsData);
+        $receivingsData['purchase_order_discrepancy']   = $purchaseOrderId === null ? null : $purchaseOrderDiscrepancy;
+        $receivingsData                                 = $this->withTenantOrganization($receivingsData);
 
         $builder = $this->db->table('receivings');
         $builder->insert($receivingsData);
@@ -154,7 +133,7 @@ class Receiving extends Model
         $builder = $this->db->table('receivings_items');
 
         foreach ($items as $line => $itemData) {
-            $config = config(OSPOS::class)->settings;
+            $config          = config(OSPOS::class)->settings;
             $currentItemInfo = $item->get_info($itemData['item_id']);
 
             $receivingItemsData = [
@@ -169,15 +148,15 @@ class Receiving extends Model
                 'discount_type'      => $itemData['discount_type'],
                 'item_cost_price'    => $currentItemInfo->cost_price,
                 'item_unit_price'    => $itemData['price'],
-                'item_location'      => $itemData['item_location']
+                'item_location'      => $itemData['item_location'],
             ];
 
             $builder->insert($receivingItemsData);
 
-            $itemsReceived = $itemData['receiving_quantity'] != 0 ? $itemData['quantity'] * $itemData['receiving_quantity'] : $itemData['quantity'];
+            $itemsReceived = $itemData['receiving_quantity'] !== 0 ? $itemData['quantity'] * $itemData['receiving_quantity'] : $itemData['quantity'];
 
             // Update cost price, if changed AND is set in config as wanted
-            if ($currentItemInfo->cost_price != $itemData['price'] && $config['receiving_calculate_average_price']) {
+            if ($currentItemInfo->cost_price !== $itemData['price'] && $config['receiving_calculate_average_price']) {
                 $item->change_cost_price($itemData['item_id'], $itemsReceived, $itemData['price'], $currentItemInfo->cost_price);
             }
 
@@ -187,20 +166,20 @@ class Receiving extends Model
                 [
                     'quantity'    => $itemQuantityValue->quantity + $itemsReceived,
                     'item_id'     => $itemData['item_id'],
-                    'location_id' => $itemData['item_location']
+                    'location_id' => $itemData['item_location'],
                 ],
                 $itemData['item_id'],
-                $itemData['item_location']
+                $itemData['item_location'],
             );
 
             $receivingRemarks = 'RECV ' . $receivingId;
-            $inventoryData = [
+            $inventoryData    = [
                 'trans_date'      => date('Y-m-d H:i:s'),
                 'trans_items'     => $itemData['item_id'],
                 'trans_user'      => $employeeId,
                 'trans_location'  => $itemData['item_location'],
                 'trans_comment'   => $receivingRemarks,
-                'trans_inventory' => $itemsReceived
+                'trans_inventory' => $itemsReceived,
             ];
 
             $inventory->insert($inventoryData, false);
@@ -223,7 +202,6 @@ class Receiving extends Model
 
         return $receivingId;
     }
-
 
     /**
      * @throws ReflectionException
@@ -259,7 +237,7 @@ class Receiving extends Model
             // TODO: defect, not all item deletions will be undone? get array with all the items involved in the sale to update the inventory tracking
             $items = $this->get_receiving_items($receiving_id)->getResultArray();
 
-            $inventory = model('Inventory');
+            $inventory     = model('Inventory');
             $item_quantity = model(Item_quantity::class);
 
             foreach ($items as $item) {
@@ -270,7 +248,7 @@ class Receiving extends Model
                     'trans_user'      => $employee_id,
                     'trans_comment'   => 'Deleting receiving ' . $receiving_id,
                     'trans_location'  => $item['item_location'],
-                    'trans_inventory' => $item['quantity_purchased'] * (-$item['receiving_quantity'])
+                    'trans_inventory' => $item['quantity_purchased'] * (-$item['receiving_quantity']),
                 ];
                 // Update inventory
                 $inventory->insert($inv_data, false);
@@ -300,10 +278,6 @@ class Receiving extends Model
         return true;
     }
 
-    /**
-     * @param int $receiving_id
-     * @return ResultInterface
-     */
     public function get_receiving_items(int $receiving_id): ResultInterface
     {
         $builder = $this->db->table('receivings_items');
@@ -312,32 +286,26 @@ class Receiving extends Model
         return $builder->get();
     }
 
-    /**
-     * @param int $receiving_id
-     * @return object
-     */
     public function get_supplier(int $receiving_id): object
     {
         $builder = $this->db->table('receivings');
         $builder->where('receiving_id', $receiving_id);
 
         $supplier = model(Supplier::class);
+
         return $supplier->get_info($builder->get()->getRow()->supplier_id);
     }
 
-    /**
-     * @return array
-     */
     public function get_payment_options(): array
     {
         return [
-            lang('Sales.cash') => lang('Sales.cash'),
-            lang('Sales.check') => lang('Sales.check'),
-            lang('Sales.debit') => lang('Sales.debit'),
-            lang('Sales.credit') => lang('Sales.credit'),
-            lang('Sales.due') => lang('Sales.due'),
+            lang('Sales.cash')          => lang('Sales.cash'),
+            lang('Sales.check')         => lang('Sales.check'),
+            lang('Sales.debit')         => lang('Sales.debit'),
+            lang('Sales.credit')        => lang('Sales.credit'),
+            lang('Sales.due')           => lang('Sales.due'),
             lang('Sales.bank_transfer') => lang('Sales.bank_transfer'),
-            lang('Sales.wallet') => lang('Sales.wallet')
+            lang('Sales.wallet')        => lang('Sales.wallet'),
         ];
     }
 
@@ -346,7 +314,7 @@ class Receiving extends Model
      */
     public function create_temp_table(array $inputs): void
     {
-        $config = config(OSPOS::class)->settings;
+        $config    = config(OSPOS::class)->settings;
         $db_prefix = $this->db->getPrefix();
 
         if (empty($inputs['receiving_id'])) {
@@ -381,7 +349,7 @@ class Receiving extends Model
             'MAX(CASE WHEN `' . $db_prefix . 'receivings_items`.`discount_type` = ' . PERCENT . ' THEN `item_unit_price` * `quantity_purchased` * `' . $db_prefix . 'receivings_items`.`receiving_quantity` - `item_unit_price` * `quantity_purchased` * `' . $db_prefix . 'receivings_items`.`receiving_quantity` * `discount` / 100 ELSE `item_unit_price` * `quantity_purchased` * `' . $db_prefix . 'receivings_items`.`receiving_quantity` - `discount` END) AS subtotal',
             'MAX(CASE WHEN `' . $db_prefix . 'receivings_items`.`discount_type` = ' . PERCENT . ' THEN `item_unit_price` * `quantity_purchased` * `' . $db_prefix . 'receivings_items`.`receiving_quantity` - `item_unit_price` * `quantity_purchased` * `' . $db_prefix . 'receivings_items`.`receiving_quantity` * `discount` / 100 ELSE `item_unit_price` * `quantity_purchased` * `' . $db_prefix . 'receivings_items`.`receiving_quantity` - `discount` END) AS total',
             'MAX((CASE WHEN `' . $db_prefix . 'receivings_items`.`discount_type` = ' . PERCENT . ' THEN `item_unit_price` * `quantity_purchased` * `' . $db_prefix . 'receivings_items`.`receiving_quantity` - `item_unit_price` * `quantity_purchased` * `' . $db_prefix . 'receivings_items`.`receiving_quantity` * `discount` / 100 ELSE `item_unit_price` * `quantity_purchased` * `' . $db_prefix . 'receivings_items`.`receiving_quantity` - discount END) - (`item_cost_price` * `quantity_purchased`)) AS profit',
-            'MAX(`item_cost_price` * `quantity_purchased` * `' . $db_prefix . 'receivings_items`.`receiving_quantity` ) AS cost'
+            'MAX(`item_cost_price` * `quantity_purchased` * `' . $db_prefix . 'receivings_items`.`receiving_quantity` ) AS cost',
         ]);
         $builder->join('receivings', 'receivings_items.receiving_id = receivings.receiving_id', 'inner');
         $builder->join('items', 'receivings_items.item_id = items.item_id', 'inner');

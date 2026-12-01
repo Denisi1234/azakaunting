@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <base href="<?= base_url() ?>">
     <title>Register | <?= esc($platform_name ?? 'Aza Akaunting') ?></title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow">
     <link rel="shortcut icon" type="image/x-icon" href="images/favicon.ico">
     <link rel="stylesheet" href="resources/bootswatch5/flatly/bootstrap.min.css">
@@ -36,11 +36,12 @@
                         <div class="alert alert-success">
                             <h6 class="alert-heading mb-2">Account Ready</h6>
                             <p class="mb-1 small"><strong>Company Code:</strong> <code><?= esc($provisioned['tenant_code']) ?></code></p>
-                            <p class="mb-3 small"><strong>Username:</strong> <code><?= esc($provisioned['admin_username']) ?></code></p>
+                            <p class="mb-3 small"><strong>Phone number:</strong> <code><?= esc($provisioned['admin_phone']) ?></code></p>
                             <a href="<?= site_url('login') ?>" class="btn btn-success w-100">Proceed to Sign In</a>
                         </div>
                     <?php else : ?>
-                        <?= form_open('register', ['id' => 'register-form']) ?>
+                        <form id="register-form" method="post">
+                            <?= csrf_field() ?>
                             <input type="hidden" name="branch_name" value="Head Office">
                             <input type="hidden" name="base_currency_code" value="TZS">
                             <input type="hidden" name="currency_symbol" value="TZS">
@@ -52,24 +53,29 @@
                             <?php endif; ?>
 
                             <div class="form-floating mt-2">
-                                <input class="form-control" id="input-email" name="admin_email" type="email" placeholder="Email" required value="<?= esc(old('admin_email') ?? '') ?>">
-                                <label for="input-email">Email</label>
+                                <input class="form-control" id="input-company" name="name" type="text" placeholder="Business name" required value="<?= esc($old['name'] ?? '') ?>">
+                                <label for="input-company">Business name</label>
                             </div>
 
                             <div class="form-floating mt-2">
-                                <input class="form-control" id="input-username" name="admin_username" type="text" placeholder="Username" required value="<?= esc(old('admin_username') ?? '') ?>">
-                                <label for="input-username">Username</label>
+                                <input class="form-control" id="input-phone" name="admin_phone" type="tel" autocomplete="tel" placeholder="+255 7XX XXX XXX" required value="<?= esc($old['admin_phone'] ?? (ENVIRONMENT === 'development' ? (string) env('LOCAL_DEFAULT_PHONE', '') : ''), 'attr') ?>">
+                                <label for="input-phone">Phone number</label>
                             </div>
 
                             <div class="form-floating mt-2 mb-3">
-                                <input class="form-control" id="input-password" name="admin_password" type="password" minlength="8" placeholder="Password" required>
+                                <input class="form-control" id="input-password" name="admin_password" type="password" autocomplete="new-password" minlength="8" placeholder="Password" required>
                                 <label for="input-password">Password (min 8 chars)</label>
+                            </div>
+
+                            <div class="form-floating mb-3">
+                                <input class="form-control" id="input-password-confirm" name="admin_password_confirm" type="password" autocomplete="new-password" minlength="8" placeholder="Confirm password" required>
+                                <label for="input-password-confirm">Confirm password</label>
                             </div>
 
                             <div class="d-grid">
                                 <button class="btn btn-lg btn-primary" type="submit">Create Account</button>
                             </div>
-                        <?= form_close() ?>
+                        </form>
 
                         <div class="text-center mt-3 small">
                             Already have an account? <a href="<?= site_url('login') ?>" class="text-decoration-none fw-semibold">Sign in</a>

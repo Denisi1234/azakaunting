@@ -12,11 +12,11 @@ use stdClass;
  */
 class Customer extends Person
 {
-    protected $table = 'customers';
-    protected $primaryKey = 'person_id';
+    protected $table            = 'customers';
+    protected $primaryKey       = 'person_id';
     protected $useAutoIncrement = false;
-    protected $useSoftDeletes = false;
-    protected $allowedFields = [
+    protected $useSoftDeletes   = false;
+    protected $allowedFields    = [
         'account_number',
         'taxable',
         'tax_id',
@@ -31,9 +31,8 @@ class Customer extends Person
         'points',
         'date',
         'employee_id',
-        'consent'
+        'consent',
     ];
-
 
     /**
      * Determines if a given person_id is a customer
@@ -43,7 +42,8 @@ class Customer extends Person
         $builder = $this->db->table('customers');
         $builder->join('people', 'people.person_id = customers.person_id');
         $builder->where('customers.person_id', $person_id);
-        return ($builder->get()->getNumRows() == 1);
+
+        return $builder->get()->getNumRows() === 1;
     }
 
     /**
@@ -54,11 +54,11 @@ class Customer extends Person
         $builder = $this->db->table('customers');
         $builder->where('account_number', $account_number);
 
-        if (!empty($person_id)) {
+        if (! empty($person_id)) {
             $builder->where('person_id !=', $person_id);
         }
 
-        return ($builder->get()->getNumRows() == 1);    // TODO: ===
+        return $builder->get()->getNumRows() === 1;    // TODO: ===
     }
 
     /**
@@ -108,8 +108,6 @@ class Customer extends Person
 
     /**
      * Initializes an empty object based on database definitions
-     * @param string $table_name
-     * @return object
      */
     private function getEmptyObject(string $table_name): object
     {
@@ -120,29 +118,28 @@ class Customer extends Person
         foreach ($this->db->getFieldData($table_name) as $field) {
             $field_name = $field->name;
 
-            if (in_array($field->type, ['int', 'tinyint', 'decimal'])) {
-                $empty_obj->$field_name = ($field->primary_key == 1) ? NEW_ENTRY : 0;
+            if (in_array($field->type, ['int', 'tinyint', 'decimal'], true)) {
+                $empty_obj->{$field_name} = ($field->primary_key === 1) ? NEW_ENTRY : 0;
             } else {
-                $empty_obj->$field_name = null;
+                $empty_obj->{$field_name} = null;
             }
         }
 
         if ($table_name === 'customers') {
-            $empty_obj->credit_limit = null;
+            $empty_obj->credit_limit      = null;
             $empty_obj->credit_terms_days = 30;
         }
 
         return $empty_obj;
     }
 
-
     /**
      * Gets stats about a particular customer
      */
     public function get_stats(int $customer_id): ?stdClass
     {
-        $db_prefix = $this->db->getPrefix();
-        $totals_decimals = totals_decimals();
+        $db_prefix         = $this->db->getPrefix();
+        $totals_decimals   = totals_decimals();
         $quantity_decimals = quantity_decimals();
 
         // Temp Table
@@ -164,8 +161,8 @@ class Customer extends Person
             'MIN(sales_payments.payment_amount - sales_payments.cash_refund) AS min',
             'MAX(sales_payments.payment_amount - sales_payments.cash_refund) AS max',
             'AVG(sales_payments.payment_amount - sales_payments.cash_refund) AS average',
-            "ROUND(AVG(sales_items_temp.avg_discount), $totals_decimals) AS avg_discount",
-            "ROUND(SUM(sales_items_temp.quantity), $quantity_decimals) AS quantity"
+            "ROUND(AVG(sales_items_temp.avg_discount), {$totals_decimals}) AS avg_discount",
+            "ROUND(SUM(sales_items_temp.quantity), {$quantity_decimals}) AS quantity",
         ]);
         $builder->join('sales_payments AS sales_payments', 'sales.sale_id = sales_payments.sale_id');
         $builder->join('sales_items_temp AS sales_items_temp', 'sales.sale_id = sales_items_temp.sale_id');
@@ -191,15 +188,15 @@ class Customer extends Person
 
     public function getOutstandingSales(int $customerId): array
     {
-        $settings = config(OSPOS::class)->settings;
-        $decimals = totals_decimals();
+        $settings  = config(OSPOS::class)->settings;
+        $decimals  = totals_decimals();
         $itemPrice = 'CASE WHEN sales_items.discount_type = ' . PERCENT
             . " THEN sales_items.quantity_purchased * sales_items.item_unit_price - ROUND(sales_items.quantity_purchased * sales_items.item_unit_price * sales_items.discount / 100, {$decimals}) "
             . 'ELSE sales_items.quantity_purchased * (sales_items.item_unit_price - sales_items.discount) END';
         $taxTotal = $settings['tax_included'] ? '0' : 'COALESCE(taxes.total_tax, 0)';
 
         $salesTable = $this->db->prefixTable('sales');
-        $builder = $this->db->table('sales');
+        $builder    = $this->db->table('sales');
         $builder->select($salesTable . '.sale_id, ' . $salesTable . '.sale_time, ' . $salesTable . '.invoice_number, '
             . 'GREATEST(0, ROUND(items.total_items, ' . $decimals . ') + ' . $taxTotal
             . ' + COALESCE(payments.cash_adjustment, 0) - COALESCE(payments.collected, 0)) AS balance', false);
@@ -223,12 +220,13 @@ class Customer extends Person
         $builder->orderBy($salesTable . '.sale_time', 'asc');
 
         $termsDays = (int) ($this->get_info($customerId)->credit_terms_days ?? 30);
-        $rows = $builder->get()->getResultArray();
+        $rows      = $builder->get()->getResultArray();
+
         foreach ($rows as &$row) {
-            $dueDate = (new DateTimeImmutable($row['sale_time']))->modify('+' . $termsDays . ' days');
-            $row['due_date'] = $dueDate->format('Y-m-d');
+            $dueDate             = (new DateTimeImmutable($row['sale_time']))->modify('+' . $termsDays . ' days');
+            $row['due_date']     = $dueDate->format('Y-m-d');
             $row['days_overdue'] = max(0, (int) $dueDate->diff(new DateTimeImmutable('today'))->format('%r%a'));
-            $row['balance'] = round((float) $row['balance'], $decimals, PHP_ROUND_HALF_UP);
+            $row['balance']      = round((float) $row['balance'], $decimals, PHP_ROUND_HALF_UP);
         }
         unset($row);
 
@@ -243,7 +241,7 @@ class Customer extends Person
             return null;
         }
 
-        $customer->outstanding_sales = $this->getOutstandingSales($customerId);
+        $customer->outstanding_sales   = $this->getOutstandingSales($customerId);
         $customer->outstanding_balance = round(array_sum(array_column($customer->outstanding_sales, 'balance')), totals_decimals(), PHP_ROUND_HALF_UP);
 
         return $customer;
@@ -277,11 +275,11 @@ class Customer extends Person
         $builder->where('people.email', $email);
         $builder->where('customers.deleted', 0);
 
-        if (!empty($customer_id)) {
+        if (! empty($customer_id)) {
             $builder->where('customers.person_id !=', $customer_id);
         }
 
-        return ($builder->get()->getNumRows() == 1);    // TODO: ===
+        return $builder->get()->getNumRows() === 1;    // TODO: ===
     }
 
     /**
@@ -294,10 +292,10 @@ class Customer extends Person
 
         if (parent::save_value($person_data, $customer_id)) {
             $builder = $this->db->table('customers');
-            if ($customer_id == NEW_ENTRY || !$customer_id || !$this->exists($customer_id)) {
+            if ($customer_id === NEW_ENTRY || ! $customer_id || ! $this->exists($customer_id)) {
                 $customer_data['person_id'] = $person_data['person_id'];
-                $customer_data = $this->withTenantOrganization($customer_data);
-                $success = $builder->insert($customer_data);
+                $customer_data              = $this->withTenantOrganization($customer_data);
+                $success                    = $builder->insert($customer_data);
             } else {
                 $builder->where('person_id', $customer_id);
                 $success = $builder->update($customer_data);
@@ -340,11 +338,6 @@ class Customer extends Person
         return $builder->update() && $this->db->affectedRows() > 0;
     }
 
-    /**
-     * @param $customer_id
-     * @param bool $purge
-     * @return bool
-     */
     public function delete($customer_id = null, bool $purge = false): bool
     {
         $result = true;
@@ -366,7 +359,7 @@ class Customer extends Person
                 'state'        => '',
                 'zip'          => '',
                 'country'      => '',
-                'comments'     => ''
+                'comments'     => '',
             ]);
 
             $builder = $this->db->table('customers');
@@ -382,7 +375,7 @@ class Customer extends Person
                 'package_id'        => null,
                 'points'            => null,
                 'sales_tax_code_id' => null,
-                'deleted'           => 1
+                'deleted'           => 1,
             ]);
         } else {
             $builder = $this->db->table('customers');
@@ -432,11 +425,11 @@ class Customer extends Person
         foreach ($builder->get()->getResult() as $row) {
             $suggestions[] = [
                 'value' => $row->person_id,
-                'label' => $row->first_name . ' ' . $row->last_name . (!empty($row->company_name) ? ' [' . $row->company_name . ']' : '') . (!empty($row->phone_number) ? ' [' . $row->phone_number . ']' : '')
+                'label' => $row->first_name . ' ' . $row->last_name . (! empty($row->company_name) ? ' [' . $row->company_name . ']' : '') . (! empty($row->phone_number) ? ' [' . $row->phone_number . ']' : ''),
             ];
         }
 
-        if (!$unique) {
+        if (! $unique) {
             $builder = $this->db->table('customers');
             $builder->join('people', 'customers.person_id = people.person_id');
             $builder->where('deleted', 0);
@@ -500,11 +493,21 @@ class Customer extends Person
     public function search(string $search, ?int $rows = 0, ?int $limit_from = 0, ?string $sort = 'last_name', ?string $order = 'asc', ?bool $count_only = false)
     {
         // Set default values
-        if ($rows == null) $rows = 0;
-        if ($limit_from == null) $limit_from = 0;
-        if ($sort == null) $sort = 'last_name';
-        if ($order == null) $order = 'asc';
-        if ($count_only == null) $count_only = false;
+        if ($rows === null) {
+            $rows = 0;
+        }
+        if ($limit_from === null) {
+            $limit_from = 0;
+        }
+        if ($sort === null) {
+            $sort = 'last_name';
+        }
+        if ($order === null) {
+            $order = 'asc';
+        }
+        if ($count_only === null) {
+            $count_only = false;
+        }
 
         $builder = $this->db->table('customers AS customers');
 

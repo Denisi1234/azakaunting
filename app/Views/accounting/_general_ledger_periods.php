@@ -1,4 +1,4 @@
-﻿<?php if ($active_tab === 'general_ledger'): ?>
+<?php if ($active_tab === 'general_ledger'): ?>
     <div id="toolbar" class="print_hide" style="margin-bottom: 15px;">
         <?= form_open('accounting/generalLedger', ['method' => 'get', 'class' => 'form-inline']) ?>
             <div class="form-group form-group-sm">

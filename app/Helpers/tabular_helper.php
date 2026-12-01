@@ -1201,7 +1201,7 @@ function payroll_headers(): array
         ['period' => lang('Payroll.period')],
         ['employees_count' => lang('Payroll.total_employees'), 'sortable' => false],
         ['total_net' => lang('Payroll.total_net_pay'), 'sortable' => false],
-        ['status' => lang('Payroll.status')],
+        ['status' => lang('Payroll.status'), 'escape' => false],
         ['notes' => lang('Payroll.notes'), 'sortable' => false],
     ];
 }

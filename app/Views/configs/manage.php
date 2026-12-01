@@ -1,6 +1,7 @@
 <?= view('partial/header') ?>
+<?php $showDocumentTemplates = request()->getGet('tab') === 'document_templates'; ?>
 
-<?php if (ENVIRONMENT == 'development' || get_cookie('debug') == 'true' || request()->getGet('debug') == 'true') : ?>
+<?php if (ENVIRONMENT === 'development' || get_cookie('debug') === 'true' || request()->getGet('debug') === 'true') : ?>
     <!-- inject:config:debug:js -->
     <script src="resources/js/bootstrap-tagsinput-855a7c7670.js"></script>
     <script src="resources/js/clipboard-908af414ab.js"></script>
@@ -17,7 +18,7 @@
 </script>
 
 <ul class="nav nav-tabs" data-tabs="tabs">
-    <li class="active" role="presentation">
+    <li class="<?= $showDocumentTemplates ? '' : 'active' ?>" role="presentation">
         <a data-toggle="tab" href="#info_tab" title="<?= lang('Config.info_configuration') ?>"><?= lang('Config.info') ?></a>
     </li>
     <li role="presentation">
@@ -41,6 +42,9 @@
     <li role="presentation">
         <a data-toggle="tab" href="#invoice_tab" title="<?= lang('Config.invoice_configuration') ?>"><?= lang('Config.invoice') ?></a>
     </li>
+    <li class="<?= $showDocumentTemplates ? 'active' : '' ?>" role="presentation">
+        <a data-toggle="tab" href="#document_templates_tab" title="Document Templates">Document Templates</a>
+    </li>
     <li role="presentation">
         <a data-toggle="tab" href="#shortcuts_tab" title="<?= lang('Config.shortcuts_configuration') ?>"><?= lang('Config.shortcuts') ?></a>
     </li>
@@ -50,7 +54,7 @@
 </ul>
 
 <div class="tab-content">
-    <div class="tab-pane fade in active" id="info_tab">
+    <div class="tab-pane fade<?= $showDocumentTemplates ? '' : ' in active' ?>" id="info_tab">
         <?= view('configs/info_config') ?>
     </div>
     <div class="tab-pane" id="general_tab">
@@ -73,6 +77,9 @@
     </div>
     <div class="tab-pane" id="invoice_tab">
         <?= view('configs/invoice_config') ?>
+    </div>
+    <div class="tab-pane<?= $showDocumentTemplates ? ' active' : '' ?>" id="document_templates_tab">
+        <?= view('configs/document_templates_config') ?>
     </div>
     <div class="tab-pane" id="shortcuts_tab">
         <?= view('configs/shortcuts_config') ?>

@@ -52,7 +52,7 @@ class AccountingPostingService
         string $fallbackName,
         string $type,
         string $normalBalance,
-        string $subType = ''
+        string $subType = '',
     ): int {
         if ($this->db->tableExists('accounting_resource_settings')) {
             $mapped = $this->db->table('accounting_resource_settings')
@@ -94,6 +94,7 @@ class AccountingPostingService
         }
 
         $revLines = [];
+
         foreach ($origLines as $line) {
             $revLines[] = [
                 'account_id'  => (int) $line['account_id'],
@@ -128,7 +129,7 @@ class AccountingPostingService
             return $this->fail('sale_not_completed', "Sale #{$saleId} not found or not in COMPLETED status.");
         }
 
-        $orgId = (int) ($sale['organization_id'] ?? TenantContext::getOrganizationId());
+        $orgId    = (int) ($sale['organization_id'] ?? TenantContext::getOrganizationId());
         $existing = $this->findBySource($orgId, 'sale', $saleId);
         if ($existing > 0) {
             $this->lastResult = ['success' => true, 'code' => 'already_posted', 'journal_entry_id' => $existing];
@@ -146,12 +147,13 @@ class AccountingPostingService
             return $this->fail('empty_sale_items', "Sale #{$saleId} has no line items to post.");
         }
 
-        $netSales = 0.0;
+        $netSales  = 0.0;
         $cogsTotal = 0.0;
+
         foreach ($items as $item) {
-            $qty = (float) $item['quantity_purchased'];
-            $price = (float) $item['item_unit_price'];
-            $disc = (float) $item['discount'];
+            $qty     = (float) $item['quantity_purchased'];
+            $price   = (float) $item['item_unit_price'];
+            $disc    = (float) $item['discount'];
             $lineNet = (int) $item['discount_type'] === PERCENT
                 ? ($qty * $price * (1 - $disc / 100))
                 : ($qty * ($price - $disc));
@@ -166,8 +168,8 @@ class AccountingPostingService
             ->where('sale_id', $saleId)
             ->get()
             ->getRowArray();
-        $taxTotal = round((float) ($taxRow['total_tax'] ?? 0), 4);
-        $netSales = round($netSales, 4);
+        $taxTotal   = round((float) ($taxRow['total_tax'] ?? 0), 4);
+        $netSales   = round($netSales, 4);
         $grossTotal = round($netSales + $taxTotal, 4);
         if (abs($grossTotal) < 0.001) {
             return $this->fail('zero_gross_total', "Sale #{$saleId} has a zero gross total.");
@@ -180,9 +182,10 @@ class AccountingPostingService
         $payments = $paymentsQuery->get()->getResultArray();
         $cashPaid = 0.0;
         $bankPaid = 0.0;
-        $arDue = 0.0;
+        $arDue    = 0.0;
+
         foreach ($payments as $pay) {
-            $amt = round((float) $pay['payment_amount'] - (float) ($pay['cash_refund'] ?? 0), 4);
+            $amt  = round((float) $pay['payment_amount'] - (float) ($pay['cash_refund'] ?? 0), 4);
             $type = strtolower(trim((string) $pay['payment_type']));
             if (str_contains($type, 'due')) {
                 $arDue += $amt;
@@ -201,9 +204,9 @@ class AccountingPostingService
         }
 
         $customerId = ! empty($sale['customer_id']) ? (int) $sale['customer_id'] : null;
-        $isReturn = ((int) ($sale['sale_type'] ?? 0) === SALE_TYPE_RETURN) || $grossTotal < 0;
-        $ref = (string) ($sale['invoice_number'] ?: ('SALE-' . $saleId));
-        $entryDate = substr((string) ($sale['sale_time'] ?? date('Y-m-d')), 0, 10);
+        $isReturn   = ((int) ($sale['sale_type'] ?? 0) === SALE_TYPE_RETURN) || $grossTotal < 0;
+        $ref        = (string) ($sale['invoice_number'] ?: ('SALE-' . $saleId));
+        $entryDate  = substr((string) ($sale['sale_time'] ?? date('Y-m-d')), 0, 10);
 
         $cashId = $this->resolveResourceAccount($orgId, 'cash_on_hand', '1000', 'Cash on Hand', 'asset', 'debit', 'cash');
         $bankId = $this->resolveResourceAccount($orgId, 'bank_account', '1010', 'Bank & Digital Accounts', 'asset', 'debit', 'bank');
@@ -215,7 +218,7 @@ class AccountingPostingService
         $cogsId = $this->resolveResourceAccount($orgId, 'cogs', '5000', 'Cost of Goods Sold', 'expense', 'debit');
         $invId  = $this->resolveResourceAccount($orgId, 'inventory', '1200', 'Merchandise Inventory', 'asset', 'debit', 'inventory');
 
-        $lines = [];
+        $lines   = [];
         $absCash = abs($cashPaid);
         $absBank = abs($bankPaid);
         $absAr   = abs($arDue);
@@ -286,8 +289,8 @@ class AccountingPostingService
 
     public function reverseSalePosting(int $saleId, int $employeeId, string $reason = 'Sale cancelled/deleted'): int
     {
-        $sale = $this->db->table('sales')->where('sale_id', $saleId)->get()->getRowArray();
-        $orgId = (int) ($sale['organization_id'] ?? TenantContext::getOrganizationId());
+        $sale       = $this->db->table('sales')->where('sale_id', $saleId)->get()->getRowArray();
+        $orgId      = (int) ($sale['organization_id'] ?? TenantContext::getOrganizationId());
         $originalId = $this->findBySource($orgId, 'sale', $saleId);
         if ($originalId < 1) {
             return -1;
@@ -336,8 +339,8 @@ class AccountingPostingService
             }
         }
 
-        $isCash     = str_contains(strtolower($paymentType), 'cash');
-        $drAccount  = $isCash
+        $isCash    = str_contains(strtolower($paymentType), 'cash');
+        $drAccount = $isCash
             ? $this->resolveResourceAccount($orgId, 'cash_on_hand', '1000', 'Cash on Hand', 'asset', 'debit', 'cash')
             : $this->resolveResourceAccount($orgId, 'bank_account', '1010', 'Bank & Digital Accounts', 'asset', 'debit', 'bank');
         $arAccount  = $this->resolveResourceAccount($orgId, 'accounts_receivable', '1100', 'Accounts Receivable', 'asset', 'debit', 'ar');
@@ -448,7 +451,7 @@ class AccountingPostingService
             return -1;
         }
 
-        $orgId = TenantContext::getOrganizationId();
+        $orgId    = TenantContext::getOrganizationId();
         $existing = $this->findBySource($orgId, 'payment_receipt', $receiptId);
         if ($existing > 0) {
             return $existing;
@@ -495,7 +498,7 @@ class AccountingPostingService
             return -1;
         }
 
-        $orgId = TenantContext::getOrganizationId();
+        $orgId    = TenantContext::getOrganizationId();
         $existing = $this->findBySource($orgId, 'credit_note', $creditNoteId);
         if ($existing > 0) {
             return $existing;
@@ -508,10 +511,10 @@ class AccountingPostingService
             return -1;
         }
 
-        $retId = $this->ensureAccount($orgId, '4100', 'Sales Returns & Allowances', 'revenue', 'debit');
-        $taxId = $this->ensureAccount($orgId, '2100', 'Sales Tax Payable', 'liability', 'credit', 'tax');
-        $arId  = $this->ensureAccount($orgId, '1100', 'Accounts Receivable', 'asset', 'debit', 'ar');
-        $ref   = (string) ($note['credit_note_number'] ?: ('CN-' . $creditNoteId));
+        $retId      = $this->ensureAccount($orgId, '4100', 'Sales Returns & Allowances', 'revenue', 'debit');
+        $taxId      = $this->ensureAccount($orgId, '2100', 'Sales Tax Payable', 'liability', 'credit', 'tax');
+        $arId       = $this->ensureAccount($orgId, '1100', 'Accounts Receivable', 'asset', 'debit', 'ar');
+        $ref        = (string) ($note['credit_note_number'] ?: ('CN-' . $creditNoteId));
         $customerId = ! empty($note['customer_id']) ? (int) $note['customer_id'] : null;
 
         $lines = [
@@ -531,8 +534,8 @@ class AccountingPostingService
                 ->getRowArray();
             $restockCost = round((float) ($restockRow['restock_cost'] ?? 0), 4);
             if ($restockCost > 0.001) {
-                $invId  = $this->ensureAccount($orgId, '1200', 'Merchandise Inventory', 'asset', 'debit', 'inventory');
-                $cogsId = $this->ensureAccount($orgId, '5000', 'Cost of Goods Sold', 'expense', 'debit');
+                $invId   = $this->ensureAccount($orgId, '1200', 'Merchandise Inventory', 'asset', 'debit', 'inventory');
+                $cogsId  = $this->ensureAccount($orgId, '5000', 'Cost of Goods Sold', 'expense', 'debit');
                 $lines[] = ['account_id' => $invId, 'debit' => $restockCost, 'credit' => 0, 'memo' => 'Credit note restock ' . $ref];
                 $lines[] = ['account_id' => $cogsId, 'debit' => 0, 'credit' => $restockCost, 'memo' => 'COGS reversal ' . $ref];
             }
@@ -562,14 +565,14 @@ class AccountingPostingService
             return -1;
         }
 
-        $orgId = TenantContext::getOrganizationId();
+        $orgId       = TenantContext::getOrganizationId();
         $refundCount = $this->db->table('credit_note_refunds')->where('credit_note_id', $creditNoteId)->countAllResults();
-        $sourceKey = 'credit_note_refund_' . max(1, $refundCount);
-        $isCash = str_contains(strtolower((string) $method), 'cash');
-        $cashBankId = $this->ensureAccount($orgId, $isCash ? '1000' : '1010', $isCash ? 'Cash on Hand' : 'Bank & Digital Accounts', 'asset', 'debit', $isCash ? 'cash' : 'bank');
-        $arId       = $this->ensureAccount($orgId, '1100', 'Accounts Receivable', 'asset', 'debit', 'ar');
-        $ref        = (string) ($note['credit_note_number'] ?: ('CN-' . $creditNoteId));
-        $customerId = ! empty($note['customer_id']) ? (int) $note['customer_id'] : null;
+        $sourceKey   = 'credit_note_refund_' . max(1, $refundCount);
+        $isCash      = str_contains(strtolower((string) $method), 'cash');
+        $cashBankId  = $this->ensureAccount($orgId, $isCash ? '1000' : '1010', $isCash ? 'Cash on Hand' : 'Bank & Digital Accounts', 'asset', 'debit', $isCash ? 'cash' : 'bank');
+        $arId        = $this->ensureAccount($orgId, '1100', 'Accounts Receivable', 'asset', 'debit', 'ar');
+        $ref         = (string) ($note['credit_note_number'] ?: ('CN-' . $creditNoteId));
+        $customerId  = ! empty($note['customer_id']) ? (int) $note['customer_id'] : null;
 
         return $this->postBalancedJournal([
             'organization_id' => $orgId,
@@ -598,19 +601,20 @@ class AccountingPostingService
             return -1;
         }
 
-        $orgId = (int) ($recv['organization_id'] ?? TenantContext::getOrganizationId());
+        $orgId    = (int) ($recv['organization_id'] ?? TenantContext::getOrganizationId());
         $existing = $this->findBySource($orgId, 'receiving', $receivingId);
         if ($existing > 0) {
             return $existing;
         }
 
-        $items = $this->db->table('receivings_items')->where('receiving_id', $receivingId)->get()->getResultArray();
+        $items     = $this->db->table('receivings_items')->where('receiving_id', $receivingId)->get()->getResultArray();
         $totalCost = 0.0;
+
         foreach ($items as $item) {
-            $qty = (float) $item['quantity_purchased'];
-            $mult = (float) ($item['receiving_quantity'] ?: 1);
-            $price = (float) $item['item_unit_price'];
-            $disc = (float) $item['discount'];
+            $qty       = (float) $item['quantity_purchased'];
+            $mult      = (float) ($item['receiving_quantity'] ?: 1);
+            $price     = (float) $item['item_unit_price'];
+            $disc      = (float) $item['discount'];
             $lineTotal = (int) $item['discount_type'] === PERCENT
                 ? ($qty * $mult * $price * (1 - $disc / 100))
                 : ($qty * $mult * ($price - $disc));
@@ -622,29 +626,29 @@ class AccountingPostingService
             return -1;
         }
 
-        $hasPo = ! empty($recv['purchase_order_id']);
-        $payType = strtolower(trim((string) ($recv['payment_type'] ?? '')));
+        $hasPo      = ! empty($recv['purchase_order_id']);
+        $payType    = strtolower(trim((string) ($recv['payment_type'] ?? '')));
         $supplierId = ! empty($recv['supplier_id']) ? (int) $recv['supplier_id'] : null;
-        $ref = (string) ($recv['reference'] ?: ('RECV-' . $receivingId));
+        $ref        = (string) ($recv['reference'] ?: ('RECV-' . $receivingId));
 
         $invId = $this->ensureAccount($orgId, '1200', 'Merchandise Inventory', 'asset', 'debit', 'inventory');
         if ($hasPo) {
-            $creditId = $this->ensureAccount($orgId, '1210', 'Goods Received Not Invoiced (GRNI)', 'liability', 'credit');
+            $creditId  = $this->ensureAccount($orgId, '1210', 'Goods Received Not Invoiced (GRNI)', 'liability', 'credit');
             $partyType = null;
-            $partyId = null;
+            $partyId   = null;
         } elseif ($payType !== '' && ! str_contains($payType, 'due')) {
-            $isCash = str_contains($payType, 'cash');
-            $creditId = $this->ensureAccount($orgId, $isCash ? '1000' : '1010', $isCash ? 'Cash on Hand' : 'Bank & Digital Accounts', 'asset', 'debit', $isCash ? 'cash' : 'bank');
+            $isCash    = str_contains($payType, 'cash');
+            $creditId  = $this->ensureAccount($orgId, $isCash ? '1000' : '1010', $isCash ? 'Cash on Hand' : 'Bank & Digital Accounts', 'asset', 'debit', $isCash ? 'cash' : 'bank');
             $partyType = null;
-            $partyId = null;
+            $partyId   = null;
         } else {
-            $creditId = $this->ensureAccount($orgId, '2000', 'Accounts Payable', 'liability', 'credit', 'ap');
+            $creditId  = $this->ensureAccount($orgId, '2000', 'Accounts Payable', 'liability', 'credit', 'ap');
             $partyType = 'supplier';
-            $partyId = $supplierId;
+            $partyId   = $supplierId;
         }
 
         $absAmt = abs($totalCost);
-        $lines = $totalCost > 0
+        $lines  = $totalCost > 0
             ? [
                 ['account_id' => $invId, 'debit' => $absAmt, 'credit' => 0, 'memo' => 'Inventory received ' . $ref],
                 ['account_id' => $creditId, 'debit' => 0, 'credit' => $absAmt, 'memo' => 'Stock receipt ' . $ref, 'party_type' => $partyType, 'party_id' => $partyId],
@@ -669,7 +673,7 @@ class AccountingPostingService
 
     public function reverseReceivingPosting(int $receivingId, int $employeeId, string $reason = 'Receiving deleted'): int
     {
-        $orgId = TenantContext::getOrganizationId();
+        $orgId      = TenantContext::getOrganizationId();
         $originalId = $this->findBySource($orgId, 'receiving', $receivingId);
         if ($originalId < 1) {
             return -1;
@@ -689,7 +693,7 @@ class AccountingPostingService
             return -1;
         }
 
-        $orgId = (int) ($inv['organization_id'] ?? TenantContext::getOrganizationId());
+        $orgId    = (int) ($inv['organization_id'] ?? TenantContext::getOrganizationId());
         $existing = $this->findBySource($orgId, 'po_invoice', $poInvoiceId);
         if ($existing > 0) {
             return $existing;
@@ -700,20 +704,20 @@ class AccountingPostingService
             return -1;
         }
 
-        $apId = $this->ensureAccount($orgId, '2000', 'Accounts Payable', 'liability', 'credit', 'ap');
+        $apId              = $this->ensureAccount($orgId, '2000', 'Accounts Payable', 'liability', 'credit', 'ap');
         $hasGrniReceivings = $this->db->table('receivings')
             ->where('purchase_order_id', (int) $inv['purchase_order_id'])
             ->countAllResults() > 0;
 
-        $ref = (string) ($inv['invoice_number'] ?: ('POINV-' . $poInvoiceId));
+        $ref        = (string) ($inv['invoice_number'] ?: ('POINV-' . $poInvoiceId));
         $supplierId = (int) ($inv['supplier_id'] ?? 0);
-        $lines = [];
+        $lines      = [];
 
         if ($hasGrniReceivings) {
-            $grniId = $this->ensureAccount($orgId, '1210', 'Goods Received Not Invoiced (GRNI)', 'liability', 'credit');
+            $grniId        = $this->ensureAccount($orgId, '1210', 'Goods Received Not Invoiced (GRNI)', 'liability', 'credit');
             $receivedValue = round((float) ($inv['received_value'] ?? $amount), 4);
-            $variance = round($amount - $receivedValue, 4);
-            $lines[] = ['account_id' => $grniId, 'debit' => $receivedValue > 0 ? $receivedValue : $amount, 'credit' => 0, 'memo' => 'Clear GRNI ' . $ref];
+            $variance      = round($amount - $receivedValue, 4);
+            $lines[]       = ['account_id' => $grniId, 'debit' => $receivedValue > 0 ? $receivedValue : $amount, 'credit' => 0, 'memo' => 'Clear GRNI ' . $ref];
             if (abs($variance) > 0.001 && $receivedValue > 0) {
                 $varId = $this->ensureAccount($orgId, '5200', 'Purchase Price Variance', 'expense', 'debit');
                 if ($variance > 0) {
@@ -724,7 +728,7 @@ class AccountingPostingService
             }
         } else {
             $invAccId = $this->ensureAccount($orgId, '1200', 'Merchandise Inventory', 'asset', 'debit', 'inventory');
-            $lines[] = ['account_id' => $invAccId, 'debit' => $amount, 'credit' => 0, 'memo' => 'Supplier bill ' . $ref];
+            $lines[]  = ['account_id' => $invAccId, 'debit' => $amount, 'credit' => 0, 'memo' => 'Supplier bill ' . $ref];
         }
 
         $lines[] = ['account_id' => $apId, 'debit' => 0, 'credit' => $amount, 'memo' => 'AP bill ' . $ref, 'party_type' => 'supplier', 'party_id' => $supplierId];
@@ -763,16 +767,16 @@ class AccountingPostingService
             return -1;
         }
 
-        $orgId = (int) ($inv['organization_id'] ?? TenantContext::getOrganizationId());
+        $orgId    = (int) ($inv['organization_id'] ?? TenantContext::getOrganizationId());
         $existing = $this->findBySource($orgId, 'po_payment', $paymentId);
         if ($existing > 0) {
             return $existing;
         }
 
         $glAccountId = $this->resolveCashBankGlAccountId($orgId, $cashAccountId, $method);
-        $apId = $this->ensureAccount($orgId, '2000', 'Accounts Payable', 'liability', 'credit', 'ap');
-        $ref = (string) ($inv['invoice_number'] ?: ('POINV-' . $invoiceId));
-        $supplierId = (int) ($inv['supplier_id'] ?? 0);
+        $apId        = $this->ensureAccount($orgId, '2000', 'Accounts Payable', 'liability', 'credit', 'ap');
+        $ref         = (string) ($inv['invoice_number'] ?: ('POINV-' . $invoiceId));
+        $supplierId  = (int) ($inv['supplier_id'] ?? 0);
 
         $jeId = $this->postBalancedJournal([
             'organization_id' => $orgId,
@@ -810,7 +814,7 @@ class AccountingPostingService
             return -1;
         }
 
-        $orgId = (int) ($expense['organization_id'] ?? TenantContext::getOrganizationId());
+        $orgId    = (int) ($expense['organization_id'] ?? TenantContext::getOrganizationId());
         $existing = $this->findBySource($orgId, 'expense', $expenseId);
         if ($existing > 0) {
             return $existing;
@@ -823,8 +827,8 @@ class AccountingPostingService
             return -1;
         }
 
-        $expAccId = $this->ensureAccount($orgId, '6000', 'Operating Expenses', 'expense', 'debit');
-        $payType  = strtolower(trim((string) ($expense['payment_type'] ?? '')));
+        $expAccId   = $this->ensureAccount($orgId, '6000', 'Operating Expenses', 'expense', 'debit');
+        $payType    = strtolower(trim((string) ($expense['payment_type'] ?? '')));
         $supplierId = ! empty($expense['supplier_id']) ? (int) $expense['supplier_id'] : null;
         $cashAccId  = ! empty($expense['cash_account_id']) ? (int) $expense['cash_account_id'] : null;
 
@@ -854,7 +858,7 @@ class AccountingPostingService
         ];
         if ($taxAmount > 0.001 && $netAmount > 0) {
             $inputTaxId = $this->ensureAccount($orgId, '2110', 'Input VAT / Recoverable Tax', 'asset', 'debit');
-            $lines[] = ['account_id' => $inputTaxId, 'debit' => $taxAmount, 'credit' => 0, 'memo' => 'Input tax ' . $ref];
+            $lines[]    = ['account_id' => $inputTaxId, 'debit' => $taxAmount, 'credit' => 0, 'memo' => 'Input tax ' . $ref];
         }
         $lines[] = ['account_id' => $creditId, 'debit' => 0, 'credit' => $total, 'memo' => 'Expense settlement ' . $ref, 'party_type' => $partyType, 'party_id' => $partyId];
 
@@ -887,7 +891,7 @@ class AccountingPostingService
 
     public function reverseExpensePosting(int $expenseId, int $employeeId): int
     {
-        $orgId = TenantContext::getOrganizationId();
+        $orgId      = TenantContext::getOrganizationId();
         $originalId = $this->findBySource($orgId, 'expense', $expenseId);
         if ($originalId < 1) {
             return -1;
@@ -947,7 +951,7 @@ class AccountingPostingService
             return -1;
         }
 
-        $orgId = TenantContext::getOrganizationId();
+        $orgId    = TenantContext::getOrganizationId();
         $existing = $this->findBySource($orgId, 'payroll_run', $runId);
         if ($existing > 0) {
             return $existing;
@@ -984,7 +988,7 @@ class AccountingPostingService
             return -1;
         }
 
-        $orgId = TenantContext::getOrganizationId();
+        $orgId    = TenantContext::getOrganizationId();
         $existing = $this->findBySource($orgId, 'debit_note', $debitNoteId);
         if ($existing > 0) {
             return $existing;
@@ -1013,7 +1017,7 @@ class AccountingPostingService
                 ['account_id' => $revId, 'debit' => 0, 'credit' => $charge > 0 ? $charge : $total, 'memo' => 'Debit note charge ' . $ref],
             ];
             if ($tax > 0.001 && $charge > 0) {
-                $taxId = $this->ensureAccount($orgId, '2100', 'Sales Tax Payable', 'liability', 'credit', 'tax');
+                $taxId   = $this->ensureAccount($orgId, '2100', 'Sales Tax Payable', 'liability', 'credit', 'tax');
                 $lines[] = ['account_id' => $taxId, 'debit' => 0, 'credit' => $tax, 'memo' => 'Output tax ' . $ref];
             }
         }
@@ -1056,13 +1060,14 @@ class AccountingPostingService
             return -1;
         }
 
-        $totalDebit = 0.0;
+        $totalDebit  = 0.0;
         $totalCredit = 0.0;
-        $cleanLines = [];
+        $cleanLines  = [];
+
         foreach ($lines as $line) {
             $accountId = (int) ($line['account_id'] ?? 0);
-            $debit = round((float) ($line['debit'] ?? 0), 4);
-            $credit = round((float) ($line['credit'] ?? 0), 4);
+            $debit     = round((float) ($line['debit'] ?? 0), 4);
+            $credit    = round((float) ($line['credit'] ?? 0), 4);
             if ($accountId < 1 || ($debit <= 0 && $credit <= 0)) {
                 continue;
             }
@@ -1087,8 +1092,8 @@ class AccountingPostingService
             return -1;
         }
 
-        $periodId = $this->resolvePeriodId($orgId, $entryDate);
-        $now = date('Y-m-d H:i:s');
+        $periodId   = $this->resolvePeriodId($orgId, $entryDate);
+        $now        = date('Y-m-d H:i:s');
         $tempNumber = 'JE-TMP-' . uniqid('', true);
 
         $header = [
@@ -1116,6 +1121,7 @@ class AccountingPostingService
             'reversal_reason'      => $payload['reversal_reason'] ?? null,
             'posted_at'            => ($header['status'] === 'posted') ? $now : null,
         ];
+
         foreach ($ext as $col => $val) {
             if ($this->db->fieldExists($col, 'journal_entries')) {
                 $header[$col] = $val;
@@ -1139,6 +1145,7 @@ class AccountingPostingService
                 'credit'           => $line['credit'],
                 'memo'             => $line['memo'],
             ];
+
             foreach (['organization_id', 'cost_centre_id', 'department_id', 'party_type', 'party_id', 'base_debit', 'base_credit'] as $col) {
                 if ($this->db->fieldExists($col, 'journal_entry_lines')) {
                     $row[$col] = $line[$col];
@@ -1171,6 +1178,7 @@ class AccountingPostingService
         }
 
         $revLines = [];
+
         foreach ($origLines as $ol) {
             $revLines[] = [
                 'account_id'     => (int) $ol['account_id'],
@@ -1185,7 +1193,7 @@ class AccountingPostingService
         }
 
         $revDate = $reversalDate ?: date('Y-m-d');
-        $revId = $this->postBalancedJournal([
+        $revId   = $this->postBalancedJournal([
             'organization_id'      => $organizationId,
             'entry_date'           => $revDate,
             'description'          => 'Reversal of ' . ($original['entry_number'] ?? ('#' . $journalEntryId)) . ' (' . $reason . ')',
@@ -1273,8 +1281,8 @@ class AccountingPostingService
             ->where('b.start_date <=', $date)
             ->where('b.end_date >=', $date)
             ->groupStart()
-                ->where('bl.account_id', $accountId)
-                ->orWhere('bl.account_id IS NULL', null, false)
+            ->where('bl.account_id', $accountId)
+            ->orWhere('bl.account_id IS NULL', null, false)
             ->groupEnd()
             ->get()
             ->getResultArray();
@@ -1378,13 +1386,13 @@ class AccountingPostingService
         }
 
         $invoiceId = (int) $invoice['invoice_id'];
-        $exists = $this->db->table('supplier_payment_schedules')->where('po_invoice_id', $invoiceId)->countAllResults();
+        $exists    = $this->db->table('supplier_payment_schedules')->where('po_invoice_id', $invoiceId)->countAllResults();
         if ($exists > 0) {
             return;
         }
 
-        $invDate = (string) ($invoice['invoice_date'] ?: date('Y-m-d'));
-        $dueDate = (string) (! empty($invoice['due_date']) ? $invoice['due_date'] : date('Y-m-d', strtotime($invDate . ' +30 days')));
+        $invDate   = (string) ($invoice['invoice_date'] ?: date('Y-m-d'));
+        $dueDate   = (string) (! empty($invoice['due_date']) ? $invoice['due_date'] : date('Y-m-d', strtotime($invDate . ' +30 days')));
         $amountDue = round((float) $invoice['invoice_amount'] - (float) ($invoice['paid_amount'] ?? 0), 4);
         if ($amountDue <= 0) {
             return;

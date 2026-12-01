@@ -12,25 +12,23 @@ use CodeIgniter\Session\Session;
  *
  * @property employee employee
  * @property item item
- * @property session session
- *
+ * @property Session session
  */
 class Stock_location extends Model
 {
     use TenantScopedTrait;
 
-    protected $table = 'stock_locations';
-    protected $primaryKey = 'location_id';
+    protected $table            = 'stock_locations';
+    protected $primaryKey       = 'location_id';
     protected $useAutoIncrement = true;
-    protected $useSoftDeletes = false;
-    protected $allowedFields = [
+    protected $useSoftDeletes   = false;
+    protected $allowedFields    = [
         'location_name',
         'deleted',
         'is_default',
         'sort_order',
         'organization_id',
     ];
-
     private Session $session;
     private Employee $employee;
 
@@ -41,21 +39,14 @@ class Stock_location extends Model
         $this->session = session();
     }
 
-    /**
-     * @param int $location_id
-     * @return bool
-     */
     public function exists(int $location_id = NEW_ENTRY): bool
     {
         $builder = $this->db->table('stock_locations');
         $builder->where('location_id', $location_id);
 
-        return ($builder->get()->getNumRows() >= 1);
+        return $builder->get()->getNumRows() >= 1;
     }
 
-    /**
-     * @return ResultInterface
-     */
     public function getAll(): ResultInterface
     {
         $builder = $this->db->table('stock_locations');
@@ -66,10 +57,6 @@ class Stock_location extends Model
         return $builder->get();
     }
 
-    /**
-     * @param string $moduleId
-     * @return ResultInterface
-     */
     public function getUndeletedAll(string $moduleId = 'items'): ResultInterface
     {
         $builder = $this->db->table('stock_locations');
@@ -84,10 +71,6 @@ class Stock_location extends Model
         return $builder->get();
     }
 
-    /**
-     * @param string $module_id
-     * @return bool
-     */
     public function showLocations(string $module_id = 'items'): bool
     {
         $stockLocations = $this->get_allowed_locations($module_id);
@@ -95,21 +78,14 @@ class Stock_location extends Model
         return count($stockLocations) > 1;
     }
 
-    /**
-     * @return bool
-     */
     public function multipleLocations(): bool
     {
         return $this->getAll()->getNumRows() > 1;
     }
 
-    /**
-     * @param string $module_id
-     * @return array
-     */
     public function get_allowed_locations(string $module_id = 'items'): array
     {
-        $stock = $this->getUndeletedAll($module_id)->getResultArray();
+        $stock          = $this->getUndeletedAll($module_id)->getResultArray();
         $stockLocations = [];
 
         foreach ($stock as $locationData) {
@@ -119,11 +95,6 @@ class Stock_location extends Model
         return $stockLocations;
     }
 
-    /**
-     * @param int $location_id
-     * @param string $module_id
-     * @return bool
-     */
     public function is_allowed_location(int $location_id, string $module_id = 'items'): bool
     {
         $builder = $this->db->table('stock_locations');
@@ -134,13 +105,9 @@ class Stock_location extends Model
         $builder->where('stock_locations.location_id', $location_id);
         $builder->where('deleted', 0);
 
-        return ($builder->get()->getNumRows() == 1);    // TODO: ===
+        return $builder->get()->getNumRows() === 1;    // TODO: ===
     }
 
-    /**
-     * @param string $moduleId
-     * @return int|null
-     */
     public function getDefaultLocationId(string $moduleId = 'items'): ?int
     {
         $builder = $this->db->table('stock_locations');
@@ -160,8 +127,6 @@ class Stock_location extends Model
 
     /**
      * Marks a single stock location as the default, clearing the flag on all others.
-     * @param int $locationId
-     * @return bool
      */
     public function setDefaultLocation(int $locationId): bool
     {
@@ -201,7 +166,7 @@ class Stock_location extends Model
             return true;
         }
 
-        $table = $this->db->prefixTable('stock_locations');
+        $table      = $this->db->prefixTable('stock_locations');
         $tempOffset = count($orderedLocationIds);
 
         $this->db->transStart();
@@ -214,15 +179,9 @@ class Stock_location extends Model
         return $this->db->transStatus();
     }
 
-    /**
-     * @param string $table
-     * @param array $orderedLocationIds
-     * @param int $offset
-     * @return void
-     */
     private function runSortOrderCaseUpdate(string $table, array $orderedLocationIds, int $offset): void
     {
-        $caseSql = 'CASE location_id';
+        $caseSql  = 'CASE location_id';
         $bindings = [];
 
         foreach ($orderedLocationIds as $index => $locationId) {
@@ -234,18 +193,14 @@ class Stock_location extends Model
         $caseSql .= ' END';
 
         $placeholders = implode(',', array_fill(0, count($orderedLocationIds), '?'));
-        $bindings = array_merge($bindings, $orderedLocationIds);
+        $bindings     = array_merge($bindings, $orderedLocationIds);
 
         $this->db->query(
-            "UPDATE $table SET sort_order = $caseSql WHERE location_id IN ($placeholders)",
-            $bindings
+            "UPDATE {$table} SET sort_order = {$caseSql} WHERE location_id IN ({$placeholders})",
+            $bindings,
         );
     }
 
-    /**
-     * @param int $location_id
-     * @return string
-     */
     public function getLocationName(int $location_id): string
     {
         $builder = $this->db->table('stock_locations');
@@ -254,28 +209,23 @@ class Stock_location extends Model
         return $builder->get()->getRow()->location_name;
     }
 
-    /**
-     * @param array $locationData
-     * @param int $locationId
-     * @return bool
-     */
     public function saveValue(array &$locationData, int $locationId): bool
     {
         $locationName = $locationData['location_name'];
 
         $locationDataToSave = ['location_name' => $locationName, 'deleted' => 0];
 
-        if (!$this->exists($locationId)) {
+        if (! $this->exists($locationId)) {
             $table = $this->db->prefixTable('stock_locations');
 
             $this->db->transStart();
 
-            $row = $this->db->query("SELECT COUNT(*) AS count FROM $table WHERE deleted = 0 FOR UPDATE")->getRow();
+            $row                              = $this->db->query("SELECT COUNT(*) AS count FROM {$table} WHERE deleted = 0 FOR UPDATE")->getRow();
             $locationDataToSave['sort_order'] = (int) $row->count;
 
             $builder = $this->db->table('stock_locations');
             $builder->insert($locationDataToSave);
-            $locationId = $this->db->insertID();
+            $locationId                  = $this->db->insertID();
             $locationData['location_id'] = $locationId;
 
             $this->_insert_new_permission('items', $locationId, $locationName);    // TODO: need to refactor out the hungarian notation.
@@ -283,15 +233,15 @@ class Stock_location extends Model
             $this->_insert_new_permission('receivings', $locationId, $locationName);
 
             // Insert quantities for existing items
-            $item = model(Item::class);
+            $item    = model(Item::class);
             $builder = $this->db->table('item_quantities');
-            $items = $item->get_all();
+            $items   = $item->get_all();
 
             foreach ($items->getResultArray() as $item) {
                 $quantityData = [
                     'item_id'     => $item['item_id'],
                     'location_id' => $locationId,
-                    'quantity'    => 0
+                    'quantity'    => 0,
                 ];
                 $builder->insert($quantityData);
             }
@@ -303,7 +253,7 @@ class Stock_location extends Model
 
         $originalLocationName = $this->getLocationName($locationId);
 
-        if ($originalLocationName != $locationName) {
+        if ($originalLocationName !== $locationName) {
             $builder = $this->db->table('permissions');
             $builder->delete(['location_id' => $locationId]);
 
@@ -318,23 +268,17 @@ class Stock_location extends Model
         return $builder->update($locationDataToSave);
     }
 
-    /**
-     * @param string $module
-     * @param int $location_id
-     * @param string $location_name
-     * @return void
-     */
     private function _insert_new_permission(string $module, int $location_id, string $location_name): void    // TODO: refactor out hungarian notation
     {
         // Insert new permission for stock location
-        $permission_id = $module . '_' . str_replace(' ', '_', $location_name);    // TODO: String interpolation
+        $permission_id   = $module . '_' . str_replace(' ', '_', $location_name);    // TODO: String interpolation
         $permission_data = ['permission_id' => $permission_id, 'module_id' => $module, 'location_id' => $location_id];
 
         $builder = $this->db->table('permissions');
         $builder->insert($permission_data);
 
         // Insert grants for new permission
-        $employee = model(Employee::class);
+        $employee  = model(Employee::class);
         $employees = $employee->get_all();
 
         $builder = $this->db->table('grants');
@@ -353,9 +297,8 @@ class Stock_location extends Model
 
     /**
      * Deletes one item
+     *
      * @param int|null $locationId
-     * @param bool $purge
-     * @return bool
      */
     public function delete($locationId = null, bool $purge = false): bool
     {
@@ -378,10 +321,10 @@ class Stock_location extends Model
                 ->orderBy('sort_order', 'ASC')
                 ->get()
                 ->getResultArray(),
-            'location_id'
+            'location_id',
         );
 
-        if (!empty($remainingIds)) {
+        if (! empty($remainingIds)) {
             $this->runSortOrderCaseUpdate($table, $remainingIds, count($remainingIds) + 1);
             $this->runSortOrderCaseUpdate($table, $remainingIds, 0);
         }

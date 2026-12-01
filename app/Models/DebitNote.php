@@ -3,10 +3,8 @@
 namespace App\Models;
 
 use App\Libraries\AccountingPostingService;
-use CodeIgniter\Database\ResultInterface;
 use CodeIgniter\Model;
 use Config\OSPOS;
-use DateTimeImmutable;
 use Exception;
 
 /**
@@ -14,11 +12,11 @@ use Exception;
  */
 class DebitNote extends Model
 {
-    protected $table = 'debit_notes';
-    protected $primaryKey = 'debit_note_id';
+    protected $table            = 'debit_notes';
+    protected $primaryKey       = 'debit_note_id';
     protected $useAutoIncrement = true;
-    protected $useSoftDeletes = false;
-    protected $allowedFields = [
+    protected $useSoftDeletes   = false;
+    protected $allowedFields    = [
         'debit_note_number',
         'customer_id',
         'supplier_id',
@@ -42,7 +40,7 @@ class DebitNote extends Model
         'updated_at',
         'created_by',
         'updated_by',
-        'deleted'
+        'deleted',
     ];
 
     public function __construct()
@@ -66,9 +64,9 @@ class DebitNote extends Model
         $result = $builder->get()->getRow();
 
         if ($result) {
-            $result->customer_name = $result->customer->first_name && $result->customer->last_name ? $result->customer->first_name . ' ' . $result->customer->last_name : '';
-            $result->supplier_name = $result->supplier->first_name && $result->supplier->last_name ? $result->supplier->first_name . ' ' . $result->supplier->last_name : '';
-            $result->approver_name = $result->approver->first_name && $result->approver->last_name ? $result->approver->first_name . ' ' . $result->approver->last_name : '';
+            $result->customer_name   = $result->customer->first_name && $result->customer->last_name ? $result->customer->first_name . ' ' . $result->customer->last_name : '';
+            $result->supplier_name   = $result->supplier->first_name && $result->supplier->last_name ? $result->supplier->first_name . ' ' . $result->supplier->last_name : '';
+            $result->approver_name   = $result->approver->first_name && $result->approver->last_name ? $result->approver->first_name . ' ' . $result->approver->last_name : '';
             $result->created_by_name = $result->createdBy->first_name && $result->createdBy->last_name ? $result->createdBy->first_name . ' ' . $result->createdBy->last_name : '';
         }
 
@@ -86,8 +84,8 @@ class DebitNote extends Model
         $builder->select('COUNT(debit_note_id) + 1 AS next_number');
         $builder->where('debit_note_number LIKE', 'DBN-' . $year . '-%');
 
-        $result = $builder->get()->getRow();
-        $nextNumber = (int)$result->next_number;
+        $result     = $builder->get()->getRow();
+        $nextNumber = (int) $result->next_number;
 
         return 'DBN-' . $year . '-' . str_pad($nextNumber, 3, '0', STR_PAD_LEFT);
     }
@@ -97,9 +95,9 @@ class DebitNote extends Model
      */
     public function generate_unique_debit_note_number(): string
     {
-        $year = date('Y');
+        $year        = date('Y');
         $maxAttempts = 10;
-        $attempts = 0;
+        $attempts    = 0;
 
         while ($attempts < $maxAttempts) {
             $debitNoteNumber = $this->get_next_debit_note_number($year);
@@ -127,11 +125,11 @@ class DebitNote extends Model
         $this->db->transStart();
 
         $debitNoteData['created_at'] = date('Y-m-d H:i:s');
-        $debitNoteData['debit_note_date'] = $debitNoteData['debit_note_date'] ?? date('Y-m-d');
+        $debitNoteData['debit_note_date'] ??= date('Y-m-d');
 
         // Auto-calculate tax and total if not provided
-        if (isset($debitNoteData['unit_price']) && isset($debitNoteData['quantity'])) {
-            $subtotal = $debitNoteData['unit_price'] * $debitNoteData['quantity'];
+        if (isset($debitNoteData['unit_price'], $debitNoteData['quantity'])) {
+            $subtotal                           = $debitNoteData['unit_price'] * $debitNoteData['quantity'];
             $debitNoteData['additional_charge'] = $subtotal;
         }
 
@@ -145,12 +143,13 @@ class DebitNote extends Model
             $builder->where('debit_note_id', $debitNoteData['debit_note_id']);
             $builder->update($debitNoteData);
         } else {
-            if (!isset($debitNoteData['debit_note_number'])) {
+            if (! isset($debitNoteData['debit_note_number'])) {
                 $debitNoteData['debit_note_number'] = $this->generate_unique_debit_note_number();
             }
             $success = $builder->insert($debitNoteData);
             if ($success === false) {
                 $this->db->transRollback();
+
                 return -1;
             }
         }
@@ -165,7 +164,7 @@ class DebitNote extends Model
      */
     public function get_debit_notes_list(array $filters): array
     {
-        $config = config(OSPOS::class)->settings;
+        $config   = config(OSPOS::class)->settings;
         $decimals = totals_decimals();
 
         $builder = $this->db->table('debit_notes AS dn');
@@ -173,20 +172,20 @@ class DebitNote extends Model
         $builder->join('people AS customer', 'dn.customer_id = customer.person_id', 'LEFT');
         $builder->join('people AS supplier', 'dn.supplier_id = supplier.person_id', 'LEFT');
 
-        if (!empty($filters['start_date']) && !empty($filters['end_date'])) {
+        if (! empty($filters['start_date']) && ! empty($filters['end_date'])) {
             $where = 'dn.debit_note_date BETWEEN ' . $this->db->escape($filters['start_date']) . ' AND ' . $this->db->escape($filters['end_date']);
             $builder->where($where);
         }
 
-        if (!empty($filters['customer_id'])) {
+        if (! empty($filters['customer_id'])) {
             $builder->where('dn.customer_id', $filters['customer_id']);
         }
 
-        if (!empty($filters['supplier_id'])) {
+        if (! empty($filters['supplier_id'])) {
             $builder->where('dn.supplier_id', $filters['supplier_id']);
         }
 
-        if (!empty($filters['status'])) {
+        if (! empty($filters['status'])) {
             $builder->where('dn.status', $filters['status']);
         }
 
@@ -315,7 +314,7 @@ class DebitNote extends Model
      */
     public function search(string $search): array
     {
-        $config = config(OSPOS::class)->settings;
+        $config   = config(OSPOS::class)->settings;
         $decimals = totals_decimals();
 
         $builder = $this->db->table('debit_notes AS dn');

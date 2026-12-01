@@ -10,7 +10,7 @@ class AddQuotationDetails extends Migration
     {
         $row = $this->db->query(
             'SELECT COUNT(*) AS cnt FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?',
-            [$this->db->database, $table, $column]
+            [$this->db->database, $table, $column],
         )->getRow();
 
         return (int) $row->cnt > 0;

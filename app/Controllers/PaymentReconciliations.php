@@ -17,7 +17,7 @@ class PaymentReconciliations extends Secure_Controller
         parent::__construct('reports', 'reports_payments');
 
         $this->reconciliation = model(PaymentReconciliation::class);
-        $this->stockLocation = model(Stock_location::class);
+        $this->stockLocation  = model(Stock_location::class);
     }
 
     public function getIndex(): string
@@ -40,18 +40,17 @@ class PaymentReconciliations extends Secure_Controller
     }
 
     /**
-     * @param int $data_item_id
      * @return false
      */
     public function postSave(int $data_item_id = -1): ResponseInterface
     {
-        $businessDate = (string) $this->request->getPost('business_date');
-        $locationId = (int) $this->request->getPost('location_id');
-        $paymentType = (string) $this->request->getPost('payment_type', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
-        $collectedRaw = trim((string) $this->request->getPost('collected_amount'));
+        $businessDate    = (string) $this->request->getPost('business_date');
+        $locationId      = (int) $this->request->getPost('location_id');
+        $paymentType     = (string) $this->request->getPost('payment_type', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+        $collectedRaw    = trim((string) $this->request->getPost('collected_amount'));
         $collectedAmount = parse_decimals($collectedRaw);
-        $note = trim((string) $this->request->getPost('note', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
-        $paymentTypes = array_values(array_diff(array_values(get_payment_options()), [lang('Sales.due')]));
+        $note            = trim((string) $this->request->getPost('note', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
+        $paymentTypes    = array_values(array_diff(array_values(get_payment_options()), [lang('Sales.due')]));
 
         if (
             ! $this->isValidDate($businessDate)
@@ -66,8 +65,9 @@ class PaymentReconciliations extends Secure_Controller
             return redirect()->to('payment_reconciliation?business_date=' . rawurlencode($businessDate));
         }
 
-        $expectedRows = $this->reconciliation->getDailySummary($businessDate, [$locationId]);
+        $expectedRows   = $this->reconciliation->getDailySummary($businessDate, [$locationId]);
         $expectedAmount = null;
+
         foreach ($expectedRows as $row) {
             if ($row['payment_type'] === $paymentType) {
                 $expectedAmount = (float) $row['expected_amount'];
@@ -95,7 +95,7 @@ class PaymentReconciliations extends Secure_Controller
             $expectedAmount,
             (float) $collectedAmount,
             $note === '' ? null : $note,
-            $employeeId
+            $employeeId,
         );
 
         $this->session->setFlashdata($saved ? 'success' : 'error', lang($saved ? 'Reports.reconciliation_saved' : 'Reports.reconciliation_save_failed'));

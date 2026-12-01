@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'company_code'                  => '',
     'gcaptcha'                      => 'Ja nisam robot.',
     'go'                            => 'Idi',
     'initialization_message'        => '',
@@ -8,6 +9,7 @@ return [
     'initialize'                    => '',
     'invalid_gcaptcha'              => 'Molimo potvrdite da niste robot.',
     'invalid_installation'          => 'Instalacija nije ispravna, provjerite vašu php.ini datoteku.',
+    'invalid_phone_and_password'    => '',
     'invalid_username_and_password' => 'Pogrešno korisničko ime i/ili lozinka.',
     'login'                         => 'Prijava',
     'logout'                        => 'Odjava',
@@ -24,6 +26,7 @@ return [
     'migration_required'            => '',
     'migration_running'             => '',
     'password'                      => 'Lozinka',
+    'required_phone_number'         => '',
     'required_username'             => '',
     'too_many_attempts'             => 'Previše pokušaja. Molimo pričekajte trenutak i pokušajte ponovo.',
     'username'                      => 'Korisničko ime',

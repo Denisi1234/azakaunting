@@ -17,10 +17,10 @@ class PurchaseRequisition extends Model
         'completed',
     ];
 
-    protected $table = 'purchase_requisitions';
-    protected $primaryKey = 'requisition_id';
+    protected $table            = 'purchase_requisitions';
+    protected $primaryKey       = 'requisition_id';
     protected $useAutoIncrement = true;
-    protected $allowedFields = [
+    protected $allowedFields    = [
         'organization_id',
         'request_id',
         'requester_id',

@@ -64,7 +64,7 @@ class Projects extends Secure_Controller
                         'task_count'     => 0,
                     ];
                 }
-                $taskStatsByProj[$pid]['hours']      += $hours;
+                $taskStatsByProj[$pid]['hours'] += $hours;
                 $taskStatsByProj[$pid]['labor_cost'] += $cost;
                 $taskStatsByProj[$pid]['task_count']++;
 
@@ -110,7 +110,7 @@ class Projects extends Secure_Controller
                 ->getResultArray();
 
             foreach ($projectExpenses as $expense) {
-                $pid = (int) $expense['project_id'];
+                $pid                      = (int) $expense['project_id'];
                 $expenseStatsByProj[$pid] = ($expenseStatsByProj[$pid] ?? 0.0) + (float) ($expense['amount'] ?? 0);
             }
         }
@@ -156,10 +156,10 @@ class Projects extends Secure_Controller
             $proj['margin_pct']     = $budget > 0 ? round((($budget - $actualSpend) / $budget) * 100, 1) : 0.0;
             $proj['is_overdue']     = $isOverdue;
 
-            $totalBudget      += $budget;
+            $totalBudget += $budget;
             $totalActualSpend += $actualSpend;
             $totalUnbilledVal += $tStats['unbilled_value'];
-            $totalHours       += $tStats['hours'];
+            $totalHours += $tStats['hours'];
             $totalBillableHrs += $tStats['billable_hours'];
 
             if (($proj['status'] ?? '') === 'active') {
@@ -240,7 +240,7 @@ class Projects extends Secure_Controller
                 $rate = (float) ($ts['hourly_rate'] ?? 0);
                 $cost = $hrs * $rate;
                 $totalHours += $hrs;
-                $laborCost  += $cost;
+                $laborCost += $cost;
                 if ((int) ($ts['is_billable'] ?? 0) === 1) {
                     $billableHours += $hrs;
                     if ((int) ($ts['billed'] ?? 0) === 0) {

@@ -12,13 +12,12 @@ class Conversation extends Model
         'group'      => 'Group Discussion',
         'department' => 'Department Channel',
     ];
-
     public const MAX_BODY_LENGTH = 5000;
 
-    protected $table = 'conversations';
-    protected $primaryKey = 'conversation_id';
+    protected $table            = 'conversations';
+    protected $primaryKey       = 'conversation_id';
     protected $useAutoIncrement = true;
-    protected $allowedFields = [
+    protected $allowedFields    = [
         'organization_id',
         'type',
         'title',
@@ -32,7 +31,7 @@ class Conversation extends Model
         'updated_at',
     ];
 
-    public function getOrCreateDirect(int $organizationId, int $personA, int $personB): int|false
+    public function getOrCreateDirect(int $organizationId, int $personA, int $personB): false|int
     {
         if ($personA <= 0 || $personB <= 0 || $personA === $personB) {
             return false;
@@ -42,7 +41,7 @@ class Conversation extends Model
         }
 
         $directKey = min($personA, $personB) . ':' . max($personA, $personB);
-        $existing = $this->asArray()
+        $existing  = $this->asArray()
             ->where('organization_id', $organizationId)
             ->where('type', 'direct')
             ->where('direct_key', $directKey)
@@ -72,7 +71,7 @@ class Conversation extends Model
         return $conversationId;
     }
 
-    public function createGroup(int $organizationId, int $createdBy, string $title, array $memberIds, ?string $description = null): int|false
+    public function createGroup(int $organizationId, int $createdBy, string $title, array $memberIds, ?string $description = null): false|int
     {
         $cleanTitle = trim($title);
         if ($createdBy <= 0 || $cleanTitle === '') {
@@ -81,7 +80,7 @@ class Conversation extends Model
 
         $members = array_filter(
             array_unique(array_map('intval', $memberIds)),
-            fn (int $id): bool => $id > 0 && $id !== $createdBy && $this->isOrganizationMember($organizationId, $id)
+            fn (int $id): bool => $id > 0 && $id !== $createdBy && $this->isOrganizationMember($organizationId, $id),
         );
         if ($members === []) {
             return false;
@@ -115,13 +114,13 @@ class Conversation extends Model
             'info',
             'communications?conversation_id=' . $conversationId,
             'conversation',
-            $conversationId
+            $conversationId,
         );
 
         return $conversationId;
     }
 
-    public function getOrCreateDepartmentChannel(int $organizationId, int $departmentId, int $actorId): int|false
+    public function getOrCreateDepartmentChannel(int $organizationId, int $departmentId, int $actorId): false|int
     {
         $department = $this->db->table('departments')
             ->where('organization_id', $organizationId)
@@ -205,7 +204,7 @@ class Conversation extends Model
 
         $newIds = array_filter(
             array_unique(array_map('intval', $personIds)),
-            fn (int $id): bool => $id > 0 && ! $this->isParticipant($organizationId, $conversationId, $id) && $this->isOrganizationMember($organizationId, $id)
+            fn (int $id): bool => $id > 0 && ! $this->isParticipant($organizationId, $conversationId, $id) && $this->isOrganizationMember($organizationId, $id),
         );
         if ($newIds === []) {
             return 0;
@@ -225,7 +224,7 @@ class Conversation extends Model
             'info',
             'communications?conversation_id=' . $conversationId,
             'conversation',
-            $conversationId
+            $conversationId,
         );
 
         return count($newIds);
@@ -274,7 +273,7 @@ class Conversation extends Model
             ->countAllResults() > 0;
     }
 
-    public function postMessage(int $organizationId, int $conversationId, int $senderId, string $body, ?int $parentMessageId = null): int|false
+    public function postMessage(int $organizationId, int $conversationId, int $senderId, string $body, ?int $parentMessageId = null): false|int
     {
         $text = trim($body);
         if ($text === '' || mb_strlen($text) > self::MAX_BODY_LENGTH) {
@@ -323,12 +322,12 @@ class Conversation extends Model
             ->getResultArray();
 
         $recipientIds = array_map('intval', array_column($recipients, 'person_id'));
-        $mentioned = array_intersect($this->communication()->resolveMentions($organizationId, $text), $this->getParticipantIds($conversationId));
-        $senderName = $this->communication()->personName($senderId);
-        $headline = $conversation['type'] === 'direct'
+        $mentioned    = array_intersect($this->communication()->resolveMentions($organizationId, $text), $this->getParticipantIds($conversationId));
+        $senderName   = $this->communication()->personName($senderId);
+        $headline     = $conversation['type'] === 'direct'
             ? 'New message from ' . $senderName
             : sprintf('%s in %s', $senderName, $conversation['title'] ?: self::TYPES[$conversation['type']]);
-        $link = 'communications?conversation_id=' . $conversationId;
+        $link    = 'communications?conversation_id=' . $conversationId;
         $preview = mb_strimwidth($text, 0, 160, '...');
 
         $this->communication()->notifyMany($organizationId, $mentioned, $senderId, 'messages', $senderName . ' mentioned you', $preview, 'warning', $link, 'conversation', $conversationId);
@@ -399,15 +398,15 @@ class Conversation extends Model
             ->getResultArray();
 
         foreach ($rows as &$row) {
-            $conversationId = (int) $row['conversation_id'];
+            $conversationId       = (int) $row['conversation_id'];
             $row['display_title'] = $this->resolveTitle($row, $personId);
-            $row['unread_count'] = $this->db->table('conversation_messages')
+            $row['unread_count']  = $this->db->table('conversation_messages')
                 ->where('conversation_id', $conversationId)
                 ->where('message_id >', (int) $row['last_read_message_id'])
                 ->where('deleted_at IS NULL', null, false)
                 ->groupStart()
-                    ->where('sender_id !=', $personId)
-                    ->orWhere('sender_id IS NULL', null, false)
+                ->where('sender_id !=', $personId)
+                ->orWhere('sender_id IS NULL', null, false)
                 ->groupEnd()
                 ->countAllResults();
 
@@ -435,7 +434,7 @@ class Conversation extends Model
         }
 
         $conversation['display_title'] = $this->resolveTitle($conversation, $personId);
-        $conversation['participants'] = $this->db->table('conversation_participants')
+        $conversation['participants']  = $this->db->table('conversation_participants')
             ->select('conversation_participants.*, people.first_name, people.last_name, people.email')
             ->join('people', 'people.person_id = conversation_participants.person_id', 'left')
             ->where('conversation_participants.conversation_id', $conversationId)
@@ -456,7 +455,7 @@ class Conversation extends Model
             ->getResultArray();
         $conversation['messages'] = array_reverse($messages);
 
-        $me = array_values(array_filter($conversation['participants'], static fn (array $p): bool => (int) $p['person_id'] === $personId));
+        $me                       = array_values(array_filter($conversation['participants'], static fn (array $p): bool => (int) $p['person_id'] === $personId));
         $conversation['is_muted'] = $me !== [] && (int) $me[0]['is_muted'] === 1;
 
         $this->markRead($organizationId, $conversationId, $personId);
@@ -475,7 +474,7 @@ class Conversation extends Model
             . ' JOIN ' . $this->db->prefixTable('conversation_participants') . ' p ON p.conversation_id = m.conversation_id'
             . ' WHERE p.organization_id = ? AND p.person_id = ? AND p.left_at IS NULL AND m.message_id > p.last_read_message_id'
             . ' AND m.deleted_at IS NULL AND (m.sender_id IS NULL OR m.sender_id <> ?)',
-            [$organizationId, $personId, $personId]
+            [$organizationId, $personId, $personId],
         )->getRowArray();
 
         return (int) ($row['total'] ?? 0);
@@ -521,6 +520,7 @@ class Conversation extends Model
     private function addParticipantRows(int $organizationId, int $conversationId, array $personIds, string $role = 'member'): void
     {
         $now = date('Y-m-d H:i:s');
+
         foreach (array_unique(array_map('intval', $personIds)) as $personId) {
             if ($personId <= 0) {
                 continue;
@@ -569,8 +569,8 @@ class Conversation extends Model
         return $this->db->table('people')
             ->where('person_id', $personId)
             ->groupStart()
-                ->where('organization_id', $organizationId)
-                ->orWhere('organization_id IS NULL', null, false)
+            ->where('organization_id', $organizationId)
+            ->orWhere('organization_id IS NULL', null, false)
             ->groupEnd()
             ->countAllResults() > 0;
     }

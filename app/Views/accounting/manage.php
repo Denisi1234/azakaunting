@@ -1,6 +1,17 @@
-﻿<?= view('partial/header') ?>
+<?= view('partial/header') ?>
 
 <style>
+.accounting-nav-tabs {
+    display: flex;
+    flex-wrap: wrap;
+}
+.panel-body {
+    overflow-x: auto;
+}
+.table td.text-right,
+.table th.text-right {
+    white-space: nowrap;
+}
 @media (min-width: 768px) {
     #accounting_period_lock_wrap.collapse {
         display: inline-block !important;
@@ -407,7 +418,7 @@ $isControlsActive   = in_array($active_tab, ['budgets', 'fixed_assets', 'tax_com
                     <small class="text-muted">As of <?= esc($as_of_date) ?></small>
                 </div>
                 <div class="panel-body">
-                    <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-export-types="['json', 'xml', 'csv', 'txt', 'sql', 'excel', 'pdf']" data-pagination="false">
+                    <table class="table table-striped table-hover table-condensed">
                         <tbody>
                             <tr class="info"><td colspan="2"><strong>ASSETS</strong></td></tr>
                             <tr><td>Cash on Hand</td><td class="text-right"><?= to_currency($cash_on_hand) ?></td></tr>
@@ -547,7 +558,7 @@ $isControlsActive   = in_array($active_tab, ['budgets', 'fixed_assets', 'tax_com
                     <small class="text-muted"><?= esc($start_date) ?> to <?= esc($end_date) ?></small>
                 </div>
                 <div class="panel-body">
-                    <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-export-types="['json', 'xml', 'csv', 'txt', 'sql', 'excel', 'pdf']" data-pagination="false">
+                    <table class="table table-striped table-hover table-condensed">
                         <tbody>
                             <tr class="info"><td colspan="2"><strong>1. Cash Flows from Operating Activities</strong></td></tr>
                             <tr><td style="padding-left:30px;">Cash Receipts from Customers</td><td class="text-right"><?= to_currency($cash_flow['receipts_from_customers']) ?></td></tr>

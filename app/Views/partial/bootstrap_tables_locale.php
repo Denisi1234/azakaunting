@@ -1,7 +1,5 @@
 <?php
-/**
- * @var string $controller_name
- */
+/** @var string $controller_name */
 ?>
 
 (function($) {

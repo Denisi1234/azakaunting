@@ -3,10 +3,12 @@
 namespace App\Models;
 
 use App\Libraries\AccessControlService;
+use App\Libraries\LoginPhone;
 use App\Libraries\TenantContext;
 use App\Models\Traits\TenantScopedTrait;
 use CodeIgniter\Database\ResultInterface;
 use CodeIgniter\Session\Session;
+use Config\Services;
 use stdClass;
 
 /**
@@ -19,7 +21,7 @@ class Employee extends Person
     use TenantScopedTrait;
 
     public Session $session;
-    protected $table            = 'Employees';
+    protected $table            = 'employees';
     protected $primaryKey       = 'person_id';
     protected $useAutoIncrement = false;
     protected $useSoftDeletes   = false;
@@ -185,7 +187,7 @@ class Employee extends Person
         if ($personSaved) {
             if ($isNewEmployee) {
                 $employee_data['person_id'] = $employee_id = $person_data['person_id'];
-                $employee_data = $this->withTenantOrganization($employee_data);
+                $employee_data              = $this->withTenantOrganization($employee_data);
                 $success                    = $this->db->table('employees')->insert($employee_data);
             } else {
                 $success = $success && $this->db->table('employees')->where('person_id', $employee_id)->update($employee_data);
@@ -418,7 +420,7 @@ class Employee extends Person
     /**
      * Attempts to log in employee and set session. Returns boolean based on outcome.
      */
-    public function login(string $username, string $password, ?string $tenantCode = null): bool
+    public function login(string $username, string $password, ?string $tenantCode = null, bool $byPhone = false): bool
     {
         $builder = $this->db->table('employees');
         $builder->select('employees.*');
@@ -432,9 +434,27 @@ class Employee extends Person
             }
         }
 
-        $builder->where('employees.username', $username);
+        if ($byPhone) {
+            $phone = LoginPhone::normalize($username);
+            if ($phone === null) {
+                return false;
+            }
+
+            $numbers = [$phone];
+            if (preg_match('/^\+255[67][0-9]{8}$/D', $phone)) {
+                $numbers[] = substr($phone, 1);
+                $numbers[] = '0' . substr($phone, 4);
+            }
+
+            $builder->join('people', 'people.person_id = employees.person_id');
+            $phoneColumn = $this->db->protectIdentifiers('people.phone_number');
+            $builder->whereIn("REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(TRIM({$phoneColumn}), ' ', ''), '-', ''), '(', ''), ')', ''), '.', '')", $numbers);
+        } else {
+            $builder->where('employees.username', $username);
+        }
+
         $builder->where('employees.deleted', 0);
-        $query = $builder->get(1);
+        $query = $builder->get($byPhone ? 2 : 1);
 
         if ($query->getNumRows() === 1) {
             $row = $query->getRow();
@@ -442,13 +462,14 @@ class Employee extends Person
                 return false;
             }
 
-            $orgId = (int) ($row->organization_id ?? 1);
-            $matched = false;
+            $orgId       = (int) ($row->organization_id ?? 1);
+            $matched     = false;
+            $hashVersion = (int) $row->hash_version;
 
-            if ($row->hash_version === '1' && $row->password === md5($password)) {
+            if ($hashVersion === 1 && $row->password === md5($password)) {
                 $passwordHash = password_hash($password, PASSWORD_DEFAULT);
-                $matched = $this->db->table('employees')->where('person_id', $row->person_id)->update(['hash_version' => 2, 'password' => $passwordHash]);
-            } elseif ($row->hash_version === '2' && password_verify($password, $row->password)) {
+                $matched      = $this->db->table('employees')->where('person_id', $row->person_id)->update(['hash_version' => 2, 'password' => $passwordHash]);
+            } elseif ($hashVersion === 2 && password_verify($password, $row->password)) {
                 $matched = true;
             }
 
@@ -489,13 +510,13 @@ class Employee extends Person
     {
         $sessionToken = '';
         if ($this->db->tableExists('user_sessions')) {
-            $request = \Config\Services::request();
+            $request      = Services::request();
             $sessionToken = model(UserSession::class)->recordLogin(
                 $orgId,
                 $accountId,
                 $personId,
                 $request->getIPAddress(),
-                (string) $request->getUserAgent()
+                (string) $request->getUserAgent(),
             );
         }
 

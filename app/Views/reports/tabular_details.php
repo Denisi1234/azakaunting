@@ -2,11 +2,11 @@
 /**
  * @var string $title
  * @var string $subtitle
- * @var array $overall_summary_data
- * @var array $details_data
- * @var array $headers
- * @var array $summary_data
- * @var array $config
+ * @var array  $overall_summary_data
+ * @var array  $details_data
+ * @var array  $headers
+ * @var array  $summary_data
+ * @var array  $config
  */
 ?>
 
@@ -20,7 +20,7 @@
     <div class="pull-left form-inline" role="toolbar">
         <!-- Toggle Button -->
         <button id="toggleCostProfitButton" class="btn btn-default btn-sm print_hide">
-            <?php echo lang('Reports.toggle_cost_and_profit'); ?>
+            <?= lang('Reports.toggle_cost_and_profit'); ?>
         </button>
     </div>
 </div>
@@ -31,7 +31,7 @@
 
 <div id="report_summary">
     <?php foreach ($overall_summary_data as $name => $value) { ?>
-        <div class="summary_row"><?= lang("Reports.$name") . ': ' . esc(to_currency($value)) ?></div>
+        <div class="summary_row"><?= lang("Reports.{$name}") . ': ' . esc(to_currency($value)) ?></div>
     <?php } ?>
 </div>
 
@@ -40,7 +40,7 @@
         <?= view('partial/bootstrap_tables_locale') ?>
 
         const details_data = <?= json_encode(esc($details_data)) ?>;
-        <?php if ($config['customer_reward_enable'] && !empty($details_data_rewards)) { ?>
+        <?php if ($config['customer_reward_enable'] && ! empty($details_data_rewards)) { ?>
             const details_data_rewards = <?= json_encode(esc($details_data_rewards)) ?>;
         <?php } ?>
         <?= view('partial/visibility_js') ?>
@@ -82,7 +82,7 @@
                             /(POS|RECV)\s*/g, '')]
                     });
 
-                    <?php if ($config['customer_reward_enable'] && !empty($details_data_rewards)) { ?>
+                    <?php if ($config['customer_reward_enable'] && ! empty($details_data_rewards)) { ?>
                         $detail.append('<table></table>').find("table").bootstrapTable({
                             columns: <?= transform_headers_readonly(esc($headers['details_rewards'])) ?>,
                             data: details_data_rewards[(!isNaN(row.id) && row.id) || $(row[0] || row.id).text().replace(

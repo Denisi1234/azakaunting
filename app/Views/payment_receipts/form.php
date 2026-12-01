@@ -39,7 +39,7 @@ $selectedStatus        = isset($receipt->status) ? (string) $receipt->status : '
             <div class="form-group">
                 <?= form_label(lang('Payments.payment_date'), 'payment_date', ['class' => 'col-sm-3 control-label']) ?>
                 <div class="col-sm-9">
-                    <?= form_input(['name' => 'payment_date', 'id' => 'payment_date', 'class' => 'form-control', 'type' => 'date', 'value' => isset($receipt->payment_date) ? $receipt->payment_date : date('Y-m-d'), 'required' => true]) ?>
+                    <?= form_input(['name' => 'payment_date', 'id' => 'payment_date', 'class' => 'form-control', 'type' => 'date', 'value' => $receipt->payment_date ?? date('Y-m-d'), 'required' => true]) ?>
                 </div>
             </div>
 
@@ -74,21 +74,21 @@ $selectedStatus        = isset($receipt->status) ? (string) $receipt->status : '
             <div class="form-group">
                 <?= form_label(lang('Payments.transaction_reference'), 'transaction_reference', ['class' => 'col-sm-3 control-label']) ?>
                 <div class="col-sm-9">
-                    <?= form_input(['name' => 'transaction_reference', 'id' => 'transaction_reference', 'class' => 'form-control', 'placeholder' => lang('Payments.transaction_reference_placeholder'), 'value' => isset($receipt->transaction_reference) ? $receipt->transaction_reference : '']) ?>
+                    <?= form_input(['name' => 'transaction_reference', 'id' => 'transaction_reference', 'class' => 'form-control', 'placeholder' => lang('Payments.transaction_reference_placeholder'), 'value' => $receipt->transaction_reference ?? '']) ?>
                 </div>
             </div>
 
             <div class="form-group">
                 <?= form_label(lang('Payments.deposit_account'), 'deposit_account', ['class' => 'col-sm-3 control-label']) ?>
                 <div class="col-sm-9">
-                    <?= form_input(['name' => 'deposit_account', 'id' => 'deposit_account', 'class' => 'form-control', 'placeholder' => lang('Payments.deposit_account_placeholder'), 'value' => isset($receipt->deposit_account) ? $receipt->deposit_account : '']) ?>
+                    <?= form_input(['name' => 'deposit_account', 'id' => 'deposit_account', 'class' => 'form-control', 'placeholder' => lang('Payments.deposit_account_placeholder'), 'value' => $receipt->deposit_account ?? '']) ?>
                 </div>
             </div>
 
             <div class="form-group">
                 <?= form_label(lang('Payments.description'), 'description', ['class' => 'col-sm-3 control-label']) ?>
                 <div class="col-sm-9">
-                    <?= form_textarea(['name' => 'description', 'id' => 'description', 'class' => 'form-control', 'rows' => 3, 'placeholder' => lang('Payments.description_placeholder'), 'value' => isset($receipt->description) ? $receipt->description : '']) ?>
+                    <?= form_textarea(['name' => 'description', 'id' => 'description', 'class' => 'form-control', 'rows' => 3, 'placeholder' => lang('Payments.description_placeholder'), 'value' => $receipt->description ?? '']) ?>
                 </div>
             </div>
 

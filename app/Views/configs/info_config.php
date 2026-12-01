@@ -1,8 +1,8 @@
 <?php
 /**
- * @var bool $logo_exists
+ * @var bool   $logo_exists
  * @var string $controller_name
- * @var array $config
+ * @var array  $config
  */
 ?>
 
@@ -24,7 +24,7 @@
                             'name'  => 'company',
                             'id'    => 'company',
                             'class' => 'form-control input-sm required',
-                            'value' => $config['company']
+                            'value' => $config['company'],
                         ]) ?>
                     </div>
                 </div>
@@ -77,8 +77,8 @@
                         'name'  => 'address',
                         'id'    => 'address',
                         'class' => 'form-control input-sm required',
-                        'style'    => 'resize: vertical',
-                        'value' => $config['address']
+                        'style' => 'resize: vertical',
+                        'value' => $config['address'],
                     ]) ?>
                 </div>
             </div>
@@ -94,7 +94,7 @@
                             'name'  => 'website',
                             'id'    => 'website',
                             'class' => 'form-control input-sm',
-                            'value' => $config['website']
+                            'value' => $config['website'],
                         ]) ?>
                     </div>
                 </div>
@@ -112,7 +112,7 @@
                             'id'    => 'email',
                             'type'  => 'email',
                             'class' => 'form-control input-sm',
-                            'value' => $config['email']
+                            'value' => $config['email'],
                         ]) ?>
                     </div>
                 </div>
@@ -130,7 +130,7 @@
                             'name'  => 'phone',
                             'id'    => 'phone',
                             'class' => 'form-control input-sm required',
-                            'value' => $config['phone']
+                            'value' => $config['phone'],
                         ]) ?>
                     </div>
                 </div>
@@ -148,7 +148,7 @@
                             'name'  => 'fax',
                             'id'    => 'fax',
                             'class' => 'form-control input-sm',
-                            'value' => $config['fax']
+                            'value' => $config['fax'],
                         ]) ?>
                     </div>
                 </div>
@@ -161,8 +161,8 @@
                         'name'  => 'return_policy',
                         'id'    => 'return_policy',
                         'class' => 'form-control input-sm required',
-                        'style'    => 'resize: vertical',
-                        'value' => $config['return_policy']
+                        'style' => 'resize: vertical',
+                        'value' => $config['return_policy'],
                     ]) ?>
                 </div>
             </div>
@@ -171,7 +171,7 @@
                 'name'  => 'submit_info',
                 'id'    => 'submit_info',
                 'value' => lang('Common.submit'),
-                'class' => 'btn btn-primary btn-sm pull-right'
+                'class' => 'btn btn-primary btn-sm pull-right',
             ]) ?>
 
         </fieldset>
@@ -184,7 +184,7 @@
         $("a.fileinput-exists").click(function() {
             $.ajax({
                 type: 'POST',
-                url: '<?= "$controller_name/removeLogo"; ?>',
+                url: '<?= "{$controller_name}/removeLogo"; ?>',
                 dataType: 'json'
             })
         });

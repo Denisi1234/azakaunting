@@ -1,205 +1,478 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
-    <title>Multi-Store Inventory, Transfers &amp; Stock Cost | Aza Akaunting Features</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400;1,500;1,600&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/bootstrap.min.css">
-    <link rel="stylesheet" href="assets/css/flaticon.css">
-    <link rel="stylesheet" href="assets/css/font-awesome.min.css">
-    <link rel="stylesheet" href="assets/css/imp.css">
-    <link rel="stylesheet" href="assets/css/icomoon.css">
-    <link rel="stylesheet" href="assets/css/module-css/header-section.css">
-    <link rel="stylesheet" href="assets/css/module-css/banner-section.css">
-    <link rel="stylesheet" href="assets/css/module-css/about-section.css">
-    <link rel="stylesheet" href="assets/css/module-css/faq-section.css">
-    <link rel="stylesheet" href="assets/css/module-css/services-section.css">
-    <link rel="stylesheet" href="assets/css/module-css/footer-section.css">
-    <link rel="stylesheet" href="assets/css/style.css">
-    <link rel="stylesheet" href="assets/css/responsive.css">
+    <title>Multi-Store Inventory &amp; Stock Transfers | Aza Akaunting</title>
+    <meta name="description" content="Switch active stores cleanly, approve and dispatch inter-branch stock transfers, audit counts, and monitor valuation across every location.">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#0B1641">
+    <link rel="canonical" href="https://www.azakaunting.com/feature-inventory-transfers.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Aza Akaunting">
+    <meta property="og:title" content="Multi-Store Inventory &amp; Stock Transfers | Aza Akaunting">
+    <meta property="og:description" content="Switch active stores cleanly, approve and dispatch inter-branch stock transfers, audit counts, and monitor valuation across every location.">
+    <meta property="og:url" content="https://www.azakaunting.com/feature-inventory-transfers.html">
+    <meta property="og:image" content="https://www.azakaunting.com/assets/aza_assert/screen-reports.png">
+    <meta property="og:image:width" content="1360">
+    <meta property="og:image:height" content="685">
+    <meta property="og:image:alt" content="Aza Akaunting Reports directory featuring Inventory Summary, Inventory Low, and multi-store tracking tools">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Multi-Store Inventory &amp; Stock Transfers | Aza Akaunting">
+    <meta name="twitter:description" content="Switch active stores cleanly, approve and dispatch inter-branch stock transfers, audit counts, and monitor valuation across every location.">
+    <meta name="twitter:image" content="https://www.azakaunting.com/assets/aza_assert/screen-reports.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/homepage.css">
     <link rel="apple-touch-icon" sizes="180x180" href="assets/aza_assert/aza-app-logo.png">
     <link rel="icon" type="image/png" href="assets/aza_assert/aza-app-logo.png" sizes="32x32">
     <link rel="icon" type="image/png" href="assets/aza_assert/aza-app-logo.png" sizes="16x16">
-    <style>
-        .boxed_wrapper { overflow: visible !important; overflow-x: clip !important; }
-        .service-details-area { padding: 50px 0 110px; overflow: visible !important; }
-        .feature-sidebar-col { position: relative; }
-        .feature-sidebar { position: -webkit-sticky; position: sticky; top: 95px; background: #f6f6f7; padding: 20px 18px; border: 1px solid #e5e5e5; overflow: hidden; user-select: none; }
-        .feature-sidebar .sidebar-title { padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid #dedee0; }
-        .feature-sidebar .sidebar-title h3 { color: var(--thm-black); font-size: 15px; line-height: 20px; font-weight: 700; text-transform: uppercase; }
-        .feature-nav-list { list-style: none; margin: 0; padding: 0; overflow: hidden; }
-        .feature-nav-list li { margin-bottom: 4px; }
-        .feature-nav-list li:last-child { margin-bottom: 0; }
-        .feature-nav-list li a { display: block; padding: 8px 12px; color: var(--thm-black); font-size: 13px; line-height: 18px; font-weight: 600; font-family: var(--thm-font-2); background: #ffffff; border: 1px solid #e5e5e5; border-left: 3px solid transparent; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .feature-nav-list li a:hover { color: var(--thm-base); border-left-color: var(--thm-base); }
-        .feature-nav-list li.active a { color: var(--thm-black); background: #ffffff; border-color: #dedee0; border-left: 4px solid var(--thm-base); }
-        .service-deatlis-text-box .text-holder .inner-title { padding-bottom: 20px; margin-bottom: 25px; border-bottom: 1px solid #e5e5e5; }
-        .service-deatlis-text-box .text-holder .inner-title h3 { font-size: 28px; line-height: 36px; text-transform: uppercase; }
-        .service-deatlis-text-box .text-holder h4 { font-size: 18px; line-height: 28px; font-weight: 700; color: var(--thm-black); margin: 32px 0 14px; }
-        .service-deatlis-text-box .text-holder p { font-size: 15px; line-height: 28px; color: var(--thm-gray); margin-bottom: 18px; }
-        .service-deatlis-text-box .text-holder ul { list-style: disc; padding-left: 22px; margin-bottom: 22px; }
-        .service-deatlis-text-box .text-holder ul li { list-style: disc; font-size: 15px; line-height: 28px; color: var(--thm-gray); margin-bottom: 8px; }
-        .service-deatlis-text-box .text-holder ul li strong { color: var(--thm-black); font-weight: 600; }
-        .accounting-table { width: 100%; border-collapse: collapse; margin: 18px 0 28px; border: 1px solid #e5e5e5; }
-        .accounting-table th { background: #f6f6f7; color: var(--thm-black); font-family: var(--thm-font-2); font-size: 13px; font-weight: 700; text-transform: uppercase; padding: 12px 15px; border: 1px solid #e5e5e5; text-align: left; }
-        .accounting-table td { padding: 12px 15px; border: 1px solid #e5e5e5; font-size: 14px; line-height: 22px; color: var(--thm-gray); vertical-align: top; }
-        .accounting-table td strong { color: var(--thm-black); }
-        .feature-pager { display: flex; justify-content: space-between; align-items: center; margin-top: 40px; padding-top: 25px; border-top: 1px solid #e5e5e5; }
-        .feature-pager a { color: var(--thm-black); font-family: var(--thm-font-2); font-size: 14px; font-weight: 700; text-transform: uppercase; }
-        .feature-pager a:hover { color: var(--thm-base); }
-        @media (max-width: 991px) { .feature-sidebar { margin-bottom: 40px; } }
-    </style>
-    <link rel="stylesheet" href="assets/css/feature-clean.css">
-    <link rel="stylesheet" href="assets/css/mobile-clean.css">
+    <script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@graph": [
+        {
+            "@type": "WebPage",
+            "name": "Multi-Store Inventory & Stock Transfers | Aza Akaunting",
+            "description": "Switch active stores cleanly, approve and dispatch inter-branch stock transfers, audit counts, and monitor valuation across every location.",
+            "url": "https://www.azakaunting.com/feature-inventory-transfers.html"
+        },
+        {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {
+                    "@type": "ListItem",
+                    "position": 1,
+                    "name": "Home",
+                    "item": "https://www.azakaunting.com/"
+                },
+                {
+                    "@type": "ListItem",
+                    "position": 2,
+                    "name": "All Modules",
+                    "item": "https://www.azakaunting.com/feature-details.html"
+                },
+                {
+                    "@type": "ListItem",
+                    "position": 3,
+                    "name": "Multi-Store Stock",
+                    "item": "https://www.azakaunting.com/feature-inventory-transfers.html"
+                }
+            ]
+        }
+    ]
+}
+    </script>
 </head>
-
 <body>
-<div class="boxed_wrapper ltr">
-    <header class="main-header header-style-three">
-        <div class="header-style3-bottom">
-            <div class="container">
-                <div class="outer-box">
-                    <div class="header-style3-bottom__left">
-                        <div class="main-logo-box">
-                            <a href="index.html"><img src="assets/aza_assert/aza-app-logo.png" alt="Aza Akaunting" title="Aza Akaunting"><span class="aza-brand-wordmark">Aza Akaunting</span></a>
-                        </div>
-                    </div>
-                    <div class="header-style3-bottom__middle">
-                        <div class="nav-outer style3 clearfix">
-                            <button type="button" class="mobile-nav-toggler" aria-label="Open menu"><div class="inner"><span class="icon-bar"></span><span class="icon-bar"></span><span class="icon-bar"></span></div></button>
-                            <nav class="main-menu style3 navbar-expand-md navbar-light">
-                                <div class="collapse navbar-collapse show clearfix" id="navbarSupportedContent">
-                                    <ul class="navigation clearfix">
-                                        <li><a href="index.html"><span>Home</span></a></li>
-                                        <li class="aza-has-mega dropdown current"><a href="feature-details.html"><span>Products &amp; Solutions <i class="fa fa-angle-down aza-caret"></i></span></a></li>
-                                        <li><a href="index.html#pricing"><span>Pricing</span></a></li>
-                                        <li><a href="faq.html"><span>FAQ</span></a></li>
-                                    </ul>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+
+    <header class="site-header">
+        <div class="container header-bar">
+            <a href="index.html" class="brand-link">
+                <img src="assets/aza_assert/aza-app-logo.png" alt="" width="32" height="32">
+                <span class="brand-name">Aza Akaunting</span>
+            </a>
+
+            <nav class="desktop-nav" aria-label="Primary navigation">
+                <a href="index.html#apps" class="nav-link">Apps</a>
+                <a href="index.html#workflows" class="nav-link">Workflows</a>
+                <div id="mega-menu-wrap" class="nav-dropdown-wrap">
+                    <button type="button" id="mega-menu-btn" class="nav-dropdown-btn" aria-current="page" aria-expanded="false" aria-controls="mega-menu-panel">
+                        <span>Products &amp; Solutions</span>
+                        <svg class="nav-caret" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+                        </svg>
+                    </button>
+                    <div id="mega-menu-panel" class="mega-panel" hidden>
+                        <div class="mega-grid">
+                            <div>
+                                <p class="mega-col-title">Sales, POS &amp; Inventory</p>
+                                <ul class="mega-list">
+                                    <li><a href="feature-pos-sales.html" class="mega-item-link"><span class="mega-item-title">POS &amp; Register Shifts</span><span class="mega-item-desc">Sales Terminal, quick checkout, hold/resume, and cashups.</span></a></li>
+                                    <li><a href="feature-invoicing-docs.html" class="mega-item-link"><span class="mega-item-title">Invoicing &amp; Credit Notes</span><span class="mega-item-desc">Quotes, VAT invoices, delivery notes, and payment receipts.</span></a></li>
+                                    <li><a href="feature-items-barcodes.html" class="mega-item-link"><span class="mega-item-title">Items, Kits &amp; Barcodes</span><span class="mega-item-desc">SKUs, bundled kits, attributes, and printable barcode labels.</span></a></li>
+                                    <li><a href="feature-inventory-transfers.html" class="mega-item-link"><span class="mega-item-title">Multi-Store Stock</span><span class="mega-item-desc">Switch stores and track inter-branch stock transfers.</span></a></li>
+                                    <li><a href="feature-purchasing-bills.html" class="mega-item-link"><span class="mega-item-title">Purchasing &amp; Suppliers</span><span class="mega-item-desc">Purchase orders, receivings, debit notes, and AP.</span></a></li>
+                                    <li><a href="feature-customers-loyalty.html" class="mega-item-link"><span class="mega-item-title">Customers &amp; Discounts</span><span class="mega-item-desc">Customer statements, credit limits, gift cards, and discounts.</span></a></li>
+                                </ul>
+                            </div>
+                            <div>
+                                <p class="mega-col-title">Accounting, Payroll &amp; Operations</p>
+                                <ul class="mega-list">
+                                    <li><a href="feature-accounting.html" class="mega-item-link"><span class="mega-item-title">Double-Entry Accounting</span><span class="mega-item-desc">Chart of Accounts, journals, Trial Balance, P&amp;L, and Balance Sheet.</span></a></li>
+                                    <li><a href="feature-banking-expenses.html" class="mega-item-link"><span class="mega-item-title">Banking, Petty Cash &amp; Expenses</span><span class="mega-item-desc">Cash accounts, bank reconciliation, and categorized expenses.</span></a></li>
+                                    <li><a href="feature-payroll-hr.html" class="mega-item-link"><span class="mega-item-title">Payroll, Timeclocks &amp; HR</span><span class="mega-item-desc">Salary structures, payslips, PAYE, health schemes, and statutory returns.</span></a></li>
+                                    <li><a href="feature-fixed-assets.html" class="mega-item-link"><span class="mega-item-title">Fixed Assets</span><span class="mega-item-desc">Register company assets and run scheduled depreciation.</span></a></li>
+                                    <li><a href="feature-projects-costing.html" class="mega-item-link"><span class="mega-item-title">Projects &amp; Timesheets</span><span class="mega-item-desc">WBS tasks, logged timesheets, and linked sales or expenses.</span></a></li>
+                                    <li><a href="feature-taxes-portals.html" class="mega-item-link"><span class="mega-item-title">Taxes, Controls &amp; Audit</span><span class="mega-item-desc">Tax jurisdictions, period locking, spending limits, and reports.</span></a></li>
+                                </ul>
+                            </div>
+                            <div class="mega-aside">
+                                <div>
+                                    <p class="mega-col-title">One Connected Workspace</p>
+                                    <p>Every counter sale, invoice payment, stock receiving, and payroll run updates your company ledger without manual re-entry.</p>
                                 </div>
-                            </nav>
-                        </div>
-                    </div>
-                    <div class="header-style3-bottom__right">
-                        <div class="header-style3-bottom__right-button" style="display: flex; align-items: center; gap: 14px;">
-                            <a href="/login" class="aza-header-login-link">Sign in</a>
-                            <a class="btn-one style2" href="/register"><span class="border-box"></span><span class="bg bg--gradient"></span><span class="txt">Sign up<i class="icon-left-arrow arrow"></i></span></a>
+                                <a href="feature-details.html" class="btn btn-outline btn-sm">View all 12 modules</a>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
-        </div>
-        <div class="mobile-menu">
-            <div class="menu-backdrop"></div>
-            <div class="close-btn"><span class="icon fa fa-times-circle"></span></div>
-            <nav class="menu-box">
-                <div class="nav-logo"><a href="index.html"><img src="assets/aza_assert/aza-logo-transparent.png" alt="" title=""></a></div>
-                <div class="menu-outer"></div><div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; border-top: 1px solid #e5e5e5; margin-top: 12px;"><a href="/register" style="display:block; text-align:center; padding:10px 14px; border-radius:6px; background:#1e3a5f; color:#ffffff; font-weight:600;">Sign up</a><a href="/login" style="display:block; text-align:center; padding:10px 14px; border-radius:6px; border:1px solid #cbd5e1; color:#1e3a5f; font-weight:600;">Sign in</a></div>
+                <a href="index.html#pricing" class="nav-link">Pricing</a>
+                <a href="faq.html" class="nav-link">FAQ</a>
             </nav>
+
+            <div class="header-actions">
+                <a href="register" class="btn btn-primary btn-sm header-cta">Create Account</a>
+                <a href="login" class="btn btn-outline btn-sm header-signin">Sign in</a>
+                <button type="button" id="mobile-menu-open" class="mobile-nav-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobile-drawer">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
         </div>
     </header>
 
-    <section class="service-details-area">
-        <div class="container">
-            <div class="row">
-                <div class="col-xl-4 col-lg-4 feature-sidebar-col">
-                    <aside class="feature-sidebar">
-                        <div class="sidebar-title"><h3>Accounting &amp; Modules</h3></div>
-                        <ul class="feature-nav-list">
-                            <li><a href="feature-accounting.html">Double-Entry Accounting &amp; GL</a></li>
-                            <li><a href="feature-pos-sales.html">POS, Shifts &amp; Price Approvals</a></li>
-                            <li><a href="feature-invoicing-docs.html">Quotes, Invoices &amp; Credit Notes</a></li>
-                            <li><a href="feature-purchasing-bills.html">Purchase Orders &amp; Supplier Bills</a></li>
-                            <li><a href="feature-items-barcodes.html">Items, Kits, Attributes &amp; Barcodes</a></li>
-                            <li class="active"><a href="feature-inventory-transfers.html">Multi-Store Stock &amp; Transfers</a></li>
-                            <li><a href="feature-banking-expenses.html">Banking, Cashups &amp; Expenses</a></li>
-                            <li><a href="feature-customers-loyalty.html">Customers, Credit &amp; Loyalty</a></li>
-                            <li><a href="feature-payroll-hr.html">Employees, Timeclock &amp; Payroll</a></li>
-                            <li><a href="feature-projects-costing.html">Projects, Tasks &amp; Timesheets</a></li>
-                            <li><a href="feature-fixed-assets.html">Fixed Assets &amp; Depreciation</a></li>
-                            <li><a href="feature-taxes-portals.html">Taxes, Portals &amp; Audit Reports</a></li>
-                        </ul>
-                    </aside>
-                </div>
+    <div id="mobile-drawer" class="mobile-drawer" role="dialog" aria-modal="true" aria-labelledby="mobile-drawer-title" aria-hidden="true">
+        <div class="mobile-drawer-backdrop" data-drawer-close></div>
+        <div class="mobile-drawer-panel">
+            <div class="mobile-drawer-head">
+                <span id="mobile-drawer-title" class="brand-link">
+                    <img src="assets/aza_assert/aza-app-logo.png" alt="" width="30" height="30">
+                    <span class="brand-name">Aza Akaunting</span>
+                </span>
+                <button type="button" id="mobile-menu-close" class="mobile-drawer-close" aria-label="Close navigation menu">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <nav class="mobile-drawer-nav" aria-label="Mobile navigation">
+                <a href="index.html#apps" class="mobile-drawer-link">Apps</a>
+                <a href="index.html#workflows" class="mobile-drawer-link">Workflows</a>
+                <button type="button" class="mobile-sub-toggle" data-mobile-sub-toggle aria-expanded="false" aria-controls="mobile-solutions-list">
+                    <span>Products &amp; Solutions</span>
+                    <svg class="nav-caret" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                        <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+                    </svg>
+                </button>
+                <ul id="mobile-solutions-list" class="mobile-sub-list" hidden>
+                    <li><a href="feature-pos-sales.html">POS &amp; Register Shifts</a></li>
+                    <li><a href="feature-invoicing-docs.html">Invoicing &amp; Credit Notes</a></li>
+                    <li><a href="feature-inventory-transfers.html">Multi-Store Stock</a></li>
+                    <li><a href="feature-purchasing-bills.html">Purchasing &amp; Suppliers</a></li>
+                    <li><a href="feature-accounting.html">Double-Entry Accounting</a></li>
+                    <li><a href="feature-payroll-hr.html">Payroll &amp; HR</a></li>
+                    <li><a href="feature-details.html">All 12 Modules</a></li>
+                </ul>
+                <a href="index.html#pricing" class="mobile-drawer-link">Pricing</a>
+                <a href="faq.html" class="mobile-drawer-link">FAQ</a>
+            </nav>
+            <div class="mobile-drawer-actions">
+                <a href="register" class="btn btn-primary">Create Account</a>
+                <a href="login" class="btn btn-outline">Sign in</a>
+            </div>
+        </div>
+    </div>
 
-                <div class="col-xl-8 col-lg-8">
-                    <div class="service-details__content">
-                        <div class="service-deatlis-text-box">
-                            <article class="text-holder">
-                                <div class="inner-title">
-                                    <h3>Multi-Store Inventory, Transfers &amp; <span>Stock Cost</span></h3>
-                                </div>
-                                <div class="text">
-                                    <p>Aza Akaunting tracks real-time stock quantities (`Item_quantity`), immutable inventory movement logs (`Inventory` model / `ospos_inventory`), controlled inter-branch stock transfers (`StockTransfers` controller / `StockTransfer` model), and Stock Cost capitalization (`PurchaseOrder::allocateLandedCost`) across unlimited warehouses and retail stores (`Stock_location`).</p>
+    <main id="main-content">
+        <!-- Split Editorial Product Hero -->
+        <section class="feature-hero">
+            <div class="container">
+                <div class="feature-hero-grid">
+                    <div class="feature-hero-copy">
+                        <ol class="breadcrumb" aria-label="Breadcrumb">
+                            <li><a href="index.html">Home</a></li>
+                            <li aria-hidden="true">/</li>
+                            <li><a href="feature-details.html">All Modules</a></li>
+                            <li aria-hidden="true">/</li>
+                            <li aria-current="page">Multi-Store Stock</li>
+                        </ol>
+                        <h1>Track stock across every store and transfer with full accountability.</h1>
+                        <p class="page-hero-lead">
+                            Switch active locations effortlessly, run controlled approve-dispatch-receive stock transfers between branches, and monitor valuation and low-stock alerts.
+                        </p>
+                        <div class="page-hero-actions">
+                            <a href="register" class="btn btn-primary btn-lg">Create Account</a>
+                            <a href="login" class="btn btn-outline btn-lg">Sign in</a>
+                        </div>
+                    </div>
 
-                                    <h4>Multi-Location Stock Control (`ospos_stock_locations` & `ospos_item_quantities`)</h4>
-                                    <ul>
-                                        <li><strong>Location-Scoped Permissions:</strong> Grant employees sales or receiving access to specific store locations (`get_allowed_locations`) so branch staff only sell or adjust stock in their authorized store.</li>
-                                        <li><strong>Complete Inventory Audit Trail (`ospos_inventory`):</strong> Every stock movement (`trans_inventory`) records the exact timestamp (`trans_date`), employee (`trans_user`), location (`trans_location`), and reference comment (e.g., `POS 1042`, `RECV 88`, or manual stock count).</li>
-                                        <li><strong>Low Inventory & Valuation Reports (`Inventory_low`, `Inventory_summary`):</strong> Identify items at or below reorder level and calculate total inventory asset valuation by location.</li>
-                                    </ul>
-
-                                    <h4>Controlled Inter-Store Stock Transfer Workflow (`StockTransfers` / `ospos_stock_transfers`)</h4>
-                                    <p>Prevent stock loss between branches with a 4-stage maker-checker transfer workflow (`20261103000000_AddStockTransferWorkflow.php`):</p>
-                                    <table class="accounting-table">
-                                        <thead>
-                                            <tr>
-                                                <th>Transfer Stage</th>
-                                                <th>Controller Action</th>
-                                                <th>Permission & Stock Impact</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <tr>
-                                                <td><strong>1. Request & Approve</strong></td>
-                                                <td>`StockTransfers::postApprove`</td>
-                                                <td>Enforces segregation of duties (`created_by != approver`) and verifies location permissions before authorizing the transfer.</td>
-                                            </tr>
-                                            <tr>
-                                                <td><strong>2. Warehouse Dispatch</strong></td>
-                                                <td>`StockTransfers::postDispatch`</td>
-                                                <td>Deducts dispatched quantities from the source warehouse (`source_location_id`) and places stock in transit.</td>
-                                            </tr>
-                                            <tr>
-                                                <td><strong>3. Destination Receipt</strong></td>
-                                                <td>`StockTransfers::postReceive`</td>
-                                                <td>Destination branch verifies `received_quantity`, logs any `discrepancy_note`, and increments stock at `destination_location_id`.</td>
-                                            </tr>
-                                            <tr>
-                                                <td><strong>4. Cancellation</strong></td>
-                                                <td>`StockTransfers::postCancel`</td>
-                                                <td>Cancels pending transfers with a mandatory audit reason (`reason`).</td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-
-                                    <h4>Stock Cost Tracking (`PurchaseOrder::allocateLandedCost`)</h4>
-                                    <ul>
-                                        <li><strong>Capitalize Freight, Customs & Insurance:</strong> Allocate ancillary import and shipping charges across received items by line value (`by_value`) or quantity (`by_quantity`).</li>
-                                        <li><strong>Automatic Unit Cost Recalculation:</strong> Updates each item's unit cost (`ospos_items.cost_price`) so subsequent COGS and gross margin reports reflect true Stock Cost.</li>
-                                    </ul>
-
-                                    <div class="feature-pager">
-                                        <a href="feature-items-barcodes.html">&larr; Prev: 5. Items, Kits, Attributes & Barcodes</a>
-                                        <a href="feature-banking-expenses.html">Next: 7. Banking, Cashups & Expenses &rarr;</a>
-                                    </div>
-                                </div>
-                            </article>
+                    <div class="feature-hero-visual">
+                        <div class="shot-stage">
+                            <div class="product-shot">
+                                <img src="assets/aza_assert/screen-reports.png" alt="Aza Akaunting Reports directory featuring Inventory Summary, Inventory Low, and multi-store tracking tools" width="1360" height="685" fetchpriority="high">
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
+
+        <!-- 4 Borderless Capability Pillars -->
+        <section class="band surface">
+            <div class="container">
+                <div class="section-header centered">
+                    <h2>Real-time stock clarity across every branch</h2>
+                    <p>Know what sits in the warehouse, what is on retail shelves, and what is in transit.</p>
+                </div>
+
+                <div class="audience-grid">
+                    <article class="audience-item">
+                        <h3>Multi-Store Switching</h3>
+                        <p>Operate warehouses and retail shops from one company workspace with clear active-store context switching.</p>
+                    </article>
+                    <article class="audience-item">
+                        <h3>Controlled Stock Transfers</h3>
+                        <p>Move inventory between locations through explicit request, approve, dispatch, and receive checkpoints.</p>
+                    </article>
+                    <article class="audience-item">
+                        <h3>Audit Trails &amp; Adjustments</h3>
+                        <p>Record physical count adjustments and damage write-offs with user timestamps and quantity variance logs.</p>
+                    </article>
+                    <article class="audience-item">
+                        <h3>Reorder &amp; Valuation Reports</h3>
+                        <p>Spot items below minimum thresholds per store and inspect total inventory cost and retail valuation anytime.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- Interactive 3-Workflow Real Screenshot Showcase -->
+        <section id="stk-workflows" class="band">
+            <div class="container workflow-split" data-workflow-group>
+                <div class="workflow-copy">
+                    <h2>Never lose track of stock moving between locations</h2>
+                    <p class="workflow-intro">Select a stock workflow to see how multi-store balances, branch overview, and COGS stay aligned.</p>
+
+                    <div class="wf-accordion">
+                        <div class="wf-item">
+                            <button type="button" class="wf-trigger" aria-expanded="true" aria-controls="stk-wf-body-1" data-panel-target="stk-wf-panel-1">
+                                <span class="wf-trigger-label">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"/></svg>
+                                    <span>Stock Levels, Low-Inventory &amp; Valuation</span>
+                                </span>
+                                <svg class="wf-chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" /></svg>
+                            </button>
+                            <div id="stk-wf-body-1" class="wf-body">
+                                <p>Run Inventory Low and Inventory Summary reports per store to identify replenishment needs and verify stock valuation.</p>
+                                <a href="feature-items-barcodes.html" class="editorial-link">Manage SKUs &amp; reorder points</a>
+                            </div>
+                        </div>
+
+                        <div class="wf-item">
+                            <button type="button" class="wf-trigger" aria-expanded="false" aria-controls="stk-wf-body-2" data-panel-target="stk-wf-panel-2">
+                                <span class="wf-trigger-label">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                                    <span>Branch Operations &amp; Activity Overview</span>
+                                </span>
+                                <svg class="wf-chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" /></svg>
+                            </button>
+                            <div id="stk-wf-body-2" class="wf-body" hidden>
+                                <p>Keep an eye on branch throughput, recent sales, receipts, and store-level activity from one executive view.</p>
+                                <a href="feature-pos-sales.html" class="editorial-link">See POS sales per store</a>
+                            </div>
+                        </div>
+
+                        <div class="wf-item">
+                            <button type="button" class="wf-trigger" aria-expanded="false" aria-controls="stk-wf-body-3" data-panel-target="stk-wf-panel-3">
+                                <span class="wf-trigger-label">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                                    <span>Inventory Cost &amp; COGS Ledger Impact</span>
+                                </span>
+                                <svg class="wf-chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" /></svg>
+                            </button>
+                            <div id="stk-wf-body-3" class="wf-body" hidden>
+                                <p>Every receiving, counter sale, and inventory adjustment updates Inventory Asset and Cost of Goods Sold accounts automatically.</p>
+                                <a href="feature-accounting.html" class="editorial-link">Explore Inventory GL accounting</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="screenshot-stage shot-stage">
+                    <div id="stk-wf-panel-1" class="wf-panel">
+                        <div class="product-shot">
+                            <img src="assets/aza_assert/screen-reports.png" alt="Aza Akaunting Reports screen listing Inventory Summary and Inventory Low reports" width="1360" height="685" loading="lazy">
+                        </div>
+                    </div>
+
+                    <div id="stk-wf-panel-2" class="wf-panel" hidden>
+                        <div class="product-shot">
+                            <img src="assets/aza_assert/screen-dashboard.png" alt="Aza Akaunting Dashboard Overview tracking branch sales, receipts, and store performance" width="1360" height="685" loading="lazy">
+                        </div>
+                    </div>
+
+                    <div id="stk-wf-panel-3" class="wf-panel" hidden>
+                        <div class="product-shot">
+                            <img src="assets/aza_assert/screen-accounting.png" alt="Aza Akaunting Accounting screen displaying Cost of Goods Sold and Double-Entry GL impact" width="1360" height="685" loading="lazy">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3-Step Operational Flow -->
+        <section class="band surface">
+            <div class="container">
+                <div class="section-header centered">
+                    <h2>Inter-branch transfers without missing stock</h2>
+                    <p>No branch balance changes silently without verified handoff between sender and receiver.</p>
+                </div>
+
+                <div class="steps-grid">
+                    <article class="step-card">
+                        <span class="step-num">01</span>
+                        <h3>Request &amp; approve transfer</h3>
+                        <p>Select the source warehouse, destination store, and exact item quantities for manager approval.</p>
+                    </article>
+
+                    <article class="step-card">
+                        <span class="step-num">02</span>
+                        <h3>Dispatch stock in transit</h3>
+                        <p>Deduct dispatched quantities from the sending store with transfer tracking until arrival.</p>
+                    </article>
+
+                    <article class="step-card">
+                        <span class="step-num">03</span>
+                        <h3>Receive &amp; confirm at branch</h3>
+                        <p>Confirm physical counts at the destination store so branch balances and audit trails update accurately.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- Module Controls Matrix -->
+        <section class="band">
+            <div class="container">
+                <div class="section-header">
+                    <h2>Multi-store inventory controls</h2>
+                    <p>Standardized branch permissions and transfer stages protect stock across every location.</p>
+                </div>
+
+                <div class="doc-table-wrap">
+                    <table class="doc-table">
+                        <thead>
+                            <tr>
+                                <th>Workflow</th>
+                                <th>Primary Users</th>
+                                <th>Control &amp; Verification</th>
+                                <th>Stock &amp; Ledger Result</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Multi-Store Context Switching</strong></td>
+                                <td>Branch Staff &amp; Managers</td>
+                                <td>Scopes POS sales, stock views, and shift operations cleanly to the authorized store.</td>
+                                <td>Keeps branch sales and inventory isolated</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Transfer Lifecycle (Approve / Dispatch / Receive)</strong></td>
+                                <td>Warehouse &amp; Store Managers</td>
+                                <td>Separates approval, physical dispatch, and destination receipt with cancel controls.</td>
+                                <td>Prevents ghost stock across locations</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Stock Counts &amp; Adjustments</strong></td>
+                                <td>Inventory Auditors</td>
+                                <td>Logs manual stock corrections with mandatory notes, user ID, and adjustment timestamp.</td>
+                                <td>Reconciles physical counts with Inventory Asset</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Low-Stock &amp; Valuation Reports</strong></td>
+                                <td>Buyers &amp; Controllers</td>
+                                <td>Compares current quantities against reorder thresholds and calculates weighted asset value.</td>
+                                <td>Drives timely purchasing and financial close</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Related Modules -->
+        <section class="band surface">
+            <div class="container">
+                <div class="section-header centered">
+                    <h2>Connected across purchasing, SKUs, and POS counters</h2>
+                    <p>Keep every store stocked and synchronized from supplier receiving through checkout.</p>
+                </div>
+
+                <div class="related-grid">
+                    <a href="feature-items-barcodes.html" class="dir-card">
+                        <div>
+                            <span class="dir-card-icon" aria-hidden="true">
+                                <svg viewBox="0 0 48 48" fill="none"><rect x="6" y="10" width="36" height="28" rx="5" fill="#E2E8F0"/><rect x="11" y="16" width="3.5" height="16" rx="1" fill="#0B1641"/><rect x="17" y="16" width="2.5" height="16" rx="1" fill="#1F65D6"/><rect x="22" y="16" width="4.5" height="16" rx="1" fill="#0B1641"/><rect x="29" y="16" width="2.5" height="16" rx="1" fill="#1F65D6"/><rect x="34" y="16" width="3" height="16" rx="1" fill="#0B1641"/><rect x="8" y="23" width="32" height="2.4" rx="1.2" fill="#06B6D4"/></svg>
+                            </span>
+                            <h3>Items, Kits &amp; Barcodes</h3>
+                            <p>Product SKUs, bundled item kits, custom attributes, and printable barcode labels ready for counter checkout.</p>
+                        </div>
+                        <span class="editorial-link">Explore module</span>
+                    </a>
+
+                    <a href="feature-purchasing-bills.html" class="dir-card">
+                        <div>
+                            <span class="dir-card-icon" aria-hidden="true">
+                                <svg viewBox="0 0 48 48" fill="none"><path d="M16 16v-3a8 8 0 0 1 16 0v3" stroke="#0B1641" stroke-width="4" stroke-linecap="round"/><rect x="8" y="15" width="32" height="25" rx="5" fill="#EA580C"/><path d="M8 20a5 5 0 0 1 5-5h22a5 5 0 0 1 5 5v4H8v-4z" fill="#F59E0B"/><path d="M18 30l4 4 8-8" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            </span>
+                            <h3>Purchasing, Receivings &amp; AP</h3>
+                            <p>RFQs, approved purchase orders, stock receivings, landed cost allocation, and supplier payables.</p>
+                        </div>
+                        <span class="editorial-link">Explore module</span>
+                    </a>
+
+                    <a href="feature-pos-sales.html" class="dir-card">
+                        <div>
+                            <span class="dir-card-icon" aria-hidden="true">
+                                <svg viewBox="0 0 48 48" fill="none"><rect x="8" y="21" width="32" height="19" rx="3" fill="#E0F2FE"/><rect x="19" y="28" width="10" height="12" rx="1.5" fill="#0B1641"/><path d="M6 12a4 4 0 0 1 4-4h28a4 4 0 0 1 4 4l2 9a5 5 0 0 1-10 0 5 5 0 0 1-10 0 5 5 0 0 1-10 0 5 5 0 0 1-10 0l2-9z" fill="#F59E0B"/><path d="M16 8h8v13a5 5 0 0 1-10 0l2-13z" fill="#E11D48"/><path d="M32 8h6a4 4 0 0 1 4 4l2 9a5 5 0 0 1-10 0L32 8z" fill="#0B1641"/></svg>
+                            </span>
+                            <h3>POS, Shifts &amp; Price Approvals</h3>
+                            <p>Fast retail and wholesale POS checkout, split tender payments, register shifts, and manager price approvals.</p>
+                        </div>
+                        <span class="editorial-link">Explore module</span>
+                    </a>
+                </div>
+
+                <div class="related-more">
+                    <a href="feature-details.html" class="editorial-link">View all 12 modules</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Midnight-Navy Conversion Island -->
+        <section class="island-band">
+            <div class="container">
+                <div class="navy-island">
+                    <div class="island-cta-row">
+                        <div>
+                            <h2>Keep every store stocked with zero guesswork</h2>
+                            <p>Create your business account to configure multiple stores, track transfers, and monitor live branch valuation.</p>
+                        </div>
+                        <div class="island-cta-actions">
+                            <a href="register" class="btn btn-cobalt btn-lg">Create Account</a>
+                            <a href="login" class="editorial-link-white">Sign in</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
 
     <div id="shared-footer"></div>
-</div>
-<script src="assets/js/jquery.js"></script>
-<script src="assets/js/bootstrap.bundle.min.js"></script>
-<script src="assets/js/custom.js"></script>
+
+    <button type="button" id="scroll-top-btn" class="scroll-top-btn" aria-label="Scroll back to top" hidden>
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M10 17a.75.75 0 01-.75-.75V5.612L5.29 9.77a.75.75 0 01-1.08-1.04l5.25-5.5a.75.75 0 011.08 0l5.25 5.5a.75.75 0 11-1.08 1.04l-3.96-4.158V16.25A.75.75 0 0110 17z" clip-rule="evenodd" />
+        </svg>
+    </button>
+
+    <script src="assets/js/homepage.js"></script>
     <script src="assets/js/shared-footer.js"></script>
 </body>
 </html>

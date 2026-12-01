@@ -71,7 +71,7 @@ class Cashups extends Secure_Controller
     public function postReview(int $cashup_id = NEW_ENTRY): ResponseInterface
     {
         $reviewerId = (int) $this->session->get('person_id');
-        $success = $cashup_id > 0 && $this->cashup->markReviewed($cashup_id, $reviewerId);
+        $success    = $cashup_id > 0 && $this->cashup->markReviewed($cashup_id, $reviewerId);
 
         return $this->response->setJSON([
             'success' => $success,

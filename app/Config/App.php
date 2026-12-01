@@ -3,42 +3,32 @@
 namespace Config;
 
 use CodeIgniter\Config\BaseConfig;
-use CodeIgniter\Session\Handlers\DatabaseHandler;
+use RuntimeException;
 
 class App extends BaseConfig
 {
     /**
      * This is the code version of Aza Akaunting you're running.
-     *
-     * @var string
      */
     public string $application_version = '3.4.4-dev';
 
     /**
      * This is the commit hash for the version you are currently using.
-     *
-     * @var string
      */
     public string $commit_sha1 = 'dev';
 
     /**
      * Logs are stored in writable/logs
-     *
-     * @var bool
      */
     public bool $db_log_enabled = false;
 
     /**
      * DB Query Log only long-running queries
-     *
-     * @var bool
      */
     public bool $db_log_only_long = false;
 
     /**
      * Defines whether to require/reroute to HTTPS
-     *
-     * @var bool
      */
     public bool $https_on;    // Set in the constructor
 
@@ -292,15 +282,15 @@ class App extends BaseConfig
         if ($envAllowedHostnames !== null) {
             $this->allowedHostnames = array_values(array_filter(
                 array_map('trim', explode(',', $envAllowedHostnames)),
-                static fn (string $hostname): bool => $hostname !== ''
+                static fn (string $hostname): bool => $hostname !== '',
             ));
         }
 
-        $forwardedProto = $_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '';
+        $forwardedProto   = $_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '';
         $isForwardedHttps = is_string($forwardedProto)
             && strtolower(trim(explode(',', $forwardedProto)[0])) === 'https';
 
-        $forceHttps = $this->getEnvString('FORCE_HTTPS');
+        $forceHttps     = $this->getEnvString('FORCE_HTTPS');
         $this->https_on = (isset($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) === 'on')
             || $isForwardedHttps
             || ($forceHttps !== null && strtolower($forceHttps) === 'true');
@@ -308,10 +298,11 @@ class App extends BaseConfig
         $envBaseURL = $this->getEnvString('app.baseURL') ?? $this->getEnvString('APP_BASEURL');
         if ($envBaseURL !== null) {
             $this->baseURL = rtrim($envBaseURL, '/') . '/';
+
             return;
         }
 
-        $host = $this->getValidHost();
+        $host          = $this->getValidHost();
         $this->baseURL = $this->https_on ? 'https' : 'http';
         $this->baseURL .= '://' . $host . '/';
         $this->baseURL .= str_replace(basename($_SERVER['SCRIPT_NAME']), '', $_SERVER['SCRIPT_NAME']);
@@ -327,7 +318,8 @@ class App extends BaseConfig
      * In development: Allows localhost fallback with an error log.
      *
      * @return string A validated hostname
-     * @throws \RuntimeException If allowedHostnames is not configured in production
+     *
+     * @throws RuntimeException If allowedHostnames is not configured in production
      */
     private function getValidHost(): string
     {
@@ -339,8 +331,7 @@ class App extends BaseConfig
         $environment = $_SERVER['CI_ENVIRONMENT'] ?? $_ENV['CI_ENVIRONMENT'] ?? getenv('CI_ENVIRONMENT') ?: 'production';
 
         if (empty($this->allowedHostnames)) {
-            $errorMessage =
-                'Security: allowedHostnames is not configured. ' .
+            $errorMessage = 'Security: allowedHostnames is not configured. ' .
                 'Host header injection protection is disabled. ' .
                 'Set app.allowedHostnames in your .env file or ALLOWED_HOSTNAMES environment variable. ' .
                 'Example: app.allowedHostnames = "example.com,www.example.com" ' .
@@ -349,10 +340,11 @@ class App extends BaseConfig
             // Production: Fail explicitly to prevent silent security vulnerabilities
             // Testing and development: Allow localhost fallback
             if ($environment === 'production') {
-                throw new \RuntimeException($errorMessage);
+                throw new RuntimeException($errorMessage);
             }
 
             log_message('error', $errorMessage . ' Using localhost fallback (development only).');
+
             return 'localhost';
         }
 
@@ -361,9 +353,10 @@ class App extends BaseConfig
         }
 
         // Host not in whitelist - use first configured hostname as fallback
-        log_message('warning',
+        log_message(
+            'warning',
             'Security: Rejected HTTP_HOST "' . $httpHost . '" - not in allowedHostnames whitelist. ' .
-            'Using fallback: ' . $this->allowedHostnames[0]
+            'Using fallback: ' . $this->allowedHostnames[0],
         );
 
         return $this->allowedHostnames[0];

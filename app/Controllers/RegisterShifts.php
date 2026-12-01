@@ -21,24 +21,24 @@ class RegisterShifts extends Secure_Controller
 
     public function getIndex(): string
     {
-        $employeeId = (int) $this->session->get('person_id');
-        $locations = $this->stockLocation->get_allowed_locations('sales');
+        $employeeId   = (int) $this->session->get('person_id');
+        $locations    = $this->stockLocation->get_allowed_locations('sales');
         $canReviewAll = $this->employee->has_grant('reports_sales', $employeeId);
-        $locationId = (int) ($this->session->get('sales_location') ?? $this->stockLocation->getDefaultLocationId('sales'));
-        $activeShift = $locationId > 0 ? $this->registerShift->getActive($employeeId, $locationId) : null;
-        $data = [
-            'locations' => $locations,
-            'location_id' => $locationId,
-            'shift' => $activeShift === null ? null : $this->registerShift->getShift((int) $activeShift['register_shift_id']),
-            'movements' => $activeShift === null ? [] : $this->registerShift->getMovements((int) $activeShift['register_shift_id']),
+        $locationId   = (int) ($this->session->get('sales_location') ?? $this->stockLocation->getDefaultLocationId('sales'));
+        $activeShift  = $locationId > 0 ? $this->registerShift->getActive($employeeId, $locationId) : null;
+        $data         = [
+            'locations'     => $locations,
+            'location_id'   => $locationId,
+            'shift'         => $activeShift === null ? null : $this->registerShift->getShift((int) $activeShift['register_shift_id']),
+            'movements'     => $activeShift === null ? [] : $this->registerShift->getMovements((int) $activeShift['register_shift_id']),
             'expected_cash' => $activeShift === null ? 0 : $this->registerShift->getExpectedCash((int) $activeShift['register_shift_id']),
-            'history' => $this->registerShift->getHistory(
+            'history'       => $this->registerShift->getHistory(
                 $canReviewAll ? null : $employeeId,
-                array_map('intval', array_keys($locations))
+                array_map('intval', array_keys($locations)),
             ),
             'can_review_all' => $canReviewAll,
-            'error' => $this->session->getFlashdata('error'),
-            'success' => $this->session->getFlashdata('success'),
+            'error'          => $this->session->getFlashdata('error'),
+            'success'        => $this->session->getFlashdata('success'),
         ];
 
         return view('register_shifts/index', $data);
@@ -46,13 +46,13 @@ class RegisterShifts extends Secure_Controller
 
     public function postOpen(): ResponseInterface
     {
-        $employeeId = (int) $this->session->get('person_id');
-        $locationId = (int) $this->request->getPost('location_id');
+        $employeeId     = (int) $this->session->get('person_id');
+        $locationId     = (int) $this->request->getPost('location_id');
         $openingCashRaw = trim((string) $this->request->getPost('opening_cash'));
-        $openingCash = parse_decimals($openingCashRaw);
-        $note = trim((string) $this->request->getPost('opening_note', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
-        $witnessRaw = (int) $this->request->getPost('opening_witness_id');
-        $witnessId = $witnessRaw > 0 ? $witnessRaw : null;
+        $openingCash    = parse_decimals($openingCashRaw);
+        $note           = trim((string) $this->request->getPost('opening_note', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
+        $witnessRaw     = (int) $this->request->getPost('opening_witness_id');
+        $witnessId      = $witnessRaw > 0 ? $witnessRaw : null;
 
         if (! $this->stockLocation->is_allowed_location($locationId, 'sales') || $openingCashRaw === '' || $openingCash === false || $openingCash < 0) {
             $this->session->setFlashdata('error', lang('Sales.shift_open_invalid'));
@@ -74,14 +74,14 @@ class RegisterShifts extends Secure_Controller
 
     public function postClose(): ResponseInterface
     {
-        $employeeId = (int) $this->session->get('person_id');
-        $locationId = (int) ($this->session->get('sales_location') ?? $this->stockLocation->getDefaultLocationId('sales'));
-        $activeShift = $this->registerShift->getActive($employeeId, $locationId);
+        $employeeId     = (int) $this->session->get('person_id');
+        $locationId     = (int) ($this->session->get('sales_location') ?? $this->stockLocation->getDefaultLocationId('sales'));
+        $activeShift    = $this->registerShift->getActive($employeeId, $locationId);
         $closingCashRaw = trim((string) $this->request->getPost('closing_cash'));
-        $closingCash = parse_decimals($closingCashRaw);
-        $note = trim((string) $this->request->getPost('closing_note', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
-        $witnessRaw = (int) $this->request->getPost('closing_witness_id');
-        $witnessId = $witnessRaw > 0 ? $witnessRaw : null;
+        $closingCash    = parse_decimals($closingCashRaw);
+        $note           = trim((string) $this->request->getPost('closing_note', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
+        $witnessRaw     = (int) $this->request->getPost('closing_witness_id');
+        $witnessId      = $witnessRaw > 0 ? $witnessRaw : null;
 
         if ($activeShift === null || $closingCashRaw === '' || $closingCash === false || $closingCash < 0) {
             $this->session->setFlashdata('error', lang('Sales.shift_close_invalid'));
@@ -101,14 +101,14 @@ class RegisterShifts extends Secure_Controller
 
     public function postMovement(): ResponseInterface
     {
-        $employeeId = (int) $this->session->get('person_id');
-        $locationId = (int) ($this->session->get('sales_location') ?? $this->stockLocation->getDefaultLocationId('sales'));
+        $employeeId  = (int) $this->session->get('person_id');
+        $locationId  = (int) ($this->session->get('sales_location') ?? $this->stockLocation->getDefaultLocationId('sales'));
         $activeShift = $this->registerShift->getActive($employeeId, $locationId);
-        $amount = parse_decimals(trim((string) $this->request->getPost('amount')));
-        $type = (string) $this->request->getPost('movement_type');
-        $category = (string) ($this->request->getPost('movement_category') ?? 'regular');
+        $amount      = parse_decimals(trim((string) $this->request->getPost('amount')));
+        $type        = (string) $this->request->getPost('movement_type');
+        $category    = (string) ($this->request->getPost('movement_category') ?? 'regular');
         $referenceNo = trim((string) $this->request->getPost('reference_no', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
-        $reason = trim((string) $this->request->getPost('reason', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
+        $reason      = trim((string) $this->request->getPost('reason', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
 
         if (
             $activeShift === null
@@ -134,7 +134,7 @@ class RegisterShifts extends Secure_Controller
             return redirect()->to('register_shifts');
         }
 
-        $shiftId = (int) $this->request->getPost('register_shift_id');
+        $shiftId  = (int) $this->request->getPost('register_shift_id');
         $approved = $shiftId > 0 && $this->registerShift->approveVariance($shiftId, $employeeId);
         $this->session->setFlashdata($approved ? 'success' : 'error', lang($approved ? 'Sales.shift_variance_approved' : 'Sales.shift_variance_approve_failed'));
 

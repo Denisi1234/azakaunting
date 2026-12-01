@@ -114,10 +114,10 @@ class PaymentReceipt extends Model
         $isUpdate = isset($receipt_data['receipt_id']) && (int) $receipt_data['receipt_id'] > 0;
         $now      = date('Y-m-d H:i:s');
 
-        $receipt_data['payment_date']    ??= date('Y-m-d');
+        $receipt_data['payment_date'] ??= date('Y-m-d');
         $receipt_data['deposit_account'] ??= '';
-        $receipt_data['status']          ??= 'confirmed';
-        $receipt_data['updated_at']       = $now;
+        $receipt_data['status'] ??= 'confirmed';
+        $receipt_data['updated_at'] = $now;
 
         $this->db->transStart();
 
