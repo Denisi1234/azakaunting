@@ -2662,6 +2662,11 @@ h1, h2, h3, h4, h5, h6 {
 
 @media (max-width: 1120px) {
     .hero-price-callout {
+        position: static;
+        flex: 0 0 100%;
+        align-items: center;
+    }
+    .hero-price-callout .hero-price-arrow {
         display: none;
     }
     .mega-grid {
@@ -2670,6 +2675,14 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 @media (max-width: 991px) {
+    :root {
+        --header-h: 76px;
+    }
+    .brand-link img {
+        width: 72px;
+        height: 72px;
+        flex-shrink: 0;
+    }
     .desktop-nav,
     .header-signin-link,
     .header-cta {
@@ -2677,6 +2690,13 @@ h1, h2, h3, h4, h5, h6 {
     }
     .mobile-nav-toggle {
         display: inline-flex;
+        width: 52px;
+        height: 52px;
+        flex-shrink: 0;
+    }
+    .mobile-nav-toggle svg {
+        width: 30px;
+        height: 30px;
     }
     .app-icon-grid {
         grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -2728,20 +2748,19 @@ h1, h2, h3, h4, h5, h6 {
     .brand-link {
         min-width: 0;
     }
-    .mobile-nav-toggle {
-        flex-shrink: 0;
-    }
     .odoo-hero {
         padding: 32px 0 28px;
     }
     .odoo-hero .display-1 {
-        font-size: clamp(2rem, 8vw, 3.2rem);
+        font-size: clamp(2.35rem, 10vw, 4rem);
         line-height: 1.08;
+        text-wrap: balance;
     }
     .odoo-hero .display-3 {
-        font-size: clamp(1.35rem, 5.5vw, 2rem);
+        font-size: clamp(1.65rem, 6.75vw, 2.5rem);
         line-height: 1.18;
         margin-bottom: 24px;
+        text-wrap: balance;
     }
     .hero-cta-row {
         display: flex;

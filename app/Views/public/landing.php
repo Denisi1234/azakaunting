@@ -20,7 +20,7 @@ $primaryLabel  = $is_logged_in ? 'Open Workspace' : 'Try now for free';
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="<?= esc($basePublicUrl . 'assets/css/homepage.css?v=20261204', 'attr') ?>">
+    <link rel="stylesheet" href="<?= esc($basePublicUrl . 'assets/css/homepage.css?v=20261204.4', 'attr') ?>">
     <link rel="icon" type="image/png" href="<?= esc($basePublicUrl . 'assets/aza_assert/aza-app-logo.png', 'attr') ?>" sizes="32x32">
 </head>
 <body>
