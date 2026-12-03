@@ -174,7 +174,7 @@ $defaultPhone = ENVIRONMENT === 'development' ? (string) env('LOCAL_DEFAULT_PHON
                                 <?= lang('Login.go') ?>
                             <?php endif; ?>
                         </span>
-                        <span class="btn-loading d-none" role="status" aria-hidden="true"><svg class="bi bi-border-all" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M0 0v16h16V0zm1-1h14v14H1zm13 2V1h-2v14h2V9h-2V5h2V3zm-5 0v2H9V3zm2 0v2h-2V3zm-2 2v2H7V5zm-2 2v2H5V7zm2 0v2H5v2H3V3h2v2zm0 2v2H5v2H3V7h2zm0 2v2H5v2H3v-2h2zm-2 2v2H5v2H3v-2h2z"/></svg></span>
+                        <span class="btn-loading d-none" role="status"><svg aria-hidden="true" class="bi bi-border-all" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M0 0v16h16V0zm1-1h14v14H1zm13 2V1h-2v14h2V9h-2V5h2V3zm-5 0v2H9V3zm2 0v2h-2V3zm-2 2v2H7V5zm-2 2v2H5V7zm2 0v2H5v2H3V3h2v2zm0 2v2H5v2H3V7h2zm0 2v2H5v2H3v-2h2zm-2 2v2H5v2H3v-2h2z"/></svg><?= esc(lang('Bootstrap_tables.loading')) ?></span>
                     </button>
                 </div>
                 <div class="d-flex justify-content-between align-items-center mt-3">

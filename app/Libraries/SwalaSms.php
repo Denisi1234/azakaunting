@@ -7,15 +7,26 @@ use Throwable;
 
 final class SwalaSms
 {
-    public function sendWelcome(string $phoneNumber, int $personId, ?string $workspaceUrl = null): void
+    public function sendWelcome(string $phoneNumber, int $personId, string $firstName, ?string $workspaceUrl = null): void
     {
-        $this->send(
-            $phoneNumber,
-            $workspaceUrl === null
-                ? 'Karibu AZA Akaunting. Akaunti yako iko tayari. Ingia kwa namba yako ya simu na nenosiri uliloweka.'
-                : "Karibu AZA Akaunting! Biashara yako iko tayari.\nIngia: {$workspaceUrl}\nTumia namba yako ya simu na nenosiri uliloweka.",
-            $personId
-        );
+        $firstName = mb_substr(trim(preg_replace('/\s+/u', ' ', $firstName) ?? ''), 0, 40);
+        $message = $workspaceUrl === null
+            ? "Karibu AZA Akaunting, {$firstName}! Ingia kwa namba yako ya simu na nenosiri."
+            : "Karibu AZA Akaunting, {$firstName}!\nIngia: {$workspaceUrl}";
+
+        register_shutdown_function(function () use ($phoneNumber, $message, $personId): void {
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                session_write_close();
+            }
+
+            if (function_exists('fastcgi_finish_request')) {
+                fastcgi_finish_request();
+            } elseif (function_exists('litespeed_finish_request')) {
+                litespeed_finish_request();
+            }
+
+            $this->send($phoneNumber, $message, $personId);
+        });
     }
 
     /**

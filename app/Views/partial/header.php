@@ -13,7 +13,7 @@ use CodeIgniter\HTTP\IncomingRequest;
 use Config\Services;
 
 $request = Services::request();
-$nav     = NavigationRegistry::fromContext($user_info, $allowed_modules, $request);
+$nav     = $launcherNav ?? NavigationRegistry::fromContext($user_info, $allowed_modules, $request);
 
 $isHomeLauncher = (bool) ($nav['isHomeLauncher'] ?? false);
 $activeApp      = $nav['activeApp'] ?? null;
@@ -51,7 +51,23 @@ $useDebugAssets        = get_cookie('debug') === 'true'
     || $request->getGet('debug') === 'true'
     || $prodBundleMatches === [];
 ?>
-    <?php if ($useDebugAssets) : ?>
+    <?php if (isset($launcherNav)) : ?>
+        <link rel="stylesheet" href="resources/css/bootstrap-dialog-1716ef6e7c.css">
+        <link rel="stylesheet" href="resources/css/ospos-a15746a710.css">
+        <link rel="stylesheet" href="resources/css/aza-design-system-7d1f28b33e.css">
+        <?php if ($theme !== 'flatly' && is_file(FCPATH . 'css/' . $theme . '.css')) : ?>
+            <link rel="stylesheet" href="css/<?= esc($theme, 'attr') ?>.css">
+        <?php endif; ?>
+        <script src="resources/js/jquery-12e87d2f3a.js"></script>
+        <script src="resources/js/bootstrap-894d79839f.js"></script>
+        <script src="resources/js/jquery-4fa896f615.form.js"></script>
+        <script src="resources/js/jquery-8416e49527.validate.js"></script>
+        <script src="resources/js/bootstrap-dialog-27123abb65.js"></script>
+        <script src="resources/js/bootstrap-notify-376bc6eb87.js"></script>
+        <script src="resources/js/purify-74ff140709.js"></script>
+        <script src="resources/js/manage_tables-25d8aa6efc.js"></script>
+        <script src="resources/js/aza-shell-8d7832dac8.js" defer></script>
+    <?php elseif ($useDebugAssets) : ?>
         <!-- inject:debug:css -->
         <link rel="stylesheet" href="resources/css/jquery-ui-49d1c743e3.css">
         <link rel="stylesheet" href="resources/css/bootstrap-dialog-1716ef6e7c.css">

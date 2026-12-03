@@ -440,15 +440,8 @@ class Employee extends Person
                 return false;
             }
 
-            $numbers = [$phone];
-            if (preg_match('/^\+255[67][0-9]{8}$/D', $phone)) {
-                $numbers[] = substr($phone, 1);
-                $numbers[] = '0' . substr($phone, 4);
-            }
-
             $builder->join('people', 'people.person_id = employees.person_id');
-            $phoneColumn = $this->db->protectIdentifiers('people.phone_number');
-            $builder->whereIn("REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(TRIM({$phoneColumn}), ' ', ''), '-', ''), '(', ''), ')', ''), '.', '')", $numbers);
+            $builder->whereIn(LoginPhone::phoneColumn($this->db), LoginPhone::matchingNumbers($phone));
         } else {
             $builder->where('employees.username', $username);
         }

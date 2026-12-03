@@ -61,6 +61,11 @@ use App\Libraries\BrandLogo;
                             </div>
 
                             <div class="form-floating mt-2">
+                                <input class="form-control" id="input-first-name" name="admin_first_name" type="text" autocomplete="given-name" placeholder="First name" maxlength="80" required value="<?= esc($old['admin_first_name'] ?? '', 'attr') ?>">
+                                <label for="input-first-name">First name</label>
+                            </div>
+
+                            <div class="form-floating mt-2">
                                 <input class="form-control" id="input-phone" name="admin_phone" type="tel" autocomplete="tel" placeholder="+255 7XX XXX XXX" required value="<?= esc($old['admin_phone'] ?? (ENVIRONMENT === 'development' ? (string) env('LOCAL_DEFAULT_PHONE', '') : ''), 'attr') ?>">
                                 <label for="input-phone">Phone number</label>
                             </div>

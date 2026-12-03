@@ -5,8 +5,11 @@ namespace App\Controllers;
 use App\Libraries\LoginPhone;
 use App\Libraries\SwalaSms;
 use App\Models\Employee;
+use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\HTTP\RedirectResponse;
 use Config\Database;
+use InvalidArgumentException;
+use RuntimeException;
 
 class Signup extends BaseController
 {
@@ -61,17 +64,6 @@ class Signup extends BaseController
             $errors[] = 'Passwords do not match.';
         }
 
-        $db = Database::connect();
-        if ($errors === []) {
-            $existing = $db->table('employees')
-                ->where('username', $loginPhone)
-                ->get()
-                ->getRowArray();
-            if ($existing !== null) {
-                $errors[] = 'That phone number is already registered.';
-            }
-        }
-
         if ($errors !== []) {
             session()->setFlashdata('signup_errors', $errors);
             session()->setFlashdata('signup_old', $old);
@@ -83,6 +75,39 @@ class Signup extends BaseController
         $firstName = $nameParts[0];
         $lastName  = $nameParts[1] ?? '';
 
+        $db = Database::connect();
+        try {
+            $personId = LoginPhone::register(
+                $db,
+                $loginPhone,
+                fn (): int => $this->createAccount($db, $loginPhone, $firstName, $lastName, $companyName, $plan, $password)
+            );
+        } catch (InvalidArgumentException | RuntimeException $exception) {
+            session()->setFlashdata('signup_errors', [$exception->getMessage()]);
+            session()->setFlashdata('signup_old', $old);
+
+            return redirect()->to('signup?plan=' . urlencode($plan));
+        }
+
+        (new SwalaSms())->sendWelcome($loginPhone, $personId, html_entity_decode($firstName, ENT_QUOTES, 'UTF-8'));
+
+        $session = session();
+        $session->regenerate(true);
+        $session->set('person_id', $personId);
+        $session->setFlashdata('success', 'Welcome to Aza Akaunting, ' . $firstName . '. Your account has been created successfully.');
+
+        return redirect()->to('home');
+    }
+
+    private function createAccount(
+        BaseConnection $db,
+        string $loginPhone,
+        string $firstName,
+        string $lastName,
+        string $companyName,
+        string $plan,
+        string $password
+    ): int {
         $db->transStart();
 
         $db->table('people')->insert([
@@ -129,19 +154,9 @@ class Signup extends BaseController
         $db->transComplete();
 
         if (! $db->transStatus() || $personId < 1) {
-            session()->setFlashdata('signup_errors', ['Could not create your account right now. Please try again.']);
-            session()->setFlashdata('signup_old', $old);
-
-            return redirect()->to('signup?plan=' . urlencode($plan));
+            throw new RuntimeException('Could not create your account right now. Please try again.');
         }
 
-        (new SwalaSms())->sendWelcome($loginPhone, $personId);
-
-        $session = session();
-        $session->regenerate(true);
-        $session->set('person_id', $personId);
-        $session->setFlashdata('success', 'Welcome to Aza Akaunting, ' . $firstName . '. Your account has been created successfully.');
-
-        return redirect()->to('home');
+        return $personId;
     }
 }

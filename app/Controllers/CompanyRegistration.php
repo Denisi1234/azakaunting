@@ -63,7 +63,12 @@ class CompanyRegistration extends BaseController
         $password             = $this->request->getPost('admin_password');
         $passwordConfirmation = $this->request->getPost('admin_password_confirm');
 
+        $firstName = trim((string) $this->request->getPost('admin_first_name', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
+
         try {
+            if ($firstName === '') {
+                throw new InvalidArgumentException('Your first name is required.');
+            }
             if ($adminPhone === null) {
                 throw new InvalidArgumentException('Enter a valid phone number.');
             }
@@ -74,7 +79,7 @@ class CompanyRegistration extends BaseController
                 throw new InvalidArgumentException('Passwords do not match.');
             }
 
-            $result = $service->registerOrganization([
+            $result = LoginPhone::register(Database::connect(), $adminPhone, fn (): array => $service->registerOrganization([
                 'name'                    => $companyName,
                 'tenant_code'             => $this->request->getPost('tenant_code', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
                 'legal_name'              => $this->request->getPost('legal_name', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
@@ -89,23 +94,28 @@ class CompanyRegistration extends BaseController
                 'fiscal_year_start_month' => (int) $this->request->getPost('fiscal_year_start_month'),
                 'timezone'                => $this->request->getPost('timezone', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
                 'branch_name'             => $this->request->getPost('branch_name', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
-                'admin_first_name'        => $this->request->getPost('admin_first_name', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
+                'admin_first_name'        => $firstName,
                 'admin_last_name'         => $this->request->getPost('admin_last_name', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
                 'admin_phone'             => $adminPhone,
                 'admin_username'          => $adminPhone,
                 'admin_password'          => $password,
-            ]);
+            ]));
         } catch (Throwable $e) {
             session()->setFlashdata('error', $e->getMessage());
 
-            session()->setFlashdata('registration_old', ['name' => $companyName, 'admin_phone' => $phoneNumber]);
+            session()->setFlashdata('registration_old', ['name' => $companyName, 'admin_phone' => $phoneNumber, 'admin_first_name' => html_entity_decode($firstName, ENT_QUOTES, 'UTF-8')]);
 
             return redirect()->to('register');
         }
 
         $result['workspace_url'] = site_url('login') . '?' . http_build_query(['tenant_code' => $result['tenant_code']]);
         $result['company_name'] = html_entity_decode($companyName, ENT_QUOTES, 'UTF-8');
-        (new SwalaSms())->sendWelcome($adminPhone, (int) $result['admin_person_id'], $result['workspace_url']);
+        (new SwalaSms())->sendWelcome(
+            $adminPhone,
+            (int) $result['admin_person_id'],
+            html_entity_decode($firstName, ENT_QUOTES, 'UTF-8'),
+            $result['workspace_url']
+        );
         $result['admin_phone'] = $adminPhone;
         session()->setFlashdata('provisioned', $result);
 

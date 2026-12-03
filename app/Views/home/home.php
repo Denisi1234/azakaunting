@@ -14,11 +14,7 @@ $apps          = $nav['apps'] ?? [];
 $searchEntries = $nav['searchEntries'] ?? [];
 ?>
 
-<?= view('partial/header') ?>
-
-<script type="text/javascript">
-    dialog_support.init("a.modal-dlg");
-</script>
+<?= view('partial/header', ['launcherNav' => $nav]) ?>
 
 <section
     class="aza-launcher"
