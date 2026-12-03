@@ -103,7 +103,9 @@ class CompanyRegistration extends BaseController
             return redirect()->to('register');
         }
 
-        (new SwalaSms())->sendWelcome($adminPhone, (int) $result['admin_person_id']);
+        $result['workspace_url'] = site_url('login') . '?' . http_build_query(['tenant_code' => $result['tenant_code']]);
+        $result['company_name'] = html_entity_decode($companyName, ENT_QUOTES, 'UTF-8');
+        (new SwalaSms())->sendWelcome($adminPhone, (int) $result['admin_person_id'], $result['workspace_url']);
         $result['admin_phone'] = $adminPhone;
         session()->setFlashdata('provisioned', $result);
 

@@ -46,7 +46,9 @@ class Login extends BaseController
 
             $validation = Services::validation();
 
+            $tenantCode = $this->request->getPost('tenant_code') ?? $this->request->getGet('tenant_code');
             $data = [
+                'tenantCode'      => is_string($tenantCode) ? $tenantCode : '',
                 'hasErrors'       => false,
                 'isNewInstall'    => $currentVersion === 0,
                 'isLatest'        => $latestVersion === $currentVersion,

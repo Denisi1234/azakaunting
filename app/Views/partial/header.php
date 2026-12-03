@@ -126,7 +126,7 @@ $useDebugAssets        = get_cookie('debug') === 'true'
         <!-- endinject -->
     <?php else : ?>
         <!-- inject:prod:css -->
-        <link rel="stylesheet" href="resources/opensourcepos-1761458aad.min.css">
+        <link rel="stylesheet" href="resources/opensourcepos-af60d8c06d.min.css">
         <!-- endinject -->
         <?php if ($config['theme'] !== 'flatly' && file_exists($_SERVER['DOCUMENT_ROOT'] . '/public/css/' . esc($config['theme']) . '.css')) { ?>
             <link rel="stylesheet" href="<?= 'css/' . esc($config['theme']) . '.css' ?>">

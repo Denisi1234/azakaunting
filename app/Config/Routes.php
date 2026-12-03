@@ -16,6 +16,8 @@ $routes->get('admin/sessions', 'Admin::getSessions', ['host' => 'www.api.azakaun
 $routes->get('admin/sessions', 'Admin::getSessions', ['host' => 'localhost']);
 $routes->post('admin/session/revoke/(:num)', 'Admin::postRevokeSession/$1', ['host' => 'www.api.azakaunting.com']);
 $routes->post('admin/session/revoke/(:num)', 'Admin::postRevokeSession/$1', ['host' => 'localhost']);
+$routes->post('admin/send-broadcast', 'Admin::postSendBroadcastMessage', ['host' => 'www.api.azakaunting.com']);
+$routes->post('admin/send-broadcast', 'Admin::postSendBroadcastMessage', ['host' => 'localhost']);
 $routes->get('signup', 'Signup::getIndex');
 $routes->post('signup', 'Signup::postCreate');
 $routes->post('migrate', 'Login::migrate');

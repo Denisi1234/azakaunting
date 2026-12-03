@@ -7,9 +7,7 @@
  */
 $basePublicUrl = base_url();
 $primaryUrl    = $is_logged_in ? $app_url : site_url('register');
-$primaryLabel  = $is_logged_in ? 'Open Workspace' : 'Start now - Create Account';
-$secondaryUrl  = $is_logged_in ? $register_url : $login_url;
-$secondaryLbl  = $is_logged_in ? 'Open POS Terminal' : 'Sign in';
+$primaryLabel  = $is_logged_in ? 'Open Workspace' : 'Try now for free';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -44,8 +42,10 @@ $secondaryLbl  = $is_logged_in ? 'Open POS Terminal' : 'Sign in';
             </nav>
 
             <div class="header-actions">
-                <a href="<?= esc($secondaryUrl, 'attr') ?>" class="header-signin-link"><?= esc($secondaryLbl) ?></a>
-                <a href="<?= esc($primaryUrl, 'attr') ?>" class="btn btn-primary btn-sm header-cta"><?= esc($is_logged_in ? 'Open Workspace' : 'Create Account') ?></a>
+                <?php if ($is_logged_in) : ?>
+                    <a href="<?= esc($register_url, 'attr') ?>" class="header-signin-link">Open POS Terminal</a>
+                <?php endif; ?>
+                <a href="<?= esc($primaryUrl, 'attr') ?>" class="btn btn-primary btn-sm header-cta"><?= esc($primaryLabel) ?></a>
             </div>
         </div>
     </header>
@@ -74,7 +74,9 @@ $secondaryLbl  = $is_logged_in ? 'Open POS Terminal' : 'Sign in';
                     </h2>
                     <div class="hero-cta-row">
                         <a href="<?= esc($primaryUrl, 'attr') ?>" class="btn btn-primary"><?= esc($primaryLabel) ?></a>
-                        <a href="<?= esc($secondaryUrl, 'attr') ?>" class="btn btn-light"><?= esc($secondaryLbl) ?></a>
+                        <?php if ($is_logged_in) : ?>
+                            <a href="<?= esc($register_url, 'attr') ?>" class="btn btn-light">Open POS Terminal</a>
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>

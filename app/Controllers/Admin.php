@@ -2,8 +2,11 @@
 
 namespace App\Controllers;
 
+use App\Libraries\LoginPhone;
+use App\Libraries\SwalaSms;
 use App\Models\UserAccount;
 use CodeIgniter\HTTP\ResponseInterface;
+use Config\Database;
 
 class Admin extends BaseController
 {
@@ -126,5 +129,119 @@ class Admin extends BaseController
         }
 
         return redirect()->back();
+    }
+
+    public function postSendBroadcastMessage(): ResponseInterface
+    {
+        if (! session()->get('super_admin_id')) {
+            return redirect()->to('super_admin/login');
+        }
+
+        $sms  = new SwalaSms();
+        $db   = Database::connect();
+
+        $message = trim((string) $this->request->getPost('message'));
+        if ($message === '') {
+            session()->setFlashdata('error', 'Message body is required.');
+
+            return redirect()->back();
+        }
+
+        $personIds = $this->request->getPost('person_ids');
+        if (is_string($personIds)) {
+            $personIds = json_decode($personIds, true);
+        }
+        if (! is_array($personIds) || count($personIds) === 0) {
+            $personIds = [];
+        }
+
+        $manualPhone = trim((string) $this->request->getPost('manual_phone'));
+        $manualPhoneOk = $manualPhone !== '';
+        if ($manualPhoneOk) {
+            $manualPhone = LoginPhone::normalize($manualPhone);
+            if ($manualPhone === null) {
+                session()->setFlashdata('error', 'Enter a valid recipient phone number.');
+
+                return redirect()->back();
+            }
+            $personIds = [];
+        }
+
+        if (count($personIds) === 0 && ! $manualPhoneOk) {
+            session()->setFlashdata('error', 'Select at least one recipient or type a phone number.');
+
+            return redirect()->back();
+        }
+
+        $sent  = 0;
+        $skipped = 0;
+        $failed  = 0;
+
+        $recipients = [];
+
+        foreach ($personIds as $personId) {
+            $personId = (int) $personId;
+            if ($personId <= 0) {
+                $skipped++;
+                continue;
+            }
+
+            $person = $db->table('people')
+                ->select('person_id, phone_number, first_name, last_name')
+                ->where('person_id', $personId)
+                ->get()
+                ->getRowArray();
+
+            if ($person === null || ! empty($person['deleted'])) {
+                $skipped++;
+                continue;
+            }
+
+            $phone = LoginPhone::normalize((string) ($person['phone_number'] ?? ''));
+            if ($phone === null || isset($recipients[$phone])) {
+                $skipped++;
+                continue;
+            }
+
+            $name = trim($person['first_name'] ?? '') . ' ' . trim($person['last_name'] ?? '');
+            $name = trim($name);
+            $full = $name === '' ? $phone : "$name — $phone";
+
+            $recipients[$phone] = ['phone' => $phone, 'label' => $full, 'person_id' => $personId];
+        }
+
+        if ($manualPhoneOk) {
+            $recipients[] = ['phone' => $manualPhone, 'label' => $manualPhone, 'person_id' => null];
+        }
+
+        $firstFailure = null;
+        foreach ($recipients as $recipient) {
+            $phone   = $recipient['phone'];
+            $label   = $recipient['label'];
+            $personId = $recipient['person_id'];
+
+            $result = $sms->send($phone, $message, $personId);
+
+            if ($result['success'] === true) {
+                $sent++;
+            } else {
+                $failed++;
+                $firstFailure ??= $result['error'] ?? null;
+                log_message('warning', 'Admin broadcast SMS failed for {label} ({phone}): {error}.', [
+                    'label'  => $label,
+                    'phone'  => $phone,
+                    'error'  => $result['error'] ?? 'unknown',
+                ]);
+            }
+        }
+
+        if ($sent === 0) {
+            $summary = "No messages accepted by SwalaSMS. {$failed} failed, {$skipped} skipped.";
+            session()->setFlashdata('error', $firstFailure === null ? $summary : "{$summary} {$firstFailure}");
+        } else {
+            session()->setFlashdata('success', "SwalaSMS accepted {$sent} messages. {$failed} failed, {$skipped} skipped.");
+        }
+
+        return redirect()->to('admin');
     }
 }

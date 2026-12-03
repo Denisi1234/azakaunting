@@ -7,10 +7,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="shortcut icon" type="image/x-icon" href="images/favicon.ico">
     <link rel="stylesheet" href="resources/bootswatch5/flatly/bootstrap.min.css">
-    <link rel="stylesheet" href="resources/bootstrap-table/bootstrap-table.min.css">
-    <script src="resources/jquery/jquery.min.js"></script>
-    <script src="resources/bootstrap5/js/bootstrap.bundle.min.js"></script>
-    <script src="resources/bootstrap-table/bootstrap-table.min.js"></script>
+    <link rel="stylesheet" href="resources/css/bootstrap-table-9415887f7f.css">
+    <script src="resources/jquery-2c872dbe60.min.js"></script>
+    <script src="resources/js/bootstrap-894d79839f.js"></script>
+    <script src="resources/js/bootstrap-table-d4bc308c7c.js"></script>
     <style>
         body { background: #f5f6f8; margin: 0; }
         .sa-topbar { background: #0f2537; color: #fff; height: 42px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; font-size: 13px; }

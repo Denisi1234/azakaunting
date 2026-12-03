@@ -182,7 +182,7 @@
                                 <span class="aza-footer-wordmark">Aza <span>Akaunting</span></span>
                             </a>
                             <p class="aza-footer-tagline">All your business on one platform — POS, inventory, invoicing, payroll, and double-entry accounting.</p>
-                            <a href="/app/register" class="aza-footer-cta">Create Account</a>
+                            <a href="/app/register" class="aza-footer-cta">Try now for free</a>
                         </div>
 
                         <nav class="aza-footer-nav" aria-label="Footer navigation">
@@ -223,8 +223,7 @@
                             <div>
                                 <h3 class="aza-footer-title">Account</h3>
                                 <ul class="aza-footer-links">
-                                    <li><a href="/app/register">Create Account</a></li>
-                                    <li><a href="/app/login">Sign in</a></li>
+                                    <li><a href="/app/register">Try now for free</a></li>
                                     <li><a href="/app/forgot_password">Reset Password</a></li>
                                 </ul>
                             </div>

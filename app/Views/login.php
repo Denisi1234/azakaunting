@@ -49,6 +49,9 @@ $defaultPhone = ENVIRONMENT === 'development' ? (string) env('LOCAL_DEFAULT_PHON
             </div>
             <section class="box-login d-flex flex-column justify-content-center align-items-center p-md-4">
                 <?= form_open('login', ['id' => 'login-form']) ?>
+                <?php if (! empty($tenantCode)) : ?>
+                    <input type="hidden" name="tenant_code" value="<?= esc($tenantCode, 'attr') ?>">
+                <?php endif; ?>
 
                 <h3 id="form-heading" class="text-center m-0">
                     <?php if ($isNewInstall): ?>

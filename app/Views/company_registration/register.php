@@ -36,10 +36,11 @@ use App\Libraries\BrandLogo;
 
                     <?php if (! empty($provisioned)) : ?>
                         <div class="alert alert-success">
-                            <h6 class="alert-heading mb-2">Account Ready</h6>
-                            <p class="mb-1 small"><strong>Company Code:</strong> <code><?= esc($provisioned['tenant_code']) ?></code></p>
+                            <h6 class="alert-heading mb-2"><?= esc($provisioned['company_name']) ?> is ready</h6>
+                            <p class="mb-1 small">Your workspace is ready to use. Save your sign-in link below.</p>
                             <p class="mb-3 small"><strong>Phone number:</strong> <code><?= esc($provisioned['admin_phone']) ?></code></p>
-                            <a href="<?= site_url('login') ?>" class="btn btn-success w-100">Proceed to Sign In</a>
+                            <p class="small text-break"><a href="<?= esc($provisioned['workspace_url'], 'attr') ?>"><?= esc($provisioned['workspace_url']) ?></a></p>
+                            <a href="<?= esc($provisioned['workspace_url'], 'attr') ?>" class="btn btn-success w-100">Open your workspace</a>
                         </div>
                     <?php else : ?>
                         <form id="register-form" method="post">

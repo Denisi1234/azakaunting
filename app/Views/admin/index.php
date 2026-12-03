@@ -7,10 +7,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="shortcut icon" type="image/x-icon" href="images/favicon.ico">
     <link rel="stylesheet" href="resources/bootswatch5/flatly/bootstrap.min.css">
-    <link rel="stylesheet" href="resources/bootstrap-table/bootstrap-table.min.css">
-    <script src="resources/jquery/jquery.min.js"></script>
-    <script src="resources/bootstrap5/js/bootstrap.bundle.min.js"></script>
-    <script src="resources/bootstrap-table/bootstrap-table.min.js"></script>
+    <link rel="stylesheet" href="resources/css/bootstrap-table-9415887f7f.css">
+    <script src="resources/jquery-2c872dbe60.min.js"></script>
+    <script src="resources/js/bootstrap-894d79839f.js"></script>
+    <script src="resources/js/bootstrap-table-d4bc308c7c.js"></script>
     <style>
         body { background: #f5f6f8; margin: 0; }
         .sa-topbar { background: #0f2537; color: #fff; height: 42px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; font-size: 13px; }
@@ -38,6 +38,7 @@
         <ul class="sa-nav">
             <li><a class="active" href="<?= site_url('admin') ?>"><span>&#128100;</span> <span>All Registered People</span></a></li>
             <li><a href="<?= site_url('admin/sessions') ?>"><span>&#128197;</span> <span>Active Login Sessions</span></a></li>
+            <li><a href="<?= site_url('admin') ?>#broadcast"><span>&#128222;</span> <span>Send Broadcast SMS</span></a></li>
             <li><a href="<?= site_url('super_admin') ?>"><span>&#128203;</span> <span>Platform Dashboard</span></a></li>
         </ul>
     </aside>
@@ -74,9 +75,33 @@
             </div>
         </div>
 
-        <table class="table table-striped table-bordered bg-white" data-toggle="table" data-search="true" data-pagination="true" data-page-size="<?= esc((string) $limit) ?>" data-show-columns="true">
+        <div class="card mb-4" id="broadcast">
+            <div class="card-header bg-warning text-dark">
+                Send Broadcast SMS (SwalaSMS)
+            </div>
+            <div class="card-body">
+                <form method="post" action="<?= site_url('admin/send-broadcast') ?>" class="row g-2" id="broadcastForm">
+                    <?= csrf_field() ?>
+                    <div class="col-md-8">
+                        <textarea name="message" id="broadcastMessage" class="form-control" rows="3" placeholder="Type your message..."></textarea>
+                        <div class="form-text">SwalaSMS will send this message to all selected people/accounts above.</div>
+                    </div>
+                    <div class="col-md-4">
+                        <input type="text" name="manual_phone" id="manualPhone" class="form-control" placeholder="Or type a phone number (e.g. 0624105850)">
+                        <div class="form-text">Send to a single number directly instead of table selection.</div>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <button type="submit" class="btn btn-warning w-100" id="broadcastBtn">Send Broadcast</button>
+                    </div>
+                    <input type="hidden" name="person_ids" id="broadcastPersonIds">
+                </form>
+            </div>
+        </div>
+
+        <table class="table table-striped table-bordered bg-white" data-toggle="table" data-search="true" data-pagination="true" data-page-size="<?= esc((string) $limit) ?>" data-show-columns="true" data-unique-id="person_id">
             <thead>
             <tr>
+                <th data-checkbox="true"></th>
                 <th data-field="person_id" data-sortable="true">ID</th>
                 <th data-field="name" data-sortable="true">Name</th>
                 <th data-field="email" data-sortable="true">Email</th>
@@ -119,5 +144,31 @@
         </div>
     </main>
 </div>
+
+<script>
+    const table   = $('table');
+    const form    = $('#broadcastForm');
+    const idsField = $('#broadcastPersonIds');
+    const btn     = $('#broadcastBtn');
+
+    function collectSelectedIds() {
+        const selections = table.bootstrapTable('getSelections');
+        idsField.val(JSON.stringify(selections.map(function (row) { return row.person_id; })));
+    }
+
+    table.on('check.bs.table uncheck.bs.table check-all.bs.table uncheck-all.bs.table', collectSelectedIds);
+
+    form.on('submit', function () {
+        const ids = JSON.parse(idsField.val() || '[]');
+        const manualPhone = $('#manualPhone').val().trim();
+        if (ids.length === 0 && manualPhone === '') {
+            alert('Select at least one person from the table, or type a phone number.');
+            return false;
+        }
+        const original = btn.html();
+        btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm" role="status"></span> Sending...');
+        setTimeout(function () { btn.prop('disabled', false).html(original); }, 5000);
+    });
+</script>
 </body>
 </html>
