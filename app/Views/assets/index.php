@@ -1,6 +1,40 @@
 <?= view('partial/header') ?>
 
-<div id="title_bar" class="print_hide btn-toolbar">
+<style>
+    .asset-toolbar .asset-totals {
+        margin-inline-start: 10px;
+    }
+
+    @media (max-width: 767px) {
+        #title_bar.asset-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .asset-actions .btn,
+        #assetCategoryFilter {
+            min-height: 44px;
+        }
+
+        .asset-toolbar {
+            display: grid;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .asset-toolbar .asset-totals {
+            margin: 0;
+        }
+
+        .asset-table-scroll {
+            min-width: 0;
+            overflow-x: auto;
+        }
+    }
+</style>
+
+<div id="title_bar" class="print_hide btn-toolbar asset-actions">
     <button type="button" class="btn btn-info btn-sm pull-right" data-toggle="modal" data-target="#registerAssetModal">
         <span class="glyphicon glyphicon-plus">&nbsp;</span>Register Asset
     </button>
@@ -37,21 +71,21 @@ $categoryLabels = [
 ?>
 
 <div id="toolbar">
-    <div class="pull-left form-inline" role="toolbar">
+    <div class="pull-left form-inline asset-toolbar" role="toolbar">
         <select id="assetCategoryFilter" class="form-control input-sm">
             <option value="">All Categories</option>
             <?php foreach ($categoryLabels as $catKey => $catLabel) : ?>
                 <option value="<?= esc($catKey) ?>"><?= esc($catLabel) ?></option>
             <?php endforeach; ?>
         </select>
-        <span class="text-muted small" style="margin-left: 10px;">
+        <span class="text-muted small asset-totals">
             Total Assets: <strong><?= esc((string) count($assets)) ?></strong>
             &nbsp;|&nbsp; Total Cost: <strong><?= esc(number_format($totalAssetValue, 2)) ?></strong>
         </span>
     </div>
 </div>
 
-<div id="table_holder">
+<div id="table_holder" class="asset-table-scroll">
     <table id="assets_table"
            class="table table-striped table-hover"
            data-toggle="table"
