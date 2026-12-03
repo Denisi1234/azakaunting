@@ -1,0 +1,198 @@
+/* ==========================================================================
+   Aza Akaunting — Odoo 19 Inventory & Warehouse Styles
+   Dedicated Inventory Overview cards, Control Panel & Stock sheets
+   ========================================================================== */
+
+.aza-inv-shell {
+    background: var(--aza-canvas);
+    min-height: calc(100vh - var(--aza-topbar-h));
+    display: flex;
+    flex-direction: column;
+}
+
+.aza-inv-cp {
+    position: sticky;
+    top: var(--aza-topbar-h);
+    z-index: 18;
+    min-height: var(--aza-cp-h);
+    background: var(--aza-surface);
+    border-bottom: 1px solid var(--aza-border);
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.aza-inv-cp-left,
+.aza-inv-cp-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.aza-inv-breadcrumb {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--aza-ink);
+}
+
+.aza-inv-breadcrumb-parent {
+    color: var(--aza-accent);
+    text-decoration: none;
+}
+
+.aza-inv-breadcrumb-parent:hover {
+    text-decoration: underline;
+}
+
+.aza-inv-breadcrumb-parent::after {
+    content: "/";
+    margin-left: 6px;
+    color: var(--aza-ink-muted);
+    font-weight: 400;
+}
+
+.aza-inv-canvas {
+    flex: 1 1 auto;
+    padding: 18px 18px 28px;
+}
+
+.aza-inv-container {
+    max-width: 1280px;
+    margin: 0 auto;
+}
+
+.aza-inv-op-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.aza-inv-op-card {
+    background: var(--aza-surface);
+    border: 1px solid var(--aza-border);
+    border-left: 4px solid var(--aza-inv-accent, var(--aza-primary));
+    border-radius: 6px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 152px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.aza-inv-op-card:hover {
+    box-shadow: var(--aza-shadow-tile);
+}
+
+.aza-inv-op-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.aza-inv-op-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--aza-accent);
+}
+
+.aza-inv-op-sub {
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--aza-ink-muted);
+}
+
+.aza-inv-op-body {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.aza-inv-op-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 12.5px;
+    color: var(--aza-ink-muted);
+    text-align: right;
+}
+
+.aza-inv-op-stats strong {
+    color: var(--aza-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.aza-inv-sheet {
+    background: var(--aza-surface);
+    border: 1px solid var(--aza-border);
+    border-radius: 6px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.aza-inv-overline {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--aza-ink-muted);
+    margin-bottom: 4px;
+}
+
+.aza-inv-h1 {
+    margin: 0 0 12px;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--aza-ink);
+}
+
+.aza-inv-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.aza-inv-table th {
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--aza-border);
+    background: #f9fafb;
+    color: var(--aza-ink-secondary);
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.aza-inv-table td {
+    padding: 9px 10px;
+    border-bottom: 1px solid #f3f4f6;
+    vertical-align: middle;
+}
+
+.aza-inv-table tbody tr:hover {
+    background: var(--aza-surface-hover);
+}
+
+@media (max-width: 767px) {
+    .aza-inv-canvas {
+        padding: 12px;
+    }
+    .aza-inv-op-grid {
+        grid-template-columns: 1fr;
+    }
+    .aza-inv-d-only {
+        display: none !important;
+    }
+}

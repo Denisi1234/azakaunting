@@ -21,6 +21,7 @@ class ProcessRecurring extends BaseCommand
             ->findAll();
 
         $processed = 0;
+
         foreach ($due as $schedule) {
             if (! RecurringSchedule::isDue($schedule, $today)) {
                 continue;

@@ -2,6 +2,8 @@
 
 return [
     'company_code'                  => '',
+    'create_account'                => '',
+    'forgot_password'               => '',
     'gcaptcha'                      => 'Saya bukan robot.',
     'go'                            => 'Lanjut',
     'initialization_message'        => '',
@@ -31,4 +33,5 @@ return [
     'too_many_attempts'             => 'Terlalu banyak percobaan. Harap tunggu sebentar dan coba lagi.',
     'username'                      => 'Nama Anda',
     'welcome'                       => 'Selamat Datang di {0}!',
+    'welcome_subtitle'              => '',
 ];

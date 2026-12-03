@@ -2,6 +2,8 @@
 
 return [
     'company_code'                  => '',
+    'create_account'                => '',
+    'forgot_password'               => '',
     'gcaptcha'                      => 'I\'m not a robot.',
     'go'                            => 'Go',
     'initialization_message'        => '',
@@ -31,4 +33,5 @@ return [
     'too_many_attempts'             => 'Masyadong maraming pagtatangka. Mangyaring maghintay sandali at subukang muli.',
     'username'                      => 'Username',
     'welcome'                       => '',
+    'welcome_subtitle'              => '',
 ];

@@ -2,6 +2,8 @@
 
 return [
     'company_code'                  => '',
+    'create_account'                => '',
+    'forgot_password'               => '',
     'gcaptcha'                      => 'ฉันไม่ใช่หุ่นยนต์นะ',
     'go'                            => 'เข้าสู่ระบบ',
     'initialization_message'        => 'ฐานข้อมูลยังไม่ได้ถูกใช้งาน',
@@ -31,4 +33,5 @@ return [
     'too_many_attempts'             => 'พยายามมากเกินไป กรุณารอสักครู่แล้วลองใหม่อีกครั้ง',
     'username'                      => 'ชื่อผู้ใช้',
     'welcome'                       => 'ยินดีต้อนรับสู่ {0}!',
+    'welcome_subtitle'              => '',
 ];

@@ -1,0 +1,1087 @@
+/* ==========================================================================
+   Aza Akaunting — Odoo Contacts & Customers Workspace UI
+   White surfaces, #714B67 plum & #017E84 teal tokens, Kanban Cards / List / Graph
+   ========================================================================== */
+
+.aza-cust-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - var(--aza-topbar-h, 46px));
+    max-width: 100%;
+    overflow-x: clip;
+    background: var(--aza-canvas);
+}
+
+.aza-cust-cp {
+    position: sticky;
+    top: var(--aza-topbar-h, 46px);
+    z-index: 1020;
+    background: var(--aza-surface);
+    border-bottom: 1px solid var(--aza-border);
+    padding: 8px 16px;
+    min-height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.aza-cust-cp-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1 1 240px;
+    flex-wrap: wrap;
+}
+
+.aza-cust-cp-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 380px;
+    min-width: 0;
+}
+
+.aza-cust-cp-right {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex: 0 0 auto;
+}
+
+.aza-cust-cp .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.aza-cust-cp-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--aza-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.aza-cust-actions-dot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--aza-radius);
+    border: 0;
+    background: transparent;
+    color: var(--aza-ink-secondary);
+    cursor: pointer;
+}
+
+.aza-cust-actions-dot:hover {
+    background: var(--aza-surface-subtle);
+    color: var(--aza-ink);
+}
+
+.aza-cust-shell .aza-view-switcher {
+    display: inline-flex;
+    align-items: center;
+    background: #ffffff;
+    border: 1px solid var(--aza-border);
+    border-radius: var(--aza-radius);
+    overflow: hidden;
+}
+
+.aza-cust-shell .aza-view-switcher button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-right: 1px solid var(--aza-border);
+    background: transparent;
+    color: var(--aza-ink-secondary);
+    cursor: pointer;
+}
+
+.aza-cust-shell .aza-view-switcher button:last-child {
+    border-right: 0;
+}
+
+.aza-cust-shell .aza-view-switcher button:hover {
+    background: var(--aza-surface-subtle);
+    color: var(--aza-ink);
+}
+
+.aza-cust-shell .aza-view-switcher button.is-active {
+    background: #f3ecf1;
+    color: var(--aza-primary);
+}
+
+.aza-cust-m-only {
+    display: none;
+}
+
+.aza-cust-d-only {
+    display: inline-flex;
+}
+
+/* Filter Bar */
+.aza-cust-filter-bar {
+    background: var(--aza-surface);
+    border-bottom: 1px solid var(--aza-border);
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.aza-cust-filter-chips {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.aza-cust-filter-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.aza-cust-filter-right select {
+    height: 30px;
+    padding: 2px 8px;
+    font-size: 12.5px;
+    border-radius: var(--aza-radius);
+    border: 1px solid var(--aza-border);
+    background: #ffffff;
+    color: var(--aza-ink);
+}
+
+/* Odoo Horizontal Pipeline Summary Chevron Strip */
+.aza-cust-pipeline-bar {
+    background: #ffffff;
+    border-bottom: 1px solid var(--aza-border);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    flex-wrap: wrap;
+}
+
+.aza-cust-pipe-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    min-width: 140px;
+    padding: 4px 12px;
+    border-radius: 6px;
+    text-decoration: none !important;
+    transition: background-color 0.12s ease;
+}
+
+.aza-cust-pipe-stage:hover {
+    background: #faf7f9;
+}
+
+.aza-cust-pipe-stage.is-active {
+    background: #f5eff3;
+}
+
+.aza-cust-pipe-val {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--aza-primary);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+}
+
+.aza-cust-pipe-stage.is-teal .aza-cust-pipe-val {
+    color: var(--aza-accent);
+}
+
+.aza-cust-pipe-stage.is-warn .aza-cust-pipe-val {
+    color: #b45309;
+}
+
+.aza-cust-pipe-lbl {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--aza-ink-secondary);
+    margin-top: 2px;
+}
+
+.aza-cust-pipe-sub {
+    font-size: 11px;
+    color: var(--aza-ink-muted);
+}
+
+.aza-cust-pipe-chevron {
+    color: #9ca3af;
+    display: inline-flex;
+    align-items: center;
+}
+
+/* Avatars & Non-Wrapping Pills */
+.aza-cust-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    flex-shrink: 0;
+    letter-spacing: 0.02em;
+}
+
+.aza-cust-avatar.is-lg {
+    width: 58px;
+    height: 58px;
+    border-radius: 8px;
+    font-size: 20px;
+}
+
+.aza-cust-avatar.is-plum {
+    background: #f3ecf1;
+    color: #714b67;
+    border: 1px solid #e4d4df;
+}
+
+.aza-cust-avatar.is-teal {
+    background: #e6f4f5;
+    color: #017e84;
+    border: 1px solid #cde8ea;
+}
+
+.aza-cust-avatar.is-amber {
+    background: #fef3c7;
+    color: #b45309;
+    border: 1px solid #fde68a;
+}
+
+.aza-cust-avatar.is-slate {
+    background: #f1f5f9;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+}
+
+.aza-cust-name-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.aza-cust-name-link {
+    font-weight: 600;
+    color: var(--aza-ink) !important;
+    text-decoration: none !important;
+}
+
+.aza-cust-name-link:hover {
+    color: var(--aza-accent) !important;
+    text-decoration: underline !important;
+}
+
+.aza-cust-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 9999px;
+    background: var(--aza-surface-subtle);
+    color: var(--aza-ink-secondary);
+    font-size: 11.5px;
+    font-weight: 600;
+    border: 1px solid var(--aza-border);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.aza-cust-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 9999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.aza-cust-pill.is-done {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.aza-cust-pill.is-warning {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.aza-cust-pill.is-danger,
+.aza-cust-pill.is-cancelled {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+/* High-Density List View */
+.aza-cust-table-wrap {
+    margin: 12px 16px 28px;
+    background: #ffffff;
+    border: 1px solid var(--aza-border);
+    border-radius: 8px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.aza-cust-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.aza-cust-table thead th {
+    padding: 10px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--aza-ink-secondary);
+    background: #fafafa;
+    border-bottom: 1px solid var(--aza-border);
+    white-space: nowrap;
+    text-align: left;
+}
+
+.aza-cust-table tbody td {
+    padding: 9px 12px;
+    border-bottom: 1px solid #f1f3f5;
+    vertical-align: middle;
+    color: var(--aza-ink);
+}
+
+.aza-cust-table tbody tr.js-cust-clickable-row {
+    cursor: pointer;
+}
+
+.aza-cust-table tbody tr:hover td {
+    background: #f9fafb;
+}
+
+.aza-cust-table tfoot td {
+    padding: 10px 12px;
+    background: #ffffff;
+    border-top: 1px solid var(--aza-border);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.aza-cust-table .is-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* Odoo Contacts Kanban Business Card Grid */
+.aza-cust-kanban {
+    display: none;
+    padding: 14px 16px 28px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.aza-cust-card {
+    background: #ffffff;
+    border: 1px solid var(--aza-border);
+    border-radius: 8px;
+    padding: 14px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    text-decoration: none !important;
+    color: var(--aza-ink) !important;
+    transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.aza-cust-card:hover {
+    border-color: var(--aza-accent-border);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+.aza-cust-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    min-width: 0;
+}
+
+.aza-cust-card-main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.aza-cust-card-title {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--aza-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.aza-cust-card-sub {
+    font-size: 12px;
+    color: var(--aza-ink-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.aza-cust-card-meta-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--aza-ink-secondary);
+}
+
+.aza-cust-card-meta-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.aza-cust-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #f1f3f5;
+    font-size: 12px;
+}
+
+.aza-cust-card-spent {
+    font-weight: 700;
+    color: var(--aza-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Graph / Analytics View */
+.aza-cust-graph-wrap {
+    display: none;
+    padding: 14px 16px 28px;
+}
+
+.aza-cust-shell[data-view-mode="kanban"] .aza-cust-table-wrap,
+.aza-cust-shell[data-view-mode="kanban"] .aza-cust-graph-wrap {
+    display: none;
+}
+
+.aza-cust-shell[data-view-mode="kanban"] .aza-cust-kanban {
+    display: grid;
+}
+
+.aza-cust-shell[data-view-mode="graph"] .aza-cust-table-wrap,
+.aza-cust-shell[data-view-mode="graph"] .aza-cust-kanban {
+    display: none;
+}
+
+.aza-cust-shell[data-view-mode="graph"] .aza-cust-graph-wrap {
+    display: block;
+}
+
+.aza-cust-graph-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.aza-cust-graph-card {
+    background: #ffffff;
+    border: 1px solid var(--aza-border);
+    border-radius: 8px;
+    padding: 16px 18px;
+}
+
+.aza-cust-graph-card h3 {
+    margin: 0 0 14px;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--aza-ink);
+}
+
+.aza-cust-bar-row {
+    display: grid;
+    grid-template-columns: minmax(110px, 165px) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-size: 12.5px;
+}
+
+.aza-cust-bar-lbl {
+    color: var(--aza-ink-secondary);
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.aza-cust-bar-track {
+    height: 10px;
+    background: #f3f4f6;
+    border-radius: 9999px;
+    overflow: hidden;
+}
+
+.aza-cust-bar-fill {
+    height: 100%;
+    border-radius: 9999px;
+    background: var(--aza-primary);
+}
+
+.aza-cust-bar-fill.is-teal {
+    background: var(--aza-accent);
+}
+
+.aza-cust-bar-val {
+    font-weight: 600;
+    color: var(--aza-ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* Empty State */
+.aza-cust-empty {
+    margin: 48px auto;
+    padding: 36px 24px;
+    max-width: 460px;
+    text-align: center;
+    background: #ffffff;
+    border: 1px solid var(--aza-border);
+    border-radius: 10px;
+}
+
+.aza-cust-empty-ico {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    margin: 0 auto 14px;
+    background: #f3ecf1;
+    color: #714b67;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.aza-cust-empty h2 {
+    margin: 0 0 6px;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--aza-ink);
+}
+
+.aza-cust-empty p {
+    margin: 0 0 18px;
+    color: var(--aza-ink-muted);
+    font-size: 13.5px;
+}
+
+/* Paper Sheet Customer Form */
+.aza-cust-shell .nav-tabs {
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
+.aza-cust-shell .aza-doc-container,
+.aza-cust-shell .aza-doc-sheet {
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.aza-cust-shell .aza-doc-field {
+    min-width: 0;
+}
+
+.aza-cust-shell .aza-doc-field .form-control {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.aza-cust-sheet-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+
+.aza-cust-sheet-title-wrap {
+    flex: 1 1 360px;
+    min-width: 0;
+}
+
+.aza-cust-name-inputs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 4px;
+}
+
+.aza-cust-title-input {
+    width: 100%;
+    min-width: 0;
+    border: 0 !important;
+    border-bottom: 1.5px solid var(--aza-border) !important;
+    border-radius: 0 !important;
+    padding: 4px 0 6px !important;
+    font-size: 22px !important;
+    font-weight: 600 !important;
+    color: var(--aza-ink) !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    line-height: 1.25 !important;
+}
+
+.aza-cust-title-input:focus {
+    border-bottom-color: var(--aza-accent) !important;
+    outline: none;
+}
+
+.aza-cust-company-input {
+    width: 100%;
+    margin-top: 8px;
+    border: 0 !important;
+    border-bottom: 1px solid var(--aza-border) !important;
+    border-radius: 0 !important;
+    padding: 3px 0 5px !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    color: var(--aza-ink-secondary) !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.aza-cust-company-input:focus {
+    border-bottom-color: var(--aza-accent) !important;
+    outline: none;
+}
+
+.aza-cust-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.aza-cust-stat-box {
+    background: #fafafa;
+    border: 1px solid var(--aza-border);
+    border-radius: 6px;
+    padding: 10px 12px;
+}
+
+.aza-cust-stat-box-lbl {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--aza-ink-muted);
+    text-transform: uppercase;
+}
+
+.aza-cust-stat-box-val {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--aza-ink);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+}
+
+@media screen and (max-width: 991px) {
+    .aza-cust-kanban,
+    .aza-cust-graph-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .aza-cust-graph-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media screen and (max-width: 767.98px) {
+    .aza-cust-d-only {
+        display: none !important;
+    }
+
+    .aza-cust-m-only {
+        display: inline-flex !important;
+    }
+
+    .aza-cust-cp {
+        top: var(--aza-topbar-h, 48px);
+        padding: 8px 12px;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .aza-cust-cp-left {
+        flex: 0 0 auto;
+    }
+
+    .aza-cust-cp-right {
+        margin-left: auto;
+        gap: 6px;
+    }
+
+    .aza-cust-cp-center {
+        order: 3;
+        flex: 1 0 100%;
+        display: none;
+    }
+
+    .aza-cust-cp-center.is-mobile-open {
+        display: flex;
+    }
+
+    .aza-cust-pipeline-bar {
+        padding: 10px 12px;
+        gap: 8px;
+    }
+
+    .aza-cust-pipe-stage {
+        min-width: 92px;
+        padding: 4px 6px;
+    }
+
+    .aza-cust-pipe-val {
+        font-size: 16px;
+    }
+
+    .aza-cust-kanban {
+        padding: 10px 0 24px;
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    .aza-cust-card {
+        border-radius: 0;
+        border-left: 0;
+        border-right: 0;
+        border-top: 0;
+    }
+
+    .aza-cust-name-inputs,
+    .aza-cust-stats-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Messages SMS Quick-Pick Directory Chips */
+.aza-msg-counter {
+    margin-top: 6px;
+    font-size: 11.5px;
+    color: var(--aza-ink-muted);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.aza-msg-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.aza-msg-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--aza-border);
+    background: #ffffff;
+    color: var(--aza-ink);
+    font-size: 12.5px;
+    cursor: pointer;
+    transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.aza-msg-chip:hover,
+.aza-msg-chip.is-added {
+    border-color: var(--aza-primary);
+    background: #f5eff3;
+}
+
+.aza-msg-chip-name {
+    font-weight: 600;
+}
+
+.aza-msg-chip-phone {
+    color: var(--aza-ink-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Employees Workspace Sidebar & Onboarding Role / Permission UI */
+.aza-emp-workspace {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 12px 16px 28px;
+}
+
+.aza-emp-dept-aside {
+    width: 220px;
+    flex: 0 0 220px;
+    background: #ffffff;
+    border: 1px solid var(--aza-border);
+    border-radius: 8px;
+    padding: 10px 8px;
+}
+
+.aza-emp-dept-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--aza-ink-muted);
+    padding: 4px 8px 8px;
+}
+
+.aza-emp-dept-head a {
+    color: var(--aza-ink-muted);
+    display: inline-flex;
+    align-items: center;
+}
+
+.aza-emp-dept-head a:hover {
+    color: var(--aza-primary);
+}
+
+.aza-emp-dept-link {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 8px;
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--aza-ink) !important;
+    text-decoration: none !important;
+    gap: 8px;
+}
+
+.aza-emp-dept-link:hover {
+    background: var(--aza-surface-subtle);
+}
+
+.aza-emp-dept-link.is-active {
+    background: #e6f4f5;
+    color: var(--aza-accent) !important;
+    font-weight: 600;
+}
+
+.aza-emp-dept-badge {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--aza-ink-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.aza-emp-main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.aza-emp-section-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--aza-ink-secondary);
+    margin: 20px 0 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--aza-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.aza-emp-role-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.aza-emp-role-card {
+    text-align: left;
+    border: 1px solid var(--aza-border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    background: #ffffff;
+    cursor: pointer;
+    transition: border-color 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.aza-emp-role-card:hover {
+    border-color: var(--aza-accent);
+}
+
+.aza-emp-role-card.is-selected {
+    border-color: var(--aza-primary);
+    background: #f9f5f8;
+    box-shadow: 0 0 0 1px var(--aza-primary);
+}
+
+.aza-emp-role-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.aza-emp-role-name {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--aza-ink);
+}
+
+.aza-emp-role-desc {
+    font-size: 11.5px;
+    color: var(--aza-ink-muted);
+    line-height: 1.35;
+}
+
+.aza-emp-mod-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.aza-emp-mod-card {
+    border: 1px solid var(--aza-border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    background: #ffffff;
+    transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.aza-emp-mod-card.is-enabled {
+    border-color: #cde8ea;
+    background: #fafdfe;
+}
+
+.aza-emp-mod-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.aza-emp-mod-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--aza-ink);
+    cursor: pointer;
+    margin: 0;
+}
+
+.aza-emp-mod-sub-list {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--aza-border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.aza-emp-sub-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--aza-border);
+    background: #ffffff;
+    font-size: 11.5px;
+    color: var(--aza-ink-secondary);
+    cursor: pointer;
+    margin: 0;
+    font-weight: 500;
+}
+
+.aza-emp-sub-chip.is-disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.aza-emp-pwd-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.aza-emp-pwd-wrap .form-control {
+    flex: 1 1 auto;
+}
+
+.aza-emp-hint {
+    font-size: 11.5px;
+    color: var(--aza-ink-muted);
+    margin-top: 4px;
+}
+
+.aza-emp-hint.is-ok {
+    color: #15803d;
+    font-weight: 600;
+}
+
+.aza-emp-hint.is-err {
+    color: #b91c1c;
+    font-weight: 600;
+}
+
+@media screen and (max-width: 991px) {
+    .aza-emp-role-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .aza-emp-mod-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media screen and (max-width: 767.98px) {
+    .aza-emp-workspace {
+        padding: 10px 0 24px;
+    }
+
+    .aza-emp-role-grid {
+        grid-template-columns: 1fr;
+    }
+}
+

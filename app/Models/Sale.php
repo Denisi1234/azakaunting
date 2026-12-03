@@ -480,17 +480,21 @@ class Sale extends Model
     /**
      * Returns the sale id previously stored for a client generated offline sale key.
      */
-    public function get_by_client_uuid(string $clientUuid): ?int
+    public function get_by_client_uuid(string $clientUuid, ?int $employeeId = null): ?int
     {
         if ($clientUuid === '') {
             return null;
         }
 
-        $row = $this->db->table('sales')
+        $builder = $this->db->table('sales')
             ->select('sale_id')
-            ->where('client_uuid', $clientUuid)
-            ->get()
-            ->getRow();
+            ->where('client_uuid', $clientUuid);
+        $this->applyTenantScope($builder, 'sales');
+        if ($employeeId !== null) {
+            $builder->where('employee_id', $employeeId);
+        }
+
+        $row = $builder->get()->getRow();
 
         return $row !== null ? (int) $row->sale_id : null;
     }
@@ -602,6 +606,8 @@ class Sale extends Model
         ?array &$salesTaxes,
         array $quoteDetails = [],
         ?int $registerShiftId = null,
+        ?string $clientUuid = null,
+        bool $requireAvailableStock = false,
     ): int {    // TODO: this method returns the sale_id but the override is expecting it to return a bool. The signature needs to be reworked.  Generally when there are more than 3 maybe 4 parameters, there's a good chance that an object needs to be passed rather than so many params.
         $config        = config(OSPOS::class)->settings;
         $saleStatusInt = (int) $saleStatus;
@@ -631,6 +637,9 @@ class Sale extends Model
         ];
 
         $salesData = $this->withTenantOrganization($salesData);
+        if ($clientUuid !== null) {
+            $salesData['client_uuid'] = $clientUuid;
+        }
 
         foreach ($this->quoteDetailFields() as $quoteField) {
             if (array_key_exists($quoteField, $quoteDetails)) {
@@ -638,7 +647,8 @@ class Sale extends Model
             }
         }
 
-        if (in_array($saleType, [SALE_TYPE_POS, SALE_TYPE_RETURN], true)) {
+        if (in_array($saleType, [SALE_TYPE_POS, SALE_TYPE_RETURN], true)
+            || ($saleType === SALE_TYPE_INVOICE && $registerShiftId !== null && $registerShiftId > 0)) {
             if ($registerShiftId !== null && $registerShiftId > 0) {
                 $salesData['register_shift_id'] = $registerShiftId;
             } else {
@@ -657,6 +667,22 @@ class Sale extends Model
         // Run these queries as a transaction, we want to make sure we do all or nothing
 
         $this->db->transStart();
+
+        if ($requireAvailableStock && isset($salesData['register_shift_id'])) {
+            $shiftTable = $this->db->prefixTable('register_shifts');
+            $lockSuffix = $this->db->DBDriver === 'MySQLi' ? ' FOR UPDATE' : '';
+            $openShift = $this->db->query(
+                "SELECT register_shift_id FROM {$shiftTable}
+                 WHERE register_shift_id = ? AND employee_id = ? AND active_key IS NOT NULL" . $lockSuffix,
+                [$salesData['register_shift_id'], $employeeId],
+            )->getRow();
+
+            if ($openShift === null) {
+                $this->db->transRollback();
+
+                return NEW_ENTRY;
+            }
+        }
 
         $creditLimit         = null;
         $previousOutstanding = 0.0;
@@ -679,7 +705,12 @@ class Sale extends Model
 
         $builder = $this->db->table('sales');
         if ($saleId === NEW_ENTRY || $saleId === null) {
-            $builder->insert($salesData);
+            if (! $builder->insert($salesData)) {
+                $this->db->transComplete();
+
+                return NEW_ENTRY;
+            }
+
             $saleId = $this->db->insertID();
         } else {
             $builder->where('sale_id', $saleId);
@@ -760,6 +791,7 @@ class Sale extends Model
                     $itemData['item_id'],
                     $itemData['item_location'],
                     -(float) $itemData['quantity'],
+                    $requireAvailableStock,
                 )) {
                     $this->db->transRollback();
 

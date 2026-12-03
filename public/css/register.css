@@ -60,15 +60,16 @@
 }
 
 #register th {
-    padding: 8px 6px;
+    padding: 9px 8px;
     text-align: center;
-    background: #f8fafc;
-    border-bottom: 2px solid #e2e8f0;
+    background: #f9fafb;
+    border-bottom: 1px solid #e5e7eb;
+    color: #374151;
     font-weight: 600;
 }
 
 #register td {
-    padding: 6px 4px;
+    padding: 7px 6px;
     text-align: center;
     vertical-align: middle;
 }
@@ -81,6 +82,24 @@
     padding-top: 1em;
     font-size: 13px;
     text-align: center;
+    background: #ffffff;
+    border-color: #e5e7eb;
+    border-radius: 6px;
+}
+
+#overall_sale #finish_sale_button,
+#overall_sale #cash_complete_button,
+#overall_sale #finish_invoice_quote_button {
+    background: #714b67;
+    border-color: #714b67;
+    color: #ffffff;
+}
+
+#overall_sale #finish_sale_button:hover,
+#overall_sale #cash_complete_button:hover,
+#overall_sale #finish_invoice_quote_button:hover {
+    background: #5d3c54;
+    border-color: #5d3c54;
 }
 
 #overall_sale .panel-body {
@@ -109,7 +128,7 @@
 
 #sale_totals,
 #payment_totals {
-    border-top: 1px solid #000;
+    border-top: 1px solid #e5e7eb;
 }
 
 input#amount_tendered:disabled {
@@ -118,9 +137,9 @@ input#amount_tendered:disabled {
 
 #payment_details {
     float: left;
-    border-top: 1px solid #000;
-    margin-top: 0.2em;
-    padding: 0.5em;
+    border-top: 1px solid #e5e7eb;
+    margin-top: 0.4em;
+    padding: 0.6em;
     text-align: left;
     clear: both;
 }
@@ -409,15 +428,15 @@ input#amount_tendered:disabled {
         bottom: 0;
         left: 0;
         display: flex;
-        min-height: 68px;
+        min-height: 64px;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-        border-top: 1px solid rgba(255, 255, 255, 0.12);
-        background: #172b3a;
-        color: #ffffff;
-        box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.2);
+        padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+        border-top: 1px solid #e5e7eb;
+        background: #ffffff;
+        color: #111827;
+        box-shadow: 0 -3px 12px rgba(15, 23, 42, 0.08);
     }
 
     .mobile-cart-action-summary {
@@ -428,13 +447,14 @@ input#amount_tendered:disabled {
     }
 
     .mobile-cart-action-label {
-        color: #cbd5e1;
+        color: #6b7280;
         font-size: 11px;
     }
 
     .mobile-cart-action-total {
         font-size: 18px;
         font-weight: 700;
+        color: #111827;
         white-space: nowrap;
     }
 
@@ -444,11 +464,11 @@ input#amount_tendered:disabled {
         flex: 0 0 auto;
         align-items: center;
         justify-content: center;
-        padding: 9px 16px;
+        padding: 9px 18px;
         border: 0;
-        border-radius: 10px;
-        background: #14b8a6;
-        color: #062e2b;
+        border-radius: 6px;
+        background: #714b67;
+        color: #ffffff;
         font-weight: 700;
     }
 

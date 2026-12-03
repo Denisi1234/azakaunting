@@ -2,6 +2,8 @@
 
 return [
     'company_code'                  => '',
+    'create_account'                => '',
+    'forgot_password'               => '',
     'gcaptcha'                      => 'من ڕۆبۆت نیم.',
     'go'                            => 'بەردەوامبە',
     'initialization_message'        => '',
@@ -31,4 +33,5 @@ return [
     'too_many_attempts'             => 'هەوڵدانی زۆر زیادە. تکایە کەمێک چاوەڕێ بکە و دووبارە هەوڵ بدەرەوە.',
     'username'                      => 'ناوی بەکارهێنەر',
     'welcome'                       => 'بەخێربێن بۆ {0}!',
+    'welcome_subtitle'              => '',
 ];

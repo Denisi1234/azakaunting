@@ -12,145 +12,134 @@ $detailed_reports = [
     'reports_employees'  => 'specific',
     'reports_suppliers'  => 'specific',
 ];
-?>
 
-<?= view('partial/header') ?>
+$graphicalItems = [];
 
-<script type="text/javascript">
-    dialog_support.init("a.modal-dlg");
-</script>
+foreach ($permission_ids as $permission_id) {
+    if (can_show_report($permission_id, ['inventory', 'receiving'])) {
+        $graphicalItems[] = get_report_link($permission_id, 'graphical_summary');
+    }
+}
 
-<?php
-if (isset($error)) {
-    echo '<div class="alert alert-dismissible alert-danger">' . esc($error) . '</div>';
+$summaryItems = [
+    ['path' => site_url('accounting/profitLoss'), 'label' => 'Financial Statement (P&L)', 'badge' => 'Finance'],
+    ['path' => site_url('accounting/balanceSheet'), 'label' => 'Balance Sheet (Financial Position)', 'badge' => 'Finance'],
+    ['path' => site_url('accounting/bankReconciliation'), 'label' => 'Bank & Digital Reconciliation', 'badge' => 'Finance'],
+];
+if (in_array('reports_payments', $permission_ids, true)) {
+    $summaryItems[] = ['path' => site_url('payment_reconciliation'), 'label' => lang('Reports.payment_reconciliation'), 'badge' => 'Payments'];
+}
+if (in_array('reports_sales', $permission_ids, true)) {
+    $locLink        = get_report_link('reports_locations', 'summary');
+    $summaryItems[] = ['path' => $locLink['path'], 'label' => lang('Reports.stock_location') . ' ' . lang('Reports.profit'), 'badge' => 'Location'];
+}
+
+foreach ($permission_ids as $permission_id) {
+    if (can_show_report($permission_id, ['inventory', 'receiving'])) {
+        $summaryItems[] = get_report_link($permission_id, 'summary');
+    }
+}
+
+$detailedItems = [];
+
+foreach ($detailed_reports as $report_name => $prefix) {
+    if (in_array($report_name, $permission_ids, true)) {
+        $detailedItems[] = get_report_link($report_name, $prefix);
+        if ($report_name === 'reports_sales') {
+            $detailedItems[] = get_report_link('reports_item_sales', 'detailed', 'Reports.detailed_item_sales_report');
+        }
+    }
+}
+
+$inventoryItems = [];
+if (in_array('reports_inventory', $permission_ids, true)) {
+    $inventoryItems[] = get_report_link('reports_inventory_low');
+    $inventoryItems[] = get_report_link('reports_inventory_summary');
+    $inventoryItems[] = ['path' => site_url('inventory/reporting/stock'), 'label' => 'Warehouse Stock Levels', 'badge' => 'Odoo'];
+    $inventoryItems[] = ['path' => site_url('inventory/reporting/moves'), 'label' => 'Stock Moves History', 'badge' => 'Odoo'];
+}
+
+$groups = array_values(array_filter([
+    ['title' => lang('Reports.graphical_reports'), 'icon' => 'glyphicon-stats', 'items' => $graphicalItems],
+    ['title' => lang('Reports.summary_reports'), 'icon' => 'glyphicon-list', 'items' => $summaryItems],
+    ['title' => lang('Reports.detailed_reports'), 'icon' => 'glyphicon-list-alt', 'items' => $detailedItems],
+    ['title' => lang('Reports.inventory_reports'), 'icon' => 'glyphicon-inbox', 'items' => $inventoryItems],
+], static fn (array $g): bool => $g['items'] !== []));
+
+$totalReports = 0;
+
+foreach ($groups as $g) {
+    $totalReports += count($g['items']);
 }
 ?>
 
-<style>
-    @media (max-width: 991px) {
-        .reports-directory {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr);
-            gap: 12px;
-            margin-inline: 0;
-        }
+<?= view('partial/header') ?>
+<?= view('reports/_odoo_report_shell') ?>
 
-        .reports-directory > [class*="col-md-"] {
-            min-width: 0;
-            padding-inline: 0;
-        }
+<div class="o-inv-shell aza-fullbleed">
+    <?= view('inventory/_control_panel', [
+        'cpTitle'        => 'Reporting',
+        'cpExtraActions' => '<a href="' . esc(site_url('analytics/business'), 'attr') . '" class="btn btn-odoo-primary btn-sm">Analytics</a>',
+        'cpCount'        => $totalReports,
+    ]) ?>
 
-        .reports-directory .panel {
-            margin-bottom: 0;
-        }
+    <div class="o-canvas">
+        <?php if (isset($error)): ?>
+            <div class="alert alert-dismissible alert-danger"><?= esc($error) ?></div>
+        <?php endif; ?>
 
-        .reports-directory .panel + .panel {
-            margin-top: 12px;
-        }
-
-        .reports-directory .list-group-item {
-            min-height: 44px;
-            white-space: normal;
-            overflow-wrap: anywhere;
-        }
-
-        .reports-directory .list-group-item > .glyphicon {
-            flex-shrink: 0;
-        }
-    }
-</style>
-
-<div class="row reports-directory">
-    <div class="col-md-4">
-        <div class="panel panel-primary">
-            <div class="panel-heading">
-                <h3 class="panel-title"><span class="glyphicon glyphicon-stats">&nbsp;</span><?= lang('Reports.graphical_reports') ?></h3>
-            </div>
-            <div class="list-group">
-                <?php foreach ($permission_ids as $permission_id) {
-                    if (can_show_report($permission_id, ['inventory', 'receiving'])) {
-                        $link = get_report_link($permission_id, 'graphical_summary');
-                        ?>
-                        <a class="list-group-item" href="<?= $link['path'] ?>"><?= esc($link['label']) ?></a>
-                <?php
-                    }
-                }
-?>
-            </div>
+        <div class="o-rep-grid" id="oReportsGrid">
+            <?php foreach ($groups as $group): ?>
+                <section class="o-rep-card" data-rep-group>
+                    <header class="o-rep-card-head">
+                        <h2 class="o-rep-card-title">
+                            <span class="glyphicon <?= esc($group['icon'], 'attr') ?>"></span>
+                            <span><?= esc($group['title']) ?></span>
+                        </h2>
+                        <span class="o-pill o-pill-ready"><?= count($group['items']) ?></span>
+                    </header>
+                    <div class="o-rep-list">
+                        <?php foreach ($group['items'] as $item): ?>
+                            <a class="o-rep-item"
+                               href="<?= esc($item['path'], 'attr') ?>"
+                               data-o-search="<?= esc(strtolower($group['title'] . ' ' . $item['label']), 'attr') ?>">
+                                <span><?= esc($item['label']) ?></span>
+                                <?php if (! empty($item['badge'])): ?>
+                                    <span class="o-rep-item-badge"><?= esc($item['badge']) ?></span>
+                                <?php else: ?>
+                                    <span class="glyphicon glyphicon-chevron-right" style="font-size:11px; color:#adb5bd;"></span>
+                                <?php endif; ?>
+                            </a>
+                        <?php endforeach; ?>
+                    </div>
+                </section>
+            <?php endforeach; ?>
         </div>
-    </div>
-
-    <div class="col-md-4">
-        <div class="panel panel-primary">
-            <div class="panel-heading">
-                <h3 class="panel-title"><span class="glyphicon glyphicon-list">&nbsp;</span><?= lang('Reports.summary_reports') ?></h3>
-            </div>
-                <div class="list-group" style="margin-bottom: 0;">
-                    <?= anchor('accounting/profitLoss', '<span class="glyphicon glyphicon-stats">&nbsp;</span>Financial Statement (P&L)', ['class' => 'list-group-item list-group-item-info']) ?>
-                    <?= anchor('accounting/balanceSheet', '<span class="glyphicon glyphicon-book">&nbsp;</span>Balance Sheet (Financial Position)', ['class' => 'list-group-item list-group-item-info']) ?>
-                    <?= anchor('accounting/bankReconciliation', '<span class="glyphicon glyphicon-credit-card">&nbsp;</span>Bank & Digital Reconciliation', ['class' => 'list-group-item list-group-item-info']) ?>
-                    <?php if (in_array('reports_payments', $permission_ids, true)) : ?>
-                        <?= anchor('payment_reconciliation', '<span class="glyphicon glyphicon-transfer">&nbsp;</span>' . lang('Reports.payment_reconciliation'), ['class' => 'list-group-item list-group-item-info']) ?>
-                    <?php endif; ?>
-                </div>
-            <div class="list-group">
-                <?php if (in_array('reports_sales', $permission_ids, true)) {
-                    $location_profit_link = get_report_link('reports_locations', 'summary');
-                    ?>
-                    <a class="list-group-item" href="<?= $location_profit_link['path'] ?>"><?= esc(lang('Reports.stock_location') . ' ' . lang('Reports.profit')) ?></a>
-                <?php } ?>
-                <?php foreach ($permission_ids as $permission_id) {
-                    if (can_show_report($permission_id, ['inventory', 'receiving'])) {
-                        $link = get_report_link($permission_id, 'summary');
-                        ?>
-                        <a class="list-group-item" href="<?= $link['path'] ?>"><?= esc($link['label']) ?></a>
-                <?php
-                    }
-                }
-?>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-4">
-        <div class="panel panel-primary">
-            <div class="panel-heading">
-                <h3 class="panel-title"><span class="glyphicon glyphicon-list-alt">&nbsp;</span><?= lang('Reports.detailed_reports') ?></h3>
-            </div>
-            <div class="list-group">
-                <?php foreach ($detailed_reports as $report_name => $prefix) {
-                    if (in_array($report_name, $permission_ids, true)) {
-                        $link = get_report_link($report_name, $prefix);
-                        ?>
-                        <a class="list-group-item" href="<?= $link['path'] ?>"><?= esc($link['label']) ?></a>
-                        <?php if ($report_name === 'reports_sales') {
-                            $item_sales_link = get_report_link('reports_item_sales', 'detailed', 'Reports.detailed_item_sales_report');
-                            ?>
-                            <a class="list-group-item" href="<?= $item_sales_link['path'] ?>"><?= esc($item_sales_link['label']) ?></a>
-                        <?php } ?>
-                <?php
-                    }
-                }
-?>
-            </div>
-        </div>
-
-        <?php if (in_array('reports_inventory', $permission_ids, true)) { ?>
-            <div class="panel panel-primary">
-                <div class="panel-heading">
-                    <h3 class="panel-title"><span class="glyphicon glyphicon-book">&nbsp;</span><?= lang('Reports.inventory_reports') ?></h3>
-                </div>
-                <div class="list-group">
-                    <?php
-    $inventory_low_report             = get_report_link('reports_inventory_low');
-            $inventory_summary_report = get_report_link('reports_inventory_summary');
-            ?>
-                    <a class="list-group-item" href="<?= $inventory_low_report['path'] ?>"><?= esc($inventory_low_report['label']) ?></a>
-                    <a class="list-group-item" href="<?= $inventory_summary_report['path'] ?>"><?= esc($inventory_summary_report['label']) ?></a>
-                </div>
-            </div>
-        <?php } ?>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    if (window.dialog_support && typeof window.dialog_support.init === 'function') {
+        window.dialog_support.init('a.modal-dlg');
+    }
+
+    function syncEmptyGroups() {
+        document.querySelectorAll('[data-rep-group]').forEach(function (card) {
+            const visibleItems = Array.from(card.querySelectorAll('.o-rep-item')).some(function (el) {
+                return el.style.display !== 'none';
+            });
+            card.style.display = visibleItems ? '' : 'none';
+        });
+    }
+
+    ['oDesktopSearchInput', 'oMobileSearchInput'].forEach(function (id) {
+        const inp = document.getElementById(id);
+        if (inp) {
+            inp.addEventListener('input', syncEmptyGroups);
+        }
+    });
+});
+</script>
 
 <?= view('partial/footer') ?>

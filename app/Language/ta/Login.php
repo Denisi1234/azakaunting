@@ -2,6 +2,8 @@
 
 return [
     'company_code'                  => '',
+    'create_account'                => '',
+    'forgot_password'               => '',
     'gcaptcha'                      => 'ரோபோ ஸ்கிரிப்ட்கள் அல்ல.',
     'go'                            => 'செல்',
     'initialization_message'        => '',
@@ -31,4 +33,5 @@ return [
     'too_many_attempts'             => 'பல முறை முயற்சி செய்யப்பட்டது. தயவுசெய்து சிறிது நேரம் காத்திருந்து மீண்டும் முயற்சிக்கவும்.',
     'username'                      => 'பயனர்பெயர்',
     'welcome'                       => '{0} க்கு வருக!',
+    'welcome_subtitle'              => '',
 ];

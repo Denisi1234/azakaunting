@@ -1,4 +1,6 @@
 <?php
+
+use App\Libraries\AzaIcons;
 /**
  * @var string    $controller_name
  * @var array     $modes
@@ -255,10 +257,30 @@ use App\Models\Employee;
 }
 </style>
 
-<?php
-if (isset($error)) {
-    echo '<div class="alert alert-dismissible alert-danger">' . esc($error) . '</div>';
-}
+<div class="aza-sales-shell aza-fullbleed">
+    <div class="aza-sales-cp print_hide">
+        <div class="aza-sales-cp-left">
+            <a href="<?= site_url('sales/order/new') ?>" class="btn btn-primary btn-sm">New Quotation</a>
+            <div class="aza-sales-breadcrumb aza-sales-d-only">
+                <a href="<?= site_url('sales/orders') ?>" class="aza-sales-breadcrumb-parent">Orders</a>
+                <span class="aza-sales-breadcrumb-curr"><?= esc($mode === 'return' ? 'Sales Refunds' : ($mode_label ?? 'Sales Workbench')) ?></span>
+            </div>
+        </div>
+        <div class="aza-sales-cp-right">
+            <a href="<?= site_url('sales/orders') ?>" class="btn btn-default btn-sm aza-sales-d-only">
+                <?= AzaIcons::ui('list', 14) ?> Orders
+            </a>
+            <a href="<?= site_url('sales_terminal') ?>" class="btn btn-default btn-sm">
+                <?= AzaIcons::ui('store', 14) ?> Sales Terminal
+            </a>
+        </div>
+    </div>
+
+    <div style="padding: 12px 14px; overflow: hidden;">
+        <?php
+        if (isset($error)) {
+            echo '<div class="alert alert-dismissible alert-danger">' . esc($error) . '</div>';
+        }
 
 if (! empty($warning)) {
     echo '<div class="alert alert-dismissible alert-warning">' . esc($warning) . '</div>';
@@ -287,22 +309,22 @@ helper('url');
                 <?= form_hidden('dinner_table', (string) ($selected_table ?? 0)) ?>
 
                 <li class="pull-right" style="margin-right: 5px;">
-                    <?= anchor('register_shifts', '<span class="glyphicon glyphicon-time">&nbsp;</span>' . lang('Sales.shift_title'), ['class' => 'btn btn-default btn-sm', 'id' => 'sales_shift_button']) ?>
+                    <a href="<?= site_url('register_shifts') ?>" class="btn btn-default btn-sm" id="sales_shift_button">
+                        <?= AzaIcons::ui('clock', 14) ?> <?= esc(lang('Sales.shift_title')) ?>
+                    </a>
                 </li>
 
                 <li class="pull-right">
-                    <button type="button" id="new_item_button" class="btn btn-info btn-sm modal-dlg" data-btn-new="<?= lang('Common.new') ?>" data-btn-submit="<?= lang('Common.submit') ?>" data-href="<?= site_url('items/view') ?>" title="<?= lang(ucfirst($controller_name) . '.new_item') ?>">
-                        <span class="glyphicon glyphicon-tag">&nbsp;</span><?= lang(ucfirst($controller_name) . '.new_item') ?>
+                    <button type="button" id="new_item_button" class="btn btn-default btn-sm modal-dlg" data-btn-new="<?= lang('Common.new') ?>" data-btn-submit="<?= lang('Common.submit') ?>" data-href="<?= site_url('items/view') ?>" title="<?= lang(ucfirst($controller_name) . '.new_item') ?>">
+                        <?= AzaIcons::ui('plus', 14) ?> <?= esc(lang(ucfirst($controller_name) . '.new_item')) ?>
                     </button>
                 </li>
                 <?php $employee = model(Employee::class); ?>
                 <?php if ($employee->has_grant('sales_change_price', session('person_id'))) { ?>
                     <li class="pull-right" style="margin-right: 5px;">
-                        <?= anchor(
-                            'sales/priceApprovals',
-                            '<span class="glyphicon glyphicon-ok-circle">&nbsp;</span>' . lang('Sales.price_approvals'),
-                            ['class' => 'btn btn-warning btn-sm', 'id' => 'sales_price_approvals_button'],
-                        ) ?>
+                        <a href="<?= site_url('sales/priceApprovals') ?>" class="btn btn-default btn-sm" id="sales_price_approvals_button">
+                            <?= AzaIcons::ui('check', 14) ?> <?= esc(lang('Sales.price_approvals')) ?>
+                        </a>
                     </li>
                 <?php } ?>
             </ul>
@@ -323,7 +345,7 @@ helper('url');
                 </li>
                 <li class="pull-left" style="margin-left: 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                     <button type="button" id="focus_scan_button" class="btn btn-default btn-sm" title="Return focus to barcode scanner (F2)">
-                        <span class="glyphicon glyphicon-barcode">&nbsp;</span>Focus Scan (F2)
+                        <?= AzaIcons::ui('barcode', 14) ?> Focus Scan (F2)
                     </button>
                     <span id="scan_pending_badge" class="label label-info" style="display: none; padding: 5px 8px;">Scanning...</span>
                 </li>
@@ -613,11 +635,11 @@ helper('url');
                     </label>
                     <?= form_input(['name' => 'customer', 'id' => 'customer', 'class' => 'form-control input-sm', 'value' => lang(ucfirst($controller_name) . '.start_typing_customer_name')]) ?>
 
-                    <button class="btn btn-info btn-sm modal-dlg" data-btn-submit="<?= lang('Common.submit') ?>" data-href="<?= 'customers/view' ?>" title="<?= lang(ucfirst($controller_name) . '.new_customer') ?>">
-                        <span class="glyphicon glyphicon-user">&nbsp;</span><?= lang(ucfirst($controller_name) . '.new_customer') ?>
+                    <button class="btn btn-default btn-sm modal-dlg" data-btn-submit="<?= lang('Common.submit') ?>" data-href="<?= 'customers/view' ?>" title="<?= lang(ucfirst($controller_name) . '.new_customer') ?>">
+                        <?= AzaIcons::ui('user', 14) ?> <?= esc(lang(ucfirst($controller_name) . '.new_customer')) ?>
                     </button>
                     <button class="btn btn-default btn-sm modal-dlg" id="show_keyboard_help" data-href="<?= esc("{$controller_name}/salesKeyboardHelp") ?>" title="<?= lang(ucfirst($controller_name) . '.key_title') ?>">
-                        <span class="glyphicon glyphicon-share-alt">&nbsp;</span><?= lang(ucfirst($controller_name) . '.key_help') ?>
+                        <?= AzaIcons::ui('file-text', 14) ?> <?= esc(lang(ucfirst($controller_name) . '.key_help')) ?>
                     </button>
                 </div>
             <?php } ?>
@@ -780,6 +802,19 @@ helper('url');
 
                         if (! $due_payment || ($due_payment && isset($customer))) {    // TODO: $due_payment is not needed because the first clause insures that it will always be true if it gets to this point.  Can be shortened to if (!$due_payment || isset($customer))
                             ?>
+                            <style>
+                                #finish_sale_button {
+                                    position: sticky;
+                                    bottom: 12px;
+                                    z-index: 20;
+                                    width: 100%;
+                                    margin-top: 8px;
+                                    padding: 10px 14px;
+                                    font-size: 14px;
+                                    font-weight: 600;
+                                    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+                                }
+                            </style>
                             <div class="btn btn-sm btn-success pull-right" id="finish_sale_button" tabindex="<?= ++$tabindex ?>">
                                 <span class="glyphicon glyphicon-ok">&nbsp;</span><?= lang(ucfirst($controller_name) . '.complete_sale') ?>
                             </div>
@@ -833,10 +868,10 @@ helper('url');
 
                     <div class="payment-action-row">
                         <div class="btn btn-sm btn-primary" id="cash_complete_button" tabindex="<?= ++$tabindex ?>" title="Add payment and complete sale in 1 click">
-                            <span class="glyphicon glyphicon-ok">&nbsp;</span>Pay &amp; Complete
+                            <?= AzaIcons::ui('check', 14) ?> Pay &amp; Complete
                         </div>
-                        <div class="btn btn-sm btn-success" id="add_payment_button" tabindex="<?= ++$tabindex ?>">
-                            <span class="glyphicon glyphicon-credit-card">&nbsp;</span><?= lang(ucfirst($controller_name) . '.add_payment') ?>
+                        <div class="btn btn-sm btn-default" id="add_payment_button" tabindex="<?= ++$tabindex ?>">
+                            <?= AzaIcons::ui('credit-card', 14) ?> <?= esc(lang(ucfirst($controller_name) . '.add_payment')) ?>
                         </div>
                     </div>
                 <?php } ?>
@@ -866,12 +901,12 @@ helper('url');
 
             <?= form_open("{$controller_name}/cancel", ['id' => 'buttons_form']) ?>
             <div class="form-group" id="buttons_sale">
-                <div class="btn btn-sm btn-default pull-left" id="suspend_sale_button"><span class="glyphicon glyphicon-align-justify">&nbsp;</span><?= lang(ucfirst($controller_name) . '.suspend_sale') ?></div>
+                <div class="btn btn-sm btn-default pull-left" id="suspend_sale_button"><?= AzaIcons::ui('list', 14) ?> <?= esc(lang(ucfirst($controller_name) . '.suspend_sale')) ?></div>
                 <?php if (! $pos_mode) { // Show the finish button for quote/work_order/return/receipt modes?>
-                    <div class="btn btn-sm btn-success" id="finish_invoice_quote_button"><span class="glyphicon glyphicon-ok">&nbsp;</span><?= esc($mode_label) ?></div>
+                    <div class="btn btn-sm btn-primary" id="finish_invoice_quote_button"><?= AzaIcons::ui('check', 14) ?> <?= esc($mode_label) ?></div>
                 <?php } ?>
 
-                <div class="btn btn-sm btn-danger pull-right" id="cancel_sale_button"><span class="glyphicon glyphicon-remove">&nbsp;</span><?= lang(ucfirst($controller_name) . '.cancel_sale') ?></div>
+                <div class="btn btn-sm btn-default text-danger pull-right" id="cancel_sale_button"><?= AzaIcons::ui('x', 14) ?> <?= esc(lang(ucfirst($controller_name) . '.cancel_sale')) ?></div>
             </div>
             <?= form_close() ?>
 
@@ -1812,5 +1847,8 @@ helper('url');
         <a class="btn" href="#overall_sale"><?= lang('Sales.payment') ?></a>
     </div>
 <?php endif; ?>
+
+    </div>
+</div>
 
 <?= view('partial/footer') ?>

@@ -1,0 +1,895 @@
+/* ==========================================================================
+   Aza Akaunting — Odoo Payroll UI (Dashboard, Pay Runs, Payslips, Structures)
+   Pure white surfaces, #714B67 plum + #017E84 teal tokens, mobile-first
+   ========================================================================== */
+
+.aza-pay-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - var(--aza-topbar-h, 46px));
+    background: var(--aza-canvas);
+}
+
+.aza-pay-shell.is-white {
+    background: #ffffff;
+}
+
+/* ==========================================================================
+   1. Payroll Control Panel (Matches Odoo 19 3-Slot Toolbar)
+   ========================================================================== */
+
+.aza-pay-cp {
+    position: sticky;
+    top: var(--aza-topbar-h, 46px);
+    z-index: 1020;
+    background: var(--aza-surface);
+    border-bottom: 1px solid var(--aza-border);
+    padding: 8px 16px;
+    min-height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.aza-pay-cp-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1 1 240px;
+    flex-wrap: wrap;
+}
+
+.aza-pay-cp-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 380px;
+    min-width: 0;
+}
+
+.aza-pay-cp-right {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex: 0 0 auto;
+}
+
+.aza-pay-cp-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--aza-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.aza-pay-actions-dot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--aza-radius);
+    border: 0;
+    background: transparent;
+    color: var(--aza-ink-secondary);
+    cursor: pointer;
+}
+
+.aza-pay-actions-dot:hover {
+    background: var(--aza-surface-subtle);
+    color: var(--aza-ink);
+}
+
+.aza-pay-m-only {
+    display: none;
+}
+
+.aza-pay-d-only {
+    display: inline-flex;
+}
+
+/* ==========================================================================
+   2. Odoo Payroll Dashboard Timeline (/payroll)
+   ========================================================================== */
+
+.aza-pay-dash-wrap {
+    width: 100%;
+    max-width: 780px;
+    margin: 26px auto 48px;
+    padding: 0 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.aza-pay-month-banner {
+    background: #ffffff;
+    border: 1px solid var(--aza-border);
+    border-radius: 10px;
+    min-height: 112px;
+    padding: 20px 26px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    overflow: hidden;
+    position: relative;
+}
+
+.aza-pay-month-text h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    color: #111827;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+}
+
+.aza-pay-month-sub {
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--aza-ink-muted);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.aza-pay-banner-art {
+    color: #9ca3af;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    opacity: 0.78;
+}
+
+.aza-pay-timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.aza-pay-timeline-row {
+    display: grid;
+    grid-template-columns: 74px minmax(0, 1fr);
+    gap: 14px;
+    align-items: stretch;
+}
+
+.aza-pay-timeline-date {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    padding-top: 14px;
+    gap: 8px;
+}
+
+.aza-pay-timeline-date span {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1f2937;
+    white-space: nowrap;
+}
+
+.aza-pay-timeline-stem {
+    width: 1px;
+    flex: 1 1 auto;
+    min-height: 22px;
+    background: #e5e7eb;
+    margin-right: 14px;
+}
+
+.aza-pay-alert-card {
+    background: linear-gradient(90deg, #fff4df 0%, #fffaf0 42%, #ffffff 78%);
+    border: 1px solid var(--aza-border);
+    border-left: 4px solid #f59e0b;
+    border-radius: 8px;
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.aza-pay-alert-card.is-run {
+    background: #ffffff;
+    border-left: 4px solid var(--aza-primary);
+}
+
+.aza-pay-alert-body {
+    min-width: 0;
+}
+
+.aza-pay-alert-title {
+    margin: 0 0 3px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #78350f;
+}
+
+.aza-pay-alert-card.is-run .aza-pay-alert-title {
+    color: var(--aza-ink);
+}
+
+.aza-pay-alert-desc {
+    margin: 0;
+    font-size: 13px;
+    color: #92400e;
+}
+
+.aza-pay-alert-card.is-run .aza-pay-alert-desc {
+    color: var(--aza-ink-muted);
+}
+
+.aza-pay-alert-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.aza-pay-hide-link {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    font-size: 11.5px;
+    color: var(--aza-ink-muted);
+    cursor: pointer;
+}
+
+.aza-pay-hide-link:hover {
+    color: var(--aza-ink);
+    text-decoration: underline;
+}
+
+.aza-pay-quick-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.aza-pay-quick-stat {
+    background: #ffffff;
+    border: 1px solid var(--aza-border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    text-decoration: none !important;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    transition: border-color 0.12s ease;
+}
+
+.aza-pay-quick-stat:hover {
+    border-color: var(--aza-accent-border);
+}
+
+.aza-pay-quick-stat-lbl {
+    font-size: 12px;
+    color: var(--aza-ink-muted);
+    font-weight: 500;
+}
+
+.aza-pay-quick-stat-val {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--aza-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   3. Status Pills, Empty State & High-Density Table / Kanban / Graph Views
+   ========================================================================== */
+
+.aza-pay-pill {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 9999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.2;
+    padding: 3px 10px;
+    white-space: nowrap;
+}
+
+.aza-pay-pill.is-draft {
+    background: #f3f4f6;
+    color: #374151;
+}
+
+.aza-pay-pill.is-ready {
+    background: #e6f4f5;
+    color: #017e84;
+}
+
+.aza-pay-pill.is-done {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.aza-pay-pill.is-cancelled {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.aza-pay-empty {
+    background: #ffffff;
+    padding: 58px 20px;
+    text-align: center;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.aza-pay-empty-icon {
+    margin-bottom: 14px;
+}
+
+.aza-pay-empty h2 {
+    margin: 0 0 8px;
+    font-size: 19px;
+    font-weight: 600;
+    color: var(--aza-ink);
+}
+
+.aza-pay-empty p {
+    margin: 0 0 18px;
+    max-width: 470px;
+    font-size: 13.5px;
+    color: var(--aza-ink-muted);
+    line-height: 1.5;
+}
+
+.aza-pay-table-wrap {
+    background: #ffffff;
+    flex: 1 1 auto;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.aza-pay-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    background: #ffffff;
+}
+
+.aza-pay-table thead th {
+    background: #fafafa;
+    color: var(--aza-ink-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--aza-border);
+    white-space: nowrap;
+    text-align: left;
+}
+
+.aza-pay-table tbody td {
+    padding: 9px 12px;
+    border-bottom: 1px solid #f1f3f5;
+    vertical-align: middle;
+    color: var(--aza-ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.aza-pay-table tbody tr.js-pay-clickable-row {
+    cursor: pointer;
+}
+
+.aza-pay-table tbody tr:hover td {
+    background: #f9fafb;
+}
+
+.aza-pay-table tfoot td {
+    padding: 10px 12px;
+    background: #ffffff;
+    border-top: 1px solid var(--aza-border);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.aza-pay-table .is-num {
+    text-align: right;
+}
+
+.aza-pay-ref-link {
+    font-weight: 600;
+    color: var(--aza-accent) !important;
+    text-decoration: none !important;
+}
+
+.aza-pay-ref-link:hover {
+    text-decoration: underline !important;
+}
+
+.aza-pay-kanban {
+    display: none;
+    padding: 14px 16px 28px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.aza-pay-shell[data-view-mode="kanban"] .aza-pay-table-wrap,
+.aza-pay-shell[data-view-mode="kanban"] .aza-pay-graph-wrap {
+    display: none;
+}
+
+.aza-pay-shell[data-view-mode="kanban"] .aza-pay-kanban {
+    display: grid;
+}
+
+.aza-pay-shell[data-view-mode="graph"] .aza-pay-table-wrap,
+.aza-pay-shell[data-view-mode="graph"] .aza-pay-kanban {
+    display: none;
+}
+
+.aza-pay-shell[data-view-mode="graph"] .aza-pay-graph-wrap {
+    display: block;
+}
+
+.aza-pay-graph-wrap {
+    display: none;
+    padding: 16px;
+}
+
+.aza-pay-graph-card {
+    background: #ffffff;
+    border: 1px solid var(--aza-border);
+    border-radius: 8px;
+    padding: 18px 20px;
+}
+
+.aza-pay-graph-bars {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+    gap: 14px;
+    align-items: end;
+    min-height: 220px;
+    padding-top: 18px;
+    border-bottom: 1px solid var(--aza-border);
+}
+
+.aza-pay-graph-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.aza-pay-graph-pair {
+    display: flex;
+    align-items: flex-end;
+    gap: 5px;
+    height: 170px;
+}
+
+.aza-pay-graph-bar {
+    width: 18px;
+    border-radius: 3px 3px 0 0;
+    min-height: 4px;
+}
+
+.aza-pay-graph-bar.is-gross {
+    background: #cbb4c5;
+}
+
+.aza-pay-graph-bar.is-net {
+    background: var(--aza-primary);
+}
+
+.aza-pay-graph-lbl {
+    font-size: 11.5px;
+    color: var(--aza-ink-muted);
+    text-align: center;
+    white-space: nowrap;
+}
+
+.aza-pay-card {
+    background: #ffffff;
+    border: 1px solid var(--aza-border);
+    border-radius: 8px;
+    padding: 13px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    text-decoration: none !important;
+    color: var(--aza-ink) !important;
+    transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.aza-pay-card:hover {
+    border-color: var(--aza-accent-border);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+.aza-pay-card-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.aza-pay-card-title {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--aza-ink);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.aza-pay-card-amount {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--aza-ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.aza-pay-card-meta {
+    font-size: 12.5px;
+    color: var(--aza-ink-muted);
+}
+
+.aza-pay-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #f1f3f5;
+}
+
+/* ==========================================================================
+   4. Payslip Form Sheet & Contract Overview Sheet
+   ========================================================================== */
+
+.aza-pay-slip-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+}
+
+.aza-pay-slip-emp {
+    flex: 1 1 320px;
+    min-width: 0;
+}
+
+.aza-pay-slip-emp-name {
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--aza-ink);
+    margin: 0 0 6px;
+    line-height: 1.2;
+}
+
+.aza-pay-slip-period {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+    color: var(--aza-ink-secondary);
+}
+
+.aza-pay-slip-kpis {
+    display: flex;
+    align-items: flex-start;
+    gap: 32px;
+    flex-shrink: 0;
+}
+
+.aza-pay-slip-kpi {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 96px;
+}
+
+.aza-pay-slip-kpi-val {
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--aza-ink);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+}
+
+.aza-pay-slip-kpi-lbl {
+    font-size: 12px;
+    color: var(--aza-ink-muted);
+    margin-top: 3px;
+}
+
+.aza-pay-inputs-box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px solid var(--aza-border);
+    border-radius: 6px;
+    padding: 14px 24px;
+    min-width: 220px;
+    margin-bottom: 18px;
+    background: #ffffff;
+    color: var(--aza-accent);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.aza-pay-inputs-box:hover {
+    border-color: var(--aza-accent-border);
+    background: #f9fafb;
+}
+
+.aza-pay-section-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 36px;
+}
+
+.aza-pay-section-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--aza-ink-secondary);
+    padding-bottom: 6px;
+    margin: 0 0 12px;
+    border-bottom: 1px solid var(--aza-border);
+}
+
+/* ==========================================================================
+   5. Time Offs / Working Days Monthly Grid
+   ========================================================================== */
+
+.aza-pay-gantt-bar {
+    background: #ffffff;
+    border-bottom: 1px solid var(--aza-border);
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.aza-pay-gantt-wrap {
+    background: #ffffff;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.aza-pay-gantt-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+}
+
+.aza-pay-gantt-table th,
+.aza-pay-gantt-table td {
+    border: 1px solid #f1f3f5;
+    padding: 6px 4px;
+    text-align: center;
+    min-width: 28px;
+}
+
+.aza-pay-gantt-table thead th {
+    background: #fafafa;
+    color: var(--aza-ink-secondary);
+    font-weight: 600;
+}
+
+.aza-pay-gantt-emp-col {
+    min-width: 220px !important;
+    text-align: left !important;
+    padding: 8px 12px !important;
+    position: sticky;
+    left: 0;
+    background: #ffffff;
+    z-index: 2;
+}
+
+.aza-pay-gantt-emp-cell {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.aza-pay-gantt-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 5px;
+    background: #b7851c;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.aza-pay-gantt-cell-active {
+    background: #e6f4f5;
+    color: #017e84;
+    font-weight: 600;
+    font-size: 11px;
+}
+
+/* ==========================================================================
+   6. Odoo Clean Modal Dialog & Print Support
+   ========================================================================== */
+
+.aza-pay-modal .modal-dialog {
+    max-width: 540px;
+}
+
+.aza-pay-modal-row {
+    display: grid;
+    grid-template-columns: 136px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.aza-pay-modal-row label {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--aza-ink-secondary);
+}
+
+.aza-pay-modal-period {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+@media print {
+    .print_hide,
+    .aza-topbar,
+    .aza-pay-cp,
+    .aza-doc-statusbar,
+    .aza-pay-inputs-box,
+    .nav-tabs,
+    .modal,
+    .modal-backdrop,
+    #footer {
+        display: none !important;
+    }
+}
+
+/* ==========================================================================
+   7. Mobile Responsive (<768px)
+   ========================================================================== */
+
+@media screen and (max-width: 991px) {
+    .aza-pay-section-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+}
+
+@media screen and (max-width: 767.98px) {
+    .aza-pay-d-only {
+        display: none !important;
+    }
+
+    .aza-pay-m-only {
+        display: inline-flex !important;
+    }
+
+    .aza-pay-cp {
+        top: var(--aza-topbar-h, 48px);
+        padding: 8px 12px;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .aza-pay-cp-left {
+        flex: 0 0 auto;
+    }
+
+    .aza-pay-cp-left .btn {
+        min-height: 38px;
+    }
+
+    .aza-pay-cp-right {
+        margin-left: auto;
+        gap: 6px;
+    }
+
+    .aza-pay-cp-center {
+        order: 3;
+        flex: 1 0 100%;
+        display: none;
+    }
+
+    .aza-pay-cp-center.is-mobile-open {
+        display: flex;
+    }
+
+    .aza-pay-dash-wrap {
+        margin: 14px auto 28px;
+        padding: 0 10px;
+    }
+
+    .aza-pay-month-banner {
+        padding: 16px 18px;
+        min-height: 92px;
+    }
+
+    .aza-pay-banner-art {
+        display: none;
+    }
+
+    .aza-pay-timeline-row {
+        grid-template-columns: 1fr;
+        gap: 6px;
+    }
+
+    .aza-pay-timeline-date {
+        flex-direction: row;
+        align-items: center;
+        padding-top: 0;
+    }
+
+    .aza-pay-timeline-stem {
+        display: none;
+    }
+
+    .aza-pay-alert-card {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 14px;
+    }
+
+    .aza-pay-alert-actions {
+        width: 100%;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .aza-pay-quick-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .aza-pay-kanban {
+        padding: 0;
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    .aza-pay-card {
+        border-radius: 0;
+        border-left: 0;
+        border-right: 0;
+        border-top: 0;
+    }
+
+    .aza-pay-modal-row {
+        grid-template-columns: 1fr;
+        gap: 4px;
+    }
+
+    .aza-pay-slip-kpis {
+        gap: 20px;
+    }
+}

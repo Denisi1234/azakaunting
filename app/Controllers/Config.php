@@ -1412,17 +1412,58 @@ class Config extends Secure_Controller
 
     public function postSaveDocumentTemplate(): ResponseInterface
     {
-        $family   = $this->request->getPost('document_template_family');
+        $family   = $this->request->getPost(DocumentTemplateHelper::CONFIG_KEY);
         $redirect = redirect()->to(site_url('config') . '?tab=document_templates#document_templates_tab')->withCookies();
 
         if (! is_string($family) || ! DocumentTemplateHelper::isValid($family)) {
             return $redirect->with('document_template_error', 'Choose a valid document template.');
         }
 
-        if (! $this->appconfig->batch_save([DocumentTemplateHelper::CONFIG_KEY => $family])) {
+        $payload = [DocumentTemplateHelper::CONFIG_KEY => $family];
+
+        $tableStyle = $this->request->getPost(DocumentTemplateHelper::TABLE_STYLE_KEY);
+        if (is_string($tableStyle) && DocumentTemplateHelper::isValidTableStyle($tableStyle)) {
+            $payload[DocumentTemplateHelper::TABLE_STYLE_KEY] = $tableStyle;
+        }
+
+        $font = $this->request->getPost(DocumentTemplateHelper::FONT_KEY);
+        if (is_string($font) && DocumentTemplateHelper::isValidFont($font)) {
+            $payload[DocumentTemplateHelper::FONT_KEY] = $font;
+        }
+
+        $paper = $this->request->getPost(DocumentTemplateHelper::PAPER_FORMAT_KEY);
+        if (is_string($paper) && DocumentTemplateHelper::isValidPaperFormat($paper)) {
+            $payload[DocumentTemplateHelper::PAPER_FORMAT_KEY] = $paper;
+        }
+
+        $primary = $this->request->getPost(DocumentTemplateHelper::PRIMARY_COLOR_KEY);
+        if (is_string($primary) && $primary !== '') {
+            $payload[DocumentTemplateHelper::PRIMARY_COLOR_KEY] = DocumentTemplateHelper::sanitizeHexColor($primary, DocumentTemplateHelper::DEFAULT_PRIMARY_COLOR);
+        }
+
+        $secondary = $this->request->getPost(DocumentTemplateHelper::SECONDARY_COLOR_KEY);
+        if (is_string($secondary) && $secondary !== '') {
+            $payload[DocumentTemplateHelper::SECONDARY_COLOR_KEY] = DocumentTemplateHelper::sanitizeHexColor($secondary, DocumentTemplateHelper::DEFAULT_SECONDARY_COLOR);
+        }
+
+        $tagline = $this->request->getPost(DocumentTemplateHelper::TAGLINE_KEY);
+        if ($tagline !== null) {
+            $payload[DocumentTemplateHelper::TAGLINE_KEY] = mb_substr(trim((string) $tagline), 0, 120);
+        }
+
+        $footer = $this->request->getPost(DocumentTemplateHelper::FOOTER_KEY);
+        if ($footer !== null) {
+            $payload[DocumentTemplateHelper::FOOTER_KEY] = mb_substr(trim((string) $footer), 0, 500);
+        }
+
+        if ($this->request->getPost(DocumentTemplateHelper::TABLE_STYLE_KEY) !== null || $this->request->getPost(DocumentTemplateHelper::FONT_KEY) !== null) {
+            $payload[DocumentTemplateHelper::SHOW_QR_KEY] = $this->request->getPost(DocumentTemplateHelper::SHOW_QR_KEY) ? '1' : '0';
+        }
+
+        if (! $this->appconfig->batch_save($payload)) {
             return $redirect->with('document_template_error', 'The document template could not be saved. Please try again.');
         }
 
-        return $redirect->with('document_template_success', 'Document template saved.');
+        return $redirect->with('document_template_success', 'Document layout saved.');
     }
 }

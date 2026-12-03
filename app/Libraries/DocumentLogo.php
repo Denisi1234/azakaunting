@@ -14,7 +14,7 @@ final class DocumentLogo
 
         $size = @getimagesize($path);
         if ($size === false || ! in_array($size[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)
-            || $size[0] < 3 || $size[1] < 3 || $size[0] * $size[1] > 1_000_000) {
+                            || $size[0] < 3 || $size[1] < 3 || $size[0] * $size[1] > 1_000_000) {
             return null;
         }
 
@@ -25,12 +25,13 @@ final class DocumentLogo
         }
 
         [$width, $height] = $size;
-        $background = imagecolorat($image, 0, 0);
+        $background       = imagecolorat($image, 0, 0);
         // A dark or strongly coloured panel may be part of the brand artwork.
         if (min(($background >> 16) & 255, ($background >> 8) & 255, $background & 255) < 220) {
             return null;
         }
         $corners = [[0, 0], [$width - 1, 0], [0, $height - 1], [$width - 1, $height - 1]];
+
         foreach ($corners as [$x, $y]) {
             if (! self::matches(imagecolorat($image, $x, $y), $background)) {
                 return null;
@@ -39,19 +40,20 @@ final class DocumentLogo
 
         imagealphablending($image, false);
         imagesavealpha($image, true);
-        $transparent = $background | 0x7f000000;
-        $queue = new SplQueue();
+        $transparent = $background | 0x7F000000;
+        $queue       = new SplQueue();
         $queue->enqueue(0);
         imagesetpixel($image, 0, 0, $transparent);
         $removed = 1;
 
         while (! $queue->isEmpty()) {
             $position = $queue->dequeue();
-            $x = $position % $width;
-            $y = intdiv($position, $width);
+            $x        = $position % $width;
+            $y        = intdiv($position, $width);
+
             foreach ([[$x - 1, $y], [$x + 1, $y], [$x, $y - 1], [$x, $y + 1]] as [$nextX, $nextY]) {
                 if ($nextX < 0 || $nextY < 0 || $nextX >= $width || $nextY >= $height
-                    || ! self::matches(imagecolorat($image, $nextX, $nextY), $background)) {
+                               || ! self::matches(imagecolorat($image, $nextX, $nextY), $background)) {
                     continue;
                 }
 
@@ -67,7 +69,7 @@ final class DocumentLogo
 
         ob_start();
         $encoded = imagepng($image);
-        $png = ob_get_clean();
+        $png     = ob_get_clean();
 
         return $encoded && $png !== false ? 'data:image/png;base64,' . base64_encode($png) : null;
     }

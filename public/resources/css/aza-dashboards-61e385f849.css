@@ -1,0 +1,1277 @@
+/* ==========================================================================
+   Aza Akaunting — Level 2: Odoo-Grade Responsive Dashboards Suite
+   Mobile-first (390x844) & Desktop (1440x900) BI Canvas, Sidebar & Widgets
+   ========================================================================== */
+
+.aza-bi-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - var(--aza-topbar-h));
+    background: var(--aza-canvas);
+}
+
+/* ==========================================================================
+   1. Desktop Control Panel (Single 50px White Bar)
+   ========================================================================== */
+
+.aza-bi-cp {
+    background: var(--aza-surface);
+    border-bottom: 1px solid var(--aza-border);
+    padding: 8px 16px;
+    min-height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: sticky;
+    top: var(--aza-topbar-h);
+    z-index: 1020;
+}
+
+.aza-bi-cp-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.aza-bi-cp-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--aza-ink);
+    letter-spacing: -0.01em;
+}
+
+.aza-bi-cp-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.aza-bi-cp-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+/* Pill Search + Global Filter Trigger */
+.aza-bi-search-wrap {
+    position: relative;
+    flex: 1 1 280px;
+    max-width: 400px;
+    min-width: 180px;
+}
+
+.aza-bi-search-pill {
+    display: flex;
+    align-items: center;
+    height: 34px;
+    padding: 0 6px 0 12px;
+    background: var(--aza-surface);
+    border: 1px solid var(--aza-border-strong);
+    border-radius: var(--aza-radius-pill);
+    gap: 6px;
+    transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.aza-bi-search-pill:focus-within {
+    border-color: var(--aza-accent);
+    box-shadow: 0 0 0 3px rgba(1, 126, 132, 0.12);
+}
+
+.aza-bi-search-icon {
+    color: var(--aza-ink-muted);
+    display: inline-flex;
+    flex-shrink: 0;
+}
+
+.aza-bi-search-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--aza-ink);
+    font-size: 13.5px;
+    outline: none;
+}
+
+.aza-bi-search-input::placeholder {
+    color: var(--aza-ink-muted);
+}
+
+.aza-bi-filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: var(--aza-radius-pill);
+    background: var(--aza-accent-soft);
+    color: var(--aza-accent);
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.aza-bi-filter-chip-x {
+    border: 0;
+    background: transparent;
+    color: var(--aza-accent);
+    padding: 0;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+}
+
+.aza-bi-filter-chevron {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--aza-ink-secondary);
+    cursor: pointer;
+    padding: 0;
+    flex-shrink: 0;
+}
+
+.aza-bi-filter-chevron:hover {
+    background: var(--aza-surface-subtle);
+    color: var(--aza-ink);
+}
+
+/* Desktop Filter Popover */
+.aza-bi-popover {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    width: 340px;
+    max-width: calc(100vw - 24px);
+    background: var(--aza-surface);
+    border: 1px solid var(--aza-border);
+    border-radius: 10px;
+    box-shadow: var(--aza-shadow-dropdown);
+    padding: 14px;
+    z-index: 1055;
+}
+
+.aza-bi-popover.is-open {
+    display: block;
+}
+
+.aza-bi-popover-right {
+    left: auto;
+    right: 0;
+}
+
+.aza-bi-popover-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--aza-ink-secondary);
+    margin-bottom: 5px;
+}
+
+.aza-bi-popover-field {
+    margin-bottom: 12px;
+}
+
+.aza-bi-popover-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--aza-border);
+}
+
+/* Period Picker + Connected < > Steppers */
+.aza-bi-period-group {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.aza-bi-period-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--aza-border-strong);
+    border-radius: var(--aza-radius);
+    background: var(--aza-surface);
+    color: var(--aza-ink);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.aza-bi-period-btn:hover {
+    background: var(--aza-surface-subtle);
+}
+
+.aza-bi-period-btn.is-open {
+    border-color: var(--aza-accent);
+    background: var(--aza-accent-soft);
+    color: var(--aza-accent);
+}
+
+.aza-bi-steppers {
+    display: inline-flex;
+    align-items: center;
+}
+
+.aza-bi-step-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 34px;
+    border: 1px solid var(--aza-border-strong);
+    background: var(--aza-surface);
+    color: var(--aza-ink-secondary) !important;
+    text-decoration: none !important;
+    cursor: pointer;
+    transition: background-color 0.12s ease;
+}
+
+.aza-bi-step-btn:first-child {
+    border-radius: var(--aza-radius) 0 0 var(--aza-radius);
+}
+
+.aza-bi-step-btn:last-child {
+    border-radius: 0 var(--aza-radius) var(--aza-radius) 0;
+    margin-left: -1px;
+}
+
+.aza-bi-step-btn:hover:not(.is-disabled) {
+    background: var(--aza-surface-subtle);
+    color: var(--aza-ink) !important;
+}
+
+.aza-bi-step-btn.is-disabled {
+    opacity: 0.4;
+    pointer-events: none;
+}
+
+/* Period Menu List (shared by Desktop Popover & Mobile Bottom Sheet) */
+.aza-bi-period-menu {
+    width: 312px;
+    padding: 8px;
+    max-height: 72vh;
+    overflow-y: auto;
+}
+
+.aza-bi-period-divider {
+    height: 1px;
+    background: var(--aza-border);
+    margin: 6px 4px;
+}
+
+.aza-bi-period-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--aza-ink) !important;
+    font-size: 13.5px;
+    font-weight: 500;
+    text-decoration: none !important;
+    cursor: pointer;
+    transition: background-color 0.1s ease;
+}
+
+.aza-bi-period-option:hover {
+    background: var(--aza-surface-subtle);
+}
+
+.aza-bi-period-option.is-active {
+    background: var(--aza-accent-soft);
+    border-color: var(--aza-accent);
+    color: var(--aza-accent) !important;
+    font-weight: 600;
+}
+
+.aza-bi-custom-range {
+    padding: 8px 10px 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.aza-bi-custom-range-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+}
+
+.aza-bi-custom-range-row input[type="date"] {
+    min-width: 0;
+    width: 100%;
+    font-size: 12.5px;
+    padding: 4px 6px;
+}
+
+/* Share / Favorite Utility Buttons */
+.aza-bi-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--aza-radius);
+    background: transparent;
+    color: var(--aza-ink-secondary);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.aza-bi-action-btn:hover {
+    background: var(--aza-surface-subtle);
+    color: var(--aza-ink);
+}
+
+.aza-bi-action-btn.is-starred {
+    color: #d97706;
+}
+
+.aza-bi-action-btn.is-starred svg {
+    fill: #f59e0b;
+    stroke: #d97706;
+}
+
+/* ==========================================================================
+   2. Mobile Sticky 2-Row Control Header (<992px)
+   ========================================================================== */
+
+.aza-bi-mobile-header {
+    display: none;
+}
+
+/* ==========================================================================
+   3. Workspace Body: Collapsible Left Category Sidebar + Main BI Canvas
+   ========================================================================== */
+
+.aza-bi-body {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.aza-bi-sidebar {
+    width: 214px;
+    flex-shrink: 0;
+    background: var(--aza-surface);
+    border-right: 1px solid var(--aza-border);
+    padding: 10px 10px 24px;
+    display: flex;
+    flex-direction: column;
+    transition: width 0.18s ease;
+}
+
+.aza-bi-sidebar-top {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 4px;
+}
+
+.aza-bi-sidebar-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: var(--aza-radius);
+    background: transparent;
+    color: var(--aza-ink-muted);
+    cursor: pointer;
+}
+
+.aza-bi-sidebar-toggle:hover {
+    background: var(--aza-surface-subtle);
+    color: var(--aza-ink);
+}
+
+.aza-bi-sidebar-rail-label {
+    display: none;
+}
+
+.aza-bi-sidebar.is-collapsed {
+    width: 44px;
+    padding: 10px 6px;
+    align-items: center;
+}
+
+.aza-bi-sidebar.is-collapsed .aza-bi-sidebar-top {
+    justify-content: center;
+}
+
+.aza-bi-sidebar.is-collapsed .aza-bi-sidebar-nav {
+    display: none;
+}
+
+.aza-bi-sidebar.is-collapsed .aza-bi-sidebar-rail-label {
+    display: block;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    margin-top: 14px;
+    font-size: 12.5px;
+    color: var(--aza-ink-muted);
+    white-space: nowrap;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+}
+
+.aza-bi-sidebar.is-collapsed .aza-bi-sidebar-rail-label strong {
+    color: var(--aza-ink);
+}
+
+.aza-bi-section-heading {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--aza-ink);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 14px 10px 6px;
+}
+
+.aza-bi-sidebar-nav .aza-bi-section-heading:first-child {
+    padding-top: 4px;
+}
+
+.aza-bi-nav-link {
+    display: flex;
+    align-items: center;
+    padding: 7px 10px;
+    border-radius: var(--aza-radius);
+    color: var(--aza-ink-secondary) !important;
+    font-size: 13.5px;
+    font-weight: 500;
+    text-decoration: none !important;
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background-color 0.1s ease, color 0.1s ease;
+}
+
+.aza-bi-nav-link:hover {
+    background: var(--aza-surface-subtle);
+    color: var(--aza-ink) !important;
+}
+
+.aza-bi-nav-link.is-active {
+    background: var(--aza-accent-soft);
+    color: var(--aza-accent) !important;
+    font-weight: 600;
+}
+
+/* Mobile Category Drawer (Slide-Over with Plum ← BACK Header like Odoo 19) */
+.aza-bi-cat-drawer {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(68vw, 250px);
+    height: 100dvh;
+    background: var(--aza-surface);
+    z-index: 1092;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--aza-shadow-drawer);
+    transform: translateX(-102%);
+    visibility: hidden;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.22s ease;
+}
+
+.aza-bi-cat-drawer.is-open {
+    transform: translateX(0);
+    visibility: visible;
+}
+
+.aza-bi-cat-drawer-head {
+    height: 48px;
+    background: var(--aza-primary);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    flex-shrink: 0;
+}
+
+.aza-bi-cat-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 0;
+    background: transparent;
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    cursor: pointer;
+    padding: 6px 4px;
+}
+
+.aza-bi-cat-drawer-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 10px 10px max(20px, env(safe-area-inset-bottom));
+}
+
+.aza-bi-cat-drawer-body .aza-bi-nav-link {
+    min-height: 42px;
+    font-size: 14.5px;
+    padding: 8px 12px;
+}
+
+/* ==========================================================================
+   4. Main BI Canvas, KPI Scorecards, Area/Bar Charts & Data-Bar Cards
+   ========================================================================== */
+
+.aza-bi-canvas {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 18px 22px 36px;
+}
+
+.aza-bi-canvas-inner {
+    max-width: 1180px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* 4-Column KPI Scorecard Row (2x2 Grid on Mobile!) */
+.aza-bi-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.aza-bi-kpi-card {
+    background: var(--aza-surface);
+    border: 1px solid #eaecef;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    padding: 14px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.aza-bi-kpi-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #01676b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 10px;
+}
+
+.aza-bi-kpi-value {
+    font-size: clamp(22px, 2.2vw, 30px);
+    font-weight: 600;
+    color: var(--aza-ink);
+    text-align: center;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.aza-bi-kpi-value.is-success {
+    color: #16a34a;
+}
+
+.aza-bi-kpi-value.is-warning {
+    color: #d97706;
+}
+
+.aza-bi-kpi-value.is-danger {
+    color: #dc2626;
+}
+
+.aza-bi-kpi-foot {
+    margin-top: 8px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--aza-ink-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.aza-bi-delta {
+    font-weight: 600;
+    margin-right: 3px;
+}
+
+.aza-bi-delta.is-up {
+    color: #16a34a;
+}
+
+.aza-bi-delta.is-down {
+    color: #dc2626;
+}
+
+.aza-bi-delta.is-flat {
+    color: var(--aza-ink-muted);
+}
+
+/* Standard BI Card (Chart / Ranked Data Bars / Comparative / Table) */
+.aza-bi-card {
+    background: var(--aza-surface);
+    border: 1px solid #eaecef;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    padding: 16px 18px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.aza-bi-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #f1f3f5;
+}
+
+.aza-bi-card-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: #01676b;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.aza-bi-card-tools {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.aza-bi-expand-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--aza-ink-muted);
+    cursor: pointer;
+}
+
+.aza-bi-expand-btn:hover {
+    background: var(--aza-surface-subtle);
+    color: var(--aza-ink);
+}
+
+.aza-bi-legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    color: var(--aza-ink-muted);
+}
+
+.aza-bi-legend i {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    margin-right: 5px;
+    vertical-align: middle;
+}
+
+/* Main Chart Styling (Odoo Soft Sky-Blue / Teal / Plum) */
+.aza-bi-chart-canvas {
+    height: 270px;
+    width: 100%;
+    position: relative;
+}
+
+.aza-bi-chart-canvas .ct-grid {
+    stroke: #edf0f4;
+    stroke-dasharray: none;
+}
+
+.aza-bi-chart-canvas .ct-label {
+    font-size: 11.5px;
+    color: var(--aza-ink-muted);
+    fill: var(--aza-ink-muted);
+}
+
+.aza-bi-chart-canvas .ct-series-a .ct-line {
+    stroke: #60a5fa;
+    stroke-width: 2.5px;
+}
+
+.aza-bi-chart-canvas .ct-series-a .ct-point {
+    stroke: #3b82f6;
+    stroke-width: 7px;
+}
+
+.aza-bi-chart-canvas .ct-series-a .ct-area {
+    fill: #93c5fd;
+    fill-opacity: 0.28;
+}
+
+.aza-bi-chart-canvas .ct-series-a .ct-bar {
+    stroke: #017e84;
+    stroke-width: 18px;
+}
+
+.aza-bi-chart-canvas .ct-series-b .ct-bar {
+    stroke: #714b67;
+    stroke-width: 18px;
+}
+
+.aza-bi-chart-canvas .ct-series-b .ct-line {
+    stroke: #714b67;
+    stroke-width: 2.5px;
+}
+
+.aza-bi-chart-empty {
+    height: 180px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--aza-ink-muted);
+    font-size: 13.5px;
+}
+
+/* Lower 2-Column Widget Grid */
+.aza-bi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.aza-bi-card.is-wide {
+    grid-column: 1 / -1;
+}
+
+/* Ranked Data-Bar Table (Odoo Ice-Blue Proportional Fill — Zero Clipping!) */
+.aza-bi-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.aza-bi-ranked-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 13.5px;
+}
+
+.aza-bi-ranked-table th {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--aza-ink-secondary);
+    padding: 0 6px 8px;
+    border-bottom: 1px solid var(--aza-border);
+    white-space: nowrap;
+}
+
+.aza-bi-ranked-table th:first-child {
+    width: 54%;
+    text-align: left;
+    padding-left: 0;
+}
+
+.aza-bi-ranked-table th:nth-child(2) {
+    width: 15%;
+}
+
+.aza-bi-ranked-table th:last-child {
+    width: 31%;
+}
+
+.aza-bi-ranked-table th:not(:first-child) {
+    text-align: right;
+}
+
+.aza-bi-ranked-table td {
+    padding: 6px;
+    border-bottom: 1px solid #f3f4f6;
+    vertical-align: middle;
+    font-variant-numeric: tabular-nums;
+}
+
+.aza-bi-ranked-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.aza-bi-ranked-table td:first-child {
+    padding-left: 0;
+}
+
+.aza-bi-ranked-table td:not(:first-child) {
+    text-align: right;
+    white-space: nowrap;
+    color: var(--aza-ink);
+}
+
+.aza-bi-bar-cell {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.aza-bi-bar-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    background: #dceaf7;
+    border-radius: 4px;
+    z-index: 0;
+    pointer-events: none;
+}
+
+.aza-bi-bar-link {
+    position: relative;
+    z-index: 1;
+    color: var(--aza-accent) !important;
+    font-weight: 500;
+    text-decoration: none !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+
+.aza-bi-bar-link:hover {
+    text-decoration: underline !important;
+}
+
+/* Comparative Statement Table (Accounting YoY) */
+.aza-bi-comp-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.aza-bi-comp-table th {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--aza-ink-secondary);
+    padding: 0 6px 8px;
+    border-bottom: 1px solid var(--aza-border);
+    text-align: right;
+    white-space: nowrap;
+}
+
+.aza-bi-comp-table th:first-child {
+    text-align: left;
+    padding-left: 0;
+}
+
+.aza-bi-comp-table td {
+    padding: 7px 6px;
+    border-bottom: 1px solid #f3f4f6;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.aza-bi-comp-table td:first-child {
+    text-align: left;
+    padding-left: 0;
+    white-space: normal;
+    color: var(--aza-ink-secondary);
+}
+
+.aza-bi-comp-table tbody tr:last-child td {
+    border-bottom: 0;
+    font-weight: 600;
+    color: var(--aza-ink);
+}
+
+/* Standard Detail Table inside BI Card */
+.aza-bi-detail-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.aza-bi-detail-table th {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--aza-ink-secondary);
+    padding: 0 8px 8px;
+    border-bottom: 1px solid var(--aza-border);
+    white-space: nowrap;
+    text-align: left;
+}
+
+.aza-bi-detail-table th:last-child,
+.aza-bi-detail-table td:last-child {
+    text-align: right;
+}
+
+.aza-bi-detail-table td {
+    padding: 8px;
+    border-bottom: 1px solid #f3f4f6;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.aza-bi-detail-table th:first-child,
+.aza-bi-detail-table td:first-child {
+    padding-left: 0;
+}
+
+.aza-bi-detail-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.aza-bi-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: var(--aza-radius-pill);
+    font-size: 11px;
+    font-weight: 600;
+    margin-left: 6px;
+    position: relative;
+    z-index: 1;
+}
+
+.aza-bi-pill.is-success {
+    background: var(--aza-success-bg);
+    color: var(--aza-success-ink);
+}
+
+.aza-bi-pill.is-warning {
+    background: var(--aza-warning-bg);
+    color: var(--aza-warning-ink);
+}
+
+.aza-bi-pill.is-danger {
+    background: var(--aza-danger-bg);
+    color: var(--aza-danger-ink);
+}
+
+.aza-bi-pill.is-info {
+    background: var(--aza-info-bg);
+    color: var(--aza-info-ink);
+}
+
+.aza-bi-empty {
+    padding: 22px 8px;
+    text-align: center;
+    color: var(--aza-ink-muted);
+    font-size: 13px;
+}
+
+/* Fullscreen Lightbox for Desktop Widget Expand */
+.aza-bi-lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 1120;
+    background: rgba(15, 23, 42, 0.48);
+    padding: 28px;
+    align-items: center;
+    justify-content: center;
+}
+
+.aza-bi-lightbox.is-open {
+    display: flex;
+}
+
+.aza-bi-lightbox-panel {
+    width: min(1080px, 100%);
+    max-height: 90dvh;
+    overflow-y: auto;
+    background: var(--aza-surface);
+    border-radius: 10px;
+    padding: 20px 22px;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.24);
+}
+
+/* ==========================================================================
+   5. Responsive Tablet & Mobile Touch (<=991px & 390x844 Priority!)
+   ========================================================================== */
+
+@media (max-width: 1120px) {
+    .aza-bi-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .aza-bi-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 991px) {
+    .aza-bi-cp,
+    .aza-bi-sidebar {
+        display: none !important;
+    }
+
+    .aza-bi-mobile-header {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        background: var(--aza-surface);
+        border-bottom: 1px solid var(--aza-border);
+        padding: 8px 12px 10px;
+        position: sticky;
+        top: var(--aza-topbar-h);
+        z-index: 1020;
+    }
+
+    .aza-bi-m-row1 {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        min-height: 40px;
+    }
+
+    .aza-bi-m-switcher {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 40px;
+        padding: 4px 8px 4px 2px;
+        border: 0;
+        border-radius: var(--aza-radius);
+        background: transparent;
+        color: var(--aza-ink);
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        min-width: 0;
+        text-align: left;
+    }
+
+    .aza-bi-m-switcher span {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .aza-bi-m-actions {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex-shrink: 0;
+    }
+
+    .aza-bi-m-icon-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 38px;
+        height: 38px;
+        border: 1px solid transparent;
+        border-radius: var(--aza-radius);
+        background: transparent;
+        color: var(--aza-ink-secondary);
+        cursor: pointer;
+    }
+
+    .aza-bi-m-icon-btn.is-bordered {
+        border-color: var(--aza-border-strong);
+        background: var(--aza-surface);
+    }
+
+    .aza-bi-m-icon-btn.is-active {
+        border-color: var(--aza-accent);
+        background: var(--aza-accent-soft);
+        color: var(--aza-accent);
+    }
+
+    .aza-bi-m-search-row {
+        display: none;
+    }
+
+    .aza-bi-m-search-row.is-open {
+        display: block;
+    }
+
+    .aza-bi-m-search-row .aza-bi-search-pill {
+        height: 40px;
+    }
+
+    .aza-bi-m-search-row .aza-bi-search-input {
+        font-size: 16px;
+    }
+
+    .aza-bi-m-period-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .aza-bi-m-period-row .aza-bi-period-btn {
+        height: 40px;
+        flex: 1 1 auto;
+        justify-content: flex-start;
+        font-size: 14px;
+    }
+
+    .aza-bi-m-period-row .aza-bi-step-btn {
+        width: 40px;
+        height: 40px;
+    }
+
+    .aza-bi-canvas {
+        padding: 10px 10px 28px;
+    }
+
+    .aza-bi-canvas-inner {
+        gap: 10px;
+    }
+
+    .aza-bi-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .aza-bi-kpi-card {
+        padding: 12px 10px 13px;
+    }
+
+    .aza-bi-kpi-label {
+        font-size: 12.5px;
+        margin-bottom: 6px;
+    }
+
+    .aza-bi-kpi-value {
+        font-size: clamp(19px, 5.4vw, 24px);
+    }
+
+    .aza-bi-kpi-foot {
+        font-size: 11.5px;
+    }
+
+    .aza-bi-card {
+        padding: 14px 12px;
+    }
+
+    .aza-bi-card-title {
+        font-size: 15.5px;
+    }
+
+    .aza-bi-expand-btn {
+        display: none;
+    }
+
+    .aza-bi-chart-canvas {
+        height: 215px;
+    }
+
+    .aza-bi-chart-canvas .ct-series-a .ct-bar,
+    .aza-bi-chart-canvas .ct-series-b .ct-bar {
+        stroke-width: 11px;
+    }
+
+    .aza-bi-ranked-table {
+        font-size: 12.5px;
+    }
+
+    .aza-bi-ranked-table th,
+    .aza-bi-ranked-table td {
+        padding: 6px 4px;
+    }
+
+    .aza-bi-ranked-table th:first-child {
+        width: 45%;
+    }
+
+    .aza-bi-ranked-table th:nth-child(2) {
+        width: 15%;
+    }
+
+    .aza-bi-ranked-table th:last-child {
+        width: 40%;
+    }
+
+    .aza-bi-comp-table {
+        font-size: 12.5px;
+    }
+
+    .aza-bi-comp-table th,
+    .aza-bi-comp-table td {
+        padding: 7px 4px;
+    }
+
+    .aza-bi-custom-range-row {
+        grid-template-columns: 1fr;
+    }
+
+    .aza-bi-period-option {
+        min-height: 46px;
+        font-size: 15px;
+    }
+}
+
+@media print {
+    .aza-bi-cp,
+    .aza-bi-mobile-header,
+    .aza-bi-sidebar,
+    .aza-bi-cat-drawer,
+    .aza-bi-expand-btn {
+        display: none !important;
+    }
+
+    .aza-bi-canvas {
+        padding: 0 !important;
+    }
+
+    .aza-bi-card,
+    .aza-bi-kpi-card {
+        break-inside: avoid;
+        box-shadow: none !important;
+    }
+}

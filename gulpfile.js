@@ -195,7 +195,16 @@ gulp.task('debug-css', function() {
         './public/css/popupbox.css',
         './public/css/receipt.css',
         './public/css/register.css',
-        './public/css/reports.css'
+        './public/css/reports.css',
+        './public/css/aza-design-system.css',
+        './public/css/aza-dashboards.css',
+        './public/css/aza-sales.css',
+        './public/css/aza-accounting.css',
+        './public/css/aza-pos.css',
+        './public/css/aza-inventory.css',
+        './public/css/aza-payroll.css',
+        './public/css/aza-expenses.css',
+        './public/css/aza-customers.css'
     ]).pipe(rev()).pipe(gulp.dest('public/resources/css'));
 
     return pipeline(
@@ -227,7 +236,16 @@ gulp.task('prod-css', function() {
         './public/css/popupbox.css',
         './public/css/receipt.css',
         './public/css/register.css',
-        './public/css/reports.css'
+        './public/css/reports.css',
+        './public/css/aza-design-system.css',
+        './public/css/aza-dashboards.css',
+        './public/css/aza-sales.css',
+        './public/css/aza-accounting.css',
+        './public/css/aza-pos.css',
+        './public/css/aza-inventory.css',
+        './public/css/aza-payroll.css',
+        './public/css/aza-expenses.css',
+        './public/css/aza-customers.css'
     ])
         .pipe(cleanCSS())
         .pipe(concat('opensourcepos.min.css'))
@@ -275,7 +293,14 @@ gulp.task('debug-js', function() {
         './node_modules/bootstrap-daterangepicker/daterangepicker.js',
         './public/js/imgpreview.full.jquery.js',
         './public/js/manage_tables.js',
-        './public/js/nominatim.autocomplete.js'
+        './public/js/nominatim.autocomplete.js',
+        './public/js/aza-shell.js',
+        './public/js/aza-dashboards.js',
+        './public/js/aza-sales.js',
+        './public/js/aza-accounting.js',
+        './public/js/aza-payroll.js',
+        './public/js/aza-expenses.js',
+        './public/js/aza-customers.js'
     ]).pipe(rev()).pipe(gulp.dest('public/resources/js'));
 
     return pipeline(
@@ -325,7 +350,14 @@ gulp.task('prod-js', function() {
         './node_modules/bootstrap-daterangepicker/daterangepicker.js',
         './public/js/imgpreview.full.jquery.js',
         './public/js/manage_tables.js',
-        './public/js/nominatim.autocomplete.js'
+        './public/js/nominatim.autocomplete.js',
+        './public/js/aza-shell.js',
+        './public/js/aza-dashboards.js',
+        './public/js/aza-sales.js',
+        './public/js/aza-accounting.js',
+        './public/js/aza-payroll.js',
+        './public/js/aza-expenses.js',
+        './public/js/aza-customers.js'
     ]).pipe(uglify());
 
     const coreBundleStream = streamSeries(preminifiedVendorJs, uglifiedAppJs)

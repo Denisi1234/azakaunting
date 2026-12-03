@@ -2,6 +2,8 @@
 
 return [
     'company_code'                  => '',
+    'create_account'                => 'Fungua akaunti',
+    'forgot_password'               => 'Umesahau nenosiri?',
     'gcaptcha'                      => 'Mimi si roboti.',
     'go'                            => 'Nenda',
     'initialization_message'        => '',
@@ -31,4 +33,5 @@ return [
     'too_many_attempts'             => 'Majaribio mengi mno. Tafadhali subiri kidogo kisha ujaribu tena.',
     'username'                      => 'Jina la Mtumiaji',
     'welcome'                       => 'Karibu kwenye {0}!',
+    'welcome_subtitle'              => 'Ingia ili kusimamia biashara yako.',
 ];

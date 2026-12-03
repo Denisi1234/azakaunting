@@ -2,6 +2,8 @@
 
 return [
     'company_code'                  => '',
+    'create_account'                => '',
+    'forgot_password'               => '',
     'gcaptcha'                      => '',
     'go'                            => 'Juhúúúúúú!',
     'initialization_message'        => '',
@@ -31,4 +33,5 @@ return [
     'too_many_attempts'             => 'Túl sok próbálkozás. Kérjük, várjon egy kicsit, majd próbálja újra.',
     'username'                      => 'Felhasználó név',
     'welcome'                       => '',
+    'welcome_subtitle'              => '',
 ];

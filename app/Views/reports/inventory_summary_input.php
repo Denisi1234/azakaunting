@@ -6,20 +6,30 @@
 ?>
 
 <?= view('partial/header') ?>
+<?= view('reports/_odoo_report_shell') ?>
 
-<script type="text/javascript">
-    dialog_support.init("a.modal-dlg");
-</script>
+<div class="o-inv-shell aza-fullbleed">
+    <?= view('inventory/_control_panel', [
+        'cpTitle'       => lang('Reports.report_input'),
+        'cpParentLabel' => 'Reporting',
+        'cpParentUrl'   => site_url('reports'),
+        'cpCount'       => -1,
+        'cpShowSearch'  => false,
+    ]) ?>
 
-<div id="page_title"><?= lang('Reports.report_input') ?></div>
+    <div class="o-canvas">
+        <div class="o-rep-sheet">
+            <script type="text/javascript">
+                if (window.dialog_support) { dialog_support.init("a.modal-dlg"); }
+            </script>
 
-<?php
-if (isset($error)) {
-    echo '<div class="alert alert-dismissible alert-danger">' . esc($error) . '</div>';
-}
+            <?php
+            if (isset($error)) {
+                echo '<div class="alert alert-dismissible alert-danger">' . esc($error) . '</div>';
+            }
 ?>
 
-<?= form_open('#', ['id' => 'item_form', 'enctype' => 'multipart/form-data', 'class' => 'form-horizontal']) ?>
+            <?= form_open('#', ['id' => 'item_form', 'enctype' => 'multipart/form-data', 'class' => 'form-horizontal']) ?>
 
     <div class="form-group form-group-sm">
         <?= form_label(lang('Reports.stock_location'), 'reports_stock_location_label', ['class' => 'control-label col-xs-2 text-danger required']) ?>
@@ -43,6 +53,9 @@ if (isset($error)) {
     ]) ?>
 
 <?= form_close() ?>
+        </div>
+    </div>
+</div>
 
 <?= view('partial/footer') ?>
 

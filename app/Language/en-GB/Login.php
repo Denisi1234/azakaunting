@@ -2,6 +2,8 @@
 
 return [
     'company_code'                  => 'Company code (optional)',
+    'create_account'                => 'Create account',
+    'forgot_password'               => 'Forgot password?',
     'gcaptcha'                      => 'I\'m not a robot.',
     'go'                            => 'Go',
     'initialization_message'        => '',
@@ -31,4 +33,5 @@ return [
     'too_many_attempts'             => 'Too many attempts. Please wait a moment and try again.',
     'username'                      => 'Username',
     'welcome'                       => 'Welcome to {0}!',
+    'welcome_subtitle'              => 'Sign in to manage your business.',
 ];

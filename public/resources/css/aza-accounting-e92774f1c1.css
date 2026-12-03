@@ -1,0 +1,814 @@
+/* ==========================================================================
+   Aza Akaunting — Level 4 Accounting & Invoicing Workspace (Odoo 19 Minimal)
+   Quiet surfaces, low-color discipline, Mobile-first (390x844) + Desktop (1440x900)
+   ========================================================================== */
+
+.aza-acc-shell,
+.aza-accounting-shell {
+    background: #ffffff;
+    min-height: calc(100vh - 48px);
+    padding-bottom: 32px;
+}
+
+.aza-accounting-shell {
+    background: var(--aza-canvas);
+}
+
+/* 1. Minimal Odoo Control Panel */
+.aza-acc-cp {
+    position: sticky;
+    top: 46px;
+    z-index: 25;
+    background: var(--aza-surface);
+    border-bottom: 1px solid var(--aza-border);
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 48px;
+}
+
+.aza-acc-cp-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.aza-acc-cp-center {
+    flex: 1 1 360px;
+    display: flex;
+    justify-content: center;
+    min-width: 0;
+}
+
+.aza-acc-cp-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.aza-acc-title {
+    font-size: 15.5px;
+    font-weight: 500;
+    color: var(--aza-ink);
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.aza-acc-cp-pager {
+    font-size: 13px;
+    color: var(--aza-ink-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* 2. Quiet Minimal 5-KPI Strip (Exact Odoo 19 Overview Proportion) */
+.aza-acc-container {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 14px 16px 24px;
+}
+
+.aza-acc-kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.aza-acc-kpi-card {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    background: var(--aza-surface);
+    border: 1px solid var(--aza-border);
+    border-radius: 6px;
+    padding: 10px 14px;
+    text-decoration: none !important;
+    transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.aza-acc-kpi-card:hover {
+    border-color: var(--aza-border-strong);
+    background: #fafafa;
+}
+
+.aza-acc-kpi-label {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--aza-ink-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.aza-acc-kpi-value {
+    font-size: 15.5px;
+    font-weight: 600;
+    color: var(--aza-ink);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 3. Spacious 2-Column Odoo 19 Journal Cards (Soft 2.5px Muted Left Accent) */
+.aza-acc-journals-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.aza-journal-card {
+    background: var(--aza-surface);
+    border: 1px solid var(--aza-border);
+    border-left: 2.5px solid #96778f;
+    border-radius: 6px;
+    padding: 16px 18px;
+    min-height: 156px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+    transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.aza-journal-card:hover {
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+}
+
+.aza-journal-card.is-teal {
+    border-left-color: #4f9a9e;
+}
+
+.aza-journal-card.is-plum {
+    border-left-color: #96778f;
+}
+
+.aza-journal-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.aza-journal-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--aza-accent);
+    margin: 0;
+    text-decoration: none !important;
+    line-height: 1.25;
+}
+
+.aza-journal-title:hover {
+    text-decoration: underline !important;
+}
+
+.aza-journal-sub {
+    font-size: 12.5px;
+    color: var(--aza-ink-muted);
+    margin-top: 3px;
+}
+
+.aza-journal-more {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: var(--aza-radius);
+    color: var(--aza-ink-muted);
+    text-decoration: none !important;
+    flex-shrink: 0;
+    opacity: 0.7;
+    transition: opacity 0.12s ease, background-color 0.12s ease;
+}
+
+.aza-journal-more:hover {
+    opacity: 1;
+    background: var(--aza-surface-subtle);
+}
+
+.aza-journal-body {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.aza-journal-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.aza-journal-metrics {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+    min-width: 140px;
+    margin-left: auto;
+}
+
+.aza-journal-metric-link {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 12.5px;
+    color: var(--aza-accent);
+    text-decoration: none !important;
+}
+
+.aza-journal-metric-link:hover {
+    text-decoration: underline !important;
+}
+
+.aza-journal-metric-val {
+    font-weight: 500;
+    color: var(--aza-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.aza-journal-months {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid #f1f3f5;
+    padding-top: 6px;
+    margin-top: auto;
+    font-size: 11px;
+    color: #9ca3af;
+}
+
+/* 4. Subtle Text Filter Strip (Customer Invoices & COA) */
+.aza-acc-filter-bar {
+    background: var(--aza-surface);
+    border-bottom: 1px solid var(--aza-border);
+    padding: 6px 16px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+}
+
+.aza-acc-filter-bar::-webkit-scrollbar {
+    display: none;
+}
+
+.aza-acc-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 5px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--aza-ink-muted) !important;
+    font-size: 12.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    text-decoration: none !important;
+    transition: background 0.12s ease, color 0.12s ease;
+}
+
+.aza-acc-chip:hover {
+    background: var(--aza-surface-subtle);
+    color: var(--aza-ink) !important;
+}
+
+.aza-acc-chip.is-active {
+    background: var(--aza-accent-soft);
+    border-color: transparent;
+    color: var(--aza-accent) !important;
+    font-weight: 600;
+}
+
+.aza-acc-chip-count {
+    font-size: 11px;
+    color: var(--aza-ink-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.aza-acc-chip.is-active .aza-acc-chip-count {
+    color: var(--aza-accent);
+}
+
+/* 5. Invoices & Bills High-Density List + Mobile Auto-Kanban */
+.aza-acc-table-wrap {
+    background: var(--aza-surface);
+    overflow-x: auto;
+}
+
+.aza-acc-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+}
+
+.aza-acc-table thead th {
+    background: #fafafa;
+    color: var(--aza-ink-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--aza-border);
+    white-space: nowrap;
+    text-align: left;
+}
+
+.aza-acc-table tbody td {
+    padding: 9px 12px;
+    border-bottom: 1px solid #f1f3f5;
+    vertical-align: middle;
+    color: var(--aza-ink);
+}
+
+.aza-acc-table tbody tr:hover td {
+    background: #fafafa;
+}
+
+.aza-acc-table tfoot td {
+    padding: 10px 12px;
+    background: var(--aza-surface);
+    border-top: 1px solid var(--aza-border);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.aza-acc-table .is-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.aza-acc-ref-link {
+    font-weight: 600;
+    color: var(--aza-accent) !important;
+    text-decoration: none !important;
+}
+
+.aza-acc-ref-link:hover {
+    text-decoration: underline !important;
+}
+
+.aza-acc-kanban {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    padding: 14px 16px;
+}
+
+.aza-acc-card {
+    background: var(--aza-surface);
+    border: 1px solid var(--aza-border);
+    border-radius: 6px;
+    padding: 13px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    transition: border-color 0.12s ease;
+}
+
+.aza-acc-card:hover {
+    border-color: var(--aza-accent-border);
+}
+
+.aza-acc-card-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.aza-acc-card-customer {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--aza-ink);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.aza-acc-card-amount {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--aza-ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.aza-acc-card-meta {
+    font-size: 12.5px;
+    color: var(--aza-ink-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    flex-wrap: wrap;
+}
+
+.aza-acc-card-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 6px;
+    border-top: 1px solid #f1f3f5;
+}
+
+.aza-acc-shell[data-view-mode="kanban"] .aza-acc-table-wrap {
+    display: none;
+}
+
+.aza-acc-shell[data-view-mode="list"] .aza-acc-kanban {
+    display: none;
+}
+
+/* 6. Calm Odoo 19 Makeover for Statements, General Ledger, COA & Journal Entries */
+.aza-accounting-body {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 16px;
+}
+
+.aza-accounting-body #toolbar {
+    background: var(--aza-surface);
+    border: 1px solid var(--aza-border);
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin-bottom: 14px !important;
+}
+
+.aza-accounting-body #toolbar .form-inline {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.aza-accounting-body #toolbar .form-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+}
+
+.aza-accounting-body .panel {
+    background: var(--aza-surface);
+    border: 1px solid var(--aza-border) !important;
+    border-radius: 6px !important;
+    box-shadow: none !important;
+    margin-bottom: 16px;
+    overflow: hidden;
+}
+
+.aza-accounting-body .panel > .panel-heading {
+    background: var(--aza-surface) !important;
+    color: var(--aza-ink) !important;
+    border-bottom: 1px solid var(--aza-border) !important;
+    padding: 12px 16px !important;
+    text-align: left !important;
+}
+
+.aza-accounting-body .panel > .panel-heading .panel-title {
+    font-size: 14.5px !important;
+    font-weight: 600 !important;
+    color: var(--aza-ink) !important;
+}
+
+.aza-accounting-body .panel > .panel-heading small.text-muted {
+    color: var(--aza-ink-muted) !important;
+    display: inline-block;
+    margin-top: 2px;
+}
+
+.aza-accounting-body .panel > .panel-body {
+    padding: 0;
+}
+
+.aza-accounting-body .panel > .panel-body > form {
+    padding: 14px 16px;
+}
+
+.aza-accounting-body .table {
+    margin-bottom: 0;
+    font-size: 13.5px;
+    border: 0 !important;
+}
+
+.aza-accounting-body .table > thead > tr > th {
+    background: #fafafa !important;
+    color: var(--aza-ink-secondary) !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    border-bottom: 1px solid var(--aza-border) !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+    padding: 9px 14px !important;
+}
+
+.aza-accounting-body .table > tbody > tr > td {
+    border-color: #f1f3f5 !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+    padding: 8px 14px !important;
+    vertical-align: middle;
+}
+
+.aza-accounting-body .table tr.active > td {
+    background: #f8f9fa !important;
+    color: var(--aza-ink-secondary) !important;
+    font-size: 12.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.aza-accounting-body .table tr.success > td,
+.aza-accounting-body .table tr[style*="#dff0d8"] > td,
+.aza-accounting-body .table tr[style*="#dff0d8"] {
+    background: #eef7f2 !important;
+    color: var(--aza-ink) !important;
+}
+
+.aza-accounting-body .table tr.info > td,
+.aza-accounting-body .table tr[style*="#d9edf7"] > td,
+.aza-accounting-body .table tr[style*="#d9edf7"] {
+    background: var(--aza-accent-soft) !important;
+    color: var(--aza-ink) !important;
+}
+
+.aza-accounting-body .table tr.warning > td,
+.aza-accounting-body .table tr[style*="#f2dede"] > td,
+.aza-accounting-body .table tr[style*="#f2dede"] {
+    background: #fef3c7 !important;
+    color: var(--aza-ink) !important;
+}
+
+.aza-accounting-body .table td.text-right,
+.aza-accounting-body .table th.text-right {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.aza-accounting-body .table th:first-child,
+.aza-accounting-body .table td:first-child {
+    word-break: break-word;
+}
+
+.aza-accounting-body .alert[style*="border: 1px solid"],
+.aza-accounting-body .row .alert {
+    background: var(--aza-surface) !important;
+    border: 1px solid var(--aza-border) !important;
+    color: var(--aza-ink) !important;
+    border-radius: 6px;
+    padding: 12px 14px;
+}
+
+.aza-accounting-body .row .alert h4 {
+    margin: 0 0 2px;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--aza-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.aza-acc-lock-form,
+.aza-accounting-lock-form {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.aza-accounting-lock-form label {
+    margin: 0;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--aza-ink-secondary);
+    white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+    #accounting_period_lock_wrap.collapse {
+        display: inline-flex !important;
+        height: auto !important;
+        visibility: visible !important;
+        flex-shrink: 0;
+    }
+
+    .aza-acc-lock-form,
+    .aza-accounting-lock-form {
+        flex-wrap: nowrap;
+        white-space: nowrap;
+    }
+
+    .aza-acc-lock-form .form-control,
+    .aza-accounting-lock-form .form-control {
+        width: auto !important;
+        min-width: 132px;
+    }
+}
+
+.aza-acc-d-only {
+    display: inline-flex;
+}
+
+.aza-acc-m-only {
+    display: none;
+}
+
+/* 7. Responsive Breakpoints (Tablet & 390x844 Mobile Top Priority) */
+@media (max-width: 1024px) {
+    .aza-acc-kpi-strip {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .aza-acc-kanban {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 767.98px) {
+    .aza-acc-d-only {
+        display: none !important;
+    }
+
+    .aza-acc-m-only {
+        display: inline-flex !important;
+    }
+
+    .aza-acc-cp {
+        top: 48px;
+        padding: 8px 12px;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .aza-acc-cp-left .btn,
+    .aza-acc-cp-right .btn {
+        min-height: 40px;
+        display: inline-flex;
+        align-items: center;
+        padding: 0 14px;
+        font-size: 14px;
+    }
+
+    .aza-acc-cp-center {
+        order: 3;
+        flex: 1 0 100%;
+        display: none;
+    }
+
+    .aza-acc-cp-center.is-mobile-open {
+        display: flex;
+    }
+
+    .aza-acc-container,
+    .aza-accounting-body {
+        padding: 10px 0 24px;
+    }
+
+    .aza-acc-container > .alert,
+    .aza-accounting-body > .alert {
+        margin: 0 10px 10px;
+    }
+
+    /* Swipeable Horizontal 5-KPI Strip on Mobile */
+    .aza-acc-kpi-strip {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        gap: 8px;
+        padding: 0 10px 6px;
+        margin-bottom: 10px;
+        scrollbar-width: none;
+    }
+
+    .aza-acc-kpi-strip::-webkit-scrollbar {
+        display: none;
+    }
+
+    .aza-acc-kpi-card {
+        flex: 0 0 176px;
+        scroll-snap-align: start;
+        padding: 10px 12px;
+    }
+
+    .aza-acc-kpi-value {
+        font-size: 15px;
+    }
+
+    /* Edge-to-edge quiet stacked journal cards on mobile */
+    .aza-acc-journals-grid {
+        grid-template-columns: 1fr;
+        gap: 0;
+        border-top: 1px solid var(--aza-border);
+    }
+
+    .aza-journal-card {
+        border-radius: 0;
+        border-top: 0;
+        border-right: 0;
+        min-height: 120px;
+        padding: 14px;
+        gap: 12px;
+    }
+
+    .aza-journal-actions .btn {
+        min-height: 38px;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    /* Edge-to-edge full-bleed Mobile Auto-Kanban Cards */
+    .aza-acc-kanban {
+        padding: 0;
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    .aza-acc-card {
+        border-radius: 0;
+        border-left: 0;
+        border-right: 0;
+        border-top: 0;
+        padding: 13px 14px;
+    }
+
+    .aza-acc-filter-bar {
+        padding: 6px 10px;
+    }
+
+    .aza-acc-chip {
+        min-height: 34px;
+        padding: 5px 10px;
+    }
+
+    .aza-accounting-body #toolbar {
+        border-radius: 0;
+        border-left: 0;
+        border-right: 0;
+        padding: 10px 12px;
+    }
+
+    .aza-accounting-body #toolbar .form-inline {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .aza-accounting-body #toolbar .form-group {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 3px;
+    }
+
+    .aza-accounting-body #toolbar .form-control {
+        width: 100% !important;
+        min-height: 40px;
+        font-size: 16px;
+    }
+
+    .aza-accounting-body #toolbar button[type="submit"] {
+        grid-column: 1 / -1;
+        min-height: 40px;
+        width: 100%;
+    }
+
+    #accounting_period_lock_wrap {
+        width: 100%;
+    }
+
+    .aza-accounting-lock-form {
+        width: 100%;
+        padding-top: 6px;
+    }
+
+    .aza-accounting-lock-form .form-control {
+        flex: 1 1 140px;
+        min-height: 40px;
+        font-size: 16px;
+    }
+
+    .aza-accounting-body .table th:first-child,
+    .aza-accounting-body .table td:first-child {
+        white-space: normal !important;
+        min-width: 140px;
+    }
+}

@@ -2,6 +2,8 @@
 
 return [
     'company_code'                  => '',
+    'create_account'                => '',
+    'forgot_password'               => '',
     'gcaptcha'                      => '我不是機器人。',
     'go'                            => '登入',
     'initialization_message'        => '',
@@ -31,4 +33,5 @@ return [
     'too_many_attempts'             => '嘗試次數過多。請稍候片刻後再試一次。',
     'username'                      => '帳號',
     'welcome'                       => '歡迎來到 {0}！',
+    'welcome_subtitle'              => '',
 ];

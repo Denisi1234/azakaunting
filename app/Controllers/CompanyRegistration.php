@@ -12,16 +12,23 @@ use Throwable;
 
 class CompanyRegistration extends BaseController
 {
-    public function getIndex(): ResponseInterface|string
+    private function allowsSelfRegistration(): bool
     {
-        $db       = Database::connect();
-        $allowRow = $db->tableExists('platform_settings')
+        $db = Database::connect();
+        $setting = $db->tableExists('platform_settings')
             ? $db->table('platform_settings')->where('setting_key', 'allow_self_registration')->get()->getRowArray()
             : null;
 
-        if ($allowRow !== null && ($allowRow['setting_value'] ?? '1') === '0') {
+        return (string) ($setting['setting_value'] ?? '1') !== '0';
+    }
+
+    public function getIndex(): ResponseInterface|string
+    {
+        if (! $this->allowsSelfRegistration()) {
             return redirect()->to('login');
         }
+
+        $db       = Database::connect();
 
         $plans = $db->tableExists('subscription_plans')
             ? $db->table('subscription_plans')->where('is_active', 1)->orderBy('monthly_price', 'ASC')->get()->getResultArray()
@@ -44,6 +51,10 @@ class CompanyRegistration extends BaseController
 
     public function postRegister(): ResponseInterface
     {
+        if (! $this->allowsSelfRegistration()) {
+            return $this->response->setStatusCode(403)->setBody('Self-registration is disabled.');
+        }
+
         $service = new TenantProvisioningService();
 
         $phoneNumber          = (string) $this->request->getPost('admin_phone');

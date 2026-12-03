@@ -2,6 +2,8 @@
 
 return [
     'company_code'                  => '',
+    'create_account'                => '',
+    'forgot_password'               => '',
     'gcaptcha'                      => '',
     'go'                            => '',
     'initialization_message'        => '',
@@ -31,4 +33,5 @@ return [
     'too_many_attempts'             => 'For mange forsøk. Vennligst vent litt og prøv igjen.',
     'username'                      => '',
     'welcome'                       => '',
+    'welcome_subtitle'              => '',
 ];

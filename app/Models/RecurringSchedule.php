@@ -49,10 +49,7 @@ class RecurringSchedule extends Model
         }
 
         $endDate = (string) ($schedule['end_date'] ?? '');
-        if ($endDate !== '' && $nextRun > $endDate) {
-            return false;
-        }
 
-        return true;
+        return ! ($endDate !== '' && $nextRun > $endDate);
     }
 }

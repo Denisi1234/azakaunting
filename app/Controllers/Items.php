@@ -17,6 +17,7 @@ use App\Models\Tax_category;
 use App\Services\AuditLogger;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\HTTP\DownloadResponse;
+use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\Images\Handlers\BaseHandler;
 use CodeIgniter\Validation\FormatRules;
@@ -70,7 +71,33 @@ class Items extends Secure_Controller
         $this->config         = config(OSPOS::class)->settings;
     }
 
-    public function getIndex(): string
+    public function getOverview(): RedirectResponse
+    {
+        return redirect()->to(site_url('inventory'));
+    }
+
+    public function getIndex(): RedirectResponse
+    {
+        $query     = [];
+        $stockType = $this->request->getGet('stock_type');
+        $itemType  = $this->request->getGet('item_type');
+
+        if ($stockType !== null && $stockType !== '') {
+            $query['stock_type'] = $stockType;
+        }
+        if ($itemType !== null && $itemType !== '') {
+            $query['item_type'] = $itemType;
+        }
+
+        $target = site_url('inventory/products');
+        if ($query !== []) {
+            $target .= '?' . http_build_query($query);
+        }
+
+        return redirect()->to($target);
+    }
+
+    public function getLegacyIndex(): string
     {
         $this->session->set('allow_temp_items', 0);
 
@@ -480,7 +507,11 @@ class Items extends Secure_Controller
             $data['selected_low_sell_item'] = '';
         }
 
-        return view('items/form', $data);
+        if ($this->request->isAJAX()) {
+            return view('items/form', $data);
+        }
+
+        return view('items/form_page', $data);
     }
 
     /**
@@ -971,6 +1002,8 @@ class Items extends Secure_Controller
 
     /**
      * @noinspection PhpUnused
+     *
+     * @param mixed $item_id
      */
     public function getRemoveLogo($item_id): ResponseInterface
     {

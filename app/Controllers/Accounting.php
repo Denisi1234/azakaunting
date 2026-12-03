@@ -3,16 +3,21 @@
 namespace App\Controllers;
 
 use App\Libraries\AccountingPostingService;
+use App\Libraries\AccountingWorkspaceService;
+use App\Libraries\EnterpriseDocumentBuilder;
 use App\Libraries\FinanceControlService;
 use App\Libraries\TenantContext;
 use App\Models\AccountingModel;
+use App\Models\BankRule;
 use App\Models\Currency;
 use App\Models\Expense;
 use App\Models\Item;
 use App\Models\Receiving;
+use App\Models\RecurringSchedule;
 use App\Models\Sale;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
+use CodeIgniter\HTTP\ResponseInterface;
 use Config\Database;
 use Config\OSPOS;
 
@@ -26,19 +31,21 @@ class Accounting extends Secure_Controller
     private AccountingModel $accountingModel;
     private FinanceControlService $financeControl;
     private AccountingPostingService $postingService;
+    private AccountingWorkspaceService $workspaceService;
 
     public function __construct()
     {
         parent::__construct('reports');
 
-        $this->sale            = model(Sale::class);
-        $this->expense         = model(Expense::class);
-        $this->item            = model(Item::class);
-        $this->receiving       = model(Receiving::class);
-        $this->accountingModel = model(AccountingModel::class);
-        $this->financeControl  = new FinanceControlService();
-        $this->postingService  = new AccountingPostingService();
-        $this->config          = config(OSPOS::class)->settings;
+        $this->sale             = model(Sale::class);
+        $this->expense          = model(Expense::class);
+        $this->item             = model(Item::class);
+        $this->receiving        = model(Receiving::class);
+        $this->accountingModel  = model(AccountingModel::class);
+        $this->financeControl   = new FinanceControlService();
+        $this->postingService   = new AccountingPostingService();
+        $this->workspaceService = new AccountingWorkspaceService();
+        $this->config           = config(OSPOS::class)->settings;
     }
 
     private function orgId(): int
@@ -64,7 +71,88 @@ class Accounting extends Secure_Controller
 
     public function getIndex(): string
     {
-        return $this->getProfitLoss();
+        $lockDate = $this->accountingModel->getLockDate();
+        $overview = $this->workspaceService->getOverviewData($this->orgId(), $lockDate);
+
+        return view('accounting/overview', $this->baseViewData('overview', [
+            'kpis'           => $overview['kpis'],
+            'journals'       => $overview['journals'],
+            'periodLabel'    => $overview['period_label'],
+            'currencySymbol' => (string) ($this->config['currency_symbol'] ?? ''),
+        ]));
+    }
+
+    public function getInvoices(): string
+    {
+        $status  = trim((string) ($this->request->getGet('status') ?? 'all'));
+        $search  = trim((string) ($this->request->getGet('q') ?? ''));
+        $page    = max(1, (int) ($this->request->getGet('page') ?? 1));
+        $perPage = 25;
+
+        $listing = $this->workspaceService->listCustomerInvoices(
+            $this->orgId(),
+            $status,
+            $search,
+            $page,
+            $perPage,
+        );
+
+        return view('accounting/invoices', $this->baseViewData('invoices', [
+            'activeStatus'   => $status,
+            'searchQuery'    => $search,
+            'invoices'       => $listing['invoices'],
+            'totalInvoices'  => $listing['total'],
+            'sumUntaxed'     => $listing['sum_untaxed'],
+            'sumTotal'       => $listing['sum_total'],
+            'sumDue'         => $listing['sum_due'],
+            'counts'         => $listing['counts'],
+            'page'           => $listing['page'],
+            'perPage'        => $listing['per_page'],
+            'currencySymbol' => (string) ($this->config['currency_symbol'] ?? ''),
+        ]));
+    }
+
+    public function postRegisterInvoicePayment(int $saleId): RedirectResponse
+    {
+        $amount      = (float) ($this->request->getPost('payment_amount') ?? 0);
+        $paymentType = trim((string) ($this->request->getPost('payment_type') ?? 'Cash'));
+        $reference   = trim((string) ($this->request->getPost('reference_code') ?? ''));
+
+        if ($amount <= 0) {
+            return redirect()->to('accounting/invoices')->with('error', 'Please enter a valid payment amount greater than zero.');
+        }
+
+        $ok = $this->workspaceService->registerInvoicePayment($saleId, $amount, $paymentType, $reference, $this->actorId());
+
+        if (! $ok) {
+            return redirect()->to('accounting/invoices')->with('error', 'Could not register payment for this invoice.');
+        }
+
+        return redirect()->to('accounting/invoices')->with('success', 'Payment registered successfully.');
+    }
+
+    public function getBills(): string
+    {
+        $search  = trim((string) ($this->request->getGet('q') ?? ''));
+        $page    = max(1, (int) ($this->request->getGet('page') ?? 1));
+        $perPage = 25;
+
+        $listing = $this->workspaceService->listVendorBills(
+            $this->orgId(),
+            $search,
+            $page,
+            $perPage,
+        );
+
+        return view('accounting/bills', $this->baseViewData('bills', [
+            'searchQuery'    => $search,
+            'bills'          => $listing['bills'],
+            'totalBills'     => $listing['total'],
+            'sumTotal'       => $listing['sum_total'],
+            'page'           => $listing['page'],
+            'perPage'        => $listing['per_page'],
+            'currencySymbol' => (string) ($this->config['currency_symbol'] ?? ''),
+        ]));
     }
 
     public function getProfitLoss(): string
@@ -688,11 +776,35 @@ class Accounting extends Secure_Controller
             throw PageNotFoundException::forPageNotFound('Customer statement not found.');
         }
 
-        return view('accounting/manage', $this->baseViewData('customer_statement', [
+        return view('accounting/customer_statement_doc', [
             'start_date' => $startDate,
             'end_date'   => $endDate,
             'statement'  => $statement,
-        ]));
+            'config'     => $this->config,
+        ]);
+    }
+
+    public function getCustomerStatementPdf(int $customerId): ResponseInterface
+    {
+        $orgId     = $this->orgId();
+        $startDate = (string) ($this->request->getGet('start_date') ?: date('Y-01-01'));
+        $endDate   = (string) ($this->request->getGet('end_date') ?: date('Y-m-d'));
+
+        $statement = $this->financeControl->getCustomerStatement($orgId, $customerId, $startDate, $endDate);
+        if ($statement === null) {
+            throw PageNotFoundException::forPageNotFound('Customer statement not found.');
+        }
+
+        $doc = EnterpriseDocumentBuilder::fromCustomerStatement($statement, $startDate, $endDate, $this->config);
+
+        helper('dompdf');
+        $html     = view('partial/doc_templates/pdf_enterprise', ['doc' => $doc]);
+        $filename = preg_replace('/[^A-Za-z0-9._-]/', '_', (string) (($doc['number'] ?? '') ?: 'customer-statement-' . $customerId)) . '.pdf';
+
+        return $this->response
+            ->setHeader('Content-Type', 'application/pdf')
+            ->setHeader('Content-Disposition', 'inline; filename="' . $filename . '"')
+            ->setBody((string) create_pdf($html));
     }
 
     public function postUpdateCustomerCredit(int $customerId): RedirectResponse
@@ -1554,7 +1666,7 @@ class Accounting extends Secure_Controller
             return redirect()->to('accounting/bankReconciliation');
         }
 
-        model(\App\Models\BankRule::class)->insert([
+        model(BankRule::class)->insert([
             'company_id'        => $this->orgId(),
             'rule_name'         => $ruleName,
             'match_field'       => 'description',
@@ -1575,7 +1687,7 @@ class Accounting extends Secure_Controller
     public function postDeleteBankRule(int $ruleId): RedirectResponse
     {
         if ($ruleId > 0) {
-            model(\App\Models\BankRule::class)
+            model(BankRule::class)
                 ->where('rule_id', $ruleId)
                 ->where('company_id', $this->orgId())
                 ->delete();
@@ -1599,7 +1711,7 @@ class Accounting extends Secure_Controller
             return redirect()->to('accounting/accountsReceivable');
         }
 
-        model(\App\Models\RecurringSchedule::class)->insert([
+        model(RecurringSchedule::class)->insert([
             'company_id'    => $this->orgId(),
             'doc_type'      => $docType,
             'template_id'   => $templateId,
@@ -1617,7 +1729,7 @@ class Accounting extends Secure_Controller
 
     public function postToggleRecurringSchedule(int $scheduleId): RedirectResponse
     {
-        $model    = model(\App\Models\RecurringSchedule::class);
+        $model    = model(RecurringSchedule::class);
         $schedule = $model->where('schedule_id', $scheduleId)->where('company_id', $this->orgId())->first();
 
         if ($schedule) {

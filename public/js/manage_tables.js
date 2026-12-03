@@ -109,8 +109,10 @@
 
     let enable_actions = function(callback) {
         return function() {
-            const selection_empty = selected_rows().length == 0;
+            const selectedCount = selected_rows().length;
+            const selection_empty = selectedCount == 0;
             $("#toolbar button:not(.dropdown-toggle)").attr('disabled', selection_empty);
+            document.dispatchEvent(new CustomEvent('aza:table-selection', { detail: { count: selectedCount } }));
             typeof callback == 'function' && callback();
         }
     };
@@ -197,6 +199,28 @@
     };
 
     let options;
+    let currentViewMode = 'list';
+    let userPinnedViewMode = false;
+
+    const getViewMode = function() {
+        return currentViewMode;
+    };
+
+    const setViewMode = function(mode, isAuto) {
+        const normalized = mode === 'cards' ? 'cards' : 'list';
+        currentViewMode = normalized;
+        if (!isAuto) {
+            userPinnedViewMode = true;
+        }
+        const bt = table();
+        if (bt && typeof bt.toggleView === 'function') {
+            const wantCards = normalized === 'cards';
+            if (Boolean(bt.options.cardView) !== wantCards) {
+                bt.toggleView();
+            }
+        }
+        document.body.classList.toggle('aza-list-mode-mobile', normalized === 'list');
+    };
 
     const toggle_column_visibility = function() {
         if (localStorage[options.employee_id]) {
@@ -234,7 +258,8 @@
             .addClass("table-bordered")
             .bootstrapTable($.extend(options, {
             columns: options.headers,
-            stickyHeader: true,
+            cardView: mobileTableBreakpoint.matches,
+            stickyHeader: !mobileTableBreakpoint.matches,
             url: options.resource + '/search',
             sidePagination: 'server',
             selectItemName: 'btSelectItem',
@@ -323,9 +348,14 @@
                 isResponsiveColumnUpdate = false;
             }
         };
+        currentViewMode = mobileTableBreakpoint.matches ? 'cards' : 'list';
+        document.body.classList.toggle('aza-list-mode-mobile', currentViewMode === 'list');
         syncMobileColumns(mobileTableBreakpoint.matches);
         mobileTableBreakpoint.addEventListener('change', function(event) {
             syncMobileColumns(event.matches);
+            if (!userPinnedViewMode) {
+                setViewMode(event.matches ? 'cards' : 'list', true);
+            }
         });
         dialog_support.init("button.modal-dlg");
     };
@@ -391,6 +421,8 @@
         do_restore: do_action("restore"),
         refresh : refresh,
         selected_ids : selected_ids,
+        setViewMode: setViewMode,
+        getViewMode: getViewMode
     });
 
 })(window.table_support = window.table_support || {}, jQuery);

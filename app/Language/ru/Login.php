@@ -2,6 +2,8 @@
 
 return [
     'company_code'                  => '',
+    'create_account'                => '',
+    'forgot_password'               => '',
     'gcaptcha'                      => 'Я не робот.',
     'go'                            => 'Перейти',
     'initialization_message'        => 'База данных не была инициализирована.',
@@ -31,4 +33,5 @@ return [
     'too_many_attempts'             => 'Слишком много попыток. Пожалуйста, подождите немного и попробуйте снова.',
     'username'                      => 'Имя пользователя',
     'welcome'                       => 'Добро пожаловать в {0}!',
+    'welcome_subtitle'              => '',
 ];

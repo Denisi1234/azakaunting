@@ -1,5 +1,8 @@
 <?php
-echo \App\Libraries\DocumentTemplateHelper::renderStyleTag();
+
+use App\Libraries\DocumentTemplateHelper;
+
+echo DocumentTemplateHelper::renderStyleTag();
 /**
  * @var object|null $deliveryNote
  * @var array       $customers

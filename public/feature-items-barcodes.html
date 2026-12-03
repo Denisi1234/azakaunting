@@ -3,27 +3,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Items, Bundled Kits, Attributes &amp; Barcodes | Aza Akaunting</title>
-    <meta name="description" content="Maintain a clean product catalog with bundled item kits, custom attributes, reorder thresholds, and printable barcode labels.">
+    <title>Products, Bundled Kits, Attributes &amp; Barcodes | Aza Akaunting</title>
+    <meta name="description" content="Manage stocked items, service SKUs, bundled kits, custom attributes, pricing rules, and printable barcode label sheets in one catalog.">
     <meta name="robots" content="index, follow">
-    <meta name="theme-color" content="#0B1641">
+    <meta name="theme-color" content="#714B67">
     <link rel="canonical" href="https://www.azakaunting.com/feature-items-barcodes.html">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Aza Akaunting">
-    <meta property="og:title" content="Items, Bundled Kits, Attributes &amp; Barcodes | Aza Akaunting">
-    <meta property="og:description" content="Maintain a clean product catalog with bundled item kits, custom attributes, reorder thresholds, and printable barcode labels.">
+    <meta property="og:title" content="Products, Bundled Kits, Attributes &amp; Barcodes | Aza Akaunting">
+    <meta property="og:description" content="Manage stocked items, service SKUs, bundled kits, custom attributes, pricing rules, and printable barcode label sheets in one catalog.">
     <meta property="og:url" content="https://www.azakaunting.com/feature-items-barcodes.html">
-    <meta property="og:image" content="https://www.azakaunting.com/assets/aza_assert/screen-pos-terminal.png">
-    <meta property="og:image:width" content="1360">
-    <meta property="og:image:height" content="685">
-    <meta property="og:image:alt" content="Aza Akaunting POS Terminal scanning and looking up organized SKUs and barcodes in real time">
+    <meta property="og:image" content="https://www.azakaunting.com/assets/aza_assert/screen-products.png">
+    <meta property="og:image:width" content="1680">
+    <meta property="og:image:height" content="890">
+    <meta property="og:image:alt" content="Aza Akaunting Products catalog displaying SKU details, pricing, stock levels, and filters">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Items, Bundled Kits, Attributes &amp; Barcodes | Aza Akaunting">
-    <meta name="twitter:description" content="Maintain a clean product catalog with bundled item kits, custom attributes, reorder thresholds, and printable barcode labels.">
-    <meta name="twitter:image" content="https://www.azakaunting.com/assets/aza_assert/screen-pos-terminal.png">
+    <meta name="twitter:title" content="Products, Bundled Kits, Attributes &amp; Barcodes | Aza Akaunting">
+    <meta name="twitter:description" content="Manage stocked items, service SKUs, bundled kits, custom attributes, pricing rules, and printable barcode label sheets in one catalog.">
+    <meta name="twitter:image" content="https://www.azakaunting.com/assets/aza_assert/screen-products.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/homepage.css">
     <link rel="apple-touch-icon" sizes="180x180" href="assets/aza_assert/aza-app-logo.png">
     <link rel="icon" type="image/png" href="assets/aza_assert/aza-app-logo.png" sizes="32x32">
@@ -34,8 +34,8 @@
     "@graph": [
         {
             "@type": "WebPage",
-            "name": "Items, Bundled Kits, Attributes & Barcodes | Aza Akaunting",
-            "description": "Maintain a clean product catalog with bundled item kits, custom attributes, reorder thresholds, and printable barcode labels.",
+            "name": "Products, Bundled Kits, Attributes & Barcodes | Aza Akaunting",
+            "description": "Manage stocked items, service SKUs, bundled kits, custom attributes, pricing rules, and printable barcode label sheets in one catalog.",
             "url": "https://www.azakaunting.com/feature-items-barcodes.html"
         },
         {
@@ -50,13 +50,13 @@
                 {
                     "@type": "ListItem",
                     "position": 2,
-                    "name": "All Modules",
+                    "name": "All Apps",
                     "item": "https://www.azakaunting.com/feature-details.html"
                 },
                 {
                     "@type": "ListItem",
                     "position": 3,
-                    "name": "Items, Kits & Barcodes",
+                    "name": "Products & Barcodes",
                     "item": "https://www.azakaunting.com/feature-items-barcodes.html"
                 }
             ]
@@ -68,75 +68,29 @@
 <body>
     <a href="#main-content" class="skip-link">Skip to main content</a>
 
+    <!-- Morphing Odoo-Style Contextual App Sticky Header -->
     <header class="site-header">
         <div class="container header-bar">
             <a href="index.html" class="brand-link">
-                <img src="assets/aza_assert/aza-app-logo.png" alt="" width="42" height="42">
-                <span class="brand-name">Aza Akaunting</span>
+                <img src="assets/aza_assert/aza-app-logo.png" alt="" width="60" height="60">
+                <span class="brand-wordmark">Aza <span>Akaunting</span></span>
             </a>
 
-            <nav class="desktop-nav" aria-label="Primary navigation">
-                <a href="index.html#apps" class="nav-link">Apps</a>
-                <a href="index.html#workflows" class="nav-link">Workflows</a>
-                <div id="mega-menu-wrap" class="nav-dropdown-wrap">
-                    <button type="button" id="mega-menu-btn" class="nav-dropdown-btn" aria-current="page" aria-expanded="false" aria-controls="mega-menu-panel">
-                        <span>Products &amp; Solutions</span>
-                        <svg class="nav-caret" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                            <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
-                        </svg>
-                    </button>
-                    <div id="mega-menu-panel" class="mega-panel" hidden>
-                        <div class="mega-grid">
-                            <div class="mega-col mega-col-sales">
-                                <p class="mega-col-title">Sales &amp; POS</p>
-                                <ul class="mega-list">
-                                    <li><a href="feature-pos-sales.html" class="mega-link">POS &amp; Register Shifts</a></li>
-                                    <li><a href="feature-invoicing-docs.html" class="mega-link">Invoicing &amp; Credit Notes</a></li>
-                                    <li><a href="feature-customers-loyalty.html" class="mega-link">Customers &amp; Discounts</a></li>
-                                </ul>
-                            </div>
-                            <div class="mega-col mega-col-inventory">
-                                <p class="mega-col-title">Inventory &amp; Supply</p>
-                                <ul class="mega-list">
-                                    <li><a href="feature-items-barcodes.html" class="mega-link">Items, Kits &amp; Barcodes</a></li>
-                                    <li><a href="feature-inventory-transfers.html" class="mega-link">Multi-Store Stock</a></li>
-                                    <li><a href="feature-purchasing-bills.html" class="mega-link">Purchasing &amp; Suppliers</a></li>
-                                </ul>
-                            </div>
-                            <div class="mega-col mega-col-finance">
-                                <p class="mega-col-title">Finance &amp; Accounting</p>
-                                <ul class="mega-list">
-                                    <li><a href="feature-accounting.html" class="mega-link">Double-Entry Accounting</a></li>
-                                    <li><a href="feature-banking-expenses.html" class="mega-link">Banking &amp; Expenses</a></li>
-                                    <li><a href="feature-fixed-assets.html" class="mega-link">Fixed Assets</a></li>
-                                </ul>
-                            </div>
-                            <div class="mega-col mega-col-people">
-                                <p class="mega-col-title">People &amp; Controls</p>
-                                <ul class="mega-list">
-                                    <li><a href="feature-payroll-hr.html" class="mega-link">Payroll, Timeclocks &amp; HR</a></li>
-                                    <li><a href="feature-projects-costing.html" class="mega-link">Projects &amp; Timesheets</a></li>
-                                    <li><a href="feature-taxes-portals.html" class="mega-link">Taxes, Controls &amp; Audit</a></li>
-                                </ul>
-                            </div>
-                        </div>
-                        <div class="mega-footer">
-                            <div class="mega-footer-links">
-                                <a href="index.html#pricing">Pricing</a>
-                                <a href="faq.html">FAQ</a>
-                                <a href="login">Sign in</a>
-                            </div>
-                            <a href="feature-details.html" class="editorial-link">Explore all 12 modules</a>
-                        </div>
-                    </div>
-                </div>
+            <nav class="desktop-nav" aria-label="App navigation">
+                <button type="button" id="mega-menu-btn" class="nav-dropdown-btn nav-app-switcher" aria-expanded="false" aria-controls="mega-menu-panel">
+                    <span>Products &amp; Barcodes</span>
+                    <svg class="nav-caret" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+                </button>
+                <span class="nav-context-sep" aria-hidden="true"></span>
+                <a href="#overview" class="nav-link" aria-current="page">Overview</a>
+                <a href="#workflows" class="nav-link">Workflows</a>
+                <a href="#features" class="nav-link">Features</a>
                 <a href="index.html#pricing" class="nav-link">Pricing</a>
-                <a href="faq.html" class="nav-link">FAQ</a>
             </nav>
 
             <div class="header-actions">
-                <a href="register" class="btn btn-primary btn-sm header-cta">Create Account</a>
-                <a href="login" class="btn btn-outline btn-sm header-signin">Sign in</a>
+                <a href="/app/login" class="header-signin-link">Sign in</a>
+                <a href="/app/register" class="btn btn-primary btn-sm header-cta">Create Account</a>
                 <button type="button" id="mobile-menu-open" class="mobile-nav-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobile-drawer">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
                         <line x1="3" y1="6" x2="21" y2="6"></line>
@@ -148,341 +102,338 @@
         </div>
     </header>
 
+    <div id="mega-backdrop" class="mega-backdrop" aria-hidden="true"></div>
+    <div id="mega-menu-panel" class="mega-panel" hidden>
+        <div class="mega-inner">
+            <div class="mega-grid">
+                <div class="mega-col mega-col-finance">
+                    <p class="mega-col-title">Finance</p>
+                    <ul class="mega-list">
+                        <li><a href="feature-accounting.html" class="mega-link">Accounting &amp; General Ledger</a></li>
+                        <li><a href="feature-invoicing-docs.html" class="mega-link">Invoicing &amp; Credit Notes</a></li>
+                        <li><a href="feature-banking-expenses.html" class="mega-link">Banking, Cashups &amp; Expenses</a></li>
+                        <li><a href="feature-fixed-assets.html" class="mega-link">Fixed Assets &amp; Depreciation</a></li>
+                        <li><a href="feature-taxes-portals.html" class="mega-link">Taxes, Controls &amp; Audit</a></li>
+                    </ul>
+                </div>
+                <div class="mega-col mega-col-sales">
+                    <p class="mega-col-title">Sales &amp; POS</p>
+                    <ul class="mega-list">
+                        <li><a href="feature-pos-sales.html" class="mega-link">Point of Sale Terminal</a></li>
+                        <li><a href="feature-pos-sales.html#workflows" class="mega-link">Register Shifts &amp; Cash Control</a></li>
+                        <li><a href="feature-invoicing-docs.html" class="mega-link">Quotations &amp; Sales Orders</a></li>
+                        <li><a href="feature-customers-loyalty.html" class="mega-link">Customers, Credit &amp; Discounts</a></li>
+                    </ul>
+                </div>
+                <div class="mega-col mega-col-supply">
+                    <p class="mega-col-title">Supply Chain</p>
+                    <ul class="mega-list">
+                        <li><a href="feature-inventory-transfers.html" class="mega-link">Multi-Store Inventory</a></li>
+                        <li><a href="feature-inventory-transfers.html#workflows" class="mega-link">Internal Transfers &amp; Audits</a></li>
+                        <li><a href="feature-items-barcodes.html" class="mega-link">Products, Bundles &amp; Barcodes</a></li>
+                        <li><a href="feature-purchasing-bills.html" class="mega-link">Purchasing, Suppliers &amp; AP</a></li>
+                    </ul>
+                </div>
+                <div class="mega-col mega-col-people">
+                    <p class="mega-col-title">People &amp; Services</p>
+                    <ul class="mega-list">
+                        <li><a href="feature-payroll-hr.html" class="mega-link">Payroll, Payslips &amp; Returns</a></li>
+                        <li><a href="feature-payroll-hr.html#workflows" class="mega-link">Employees &amp; Timeclocks</a></li>
+                        <li><a href="feature-projects-costing.html" class="mega-link">Projects, WBS &amp; Timesheets</a></li>
+                        <li><a href="feature-taxes-portals.html" class="mega-link">Dashboards &amp; BI Reporting</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="mega-footer">
+                <a href="feature-details.html" class="mega-footer-item"><span>Explore all 12 Apps</span></a>
+                <a href="index.html#pricing" class="mega-footer-item"><span>Transparent TZS Pricing</span></a>
+                <a href="faq.html" class="mega-footer-item"><span>Help &amp; FAQ</span></a>
+            </div>
+        </div>
+    </div>
+
     <div id="mobile-drawer" class="mobile-drawer" role="dialog" aria-modal="true" aria-labelledby="mobile-drawer-title" aria-hidden="true">
         <div class="mobile-drawer-backdrop" data-drawer-close></div>
         <div class="mobile-drawer-panel">
             <div class="mobile-drawer-head">
                 <span id="mobile-drawer-title" class="brand-link">
-                    <img src="assets/aza_assert/aza-app-logo.png" alt="" width="36" height="36">
-                    <span class="brand-name">Aza Akaunting</span>
+                    <img src="assets/aza_assert/aza-app-logo.png" alt="" width="28" height="28">
+                    <span class="brand-wordmark">Aza <span>Akaunting</span></span>
                 </span>
                 <button type="button" id="mobile-menu-close" class="mobile-drawer-close" aria-label="Close navigation menu">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                    </svg>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                 </button>
             </div>
             <nav class="mobile-drawer-nav" aria-label="Mobile navigation">
-                <a href="index.html#apps" class="mobile-drawer-link">Apps</a>
-                <a href="index.html#workflows" class="mobile-drawer-link">Workflows</a>
-                <button type="button" class="mobile-sub-toggle" data-mobile-sub-toggle aria-expanded="false" aria-controls="mobile-solutions-list">
-                    <span>Products &amp; Solutions</span>
-                    <svg class="nav-caret" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                        <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
-                    </svg>
-                </button>
-                <ul id="mobile-solutions-list" class="mobile-sub-list" hidden>
-                    <li><a href="feature-pos-sales.html">POS &amp; Register Shifts</a></li>
-                    <li><a href="feature-invoicing-docs.html">Invoicing &amp; Credit Notes</a></li>
-                    <li><a href="feature-inventory-transfers.html">Multi-Store Stock</a></li>
-                    <li><a href="feature-purchasing-bills.html">Purchasing &amp; Suppliers</a></li>
-                    <li><a href="feature-accounting.html">Double-Entry Accounting</a></li>
-                    <li><a href="feature-payroll-hr.html">Payroll &amp; HR</a></li>
-                    <li><a href="feature-details.html">All 12 Modules</a></li>
-                </ul>
+                <a href="index.html" class="mobile-drawer-link">Home</a>
+                <a href="#workflows" class="mobile-drawer-link">Workflows</a>
+                <a href="#features" class="mobile-drawer-link">Features</a>
+                <a href="feature-details.html" class="mobile-drawer-link">All 12 Apps</a>
                 <a href="index.html#pricing" class="mobile-drawer-link">Pricing</a>
-                <a href="faq.html" class="mobile-drawer-link">FAQ</a>
+                <a href="faq.html" class="mobile-drawer-link">Help &amp; FAQ</a>
             </nav>
             <div class="mobile-drawer-actions">
-                <a href="register" class="btn btn-primary">Create Account</a>
-                <a href="login" class="btn btn-outline">Sign in</a>
+                <a href="/app/register" class="btn btn-primary btn-block">Create Account</a>
+                <a href="/app/login" class="btn btn-light btn-block">Sign in</a>
             </div>
         </div>
     </div>
 
     <main id="main-content">
-        <!-- Split Editorial Product Hero -->
-        <section class="feature-hero">
-            <div class="container">
-                <div class="feature-hero-grid">
-                    <div class="feature-hero-copy">
-                        <ol class="breadcrumb" aria-label="Breadcrumb">
-                            <li><a href="index.html">Home</a></li>
-                            <li aria-hidden="true">/</li>
-                            <li><a href="feature-details.html">All Modules</a></li>
-                            <li aria-hidden="true">/</li>
-                            <li aria-current="page">Items, Kits &amp; Barcodes</li>
-                        </ol>
-                        <h1>Organize SKUs, bundled kits, variants, and barcodes effortlessly.</h1>
-                        <p class="page-hero-lead">
-                            Keep one structured product and service catalog with bundled item kits, custom attributes, tax assignments, reorder points, and printable barcode labels.
-                        </p>
-                        <div class="page-hero-actions">
-                            <a href="register" class="btn btn-primary btn-lg">Create Account</a>
-                            <a href="login" class="btn btn-outline btn-lg">Sign in</a>
-                        </div>
-                    </div>
+        <!-- Centered Odoo App Hero -->
+        <section id="overview" class="app-hero">
+            <div class="container app-hero-inner">
+                <ol class="breadcrumb" aria-label="Breadcrumb">
+                    <li><a href="index.html">Home</a></li>
+                    <li aria-hidden="true">/</li>
+                    <li><a href="feature-details.html">Apps</a></li>
+                    <li aria-hidden="true">/</li>
+                    <li aria-current="page">Products &amp; Barcodes</li>
+                </ol>
+                <h1 class="display-1">
+                    Products <span class="text-mint">ready to scan</span>
+                </h1>
+                <p class="lead-copy">
+                    <strong>Organize SKUs, bundles, attributes, and barcodes effortlessly.</strong> Keep stocked merchandise, non-inventory services, bundled item kits, and printable barcode sheets synchronized across POS, Sales, and Inventory.
+                </p>
+                <div class="hero-cta-row">
+                    <a href="/app/register" class="btn btn-primary">Start now - Create Account</a>
+                    <a href="/app/login" class="btn btn-light">Sign in</a>
+                </div>
+                <p class="app-hero-meta">Included in every plan from TZS 25,000 / month &middot; All 12 apps unlocked</p>
+            </div>
+        </section>
 
-                    <div class="feature-hero-visual">
-                        <div class="shot-stage">
-                            <div class="product-shot">
-                                <img src="assets/aza_assert/screen-pos-terminal.png" alt="Aza Akaunting POS Terminal scanning and looking up organized SKUs and barcodes in real time" width="1360" height="685" fetchpriority="high">
-                            </div>
+        <!-- Elevated Real ERP Screenshot Straddling White -> #F3F4F6 Transition -->
+        <section class="app-hero-shot-band">
+            <div class="container">
+                <div class="app-hero-shot-wrap">
+                    <svg class="hero-burst-sparks is-sky" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                        <path d="M12 46 L26 42 M18 24 L32 33 M38 10 L42 26" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
+                    </svg>
+                    <div class="erp-frame">
+                        <div class="erp-frame-bar">
+                            <div class="erp-frame-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+                            <span class="erp-frame-url">app.azakaunting.com/inventory/products</span>
+                            <span style="width:42px;"></span>
+                        </div>
+                        <div class="erp-frame-screen">
+                            <img src="assets/aza_assert/screen-products.png" alt="Aza Akaunting Products catalog displaying SKU details, pricing, stock levels, and filters" width="1680" height="890" fetchpriority="high">
                         </div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- 4 Borderless Capability Pillars -->
-        <section class="band surface">
-            <div class="container">
-                <div class="section-header centered">
-                    <h2>A clean catalog across every counter and store</h2>
-                    <p>Give cashiers, buyers, and inventory managers accurate SKUs, prices, and barcodes everywhere.</p>
-                </div>
-
-                <div class="audience-grid">
-                    <article class="audience-item">
-                        <h3>Product &amp; Service Catalog</h3>
-                        <p>Store SKU codes, cost and retail prices, wholesale tiers, reorder levels, and tax categories in one catalog.</p>
-                    </article>
-                    <article class="audience-item">
-                        <h3>Bundled Item Kits</h3>
-                        <p>Package multiple stocked items into promo combos or assembly kits that deduct underlying components automatically at sale.</p>
-                    </article>
-                    <article class="audience-item">
-                        <h3>Custom Attributes &amp; Variants</h3>
-                        <p>Define custom item attributes such as size, color, pack unit, or batch specifications without cluttering SKU names.</p>
-                    </article>
-                    <article class="audience-item">
-                        <h3>Printable Barcode Labels</h3>
-                        <p>Generate ready-to-print barcode sheets for shelves and packaging so checkouts and stock counts scan cleanly.</p>
-                    </article>
-                </div>
-            </div>
-        </section>
-
-        <!-- Interactive 3-Workflow Real Screenshot Showcase -->
-        <section id="itm-workflows" class="band">
+        <!-- Interactive 3-Workflow Live Screen Showcase -->
+        <section id="workflows" class="white-band">
             <div class="container workflow-split" data-workflow-group>
                 <div class="workflow-copy">
-                    <h2>From labeled shelves to instant checkout scans</h2>
-                    <p class="workflow-intro">Select a catalog workflow to see how clean product data speeds up POS, stock checks, and margin tracking.</p>
+                    <h2 class="display-2">
+                        One clean catalog for
+                        <span class="hl-wrap">
+                            <span>every channel</span>
+                            <svg class="ul-stroke" viewBox="0 0 280 16" preserveAspectRatio="none" aria-hidden="true">
+                                <path d="M4 11 C80 4, 200 4, 276 10" stroke="#1BB6F9" stroke-width="6" stroke-linecap="round" fill="none"/>
+                            </svg>
+                        </span>
+                    </h2>
+                    <p class="workflow-intro">Maintain items once and use them everywhere — at the POS lane, on VAT invoices, and inside warehouse counts.</p>
 
                     <div class="wf-accordion">
                         <div class="wf-item">
-                            <button type="button" class="wf-trigger" aria-expanded="true" aria-controls="itm-wf-body-1" data-panel-target="itm-wf-panel-1">
+                            <button type="button" class="wf-trigger" aria-expanded="true" aria-controls="wf-body-1" data-panel-target="wf-panel-1">
                                 <span class="wf-trigger-label">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-                                    <span>Instant Barcode Lookup at Checkout</span>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+                                    <span>Unified Products &amp; Services Catalog</span>
                                 </span>
-                                <svg class="wf-chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" /></svg>
+                                <svg class="wf-chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
                             </button>
-                            <div id="itm-wf-body-1" class="wf-body">
-                                <p>Scan SKU barcodes or search bundled kits directly in the Sales Terminal with exact unit prices and tax applied immediately.</p>
-                                <a href="feature-pos-sales.html" class="editorial-link">Explore POS &amp; barcode checkout</a>
+                            <div id="wf-body-1" class="wf-body">
+                                <p>Filter stocked items, non-inventory items, services, and categories with instant search and bulk editing.</p>
                             </div>
                         </div>
-
                         <div class="wf-item">
-                            <button type="button" class="wf-trigger" aria-expanded="false" aria-controls="itm-wf-body-2" data-panel-target="itm-wf-panel-2">
+                            <button type="button" class="wf-trigger" aria-expanded="false" aria-controls="wf-body-2" data-panel-target="wf-panel-2">
                                 <span class="wf-trigger-label">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"/></svg>
-                                    <span>Inventory Valuation &amp; Low-Stock Alerts</span>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+                                    <span>Instant POS Tile &amp; Barcode Lookup</span>
                                 </span>
-                                <svg class="wf-chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" /></svg>
+                                <svg class="wf-chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
                             </button>
-                            <div id="itm-wf-body-2" class="wf-body" hidden>
-                                <p>Track stock quantities against configured reorder minimums, spot slow-moving SKUs, and verify total inventory value.</p>
-                                <a href="feature-inventory-transfers.html" class="editorial-link">See multi-store stock &amp; transfers</a>
+                            <div id="wf-body-2" class="wf-body" hidden>
+                                <p>Every product SKU, barcode, and tax rate becomes immediately scannable at the POS checkout terminal.</p>
                             </div>
                         </div>
-
                         <div class="wf-item">
-                            <button type="button" class="wf-trigger" aria-expanded="false" aria-controls="itm-wf-body-3" data-panel-target="itm-wf-panel-3">
+                            <button type="button" class="wf-trigger" aria-expanded="false" aria-controls="wf-body-3" data-panel-target="wf-panel-3">
                                 <span class="wf-trigger-label">
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
-                                    <span>Catalog Margins &amp; Top-Selling Visibility</span>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+                                    <span>Warehouse Stock &amp; Reorder Integration</span>
                                 </span>
-                                <svg class="wf-chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" /></svg>
+                                <svg class="wf-chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
                             </button>
-                            <div id="itm-wf-body-3" class="wf-body" hidden>
-                                <p>Monitor total inventory metrics, sales volume, and store performance cleanly from the main management dashboard.</p>
-                                <a href="feature-purchasing-bills.html" class="editorial-link">See purchase orders &amp; replenishment</a>
+                            <div id="wf-body-3" class="wf-body" hidden>
+                                <p>Connect product definitions directly to stock locations, reorder levels, and cost valuation.</p>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="screenshot-stage shot-stage">
-                    <div id="itm-wf-panel-1" class="wf-panel">
-                        <div class="product-shot">
-                            <img src="assets/aza_assert/screen-pos-terminal.png" alt="Aza Akaunting POS Sales Terminal displaying SKU lookup and barcode-ready checkout" width="1360" height="685" loading="lazy">
+                <div>
+                    <div id="wf-panel-1" class="wf-panel">
+                        <div class="erp-frame">
+                            <div class="erp-frame-screen">
+                                <img src="assets/aza_assert/screen-products.png" alt="Aza Akaunting Products list view" width="1680" height="890" loading="lazy">
+                            </div>
                         </div>
                     </div>
-
-                    <div id="itm-wf-panel-2" class="wf-panel" hidden>
-                        <div class="product-shot">
-                            <img src="assets/aza_assert/screen-reports.png" alt="Aza Akaunting Reports view highlighting Inventory Low and Inventory Summary reports" width="1360" height="685" loading="lazy">
+                    <div id="wf-panel-2" class="wf-panel" hidden>
+                        <div class="erp-frame">
+                            <div class="erp-frame-screen">
+                                <img src="assets/aza_assert/screen-pos-terminal.png" alt="Aza Akaunting POS barcode lookup" width="1680" height="890" loading="lazy">
+                            </div>
                         </div>
                     </div>
-
-                    <div id="itm-wf-panel-3" class="wf-panel" hidden>
-                        <div class="product-shot">
-                            <img src="assets/aza_assert/screen-dashboard.png" alt="Aza Akaunting Dashboard Overview tracking store sales and inventory activity" width="1360" height="685" loading="lazy">
+                    <div id="wf-panel-3" class="wf-panel" hidden>
+                        <div class="erp-frame">
+                            <div class="erp-frame-screen">
+                                <img src="assets/aza_assert/screen-inventory.png" alt="Aza Akaunting Inventory stock view" width="1680" height="890" loading="lazy">
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- 3-Step Operational Flow -->
-        <section class="band surface">
+        <!-- Odoo Signature "All the features done right." Star-Tab Feature Cards -->
+        <section id="features" class="star-features-band">
             <div class="container">
-                <div class="section-header centered">
-                    <h2>Set up your catalog once and use it everywhere</h2>
-                    <p>Standardized SKUs prevent duplicate items, wrong tax rates, and shelf-price mismatches.</p>
+                <div class="bento-head">
+                    <h2 class="display-2">
+                        All the features<br>
+                        done
+                        <span class="hl-wrap">
+                            <span>right</span>
+                            <svg class="ul-stroke" viewBox="0 0 140 16" preserveAspectRatio="none" aria-hidden="true">
+                                <path d="M4 11 C46 4, 98 4, 136 10" stroke="#1BB6F9" stroke-width="6" stroke-linecap="round" fill="none"/>
+                            </svg>
+                        </span><span class="text-sky">.</span>
+                    </h2>
                 </div>
 
-                <div class="steps-grid">
-                    <article class="step-card">
-                        <span class="step-num">01</span>
-                        <h3>Create SKUs &amp; custom attributes</h3>
-                        <p>Define item codes, cost price, selling price, tax category, attributes, and per-store reorder thresholds.</p>
+                <div class="star-features-grid">
+                    <article class="star-feature-card">
+                        <span class="star-tab" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 3.5L19.7 11.2L28.2 12.3L22 18.2L23.5 26.6L16 22.5L8.5 26.6L10 18.2L3.8 12.3L12.3 11.2L16 3.5Z" fill="#FBB945" stroke="#111827" stroke-width="2" stroke-linejoin="round"/></svg></span>
+                        <h3>Goods, Services &amp; Non-Inventory SKUs</h3>
+                        <p>Sell physical stock alongside installation, delivery, or consulting services in the same catalog.</p>
                     </article>
-
-                    <article class="step-card">
-                        <span class="step-num">02</span>
-                        <h3>Bundle kits &amp; print barcode labels</h3>
-                        <p>Combine related products into sellable kits and generate barcode labels for new stock arrivals.</p>
+                    <article class="star-feature-card">
+                        <span class="star-tab" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 3.5L19.7 11.2L28.2 12.3L22 18.2L23.5 26.6L16 22.5L8.5 26.6L10 18.2L3.8 12.3L12.3 11.2L16 3.5Z" fill="#FBB945" stroke="#111827" stroke-width="2" stroke-linejoin="round"/></svg></span>
+                        <h3>Bundled Item Kits</h3>
+                        <p>Sell combo packs and promotional bundles while automatically deducting component inventory.</p>
                     </article>
-
-                    <article class="step-card">
-                        <span class="step-num">03</span>
-                        <h3>Scan across POS &amp; receivings</h3>
-                        <p>Use scanners at goods receiving, stock transfers, and counter checkout so counts and margins stay exact.</p>
+                    <article class="star-feature-card">
+                        <span class="star-tab" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 3.5L19.7 11.2L28.2 12.3L22 18.2L23.5 26.6L16 22.5L8.5 26.6L10 18.2L3.8 12.3L12.3 11.2L16 3.5Z" fill="#FBB945" stroke="#111827" stroke-width="2" stroke-linejoin="round"/></svg></span>
+                        <h3>Custom Product Attributes</h3>
+                        <p>Define size, color, brand, batch, or custom fields to filter and classify large catalogs.</p>
+                    </article>
+                    <article class="star-feature-card">
+                        <span class="star-tab" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 3.5L19.7 11.2L28.2 12.3L22 18.2L23.5 26.6L16 22.5L8.5 26.6L10 18.2L3.8 12.3L12.3 11.2L16 3.5Z" fill="#FBB945" stroke="#111827" stroke-width="2" stroke-linejoin="round"/></svg></span>
+                        <h3>Printable Barcode Label Sheets</h3>
+                        <p>Generate crisp barcode labels ready for shelf tags and retail packaging.</p>
+                    </article>
+                    <article class="star-feature-card">
+                        <span class="star-tab" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 3.5L19.7 11.2L28.2 12.3L22 18.2L23.5 26.6L16 22.5L8.5 26.6L10 18.2L3.8 12.3L12.3 11.2L16 3.5Z" fill="#FBB945" stroke="#111827" stroke-width="2" stroke-linejoin="round"/></svg></span>
+                        <h3>Cost &amp; Retail Margin Visibility</h3>
+                        <p>Track supplier purchase cost, selling price, VAT category, and gross profit per SKU.</p>
+                    </article>
+                    <article class="star-feature-card">
+                        <span class="star-tab" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 3.5L19.7 11.2L28.2 12.3L22 18.2L23.5 26.6L16 22.5L8.5 26.6L10 18.2L3.8 12.3L12.3 11.2L16 3.5Z" fill="#FBB945" stroke="#111827" stroke-width="2" stroke-linejoin="round"/></svg></span>
+                        <h3>Fast Bulk Updates</h3>
+                        <p>Import or update product prices, tax rules, and reorder levels in minutes.</p>
                     </article>
                 </div>
             </div>
         </section>
 
-        <!-- Module Controls Matrix -->
-        <section class="band">
+        <!-- Odoo Signature "One need, one app." Related Apps Strip -->
+        <section class="related-apps-band">
             <div class="container">
-                <div class="section-header">
-                    <h2>Catalog and barcode capabilities</h2>
-                    <p>Maintain structured product master data across retail stores, warehouses, and invoicing.</p>
+                <div class="related-apps-head">
+                    <h2 class="display-2">
+                        One
+                        <span class="hl-wrap">
+                            <span>need</span>
+                            <svg class="ul-stroke" viewBox="0 0 120 14" preserveAspectRatio="none" aria-hidden="true"><path d="M4 10 C38 4, 82 4, 116 9" stroke="#1BB6F9" stroke-width="5.5" stroke-linecap="round" fill="none"/></svg>
+                        </span>,
+                        one
+                        <span class="hl-wrap">
+                            <span>app</span>
+                            <svg class="ul-stroke" viewBox="0 0 110 14" preserveAspectRatio="none" aria-hidden="true"><path d="M4 10 C36 4, 74 4, 106 9" stroke="#1BB6F9" stroke-width="5.5" stroke-linecap="round" fill="none"/></svg>
+                        </span>.
+                    </h2>
+                    <p>Expand as you grow — every Aza Akaunting app shares the same live database.</p>
                 </div>
 
-                <div class="doc-table-wrap">
-                    <table class="doc-table">
-                        <thead>
-                            <tr>
-                                <th>Workflow</th>
-                                <th>Primary Users</th>
-                                <th>Control &amp; Verification</th>
-                                <th>Operational &amp; Accounting Benefit</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td><strong>Product &amp; Service Master</strong></td>
-                                <td>Inventory Managers &amp; Admins</td>
-                                <td>Centralizes cost price, retail price, tax group, supplier reference, and reorder level.</td>
-                                <td>Prevents duplicate SKUs and tax errors</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Bundled Item Kits</strong></td>
-                                <td>Merchandisers &amp; Sales Teams</td>
-                                <td>Sells grouped components under one SKU while tracking each underlying item balance.</td>
-                                <td>Deducts component stock and COGS accurately</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Custom Attributes</strong></td>
-                                <td>Catalog Admins</td>
-                                <td>Captures structured item traits like size, color, unit, or model cleanly per product.</td>
-                                <td>Simplifies searching and variant filtering</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Barcode Generation &amp; Scanning</strong></td>
-                                <td>Warehouse &amp; Counter Staff</td>
-                                <td>Prints item barcodes and reads hardware or camera scans on POS and receiving screens.</td>
-                                <td>Eliminates manual SKU typing mistakes</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
-
-        <!-- Related Modules -->
-        <section class="band surface">
-            <div class="container">
-                <div class="section-header centered">
-                    <h2>Connected across sales, stock, and replenishment</h2>
-                    <p>Your product catalog powers counter checkout, inter-branch transfers, and supplier purchasing.</p>
-                </div>
-
-                <div class="related-grid">
-                    <a href="feature-pos-sales.html" class="dir-card">
+                <div class="related-apps-grid">
+                    <a href="feature-inventory-transfers.html" class="related-app-card">
+                        <span class="related-app-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><polygon points="24,6 40,15 24,24 8,15" fill="#F4B740"/><polygon points="8,15 24,24 24,42 8,33" fill="#E86F52"/><polygon points="40,15 24,24 24,42 40,33" fill="#714B67"/></svg></span>
                         <div>
-                            <span class="dir-card-icon" aria-hidden="true">
-                                <svg viewBox="0 0 48 48" fill="none"><rect x="8" y="21" width="32" height="19" rx="3" fill="#E0F2FE"/><rect x="19" y="28" width="10" height="12" rx="1.5" fill="#0B1641"/><path d="M6 12a4 4 0 0 1 4-4h28a4 4 0 0 1 4 4l2 9a5 5 0 0 1-10 0 5 5 0 0 1-10 0 5 5 0 0 1-10 0 5 5 0 0 1-10 0l2-9z" fill="#F59E0B"/><path d="M16 8h8v13a5 5 0 0 1-10 0l2-13z" fill="#E11D48"/><path d="M32 8h6a4 4 0 0 1 4 4l2 9a5 5 0 0 1-10 0L32 8z" fill="#0B1641"/></svg>
-                            </span>
-                            <h3>POS, Shifts &amp; Price Approvals</h3>
-                            <p>Fast retail and wholesale POS checkout, split tender payments, register shifts, and manager price approvals.</p>
+                            <h3>Inventory</h3>
+                            <p>Multi-warehouse counts &amp; transfers</p>
                         </div>
-                        <span class="editorial-link">Explore module</span>
                     </a>
-
-                    <a href="feature-inventory-transfers.html" class="dir-card">
+                    <a href="feature-pos-sales.html" class="related-app-card">
+                        <span class="related-app-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M9 11h30l3 10H6l3-10z" fill="#F2A93B"/><path d="M17 11h7l1 10h-9l1-10z" fill="#714B67"/><path d="M31 11h8l3 10h-9l-2-10z" fill="#8F5D82"/><rect x="9" y="21" width="30" height="18" rx="2" fill="#E6E9EF"/><rect x="13" y="25" width="11" height="14" rx="1.5" fill="#714B67"/><rect x="27" y="25" width="9" height="8" rx="1.5" fill="#017E84"/></svg></span>
                         <div>
-                            <span class="dir-card-icon" aria-hidden="true">
-                                <svg viewBox="0 0 48 48" fill="none"><path d="M24 6L40 15L24 24L8 15L24 6Z" fill="#F472B6"/><path d="M8 15L24 24V42L8 33V15Z" fill="#BE185D"/><path d="M40 15L24 24V42L40 33V15Z" fill="#EC4899"/></svg>
-                            </span>
-                            <h3>Multi-Store Stock &amp; Transfers</h3>
-                            <p>Switch between stores and approve, dispatch, and receive inter-branch stock transfers with full audit logs.</p>
+                            <h3>Point of Sale</h3>
+                            <p>Barcode checkout &amp; touch product tiles</p>
                         </div>
-                        <span class="editorial-link">Explore module</span>
                     </a>
-
-                    <a href="feature-purchasing-bills.html" class="dir-card">
+                    <a href="feature-purchasing-bills.html" class="related-app-card">
+                        <span class="related-app-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="10" y="14" width="28" height="26" rx="4" fill="#017E84"/><path d="M17 14v-2a7 7 0 0 1 14 0v2" fill="none" stroke="#714B67" stroke-width="4" stroke-linecap="round"/><rect x="16" y="22" width="16" height="4" rx="2" fill="#FFFFFF" opacity="0.9"/><rect x="16" y="29" width="10" height="4" rx="2" fill="#F4B740"/></svg></span>
                         <div>
-                            <span class="dir-card-icon" aria-hidden="true">
-                                <svg viewBox="0 0 48 48" fill="none"><path d="M16 16v-3a8 8 0 0 1 16 0v3" stroke="#0B1641" stroke-width="4" stroke-linecap="round"/><rect x="8" y="15" width="32" height="25" rx="5" fill="#EA580C"/><path d="M8 20a5 5 0 0 1 5-5h22a5 5 0 0 1 5 5v4H8v-4z" fill="#F59E0B"/><path d="M18 30l4 4 8-8" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                            </span>
-                            <h3>Purchasing, Receivings &amp; AP</h3>
-                            <p>RFQs, approved purchase orders, stock receivings, landed cost allocation, and supplier payables.</p>
+                            <h3>Purchasing</h3>
+                            <p>Link SKUs to preferred suppliers</p>
                         </div>
-                        <span class="editorial-link">Explore module</span>
                     </a>
                 </div>
 
-                <div class="related-more">
-                    <a href="feature-details.html" class="editorial-link">View all 12 modules</a>
-                </div>
+                <a href="feature-details.html" class="odoo-link odoo-link-hand">See all Apps &rarr;</a>
             </div>
         </section>
 
-        <!-- Midnight-Navy Conversion Island -->
-        <section class="island-band">
+        <!-- Final CTA ("Unleash your growth potential" + Fireworks) -->
+        <section class="final-cta-band">
             <div class="container">
-                <div class="navy-island">
-                    <div class="island-cta-row">
-                        <div>
-                            <h2>Organize your catalog and barcodes cleanly</h2>
-                            <p>Create your Aza Akaunting workspace to add SKUs, build item kits, and start scanning barcodes across your stores.</p>
-                        </div>
-                        <div class="island-cta-actions">
-                            <a href="register" class="btn btn-cobalt btn-lg">Create Account</a>
-                            <a href="login" class="editorial-link-white">Sign in</a>
-                        </div>
-                    </div>
+                <div class="final-cta-heading">
+                    <svg class="fireworks-svg" viewBox="0 0 520 74" fill="none" aria-hidden="true">
+                        <path d="M52 54 L26 24 M74 44 L66 12 M96 52 L114 28" stroke="#FBB945" stroke-width="3.2" stroke-linecap="round"/>
+                        <path d="M468 54 L494 24 M446 44 L454 12 M424 52 L406 28" stroke="#FBB945" stroke-width="3.2" stroke-linecap="round"/>
+                        <circle cx="145" cy="18" r="3.5" fill="#FC787D"/>
+                        <circle cx="375" cy="18" r="3.5" fill="#00CEB3"/>
+                    </svg>
+                    <h2 class="display-1">
+                        Unleash<br>
+                        your <span class="text-mint">growth potential</span>
+                    </h2>
+                </div>
+                <div>
+                    <a href="/app/register" class="btn btn-primary btn-lg">Start now - Create Account</a>
+                </div>
+                <div class="final-cta-note">
+                    <svg class="up-arrow-mint" viewBox="0 0 24 28" fill="none" aria-hidden="true"><path d="M12 24 L12 6 M5 12 L12 5 L19 12" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <span>All 12 modules included &middot; Instant workspace setup</span>
                 </div>
             </div>
         </section>
     </main>
 
     <div id="shared-footer"></div>
-
     <button type="button" id="scroll-top-btn" class="scroll-top-btn" aria-label="Scroll back to top" hidden>
-        <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path fill-rule="evenodd" d="M10 17a.75.75 0 01-.75-.75V5.612L5.29 9.77a.75.75 0 01-1.08-1.04l5.25-5.5a.75.75 0 011.08 0l5.25 5.5a.75.75 0 11-1.08 1.04l-3.96-4.158V16.25A.75.75 0 0110 17z" clip-rule="evenodd" />
-        </svg>
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 17a.75.75 0 01-.75-.75V5.612L5.29 9.77a.75.75 0 01-1.08-1.04l5.25-5.5a.75.75 0 011.08 0l5.25 5.5a.75.75 0 11-1.08 1.04l-3.96-4.158V16.25A.75.75 0 0110 17z" clip-rule="evenodd"/></svg>
     </button>
-
     <script src="assets/js/homepage.js"></script>
     <script src="assets/js/shared-footer.js"></script>
 </body>

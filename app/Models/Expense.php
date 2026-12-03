@@ -198,24 +198,32 @@ class Expense extends Model
      */
     public function get_info(int $expense_id): object
     {
+        $select = [
+            'expenses.expense_id AS expense_id',
+            'expenses.date AS date',
+            'suppliers.company_name AS supplier_name',
+            'expenses.supplier_id AS supplier_id',
+            'expenses.supplier_tax_code AS supplier_tax_code',
+            'expenses.amount AS amount',
+            'expenses.tax_amount AS tax_amount',
+            'expenses.payment_type AS payment_type',
+            'expenses.description AS description',
+            'expenses.employee_id AS employee_id',
+            'expenses.deleted AS deleted',
+            'employees.first_name AS first_name',
+            'employees.last_name AS last_name',
+            'expense_categories.expense_category_id AS expense_category_id',
+            'expense_categories.category_name AS category_name',
+        ];
+
+        foreach (['department_id', 'cost_centre_id', 'cash_account_id', 'approval_status', 'journal_entry_id'] as $optCol) {
+            if ($this->db->fieldExists($optCol, 'expenses')) {
+                $select[] = "expenses.{$optCol} AS {$optCol}";
+            }
+        }
+
         $builder = $this->db->table('expenses AS expenses');
-        $builder->select('
-            expenses.expense_id AS expense_id,
-            expenses.date AS date,
-            suppliers.company_name AS supplier_name,
-            expenses.supplier_id AS supplier_id,
-            expenses.supplier_tax_code AS supplier_tax_code,
-            expenses.amount AS amount,
-            expenses.tax_amount AS tax_amount,
-            expenses.payment_type AS payment_type,
-            expenses.description AS description,
-            expenses.employee_id AS employee_id,
-            expenses.deleted AS deleted,
-            employees.first_name AS first_name,
-            employees.last_name AS last_name,
-            expense_categories.expense_category_id AS expense_category_id,
-            expense_categories.category_name AS category_name
-        ');
+        $builder->select(implode(', ', $select));
 
         $builder->join('people AS employees', 'employees.person_id = expenses.employee_id', 'LEFT');
         $builder->join('expense_categories AS expense_categories', 'expense_categories.expense_category_id = expenses.expense_category_id', 'LEFT');
@@ -224,7 +232,7 @@ class Expense extends Model
 
         $query = $builder->get();
 
-        if ($query->getNumRows() === 1) {    // TODO: ===
+        if ($query->getNumRows() === 1) {
             return $query->getRow();
         }
 
@@ -232,6 +240,7 @@ class Expense extends Model
         $empty_obj->supplier_name = null;
         $empty_obj->first_name    = null;
         $empty_obj->last_name     = null;
+        $empty_obj->category_name = null;
 
         return $empty_obj;
     }

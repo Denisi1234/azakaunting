@@ -1,4 +1,7 @@
 <?php
+
+use App\Libraries\DocumentTemplateHelper;
+
 /**
  * @var string $title
  * @var string $subtitle
@@ -10,29 +13,41 @@
 ?>
 
 <?= view('partial/header') ?>
-<?= \App\Libraries\DocumentTemplateHelper::renderStyleTag() ?>
+<?= view('reports/_odoo_report_shell') ?>
+<?= DocumentTemplateHelper::renderStyleTag() ?>
 
-<script type="text/javascript">
-    dialog_support.init("a.modal-dlg");
-</script>
+<div class="o-inv-shell aza-fullbleed">
+    <?= view('inventory/_control_panel', [
+        'cpTitle'       => $title,
+        'cpParentLabel' => 'Reporting',
+        'cpParentUrl'   => site_url('reports'),
+        'cpCount'       => -1,
+        'cpShowSearch'  => false,
+    ]) ?>
 
-<div id="page_title"><?= esc($title) ?></div>
+    <div class="o-canvas">
+        <div class="o-rep-sheet-wide">
+            <script type="text/javascript">
+                if (window.dialog_support) { dialog_support.init("a.modal-dlg"); }
+            </script>
 
-<div id="page_subtitle"><?= esc($subtitle) ?></div>
+            <div id="page_title"><?= esc($title) ?></div>
 
-<div id="toolbar">
-    <div class="pull-left form-inline" role="toolbar">
-        <button id="toggleCostProfitButton" class="btn btn-default btn-sm print_hide">
-            <?= lang('Reports.toggle_cost_and_profit'); ?>
-        </button>
-        <?php if (! empty($report_export)): ?>
-            <button type="button" class="btn btn-default btn-sm print_hide" id="compare-report" aria-pressed="<?= isset($comparison) ? 'true' : 'false' ?>"><?= isset($comparison) ? 'Clear comparison' : 'Compare previous period' ?></button>
-            <button type="button" class="btn btn-default btn-sm print_hide" data-report-export="print">Print</button>
-            <button type="button" class="btn btn-default btn-sm print_hide" data-report-export="pdf">PDF</button>
-            <button type="button" class="btn btn-default btn-sm print_hide" data-report-export="xlsx">Excel</button>
-        <?php endif; ?>
-    </div>
-</div>
+            <div id="page_subtitle"><?= esc($subtitle) ?></div>
+
+            <div id="toolbar">
+                <div class="pull-left form-inline" role="toolbar" style="display:flex; flex-wrap:wrap; gap:6px;">
+                    <button id="toggleCostProfitButton" class="btn btn-odoo-secondary btn-sm print_hide">
+                        <?= lang('Reports.toggle_cost_and_profit'); ?>
+                    </button>
+                    <?php if (! empty($report_export)): ?>
+                        <button type="button" class="btn btn-odoo-secondary btn-sm print_hide" id="compare-report" aria-pressed="<?= isset($comparison) ? 'true' : 'false' ?>"><?= isset($comparison) ? 'Clear comparison' : 'Compare previous period' ?></button>
+                        <button type="button" class="btn btn-odoo-secondary btn-sm print_hide" data-report-export="print">Print</button>
+                        <button type="button" class="btn btn-odoo-secondary btn-sm print_hide" data-report-export="pdf">PDF</button>
+                        <button type="button" class="btn btn-odoo-secondary btn-sm print_hide" data-report-export="xlsx">Excel</button>
+                    <?php endif; ?>
+                </div>
+            </div>
 
 <div id="table_holder">
     <table id="table"></table>
@@ -54,8 +69,8 @@
 
 <?php if (isset($comparison)): ?>
     <?= view('reports/period_comparison', [
-        'current' => $summary_data,
-        'previous' => $comparison,
+        'current'          => $summary_data,
+        'previous'         => $comparison,
         'comparisonPeriod' => $comparisonPeriod,
     ]) ?>
 <?php endif; ?>
@@ -132,5 +147,8 @@
         });
     });
 </script>
+        </div>
+    </div>
+</div>
 
 <?= view('partial/footer') ?>

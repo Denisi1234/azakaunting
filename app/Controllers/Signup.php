@@ -14,9 +14,9 @@ class Signup extends BaseController
     {
         helper('form');
 
-        $plan = (string) ($this->request->getGet('plan') ?? '4-user');
-        if (! in_array($plan, ['4-user', '6-user'], true)) {
-            $plan = '4-user';
+        $plan = (string) ($this->request->getGet('plan') ?? '2-user');
+        if (! in_array($plan, ['2-user', '6-user'], true)) {
+            $plan = '2-user';
         }
 
         return view('signup', [
@@ -35,7 +35,7 @@ class Signup extends BaseController
         $loginPhone      = LoginPhone::normalize($phoneNumber);
         $password        = (string) ($this->request->getPost('password') ?? '');
         $passwordConfirm = (string) ($this->request->getPost('password_confirm') ?? '');
-        $plan            = trim((string) ($this->request->getPost('plan', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?: '4-user'));
+        $plan            = trim((string) ($this->request->getPost('plan', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?: '2-user'));
 
         $old = [
             'company_name' => $companyName,
@@ -140,7 +140,7 @@ class Signup extends BaseController
         $session = session();
         $session->regenerate(true);
         $session->set('person_id', $personId);
-        $session->setFlashdata('success', 'Welcome to Aza Akaunting, ' . $firstName . '! Your account is ready.');
+        $session->setFlashdata('success', 'Welcome to Aza Akaunting, ' . $firstName . '. Your account has been created successfully.');
 
         return redirect()->to('home');
     }

@@ -6,16 +6,12 @@ use Config\OSPOS;
 
                 </div>
 
-                <div id="footer">
-                    <div class="jumbotron push-spaces">
-                        <strong>
-                            <?= lang('Common.copyrights', [date('Y')]) ?> ·
-                            <a href="https://azakaunting.com" target="_blank"><?= lang('Common.website') ?></a> ·
-                            <?= esc(config('App')->application_version) ?> -
-                            <a target="_blank" href="https://github.com/Denisi1234/azakaunting/commit/<?= esc(config(OSPOS::class)->commit_sha1) ?>">
-                                <?= esc(substr(config(OSPOS::class)->commit_sha1, 0, 6)); ?>
-                            </a>
-                        </strong>.
+                <div id="footer" class="print_hide">
+                    <div class="aza-footer-bar">
+                        <?= lang('Common.copyrights', [date('Y')]) ?> &middot;
+                        <a href="https://azakaunting.com" target="_blank" rel="noopener"><?= lang('Common.website') ?></a> &middot;
+                        <?= esc(config('App')->application_version) ?>
+                        (<?= esc(substr(config(OSPOS::class)->commit_sha1, 0, 6)) ?>)
                     </div>
                 </div>
             </div>

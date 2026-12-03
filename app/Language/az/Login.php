@@ -2,6 +2,8 @@
 
 return [
     'company_code'                  => '',
+    'create_account'                => '',
+    'forgot_password'               => '',
     'gcaptcha'                      => 'Mən robot deyiləm.',
     'go'                            => 'Daxil ol',
     'initialization_message'        => 'Verilənlər bazası hələ ilkin qurulmayıb.',
@@ -31,4 +33,5 @@ return [
     'too_many_attempts'             => 'Həddindən artıq cəhd. Zəhmət olmasa bir az gözləyib yenidən cəhd edin.',
     'username'                      => 'İstifadəçi adı',
     'welcome'                       => '{0}-a xoş gəlmisiniz!',
+    'welcome_subtitle'              => '',
 ];

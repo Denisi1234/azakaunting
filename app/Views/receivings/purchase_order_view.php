@@ -462,7 +462,9 @@
             <?= view('receivings/barcode_input') ?>
             <?php foreach ($items as $item): ?>
                 <?php $remaining = (float) $item['ordered_quantity'] - (float) $item['received_quantity']; ?>
-                <?php if ($remaining <= 0) { continue; } ?>
+                <?php if ($remaining <= 0) {
+                    continue;
+                } ?>
                 <div class="form-group">
                     <label><?= esc($item['name']) ?> · <?= esc($remaining) ?> outstanding
                         <input type="number" class="form-control" name="scanned_quantity[<?= (int) $item['item_id'] ?>]" min="0" max="<?= esc($remaining) ?>" step="0.0001" value="0"

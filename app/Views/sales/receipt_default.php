@@ -1,5 +1,7 @@
 <?php
+
 use App\Libraries\EnterpriseDocumentBuilder;
+
 /**
  * @var string      $sale_id
  * @var int         $sale_id_num
@@ -44,12 +46,12 @@ $changeDue      = abs((float) ($amount_change ?? 0));
 if ($amountPaid > (float) ($total ?? 0) && $changeDue > 0.005) {
     $amountPaid = max(0.0, $amountPaid - $changeDue);
 }
-$balanceDue  = max(0.0, (float) ($total ?? 0) - $amountPaid);
-$doc = EnterpriseDocumentBuilder::fromSale('invoice', get_defined_vars(), $config ?? null);
-$doc['title'] = 'Sales Receipt';
-$doc['html_id'] = 'receipt_wrapper';
+$balanceDue          = max(0.0, (float) ($total ?? 0) - $amountPaid);
+$doc                 = EnterpriseDocumentBuilder::fromSale('invoice', get_defined_vars(), $config ?? null);
+$doc['title']        = 'Sales Receipt';
+$doc['html_id']      = 'receipt_wrapper';
 $doc['meta_rows'][0] = ['label' => 'Receipt #', 'value' => $sale_id ?? $sale_id_num ?? ''];
-$doc['totals'] = [
+$doc['totals']       = [
     ['label' => 'Subtotal', 'value' => to_currency($subtotal ?? 0)],
     ...array_map(static fn (array $line): array => [
         'label' => $line['label'] ?: 'VAT',

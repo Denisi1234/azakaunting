@@ -4,7 +4,9 @@ namespace Tests\Controllers;
 
 use App\Controllers\SalesTerminal;
 use App\Libraries\Tax_lib;
+use App\Models\Item;
 use App\Models\Item_taxes;
+use App\Models\Sale;
 use App\Models\Stock_location;
 use App\Models\Tax;
 use CodeIgniter\Session\Session;
@@ -165,6 +167,122 @@ final class SalesTerminalControllerTest extends CIUnitTestCase
         $this->assertSame(5, $this->invokePrivate($controller, 'resolveLocationId', [5]));
         $this->assertSame(2, $this->invokePrivate($controller, 'resolveLocationId', [999]));
         $this->assertSame(2, $this->invokePrivate($controller, 'resolveLocationId', [null]));
+    }
+
+    public function testBuildOsposCartFromBasketAppliesLineDiscountPercentage(): void
+    {
+        $stockLocation = $this->createMock(Stock_location::class);
+        $stockLocation->method('get_allowed_locations')->with('sales')->willReturn([1 => 'Main Store']);
+
+        $itemModel = $this->createMock(Item::class);
+        $itemModel->method('get_info')->with(10)->willReturn((object) [
+            'item_id'               => 10,
+            'name'                  => 'Office Chair',
+            'item_number'           => 'CH-10',
+            'description'           => '',
+            'allow_alt_description' => 0,
+            'is_serialized'         => 0,
+            'cost_price'            => 40.0,
+            'stock_type'            => '0',
+            'item_type'             => ITEM,
+            'tax_category_id'       => 0,
+        ]);
+
+        $controller = $this->makeController([
+            'stockLocation' => $stockLocation,
+            'item'          => $itemModel,
+        ]);
+
+        $cart = $this->invokePrivate($controller, 'buildOsposCartFromBasket', [
+            [
+                [
+                    'item_id'        => 10,
+                    'unit_price'     => 100.0,
+                    'quantity'       => 2.0,
+                    'discount'       => 25.0,
+                    'stock_quantity' => 5.0,
+                ],
+            ],
+            1,
+        ]);
+
+        $this->assertCount(1, $cart);
+        $this->assertSame(25.0, $cart[1]['discount']);
+        $this->assertSame(200.0, $cart[1]['total']);
+        $this->assertSame(150.0, $cart[1]['discounted_total']);
+    }
+
+    public function testBuildOsposCartFromBasketSupportsNegativeReturnQuantities(): void
+    {
+        $stockLocation = $this->createMock(Stock_location::class);
+        $stockLocation->method('get_allowed_locations')->with('sales')->willReturn([1 => 'Main Store']);
+
+        $itemModel = $this->createMock(Item::class);
+        $itemModel->method('get_info')->with(10)->willReturn((object) [
+            'item_id'               => 10,
+            'name'                  => 'Office Chair',
+            'item_number'           => 'CH-10',
+            'description'           => '',
+            'allow_alt_description' => 0,
+            'is_serialized'         => 0,
+            'cost_price'            => 40.0,
+            'stock_type'            => '0',
+            'item_type'             => ITEM,
+            'tax_category_id'       => 0,
+        ]);
+
+        $controller = $this->makeController([
+            'stockLocation' => $stockLocation,
+            'item'          => $itemModel,
+        ]);
+
+        $cart = $this->invokePrivate($controller, 'buildOsposCartFromBasket', [
+            [
+                [
+                    'item_id'        => 10,
+                    'unit_price'     => 100.0,
+                    'quantity'       => -2.0,
+                    'discount'       => 0.0,
+                    'stock_quantity' => 5.0,
+                ],
+            ],
+            1,
+        ]);
+
+        $this->assertCount(1, $cart);
+        $this->assertSame(-2.0, $cart[1]['quantity']);
+        $this->assertSame(-200.0, $cart[1]['discounted_total']);
+    }
+
+    public function testCalculateCartTotals_UsesConfiguredCurrencyPrecision(): void
+    {
+        $taxLib = $this->createMock(Tax_lib::class);
+        $taxLib->method('get_taxes')->willReturn([[], [], []]);
+        $cart = [1 => ['item_id' => 10, 'discounted_total' => 12.3456]];
+
+        foreach ([0 => 12.0, 2 => 12.35, 3 => 12.346] as $decimals => $expected) {
+            $controller = $this->makeController([
+                'taxLib' => $taxLib,
+                'config' => ['currency_decimals' => $decimals],
+            ]);
+            $totals = $this->invokePrivate($controller, 'calculateCartTotals', [$cart]);
+
+            $this->assertSame($expected, $totals['total']);
+        }
+    }
+
+    public function testFindCheckoutReplay_ReturnsOriginalSaleForEmployee(): void
+    {
+        $sale = $this->createMock(Sale::class);
+        $sale->expects($this->once())->method('get_by_client_uuid')->with('retry-reference', 7)->willReturn(42);
+        $controller = $this->makeController(['sale' => $sale, 'response' => service('response')]);
+
+        $response = $this->invokePrivate($controller, 'findCheckoutReplay', ['retry-reference', 7]);
+        $payload = json_decode($response->getBody(), true);
+
+        $this->assertSame(42, $payload['sale_id']);
+        $this->assertTrue($payload['duplicate']);
+        $this->assertStringEndsWith('/sales/receipt/42', $payload['receipt_url']);
     }
 
     private function makeController(array $overrides = []): SalesTerminal

@@ -1,0 +1,288 @@
+/* Shared module dashboard header standard, mirroring the analytics control panel */
+
+.aza-control-panel,
+.aza-acc-cp:not(.aza-doc-cp),
+.aza-inv-cp,
+.aza-pay-cp,
+.aza-cust-cp,
+.aza-exp-cp,
+.aza-sales-cp {
+    position: sticky;
+    top: var(--aza-topbar-h, 46px);
+    z-index: 1020;
+    background: var(--aza-surface);
+    border-bottom: 1px solid var(--aza-border);
+    padding: 8px 16px;
+    min-height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: nowrap;
+}
+
+.aza-cp-left,
+.aza-acc-cp-left,
+.aza-inv-cp-left,
+.aza-pay-cp-left,
+.aza-cust-cp-left,
+.aza-exp-cp-left,
+.aza-sales-cp-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex-shrink: 0;
+}
+
+.aza-cp-center,
+.aza-acc-cp-center,
+.aza-inv-cp-center,
+.aza-pay-cp-center,
+.aza-cust-cp-center,
+.aza-exp-cp-center,
+.aza-sales-cp-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.aza-cp-right,
+.aza-acc-cp-right,
+.aza-inv-cp-right,
+.aza-pay-cp-right,
+.aza-cust-cp-right,
+.aza-exp-cp-right,
+.aza-sales-cp-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.aza-cp-title,
+.aza-acc-title,
+.aza-acc-cp-title,
+.aza-pay-cp-title,
+.aza-cust-cp-title,
+.aza-exp-cp-title,
+.aza-sales-cp-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--aza-ink);
+    letter-spacing: -0.01em;
+}
+
+body .o-cp {
+    position: sticky;
+    top: var(--aza-topbar-h, 46px);
+    z-index: 1020;
+    background: var(--aza-surface);
+    border-bottom: 1px solid var(--aza-border);
+    padding: 8px 16px;
+    min-height: 50px;
+}
+
+body .o-cp-grid {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+body .o-cp-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+}
+
+body .o-cp-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+body .o-cp-right {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+@media (max-width: 991px) {
+    .aza-control-panel,
+    .aza-acc-cp:not(.aza-doc-cp),
+    .aza-inv-cp,
+    .aza-pay-cp,
+    .aza-cust-cp,
+    .aza-exp-cp,
+    .aza-sales-cp {
+        flex-wrap: wrap;
+        padding: 8px 12px 10px;
+        gap: 8px;
+        min-height: 0;
+    }
+
+    .aza-cp-left,
+    .aza-acc-cp-left,
+    .aza-inv-cp-left,
+    .aza-pay-cp-left,
+    .aza-cust-cp-left,
+    .aza-exp-cp-left,
+    .aza-sales-cp-left {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .aza-cp-right,
+    .aza-acc-cp-right,
+    .aza-inv-cp-right,
+    .aza-pay-cp-right,
+    .aza-cust-cp-right,
+    .aza-exp-cp-right,
+    .aza-sales-cp-right {
+        margin-left: auto;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+
+    .aza-cp-center,
+    .aza-acc-cp-center,
+    .aza-inv-cp-center,
+    .aza-pay-cp-center,
+    .aza-cust-cp-center,
+    .aza-exp-cp-center,
+    .aza-sales-cp-center {
+        order: 3;
+        flex: 1 0 100%;
+        display: flex !important;
+        justify-content: flex-start;
+        margin-top: 2px;
+    }
+
+    .aza-cp-center > *,
+    .aza-acc-cp-center > *,
+    .aza-pay-cp-center > *,
+    .aza-cust-cp-center > *,
+    .aza-exp-cp-center > *,
+    .aza-sales-cp-center > * {
+        width: 100%;
+    }
+
+    .aza-acc-cp-center .aza-sales-search-form,
+    .aza-pay-cp-center .aza-sales-search-form,
+    .aza-cust-cp-center .aza-sales-search-form,
+    .aza-exp-cp-center .aza-sales-search-form,
+    .aza-sales-cp-center .aza-sales-search-form {
+        max-width: 100%;
+    }
+
+    .aza-acc-cp-center .aza-sales-search-pill,
+    .aza-pay-cp-center .aza-sales-search-pill,
+    .aza-cust-cp-center .aza-sales-search-pill,
+    .aza-exp-cp-center .aza-sales-search-pill,
+    .aza-sales-cp-center .aza-sales-search-pill,
+    body .o-cp-center .o-search-pill {
+        height: 40px;
+    }
+
+    .aza-cp-title,
+    .aza-acc-title,
+    .aza-acc-cp-title,
+    .aza-pay-cp-title,
+    .aza-cust-cp-title,
+    .aza-exp-cp-title,
+    .aza-sales-cp-title {
+        display: block;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    body .o-cp {
+        padding: 8px 12px 10px;
+    }
+
+    body .o-cp-grid {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    body .o-cp-left {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    body .o-cp-right {
+        margin-left: auto;
+        flex-wrap: wrap;
+    }
+
+    body .o-cp-center {
+        order: 3;
+        flex: 1 0 100%;
+        display: flex !important;
+        margin-top: 2px;
+    }
+
+    #aza-cust-m-search-btn,
+    #aza-pay-m-search-btn,
+    #oMobileSearchToggle {
+        display: none !important;
+    }
+
+    .aza-acc-d-only,
+    .aza-pay-d-only,
+    .aza-cust-d-only,
+    .aza-inv-d-only,
+    .aza-exp-d-only,
+    .aza-sales-d-only,
+    .o-desktop-only {
+        display: none !important;
+    }
+
+    .aza-acc-m-only,
+    .aza-pay-m-only,
+    .aza-cust-m-only,
+    .aza-exp-m-only,
+    .aza-sales-m-only {
+        display: inline-flex !important;
+    }
+
+    .aza-sales-cp-left .aza-sales-breadcrumb,
+    .aza-acc-cp-left .aza-sales-breadcrumb,
+    .aza-pay-cp-left .aza-sales-breadcrumb,
+    .aza-inv-cp-left .aza-inv-breadcrumb {
+        display: flex !important;
+    }
+
+    .aza-control-panel .btn,
+    .aza-acc-cp:not(.aza-doc-cp) .btn,
+    .aza-inv-cp .btn,
+    .aza-pay-cp .btn,
+    .aza-cust-cp .btn,
+    .aza-exp-cp .btn,
+    .aza-sales-cp .btn {
+        min-height: 38px;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .aza-pos-dash > .aza-acc-cp:not(.aza-doc-cp) .aza-pos-cta-secondary,
+    .aza-pos-dash > .aza-acc-cp:not(.aza-doc-cp) .aza-pos-cta-primary {
+        height: 34px;
+        padding: 0 10px;
+        font-size: 12.5px;
+    }
+}

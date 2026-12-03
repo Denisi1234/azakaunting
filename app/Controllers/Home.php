@@ -27,9 +27,16 @@ class Home extends Secure_Controller
     public function getIndex(): string
     {
         $this->employee->is_logged_in();
+
+        return view('home/home');
+    }
+
+    public function getDashboard(): string
+    {
+        $this->employee->is_logged_in();
         $data = $this->getDashboardMetrics();
 
-        return view('home/home', $data);
+        return view('home/dashboard', $data);
     }
 
     private function getDashboardMetrics(): array
@@ -70,39 +77,29 @@ class Home extends Secure_Controller
         $totalCogs       = $this->queryCogsTotal($db, $prefix);
         $grossProfit     = $totalSales - $totalCogs - $totalExpenses;
 
+        $seriesStart   = date('Y-m-01 00:00:00', strtotime('-5 months', strtotime($currentMonthStart)));
+        $seriesEnd     = date('Y-m-01 00:00:00', strtotime('+1 month', strtotime($currentMonthStart)));
+        $dailyTotals   = $this->queryChartTotalsByDay($db, $prefix, $seriesStart, $seriesEnd);
+        $monthlyTotals = [];
+
+        foreach ($dailyTotals as $day => $totals) {
+            $month                              = substr($day, 0, 7);
+            $monthlyTotals[$month]['sales']     = ($monthlyTotals[$month]['sales'] ?? 0.0) + $totals['sales'];
+            $monthlyTotals[$month]['purchases'] = ($monthlyTotals[$month]['purchases'] ?? 0.0) + $totals['purchases'];
+        }
+
         $dailySeries = [];
 
         for ($i = 6; $i >= 0; $i--) {
-            $dayTimestamp = strtotime("-{$i} days");
-            $dayStart     = date('Y-m-d 00:00:00', $dayTimestamp);
-            $dayEnd       = date('Y-m-d 23:59:59', $dayTimestamp);
-            $daySales     = $this->querySalesTotal($db, $prefix, $dayStart, $dayEnd);
-            $dayPurchases = $this->queryReceivingsTotal($db, $prefix, $dayStart, $dayEnd)
-                + $this->queryExpensesTotal($db, $prefix, $dayStart, $dayEnd);
-            $dailySeries[] = [
-                'label'     => date('D d', $dayTimestamp),
-                'sales'     => round($daySales, 2),
-                'purchases' => round($dayPurchases, 2),
-                'target'    => round(max($daySales, $dayPurchases) * 1.2, 2),
-            ];
+            $dayTimestamp  = strtotime("-{$i} days");
+            $dailySeries[] = $this->chartPoint(date('D d', $dayTimestamp), $dailyTotals[date('Y-m-d', $dayTimestamp)] ?? []);
         }
 
         $monthlySeries = [];
 
         for ($i = 5; $i >= 0; $i--) {
-            $monthTimestamp = strtotime("-{$i} months", strtotime(date('Y-m-01')));
-            $monthStart     = date('Y-m-01 00:00:00', $monthTimestamp);
-            $monthEnd       = date('Y-m-t 23:59:59', $monthTimestamp);
-            $monthSales     = $this->querySalesTotal($db, $prefix, $monthStart, $monthEnd);
-            $monthPurchases = $this->queryReceivingsTotal($db, $prefix, $monthStart, $monthEnd)
-                + $this->queryExpensesTotal($db, $prefix, $monthStart, $monthEnd);
-
-            $monthlySeries[] = [
-                'label'     => date('M', $monthTimestamp),
-                'sales'     => round($monthSales, 2),
-                'purchases' => round($monthPurchases, 2),
-                'target'    => round(max($monthSales, $monthPurchases) * 1.2, 2),
-            ];
+            $monthTimestamp  = strtotime("-{$i} months", strtotime($currentMonthStart));
+            $monthlySeries[] = $this->chartPoint(date('M', $monthTimestamp), $monthlyTotals[date('Y-m', $monthTimestamp)] ?? []);
         }
 
         $categoryBreakdown = $this->queryCategoryBreakdown($db, $prefix);
@@ -135,6 +132,56 @@ class Home extends Secure_Controller
                 'stock_metrics'           => $stockMetrics,
                 'low_stock_items'         => $lowStockItems,
             ],
+        ];
+    }
+
+    private function queryChartTotalsByDay(BaseConnection $db, string $prefix, string $start, string $end): array
+    {
+        $sql = "SELECT day, SUM(sales) AS sales, SUM(purchases) AS purchases
+                FROM (
+                    SELECT DATE(s.sale_time) AS day, SUM(
+                        CASE WHEN si.discount_type = 0
+                            THEN si.quantity_purchased * si.item_unit_price * (1 - si.discount / 100.0)
+                            ELSE si.quantity_purchased * si.item_unit_price - si.discount
+                        END
+                    ) AS sales, 0 AS purchases
+                    FROM {$prefix}sales s
+                    INNER JOIN {$prefix}sales_items si ON si.sale_id = s.sale_id
+                    WHERE s.sale_status = 0 AND s.organization_id = ? AND s.sale_time >= ? AND s.sale_time < ?
+                    GROUP BY DATE(s.sale_time)
+                    UNION ALL
+                    SELECT DATE(r.receiving_time), 0, SUM(
+                        CASE WHEN ri.discount_type = 0
+                            THEN ri.quantity_purchased * ri.receiving_quantity * ri.item_unit_price * (1 - ri.discount / 100.0)
+                            ELSE ri.quantity_purchased * ri.receiving_quantity * ri.item_unit_price - ri.discount
+                        END
+                    )
+                    FROM {$prefix}receivings r
+                    INNER JOIN {$prefix}receivings_items ri ON ri.receiving_id = r.receiving_id
+                    WHERE ri.quantity_purchased > 0 AND r.organization_id = ? AND r.receiving_time >= ? AND r.receiving_time < ?
+                    GROUP BY DATE(r.receiving_time)
+                    UNION ALL
+                    SELECT DATE(e.date), 0, SUM(e.amount + COALESCE(e.tax_amount, 0))
+                    FROM {$prefix}expenses e
+                    WHERE e.deleted = 0 AND e.organization_id = ? AND e.date >= ? AND e.date < ?
+                    GROUP BY DATE(e.date)
+                ) AS chart_totals
+                GROUP BY day";
+        $period = [$this->orgId(), $start, $end];
+
+        return array_column($db->query($sql, [...$period, ...$period, ...$period])->getResultArray(), null, 'day');
+    }
+
+    private function chartPoint(string $label, array $totals): array
+    {
+        $sales     = (float) ($totals['sales'] ?? 0);
+        $purchases = (float) ($totals['purchases'] ?? 0);
+
+        return [
+            'label'     => $label,
+            'sales'     => round($sales, 2),
+            'purchases' => round($purchases, 2),
+            'target'    => round(max($sales, $purchases) * 1.2, 2),
         ];
     }
 
@@ -493,10 +540,10 @@ class Home extends Secure_Controller
         }
 
         $personInfo = $this->employee->get_info($employeeId);
-
-        foreach (get_object_vars($personInfo) as $property => $value) {
-            $personInfo->{$property} = $value;
+        if (! $this->isPasswordTargetActive($personInfo, $employeeId)) {
+            return $this->response->setStatusCode(404);
         }
+
         $data['person_info'] = $personInfo;
 
         return view('home/form_change_password', $data);
@@ -519,51 +566,54 @@ class Home extends Secure_Controller
             ]);
         }
 
-        if (! empty($this->request->getPost('current_password')) && $employeeId !== NEW_ENTRY) {
-            if ($this->employee->check_password($this->request->getPost('username', FILTER_SANITIZE_FULL_SPECIAL_CHARS), $this->request->getPost('current_password'))) {
-                // Validate password length BEFORE hashing
-                $newPassword = $this->request->getPost('password');
-
-                if (strlen($newPassword) < 8) {
-                    return $this->response->setJSON([
-                        'success' => false,
-                        'message' => lang('Employees.password_minlength'),
-                        'id'      => NEW_ENTRY,
-                    ]);
-                }
-
-                $employeeData = [
-                    'username'     => $this->request->getPost('username', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
-                    'password'     => password_hash($newPassword, PASSWORD_DEFAULT),
-                    'hash_version' => 2,
-                ];
-
-                if ($this->employee->change_password($employeeData, $employeeId)) {
-                    return $this->response->setJSON([
-                        'success' => true,
-                        'message' => lang('Employees.successful_change_password'),
-                        'id'      => $employeeId,
-                    ]);
-                }
-
-                return $this->response->setJSON([
-                    'success' => false,
-                    'message' => lang('Employees.unsuccessful_change_password'),
-                    'id'      => NEW_ENTRY,
-                ]);
-            }
-
-            return $this->response->setJSON([
+        $target = $this->employee->get_info($employeeId);
+        if (! $this->isPasswordTargetActive($target, $employeeId)) {
+            return $this->response->setStatusCode(404)->setJSON([
                 'success' => false,
-                'message' => lang('Employees.current_password_invalid'),
-                'id'      => NEW_ENTRY,
+                'message' => lang('Employees.unsuccessful_change_password'),
             ]);
+        }
+
+        $currentPassword = $this->request->getPost('current_password');
+        $newPassword     = $this->request->getPost('password');
+        $confirmation    = $this->request->getPost('repeat_password');
+
+        if (! is_string($currentPassword) || $currentPassword === ''
+                                          || ! $this->employee->check_password($target->username, $currentPassword)) {
+            $message = 'Employees.current_password_invalid';
+        } elseif (! is_string($newPassword) || strlen($newPassword) < 8) {
+            $message = 'Employees.password_minlength';
+        } elseif ($newPassword !== $confirmation) {
+            $message = 'Employees.password_must_match';
+        } elseif ($newPassword === $currentPassword) {
+            $message = 'Employees.password_not_must_match';
+        } elseif (strlen($newPassword) > 72 || str_contains($newPassword, chr(0))) {
+            $message = 'Employees.unsuccessful_change_password';
+        } elseif ($this->employee->change_password([
+            'password'     => password_hash($newPassword, PASSWORD_DEFAULT),
+            'hash_version' => 2,
+        ], $employeeId)) {
+            return $this->response->setJSON([
+                'success' => true,
+                'message' => lang('Employees.successful_change_password'),
+                'id'      => $employeeId,
+            ]);
+        } else {
+            $message = 'Employees.unsuccessful_change_password';
         }
 
         return $this->response->setJSON([
             'success' => false,
-            'message' => lang('Employees.current_password_invalid'),
+            'message' => lang($message),
             'id'      => NEW_ENTRY,
         ]);
+    }
+
+    private function isPasswordTargetActive(object $target, int $employeeId): bool
+    {
+        return $employeeId > 0
+            && (int) ($target->person_id ?? 0) === $employeeId
+            && (int) ($target->deleted ?? 1) === 0
+            && (int) ($target->organization_id ?? 0) === $this->orgId();
     }
 }

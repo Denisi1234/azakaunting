@@ -1,93 +1,6 @@
-<?= view('partial/header') ?>
-
-<style>
-.accounting-nav-tabs {
-    display: flex;
-    flex-wrap: wrap;
-}
-.panel-body {
-    overflow-x: auto;
-}
-.table td.text-right,
-.table th.text-right {
-    white-space: nowrap;
-}
-@media (min-width: 768px) {
-    #accounting_period_lock_wrap.collapse {
-        display: inline-block !important;
-        height: auto !important;
-        visibility: visible !important;
-    }
-}
-@media (max-width: 767px) {
-    #title_bar.accounting-toolbar {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px;
-        height: auto;
-        margin-bottom: 12px;
-    }
-    #title_bar.accounting-toolbar .pull-right {
-        float: none !important;
-        margin-right: 0 !important;
-    }
-    #title_bar.accounting-toolbar .btn {
-        height: auto;
-        line-height: 1.5;
-    }
-    #title_bar.accounting-toolbar form.form-inline {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 6px;
-        width: 100%;
-    }
-    #title_bar.accounting-toolbar form.form-inline .form-control {
-        width: auto;
-        flex: 1 1 140px;
-    }
-}
-</style>
-
-<div id="title_bar" class="btn-toolbar print_hide accounting-toolbar">
-    <button onclick="window.print();" class="btn btn-info btn-sm pull-right">
-        <span class="glyphicon glyphicon-print">&nbsp;</span><?= lang('Common.print') ?>
-    </button>
-    <button type="button" class="btn btn-default btn-sm visible-xs-inline-block" data-toggle="collapse" data-target="#accounting_period_lock_wrap" aria-expanded="false">
-        <span class="glyphicon glyphicon-lock">&nbsp;</span>Period Lock
-    </button>
-    <div id="accounting_period_lock_wrap" class="collapse in-desktop pull-right" style="margin-right:10px;">
-        <?= form_open('accounting/setLockDate', ['class' => 'form-inline']) ?>
-            <?= csrf_field() ?>
-            <label class="small text-muted">Period Lock Date:&nbsp;</label>
-            <input type="date" name="accounting_lock_date" class="form-control input-sm" value="<?= esc($lock_date ?? '') ?>">
-            <button type="submit" class="btn btn-warning btn-sm">
-                <span class="glyphicon glyphicon-lock">&nbsp;</span>Lock Period
-            </button>
-        <?= form_close() ?>
-    </div>
-</div>
-
-<?php if (! empty($success)): ?>
-    <div class="alert alert-success alert-dismissible print_hide">
-        <button type="button" class="close" data-dismiss="alert">&times;</button>
-        <?= esc($success) ?>
-    </div>
-<?php endif; ?>
-<?php if (! empty($error)): ?>
-    <div class="alert alert-danger alert-dismissible print_hide">
-        <button type="button" class="close" data-dismiss="alert">&times;</button>
-        <?= esc($error) ?>
-    </div>
-<?php endif; ?>
-
 <?php
-$isStatementsActive = in_array($active_tab, ['profit_loss', 'balance_sheet', 'cash_flow', 'trial_balance'], true);
-$isLedgerActive     = in_array($active_tab, ['general_ledger', 'chart_of_accounts', 'account_groups', 'accounting_settings', 'renewal_alerts', 'journal_entries', 'journal_types', 'periods'], true);
-$isArApActive       = in_array($active_tab, ['accounts_receivable', 'customer_statement', 'accounts_payable'], true);
-$isTreasuryActive   = in_array($active_tab, ['cash_bank', 'bank_reconciliation', 'petty_cash', 'multi_currency'], true);
-$isControlsActive   = in_array($active_tab, ['budgets', 'fixed_assets', 'tax_compliance', 'controls'], true);
+
+use App\Libraries\AzaIcons;
 
 $accountingTabLabels = [
     'profit_loss'         => 'Profit & Loss (P&L)',
@@ -103,7 +16,7 @@ $accountingTabLabels = [
     'journal_types'       => 'Journal Transaction Types',
     'periods'             => 'Periods & Close',
     'accounts_receivable' => 'Accounts Receivable & Credit',
-    'customer_statement'  => 'Accounts Receivable & Credit',
+    'customer_statement'  => 'Customer Statement',
     'accounts_payable'    => 'Accounts Payable & Schedules',
     'cash_bank'           => 'Cash & Bank',
     'bank_reconciliation' => 'Bank Reconciliation',
@@ -117,159 +30,50 @@ $accountingTabLabels = [
 $activeAccountingLabel = $accountingTabLabels[$active_tab] ?? 'Accounting';
 ?>
 
-<div class="dropdown visible-xs print_hide" style="margin-bottom: 12px;">
-    <button type="button"
-        class="btn btn-default btn-block dropdown-toggle"
-        data-toggle="dropdown"
-        aria-haspopup="true"
-        aria-expanded="false"
-        style="display: flex; align-items: center; justify-content: space-between; text-align: left;">
-        <span><span class="glyphicon glyphicon-stats">&nbsp;</span><?= esc($activeAccountingLabel) ?></span>
-        <span class="caret"></span>
-    </button>
-    <ul class="dropdown-menu" style="width: 100%; max-height: 70vh; overflow-y: auto;">
-        <li class="dropdown-header">Financial Statements</li>
-        <li class="<?= $active_tab === 'profit_loss' ? 'active' : '' ?>"><?= anchor('accounting/profitLoss?start_date=' . ($start_date ?? '') . '&end_date=' . ($end_date ?? ''), 'Profit &amp; Loss (P&amp;L)') ?></li>
-        <li class="<?= $active_tab === 'balance_sheet' ? 'active' : '' ?>"><?= anchor('accounting/balanceSheet?end_date=' . ($as_of_date ?? date('Y-m-d')), 'Balance Sheet') ?></li>
-        <li class="<?= $active_tab === 'cash_flow' ? 'active' : '' ?>"><?= anchor('accounting/cashFlow?start_date=' . ($start_date ?? '') . '&end_date=' . ($end_date ?? ''), 'Cash Flow Statement') ?></li>
-        <li class="<?= $active_tab === 'trial_balance' ? 'active' : '' ?>"><?= anchor('accounting/trialBalance?end_date=' . ($as_of_date ?? date('Y-m-d')), 'Trial Balance') ?></li>
-        <li role="separator" class="divider"></li>
-        <li class="dropdown-header">General Ledger</li>
-        <li class="<?= $active_tab === 'general_ledger' ? 'active' : '' ?>"><?= anchor('accounting/generalLedger', 'General Ledger') ?></li>
-        <li class="<?= $active_tab === 'chart_of_accounts' ? 'active' : '' ?>"><?= anchor('accounting/chartOfAccounts', 'Chart of Accounts (COA)') ?></li>
-        <li class="<?= $active_tab === 'account_groups' ? 'active' : '' ?>"><?= anchor('accounting/accountGroups', 'Account Classes &amp; Groups') ?></li>
-        <li class="<?= $active_tab === 'accounting_settings' ? 'active' : '' ?>"><?= anchor('accounting/accountingSettings', 'Accounting Settings') ?></li>
-        <li class="<?= $active_tab === 'renewal_alerts' ? 'active' : '' ?>"><?= anchor('accounting/renewalAlerts', 'Account Renewal Alerts') ?></li>
-        <li class="<?= $active_tab === 'journal_entries' ? 'active' : '' ?>"><?= anchor('accounting/journalEntries', 'Manage Journal') ?></li>
-        <li class="<?= $active_tab === 'journal_types' ? 'active' : '' ?>"><?= anchor('accounting/journalTypes', 'Journal Transaction Types') ?></li>
-        <li class="<?= $active_tab === 'periods' ? 'active' : '' ?>"><?= anchor('accounting/periods', 'Periods &amp; Close') ?></li>
-        <li role="separator" class="divider"></li>
-        <li class="dropdown-header">AR &amp; AP</li>
-        <li class="<?= in_array($active_tab, ['accounts_receivable', 'customer_statement'], true) ? 'active' : '' ?>"><?= anchor('accounting/accountsReceivable', 'Accounts Receivable &amp; Credit') ?></li>
-        <li class="<?= $active_tab === 'accounts_payable' ? 'active' : '' ?>"><?= anchor('accounting/accountsPayable', 'Accounts Payable &amp; Schedules') ?></li>
-        <li role="separator" class="divider"></li>
-        <li class="dropdown-header">Treasury &amp; Banking</li>
-        <li class="<?= $active_tab === 'cash_bank' ? 'active' : '' ?>"><?= anchor('accounting/cashBank', 'Cash &amp; Bank') ?></li>
-        <li class="<?= $active_tab === 'bank_reconciliation' ? 'active' : '' ?>"><?= anchor('accounting/bankReconciliation?start_date=' . ($start_date ?? '') . '&end_date=' . ($end_date ?? ''), 'Bank Reconciliation') ?></li>
-        <li class="<?= $active_tab === 'petty_cash' ? 'active' : '' ?>"><?= anchor('accounting/pettyCash', 'Petty Cash') ?></li>
-        <li class="<?= $active_tab === 'multi_currency' ? 'active' : '' ?>"><?= anchor('accounting/multiCurrency', 'Multi-Currency / FX') ?></li>
-        <li role="separator" class="divider"></li>
-        <li class="dropdown-header">Controls &amp; Compliance</li>
-        <li class="<?= $active_tab === 'budgets' ? 'active' : '' ?>"><?= anchor('accounting/budgets', 'Budgets &amp; Cost Centres') ?></li>
-        <li class="<?= $active_tab === 'fixed_assets' ? 'active' : '' ?>"><?= anchor('accounting/fixedAssets', 'Fixed Assets') ?></li>
-        <li class="<?= $active_tab === 'tax_compliance' ? 'active' : '' ?>"><?= anchor('accounting/taxCompliance', 'Tax &amp; Compliance') ?></li>
-        <li class="<?= $active_tab === 'controls' ? 'active' : '' ?>"><?= anchor('accounting/controls', 'Controls &amp; Audit') ?></li>
-    </ul>
-</div>
+<?= view('partial/header') ?>
 
-<ul class="nav nav-tabs accounting-dropdown-tabs hidden-xs print_hide accounting-nav-tabs" style="margin-bottom: 16px;">
-    <li class="dropdown <?= $isStatementsActive ? 'active' : '' ?>">
-        <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
-            <span class="glyphicon glyphicon-stats">&nbsp;</span>Financial Statements <span class="caret"></span>
-        </a>
-        <ul class="dropdown-menu">
-            <li class="<?= $active_tab === 'profit_loss' ? 'active' : '' ?>">
-                <?= anchor('accounting/profitLoss?start_date=' . ($start_date ?? '') . '&end_date=' . ($end_date ?? ''), 'Profit &amp; Loss (P&amp;L)') ?>
-            </li>
-            <li class="<?= $active_tab === 'balance_sheet' ? 'active' : '' ?>">
-                <?= anchor('accounting/balanceSheet?end_date=' . ($as_of_date ?? date('Y-m-d')), 'Balance Sheet') ?>
-            </li>
-            <li class="<?= $active_tab === 'cash_flow' ? 'active' : '' ?>">
-                <?= anchor('accounting/cashFlow?start_date=' . ($start_date ?? '') . '&end_date=' . ($end_date ?? ''), 'Cash Flow Statement') ?>
-            </li>
-            <li class="<?= $active_tab === 'trial_balance' ? 'active' : '' ?>">
-                <?= anchor('accounting/trialBalance?end_date=' . ($as_of_date ?? date('Y-m-d')), 'Trial Balance') ?>
-            </li>
-        </ul>
-    </li>
+<div class="aza-accounting-shell aza-fullbleed">
+    <div class="aza-acc-cp print_hide">
+        <div class="aza-acc-cp-left">
+            <a href="<?= site_url('accounting') ?>" class="btn btn-default btn-sm aza-acc-d-only">Overview</a>
+            <h1 class="aza-acc-title"><?= esc($activeAccountingLabel) ?></h1>
+        </div>
+        <div class="aza-acc-cp-right">
+            <button type="button" class="btn btn-default btn-sm visible-xs-inline-flex" data-toggle="collapse" data-target="#accounting_period_lock_wrap" aria-expanded="false" aria-label="Period Lock">
+                <?= AzaIcons::ui('lock', 15) ?>
+                <span>Lock</span>
+            </button>
+            <div id="accounting_period_lock_wrap" class="collapse">
+                <?= form_open('accounting/setLockDate', ['class' => 'aza-accounting-lock-form']) ?>
+                    <?= csrf_field() ?>
+                    <label class="small text-muted" style="margin:0;">Lock:</label>
+                    <input type="date" name="accounting_lock_date" class="form-control input-sm" value="<?= esc($lock_date ?? '') ?>" style="width:auto;">
+                    <button type="submit" class="btn btn-default btn-sm" style="display:inline-flex;align-items:center;gap:5px;">
+                        <?= AzaIcons::ui('lock', 14) ?>
+                        <span>Apply</span>
+                    </button>
+                <?= form_close() ?>
+            </div>
+            <button type="button" onclick="window.print();" class="btn btn-primary btn-sm" style="display:inline-flex;align-items:center;gap:5px;">
+                <?= AzaIcons::ui('printer', 15) ?>
+                <span><?= lang('Common.print') ?></span>
+            </button>
+        </div>
+    </div>
 
-    <li class="dropdown <?= $isLedgerActive ? 'active' : '' ?>">
-        <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
-            <span class="glyphicon glyphicon-book">&nbsp;</span>General Ledger <span class="caret"></span>
-        </a>
-        <ul class="dropdown-menu">
-            <li class="<?= $active_tab === 'general_ledger' ? 'active' : '' ?>">
-                <?= anchor('accounting/generalLedger', 'General Ledger') ?>
-            </li>
-            <li class="<?= $active_tab === 'chart_of_accounts' ? 'active' : '' ?>">
-                <?= anchor('accounting/chartOfAccounts', 'Chart of Accounts (COA)') ?>
-            </li>
-            <li class="<?= $active_tab === 'account_groups' ? 'active' : '' ?>">
-                <?= anchor('accounting/accountGroups', 'Account Classes &amp; Groups') ?>
-            </li>
-            <li class="<?= $active_tab === 'accounting_settings' ? 'active' : '' ?>">
-                <?= anchor('accounting/accountingSettings', 'Accounting Settings') ?>
-            </li>
-            <li class="<?= $active_tab === 'renewal_alerts' ? 'active' : '' ?>">
-                <?= anchor('accounting/renewalAlerts', 'Account Renewal Alerts') ?>
-            </li>
-            <li role="separator" class="divider"></li>
-            <li class="<?= $active_tab === 'journal_entries' ? 'active' : '' ?>">
-                <?= anchor('accounting/journalEntries', 'Manage Journal') ?>
-            </li>
-            <li class="<?= $active_tab === 'journal_types' ? 'active' : '' ?>">
-                <?= anchor('accounting/journalTypes', 'Journal Transaction Types') ?>
-            </li>
-            <li class="<?= $active_tab === 'periods' ? 'active' : '' ?>">
-                <?= anchor('accounting/periods', 'Periods &amp; Close') ?>
-            </li>
-        </ul>
-    </li>
-
-    <li class="dropdown <?= $isArApActive ? 'active' : '' ?>">
-        <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
-            <span class="glyphicon glyphicon-transfer">&nbsp;</span>AR &amp; AP <span class="caret"></span>
-        </a>
-        <ul class="dropdown-menu">
-            <li class="<?= in_array($active_tab, ['accounts_receivable', 'customer_statement'], true) ? 'active' : '' ?>">
-                <?= anchor('accounting/accountsReceivable', 'Accounts Receivable &amp; Credit') ?>
-            </li>
-            <li class="<?= $active_tab === 'accounts_payable' ? 'active' : '' ?>">
-                <?= anchor('accounting/accountsPayable', 'Accounts Payable &amp; Schedules') ?>
-            </li>
-        </ul>
-    </li>
-
-    <li class="dropdown <?= $isTreasuryActive ? 'active' : '' ?>">
-        <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
-            <span class="glyphicon glyphicon-piggy-bank">&nbsp;</span>Treasury &amp; Banking <span class="caret"></span>
-        </a>
-        <ul class="dropdown-menu">
-            <li class="<?= $active_tab === 'cash_bank' ? 'active' : '' ?>">
-                <?= anchor('accounting/cashBank', 'Cash &amp; Bank') ?>
-            </li>
-            <li class="<?= $active_tab === 'bank_reconciliation' ? 'active' : '' ?>">
-                <?= anchor('accounting/bankReconciliation?start_date=' . ($start_date ?? '') . '&end_date=' . ($end_date ?? ''), 'Bank Reconciliation') ?>
-            </li>
-            <li class="<?= $active_tab === 'petty_cash' ? 'active' : '' ?>">
-                <?= anchor('accounting/pettyCash', 'Petty Cash') ?>
-            </li>
-            <li class="<?= $active_tab === 'multi_currency' ? 'active' : '' ?>">
-                <?= anchor('accounting/multiCurrency', 'Multi-Currency / FX') ?>
-            </li>
-        </ul>
-    </li>
-
-    <li class="dropdown <?= $isControlsActive ? 'active' : '' ?>">
-        <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
-            <span class="glyphicon glyphicon-tasks">&nbsp;</span>Controls &amp; Compliance <span class="caret"></span>
-        </a>
-        <ul class="dropdown-menu">
-            <li class="<?= $active_tab === 'budgets' ? 'active' : '' ?>">
-                <?= anchor('accounting/budgets', 'Budgets &amp; Cost Centres') ?>
-            </li>
-            <li class="<?= $active_tab === 'fixed_assets' ? 'active' : '' ?>">
-                <?= anchor('accounting/fixedAssets', 'Fixed Assets') ?>
-            </li>
-            <li class="<?= $active_tab === 'tax_compliance' ? 'active' : '' ?>">
-                <?= anchor('accounting/taxCompliance', 'Tax &amp; Compliance') ?>
-            </li>
-            <li class="<?= $active_tab === 'controls' ? 'active' : '' ?>">
-                <?= anchor('accounting/controls', 'Controls &amp; Audit') ?>
-            </li>
-        </ul>
-    </li>
-</ul>
+    <div class="aza-accounting-body">
+        <?php if (! empty($success)): ?>
+            <div class="alert alert-success alert-dismissible print_hide">
+                <button type="button" class="close" data-dismiss="alert">&times;</button>
+                <?= esc($success) ?>
+            </div>
+        <?php endif; ?>
+        <?php if (! empty($error)): ?>
+            <div class="alert alert-danger alert-dismissible print_hide">
+                <button type="button" class="close" data-dismiss="alert">&times;</button>
+                <?= esc($error) ?>
+            </div>
+        <?php endif; ?>
 
 <?php if ($active_tab === 'profit_loss'): ?>
     <div id="toolbar" class="print_hide" style="margin-bottom: 15px;">
@@ -697,33 +501,45 @@ $activeAccountingLabel = $accountingTabLabels[$active_tab] ?? 'Accounting';
     </div>
 
 <?php elseif ($active_tab === 'chart_of_accounts'): ?>
-    <div class="panel panel-default">
-        <div class="panel-heading"><strong>Add Ledger Account</strong></div>
-        <div class="panel-body">
-            <?= form_open('accounting/saveAccount', ['class' => 'form-inline']) ?>
-                <?= csrf_field() ?>
-                <input class="form-control input-sm" name="account_code" maxlength="20" required placeholder="Code (e.g. 1030)">
-                <input class="form-control input-sm" name="account_name" maxlength="150" required placeholder="Account Name">
-                <select name="account_type" class="form-control input-sm" required>
-                    <option value="asset">Asset</option>
-                    <option value="liability">Liability</option>
-                    <option value="equity">Equity</option>
-                    <option value="revenue">Revenue</option>
-                    <option value="expense">Expense</option>
-                </select>
-                <input class="form-control input-sm" name="sub_type" maxlength="40" placeholder="Sub-type (cash, ar, ap)">
-                <input type="number" step="0.01" class="form-control input-sm" name="opening_balance" value="0" placeholder="Opening Balance">
-                <input class="form-control input-sm" name="currency_code" maxlength="3" value="USD" placeholder="Currency">
-                <input class="form-control input-sm" name="description" maxlength="255" placeholder="Description">
-                <button class="btn btn-primary btn-sm" type="submit">Add Account</button>
-            <?= form_close() ?>
+    <div id="aza-coa-filter-bar" class="aza-acc-filter-bar" style="margin-bottom:12px;border:1px solid var(--aza-border);border-radius:6px;" role="group" aria-label="Account class filter">
+        <button type="button" class="aza-acc-chip is-active" data-coa-filter="all">All Accounts</button>
+        <button type="button" class="aza-acc-chip" data-coa-filter="asset">Assets (1xxx)</button>
+        <button type="button" class="aza-acc-chip" data-coa-filter="liability">Liabilities</button>
+        <button type="button" class="aza-acc-chip" data-coa-filter="equity">Equity (2xxx)</button>
+        <button type="button" class="aza-acc-chip" data-coa-filter="revenue">Revenue (4xxx)</button>
+        <button type="button" class="aza-acc-chip" data-coa-filter="expense">Expenses (5xxx-6xxx)</button>
+        <button type="button" class="btn btn-primary btn-xs print_hide" style="margin-left:auto;white-space:nowrap;" data-toggle="collapse" data-target="#aza-coa-add-wrap" aria-expanded="false">+ New Account</button>
+    </div>
+
+    <div id="aza-coa-add-wrap" class="collapse print_hide">
+        <div class="panel panel-default">
+            <div class="panel-heading"><strong>Add Ledger Account</strong></div>
+            <div class="panel-body">
+                <?= form_open('accounting/saveAccount', ['class' => 'form-inline']) ?>
+                    <?= csrf_field() ?>
+                    <input class="form-control input-sm" name="account_code" maxlength="20" required placeholder="Code (e.g. 1030)">
+                    <input class="form-control input-sm" name="account_name" maxlength="150" required placeholder="Account Name">
+                    <select name="account_type" class="form-control input-sm" required>
+                        <option value="asset">Asset</option>
+                        <option value="liability">Liability</option>
+                        <option value="equity">Equity</option>
+                        <option value="revenue">Revenue</option>
+                        <option value="expense">Expense</option>
+                    </select>
+                    <input class="form-control input-sm" name="sub_type" maxlength="40" placeholder="Sub-type (cash, ar, ap)">
+                    <input type="number" step="0.01" class="form-control input-sm" name="opening_balance" value="0" placeholder="Opening Balance">
+                    <input class="form-control input-sm" name="currency_code" maxlength="3" value="USD" placeholder="Currency">
+                    <input class="form-control input-sm" name="description" maxlength="255" placeholder="Description">
+                    <button class="btn btn-primary btn-sm" type="submit">Add Account</button>
+                <?= form_close() ?>
+            </div>
         </div>
     </div>
 
     <div class="panel panel-default">
         <div class="panel-heading"><strong>Chart of Accounts</strong></div>
         <div class="panel-body">
-            <table class="table table-striped table-hover" data-toggle="table" data-search="true" data-show-export="true" data-export-types="['json', 'xml', 'csv', 'txt', 'sql', 'excel', 'pdf']" data-pagination="false">
+            <table class="table table-striped table-hover" id="aza-coa-table" data-toggle="table" data-search="true" data-show-export="true" data-export-types="['json', 'xml', 'csv', 'txt', 'sql', 'excel', 'pdf']" data-pagination="false">
                 <thead>
                     <tr>
                         <th>Code</th>
@@ -739,7 +555,7 @@ $activeAccountingLabel = $accountingTabLabels[$active_tab] ?? 'Accounting';
                 </thead>
                 <tbody>
                     <?php foreach ($accounts as $acc): ?>
-                        <tr>
+                        <tr data-acc-type="<?= esc(strtolower((string) $acc['account_type']), 'attr') ?>">
                             <td><strong><?= esc($acc['account_code']) ?></strong></td>
                             <td><?= anchor('accounting/generalLedger?account_id=' . (int) $acc['account_id'], esc($acc['account_name'])) ?></td>
                             <td>
@@ -762,12 +578,18 @@ $activeAccountingLabel = $accountingTabLabels[$active_tab] ?? 'Accounting';
     </div>
 
 <?php elseif ($active_tab === 'journal_entries'): ?>
-    <div class="panel panel-default">
-        <div class="panel-heading">
-            <strong>New Manual Journal Entry (Double-Entry)</strong>
-            <button type="button" id="add_journal_line_btn" class="btn btn-default btn-xs pull-right">+ Add Line</button>
-        </div>
-        <div class="panel-body">
+    <div class="print_hide" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <span class="text-muted small">Double-entry ledger postings &amp; audit trail</span>
+        <button type="button" class="btn btn-primary btn-sm" data-toggle="collapse" data-target="#aza-je-add-wrap" aria-expanded="false">+ New Manual Entry</button>
+    </div>
+
+    <div id="aza-je-add-wrap" class="collapse print_hide">
+        <div class="panel panel-default">
+            <div class="panel-heading">
+                <strong>New Manual Journal Entry (Double-Entry)</strong>
+                <button type="button" id="add_journal_line_btn" class="btn btn-default btn-xs pull-right">+ Add Line</button>
+            </div>
+            <div class="panel-body">
             <?= form_open('accounting/saveJournalEntry') ?>
                 <?= csrf_field() ?>
                 <div class="row" style="margin-bottom:10px;">
@@ -808,6 +630,7 @@ $activeAccountingLabel = $accountingTabLabels[$active_tab] ?? 'Accounting';
                 </table>
                 <button class="btn btn-primary btn-sm" type="submit">Post Journal Entry</button>
             <?= form_close() ?>
+            </div>
         </div>
     </div>
 
@@ -820,7 +643,7 @@ $activeAccountingLabel = $accountingTabLabels[$active_tab] ?? 'Accounting';
                 <?php foreach ($journal_entries as $je): ?>
                     <div class="panel panel-<?= ! empty($je['reversed_by_entry_id']) ? 'warning' : 'default' ?>">
                         <div class="panel-heading">
-                            <strong><?= esc($je['entry_number']) ?></strong> Â· <?= esc($je['entry_date']) ?> Â· <?= esc($je['description']) ?>
+                            <strong><?= esc($je['entry_number']) ?></strong> &middot; <?= esc($je['entry_date']) ?> &middot; <?= esc($je['description']) ?>
                             <span class="label label-info"><?= esc($je['entry_type'] ?? 'manual') ?></span>
                             <?php if (! empty($je['source_type'])): ?>
                                 <span class="label label-default"><?= esc($je['source_type'] . '#' . ($je['source_id'] ?? '')) ?></span>
@@ -988,10 +811,10 @@ $activeAccountingLabel = $accountingTabLabels[$active_tab] ?? 'Accounting';
     <?php foreach ($reconciliations ?? [] as $rec): ?>
         <div class="panel panel-<?= $rec['status'] === 'approved' ? 'success' : 'info' ?>">
             <div class="panel-heading">
-                <strong><?= esc($rec['statement_reference']) ?></strong> Â· <?= esc($rec['account_name'] ?? '') ?> Â· Date: <?= esc($rec['statement_date']) ?>
-                Â· Statement Ending: <strong><?= to_currency($rec['statement_ending_balance']) ?></strong>
-                Â· Cleared: <strong><?= to_currency($rec['cleared_balance']) ?></strong>
-                Â· Variance: <strong><?= to_currency($rec['variance']) ?></strong>
+                <strong><?= esc($rec['statement_reference']) ?></strong> &middot; <?= esc($rec['account_name'] ?? '') ?> &middot; Date: <?= esc($rec['statement_date']) ?>
+                &middot; Statement Ending: <strong><?= to_currency($rec['statement_ending_balance']) ?></strong>
+                &middot; Cleared: <strong><?= to_currency($rec['cleared_balance']) ?></strong>
+                &middot; Variance: <strong><?= to_currency($rec['variance']) ?></strong>
                 <span class="label label-<?= $rec['status'] === 'approved' ? 'success' : 'warning' ?> pull-right"><?= esc(strtoupper($rec['status'])) ?></span>
             </div>
             <div class="panel-body">
@@ -1024,7 +847,7 @@ $activeAccountingLabel = $accountingTabLabels[$active_tab] ?? 'Accounting';
                                             <?= csrf_field() ?>
                                             <select name="journal_entry_id" class="form-control input-sm" required>
                                                 <?php foreach ($journal_entries ?? [] as $je): ?>
-                                                    <option value="<?= (int) $je['journal_entry_id'] ?>"><?= esc($je['entry_number'] . ' Â· ' . $je['description']) ?></option>
+                                                    <option value="<?= (int) $je['journal_entry_id'] ?>"><?= esc($je['entry_number'] . ' · ' . $je['description']) ?></option>
                                                 <?php endforeach; ?>
                                             </select>
                                             <button type="submit" class="btn btn-info btn-xs">Match</button>
@@ -1203,5 +1026,7 @@ $activeAccountingLabel = $accountingTabLabels[$active_tab] ?? 'Accounting';
 <?php elseif (in_array($active_tab, ['account_groups', 'accounting_settings', 'renewal_alerts', 'journal_types'], true)): ?>
     <?= view('accounting/_gl_configuration') ?>
 <?php endif; ?>
+    </div>
+</div>
 
 <?= view('partial/footer') ?>

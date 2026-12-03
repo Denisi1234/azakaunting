@@ -25,6 +25,14 @@ class Project_task extends Model
         'is_billable',
         'is_billed',
         'sale_id',
+        'title',
+        'stage',
+        'status',
+        'priority',
+        'deadline',
+        'tags',
+        'assignees',
+        'parent_task_id',
     ];
 
     public function get_info(int $taskId): object

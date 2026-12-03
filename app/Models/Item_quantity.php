@@ -74,9 +74,19 @@ class Item_quantity extends Model
      * item_quantities row if it doesn't yet exist. Negative resulting
      * quantity is allowed (no floor guard).
      */
-    public function changeQuantity(int $itemId, int $locationId, float $quantityChange): bool
+    public function changeQuantity(int $itemId, int $locationId, float $quantityChange, bool $requireAvailableStock = false): bool
     {
         $builder = $this->db->table('item_quantities');
+        if ($requireAvailableStock && $quantityChange < 0) {
+            $updated = $builder->where('item_id', $itemId)
+                ->where('location_id', $locationId)
+                ->where('quantity >=', -$quantityChange)
+                ->set('quantity', 'quantity + ' . $this->db->escape($quantityChange), false)
+                ->update();
+
+            return $updated && $this->db->affectedRows() === 1;
+        }
+
         $builder->set([
             'item_id'     => $itemId,
             'location_id' => $locationId,

@@ -196,20 +196,6 @@ class AddUniversalCore extends Migration
         $this->forge->addKey(['organization_id', 'event_name', 'status']);
         $this->forge->createTable('domain_events', true);
 
-        $now = date('Y-m-d H:i:s');
-        $this->db->table('organizations')->insert([
-            'organization_id' => 1,
-            'name'            => 'Default Organization',
-            'status'          => 'active',
-            'created_at'      => $now,
-        ]);
-        $this->db->table('legal_entities')->insert([
-            'legal_entity_id' => 1,
-            'organization_id' => 1,
-            'name'            => 'Head Office',
-            'entity_type'     => 'head_office',
-            'created_at'      => $now,
-        ]);
     }
 
     public function down(): void

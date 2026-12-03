@@ -9,8 +9,8 @@ use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
 
 /**
- * Rate limits login/migrate POST attempts by IP and submitted phone number to
- * mitigate brute-force/credential-stuffing. Backed by CodeIgniter's
+ * Rate limits authentication and registration POST attempts by IP and submitted
+ * phone number. Backed by CodeIgniter's
  * cache-based Throttler, so limits are per-server (not shared on file cache).
  *
  * Tunable via `throttle.capacity` (default 5; 0 disables) and
@@ -46,7 +46,7 @@ class Throttle implements FilterInterface
         $secret    = checkThrottleEncryption();
 
         $ipKey    = 'login-ip-' . hash_hmac('sha256', $request->getIPAddress(), $secret);
-        $rawPhone = $request->getPost('phone_number');
+        $rawPhone = $request->getPost('phone_number') ?? $request->getPost('admin_phone');
         $phone    = is_string($rawPhone) ? LoginPhone::normalize($rawPhone) : null;
         $phoneKey = $phone === null ? null : 'login-user-' . hash_hmac('sha256', $phone, $secret);
 
@@ -54,7 +54,7 @@ class Throttle implements FilterInterface
         $phoneOk = $phoneKey === null || $throttler->check($phoneKey, $capacity, $seconds);
 
         if (! $ipOk || ! $phoneOk) {
-            log_message('warning', 'Login throttled for IP {ip}', [
+            log_message('warning', 'Authentication or registration throttled for IP {ip}', [
                 'ip' => $request->getIPAddress(),
             ]);
 

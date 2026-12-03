@@ -130,7 +130,7 @@ class Reports extends Secure_Controller
     /**
      * Summary Sales Report.
      */
-    public function summary_sales(string $start_date, string $end_date, string $sale_type, string $location_id = 'all'): string|ResponseInterface
+    public function summary_sales(string $start_date, string $end_date, string $sale_type, string $location_id = 'all'): ResponseInterface|string
     {   // TODO: Duplicated code
         $this->clearCache();
 
@@ -160,49 +160,49 @@ class Reports extends Secure_Controller
         }
 
         $data = [
-            'title'        => lang('Reports.sales_summary_report'),
-            'subtitle'     => $this->_get_subtitle_report(['start_date' => $start_date, 'end_date' => $end_date]),
-            'headers'      => $this->summary_sales->getDataColumns(),
-            'data'         => $tabular_data,
-            'summary_data' => $summary,
+            'title'         => lang('Reports.sales_summary_report'),
+            'subtitle'      => $this->_get_subtitle_report(['start_date' => $start_date, 'end_date' => $end_date]),
+            'headers'       => $this->summary_sales->getDataColumns(),
+            'data'          => $tabular_data,
+            'summary_data'  => $summary,
             'report_export' => true,
         ];
 
         $format = $this->request->getGet('export');
         if ($this->request->getGet('compare') === 'previous') {
-            $withTime = ! empty($this->config['date_or_time_format']);
+            $withTime   = ! empty($this->config['date_or_time_format']);
             $dateFormat = $withTime ? 'Y-m-d H:i:s' : 'Y-m-d';
-            $start = DateTimeImmutable::createFromFormat('!' . $dateFormat, rawurldecode($start_date));
-            $end = DateTimeImmutable::createFromFormat('!' . $dateFormat, rawurldecode($end_date));
+            $start      = DateTimeImmutable::createFromFormat('!' . $dateFormat, rawurldecode($start_date));
+            $end        = DateTimeImmutable::createFromFormat('!' . $dateFormat, rawurldecode($end_date));
             if ($start !== false && $end !== false && $end >= $start) {
-                $duration = $end->getTimestamp() - $start->getTimestamp() + ($withTime ? 1 : 86400);
-                $previous = $inputs;
-                $previous['start_date'] = $start->setTimestamp($start->getTimestamp() - $duration)->format($dateFormat);
-                $previous['end_date'] = $end->setTimestamp($end->getTimestamp() - $duration)->format($dateFormat);
-                $data['comparison'] = $this->summary_sales->getSummaryData($previous);
+                $duration                 = $end->getTimestamp() - $start->getTimestamp() + ($withTime ? 1 : 86400);
+                $previous                 = $inputs;
+                $previous['start_date']   = $start->setTimestamp($start->getTimestamp() - $duration)->format($dateFormat);
+                $previous['end_date']     = $end->setTimestamp($end->getTimestamp() - $duration)->format($dateFormat);
+                $data['comparison']       = $this->summary_sales->getSummaryData($previous);
                 $data['comparisonPeriod'] = $this->_get_subtitle_report($previous);
             }
         }
         if (in_array($format, ['print', 'pdf'], true)) {
-            $locations = $this->stock_location->get_allowed_locations('reports');
+            $locations              = $this->stock_location->get_allowed_locations('reports');
             $data['report_filters'] = [
-                'Location' => $location_id === 'all' ? 'All permitted locations' : ($locations[$location_id] ?? $location_id),
+                'Location'  => $location_id === 'all' ? 'All permitted locations' : ($locations[$location_id] ?? $location_id),
                 'Sale type' => $sale_type,
-                'Currency' => $this->config['currency_code'] ?? '',
+                'Currency'  => $this->config['currency_code'] ?? '',
             ];
-            $data['company'] = $this->config['company'] ?? '';
+            $data['company']     = $this->config['company'] ?? '';
             $data['companyLogo'] = '';
-            $logo = FCPATH . 'uploads/' . basename((string) ($this->config['company_logo'] ?? ''));
+            $logo                = FCPATH . 'uploads/' . basename((string) ($this->config['company_logo'] ?? ''));
             if (is_file($logo) && is_readable($logo)) {
-                $mime = mime_content_type($logo);
+                $mime     = mime_content_type($logo);
                 $contents = file_get_contents($logo);
                 if ($contents !== false && in_array($mime, ['image/png', 'image/jpeg', 'image/gif'], true)) {
                     $data['companyLogo'] = 'data:' . $mime . ';base64,' . base64_encode($contents);
                 }
             }
             $data['showFinancialColumns'] = $this->request->getGet('financial') === '1';
-            $data['showPrintButton'] = $format === 'print';
-            $html = view('reports/print_summary', $data);
+            $data['showPrintButton']      = $format === 'print';
+            $html                         = view('reports/print_summary', $data);
             if ($format === 'print') {
                 return $html;
             }

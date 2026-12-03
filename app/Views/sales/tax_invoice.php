@@ -1,5 +1,6 @@
 <?php
 
+use App\Libraries\AzaIcons;
 use App\Libraries\EnterpriseDocumentBuilder;
 
 /**
@@ -9,16 +10,13 @@ use App\Libraries\EnterpriseDocumentBuilder;
  * @var string $company_info
  * @var string $invoice_number
  * @var string $transaction_date
- * @var float  $total
  * @var bool   $include_hsn
  * @var string $discount
  * @var array  $cart
  * @var float  $subtotal
  * @var array  $taxes
+ * @var float  $total
  * @var array  $payments
- * @var string $amount_change
- * @var string $barcode
- * @var int    $sale_id
  * @var array  $config
  */
 ?>
@@ -33,71 +31,90 @@ if (isset($error_message)) {
     return;
 }
 
+if (session('success_message')) {
+    echo '<div class="alert alert-dismissible alert-success print_hide">' . esc(session('success_message')) . '</div>';
+}
+if (session('error_message')) {
+    echo '<div class="alert alert-dismissible alert-danger print_hide">' . esc(session('error_message')) . '</div>';
+}
+
 $doc = EnterpriseDocumentBuilder::fromSale('tax_invoice', get_defined_vars(), $config ?? null);
 
-$amountPaid = 0.0;
+$taxPaidTotal = 0.0;
 
 foreach ($payments ?? [] as $payment) {
-    if (is_array($payment)) {
-        $paymentType = strtolower(trim((string) ($payment['payment_type'] ?? '')));
-        if (str_contains($paymentType, 'due') || (int) ($payment['cash_adjustment'] ?? 0) !== 0) {
-            continue;
-        }
-        $amountPaid += (float) ($payment['payment_amount'] ?? 0) - (float) ($payment['cash_refund'] ?? 0);
+    $ptype = strtolower(trim((string) ($payment['payment_type'] ?? '')));
+    if (str_contains($ptype, 'due')) {
+        continue;
     }
+    $taxPaidTotal += (float) ($payment['payment_amount'] ?? 0) - (float) ($payment['cash_refund'] ?? 0);
 }
-$balanceDue   = max(0.0, round((float) ($total ?? 0) - max(0.0, $amountPaid), 2));
-$flashSuccess = session()->getFlashdata('success');
-$flashError   = session()->getFlashdata('error');
+$taxBalanceDue = max(0.0, (float) ($total ?? 0) - $taxPaidTotal);
 
 ob_start();
 ?>
-<?php if ($balanceDue > 0.01): ?>
-    <button type="button" class="btn btn-success btn-sm" data-toggle="modal" data-target="#recordInvoicePaymentModal" id="record_invoice_payment_button">
-        <span class="glyphicon glyphicon-usd"></span> Record Payment
+<?php if ($taxBalanceDue > 0.005): ?>
+    <button type="button" class="btn btn-primary btn-sm" id="record_tax_payment_btn" data-toggle="modal" data-target="#tax_invoice_payment_modal">
+        <?= AzaIcons::ui('credit-card', 14) ?> Register Payment
     </button>
 <?php endif; ?>
-<?= anchor("sales/delivery_note/{$sale_id_num}", '<span class="glyphicon glyphicon-file"></span> ' . lang('Sales.delivery_note'), ['class' => 'btn btn-default btn-sm', 'id' => 'show_delivery_note_button']) ?>
-<?= anchor("sales/pdf/{$sale_id_num}/tax_invoice", '<span class="glyphicon glyphicon-download-alt"></span> PDF', ['class' => 'btn btn-default btn-sm', 'id' => 'download_tax_invoice_pdf_button', 'target' => '_blank']) ?>
+<a href="<?= site_url("sales/pdf/{$sale_id_num}/tax_invoice") ?>" target="_blank" class="btn btn-default btn-sm" id="download_tax_invoice_pdf_button">
+    <?= AzaIcons::ui('download', 14) ?> PDF
+</a>
 <?php if (! empty($customer_email)): ?>
-    <button type="button" class="btn btn-info btn-sm" id="show_email_button"><span class="glyphicon glyphicon-envelope"></span> <?= lang('Sales.send_invoice') ?></button>
+    <button type="button" class="btn btn-default btn-sm" id="show_email_button">
+        <?= AzaIcons::ui('mail', 14) ?> <?= lang('Sales.send_invoice') ?>
+    </button>
 <?php endif; ?>
-<?= anchor('sales', '<span class="glyphicon glyphicon-shopping-cart"></span> ' . lang('Sales.register'), ['class' => 'btn btn-default btn-sm', 'id' => 'show_sales_button']) ?>
-<?= anchor('sales/manage', '<span class="glyphicon glyphicon-list-alt"></span> ' . lang('Sales.takings'), ['class' => 'btn btn-default btn-sm', 'id' => 'show_takings_button']) ?>
+<a href="<?= site_url("sales/delivery_note/{$sale_id_num}") ?>" class="btn btn-default btn-sm" id="show_delivery_note_button">
+    <?= AzaIcons::ui('truck', 14) ?> Delivery Note
+</a>
 <?php
 $actionsHtml = ob_get_clean();
-?>
 
-<?php if (! empty($flashSuccess)): ?>
-    <div class="alert alert-success alert-dismissible print_hide">
-        <button type="button" class="close" data-dismiss="alert">&times;</button>
-        <?= esc($flashSuccess) ?>
-    </div>
+ob_start();
+?>
+<?php if ($taxBalanceDue > 0.005): ?>
+    <button type="button" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#tax_invoice_payment_modal">
+        <?= AzaIcons::ui('credit-card', 14) ?> Register Payment
+    </button>
 <?php endif; ?>
-<?php if (! empty($flashError)): ?>
-    <div class="alert alert-danger alert-dismissible print_hide">
-        <button type="button" class="close" data-dismiss="alert">&times;</button>
-        <?= esc($flashError) ?>
-    </div>
+<?php if (! empty($customer_email)): ?>
+    <button type="button" class="btn btn-default btn-sm" onclick="document.getElementById('show_email_button').click();">
+        <?= AzaIcons::ui('mail', 14) ?> <?= lang('Sales.send_invoice') ?>
+    </button>
 <?php endif; ?>
+<a href="<?= site_url("sales/delivery_note/{$sale_id_num}") ?>" class="btn btn-default btn-sm">
+    <?= AzaIcons::ui('truck', 14) ?> Delivery Note
+</a>
+<a href="<?= site_url("sales/order/{$sale_id_num}") ?>" class="btn btn-default btn-sm">
+    <?= AzaIcons::ui('edit', 14) ?> Open Order
+</a>
+<?php
+$sidebarActionsHtml = ob_get_clean();
+?>
 
 <?= view('partial/print_receipt', ['print_after_sale' => $print_after_sale ?? false, 'selected_printer' => 'invoice_printer']) ?>
 <?= view('partial/doc_templates/bootstrap_document', [
-    'doc'            => $doc,
-    'actionsHtml'    => $actionsHtml,
-    'tableId'        => 'tax_invoice_items_table',
-    'exportFileName' => $doc['number'] ?: 'tax_invoice',
-    'usePrintDoc'    => true,
+    'doc'                => $doc,
+    'actionsHtml'        => $actionsHtml,
+    'sidebarActionsHtml' => $sidebarActionsHtml,
+    'pdfUrl'             => site_url("sales/pdf/{$sale_id_num}/tax_invoice"),
+    'backUrl'            => site_url('accounting/invoices'),
+    'backLabel'          => 'Invoices',
+    'tableId'            => 'tax_invoice_items_table',
+    'exportFileName'     => $doc['number'] ?: 'tax_invoice',
+    'usePrintDoc'        => true,
 ]) ?>
 
-<?php if ($balanceDue > 0.01): ?>
-    <div class="modal fade print_hide" id="recordInvoicePaymentModal" tabindex="-1" role="dialog">
-        <div class="modal-dialog" role="document">
+<?php if ($taxBalanceDue > 0.005): ?>
+    <div class="modal fade print_hide" id="tax_invoice_payment_modal" tabindex="-1" role="dialog" aria-labelledby="taxInvoicePaymentModalLabel">
+        <div class="modal-dialog modal-sm" role="document">
             <div class="modal-content">
-                <?= form_open('sales/recordInvoicePayment/' . $sale_id_num) ?>
+                <?= form_open("sales/recordInvoicePayment/{$sale_id_num}", ['id' => 'tax_invoice_payment_form']) ?>
                     <div class="modal-header">
-                        <button type="button" class="close" data-dismiss="modal">&times;</button>
-                        <h4 class="modal-title">Record Invoice Payment</h4>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                        <h4 class="modal-title" id="taxInvoicePaymentModalLabel">Register Payment</h4>
                     </div>
                     <div class="modal-body">
                         <div class="form-group">
@@ -112,8 +129,8 @@ $actionsHtml = ob_get_clean();
                             </select>
                         </div>
                         <div class="form-group">
-                            <label for="tax_invoice_payment_amount">Amount (Balance Due: <?= esc(to_currency($balanceDue)) ?>)</label>
-                            <input type="number" name="payment_amount" id="tax_invoice_payment_amount" class="form-control input-sm" step="0.01" min="0.01" max="<?= esc(number_format($balanceDue, 2, '.', '')) ?>" value="<?= esc(number_format($balanceDue, 2, '.', '')) ?>" required>
+                            <label for="tax_invoice_payment_amount">Amount (Balance Due: <?= esc(to_currency($taxBalanceDue)) ?>)</label>
+                            <input type="number" name="payment_amount" id="tax_invoice_payment_amount" class="form-control input-sm" step="0.01" min="0.01" max="<?= esc(number_format($taxBalanceDue, 2, '.', '')) ?>" value="<?= esc(number_format($taxBalanceDue, 2, '.', '')) ?>" required>
                         </div>
                         <div class="form-group">
                             <label for="tax_invoice_payment_date">Payment Date</label>
@@ -126,7 +143,7 @@ $actionsHtml = ob_get_clean();
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-default btn-sm" data-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-success btn-sm">Save Payment</button>
+                        <button type="submit" class="btn btn-primary btn-sm">Save Payment</button>
                     </div>
                 <?= form_close() ?>
             </div>

@@ -1,28 +1,49 @@
 <?php
+
+use App\Libraries\AzaIcons;
+
 /** @var array $transfers */
 ?>
 
 <?= view('partial/header') ?>
 
-<div class="container-fluid">
-    <div class="row">
-        <div class="col-xs-12">
-            <h3><?= lang('Receivings.stock_transfers') ?></h3>
-            <p><a class="btn btn-default btn-sm" href="<?= site_url('receivings') ?>"><?= lang('Receivings.receiving') ?></a></p>
+<div class="aza-inv-shell aza-fullbleed">
+    <div class="aza-inv-cp print_hide">
+        <div class="aza-inv-cp-left">
+            <a href="<?= site_url('items/overview') ?>" class="btn btn-default btn-sm">
+                <?= AzaIcons::ui('arrow-left', 14) ?> Overview
+            </a>
+            <div class="aza-inv-breadcrumb aza-inv-d-only">
+                <span class="aza-inv-breadcrumb-parent">Operations</span>
+                <span class="aza-inv-breadcrumb-curr"><?= esc(lang('Receivings.stock_transfers')) ?></span>
+            </div>
+        </div>
+        <div class="aza-inv-cp-right">
+            <a class="btn btn-primary btn-sm" href="<?= site_url('receivings') ?>">
+                <?= AzaIcons::ui('truck', 14) ?> <?= esc(lang('Receivings.receiving')) ?>
+            </a>
+        </div>
+    </div>
+
+    <div class="aza-inv-canvas">
+        <div class="aza-inv-container">
             <?php if (! empty($error)) { ?><div class="alert alert-danger"><?= esc($error) ?></div><?php } ?>
             <?php if (! empty($success)) { ?><div class="alert alert-success"><?= esc($success) ?></div><?php } ?>
             <?php if ($transfers === []) { ?>
-                <div class="alert alert-info"><?= lang('Receivings.transfer_empty') ?></div>
+                <div class="aza-inv-sheet">
+                    <p class="text-muted text-center" style="margin: 16px 0;"><?= esc(lang('Receivings.transfer_empty')) ?></p>
+                </div>
             <?php } ?>
             <?php foreach ($transfers as $transfer) { ?>
-                <section class="panel panel-default">
-                    <div class="panel-heading">
-                        <strong><?= esc($transfer['transfer_number']) ?></strong>
-                        <span class="label label-info pull-right"><?= esc(lang('Receivings.transfer_status_' . $transfer['status'])) ?></span>
+                <section class="aza-inv-sheet" style="margin-bottom: 16px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px;">
+                        <div>
+                            <div class="aza-inv-overline"><?= esc($transfer['source_name']) ?> &rarr; <?= esc($transfer['destination_name']) ?></div>
+                            <h2 class="aza-inv-h1" style="margin: 0; font-size: 18px;"><?= esc($transfer['transfer_number']) ?></h2>
+                        </div>
+                        <span class="aza-badge aza-badge-info"><?= esc(lang('Receivings.transfer_status_' . $transfer['status'])) ?></span>
                     </div>
-                    <div class="panel-body">
-                        <p><?= esc($transfer['source_name']) ?> &rarr; <?= esc($transfer['destination_name']) ?></p>
-                        <p><?= esc(lang('Receivings.transfer_requested_by')) ?>: <?= esc($transfer['creator_first_name'] . ' ' . $transfer['creator_last_name']) ?> · <?= esc($transfer['created_at']) ?></p>
+                    <p class="small text-muted" style="margin-bottom: 10px;"><?= esc(lang('Receivings.transfer_requested_by')) ?>: <?= esc($transfer['creator_first_name'] . ' ' . $transfer['creator_last_name']) ?> &middot; <?= esc($transfer['created_at']) ?></p>
                         <?php if (! empty($transfer['approved_by'])) { ?><p><?= lang('Receivings.transfer_approve') ?>: <?= esc($transfer['approver_first_name'] . ' ' . $transfer['approver_last_name']) ?> · <?= esc($transfer['approved_at']) ?></p><?php } ?>
                         <?php if (! empty($transfer['dispatched_by'])) { ?><p><?= lang('Receivings.transfer_dispatch') ?>: <?= esc($transfer['dispatcher_first_name'] . ' ' . $transfer['dispatcher_last_name']) ?> · <?= esc($transfer['dispatched_at']) ?></p><?php } ?>
                         <?php if (! empty($transfer['received_by'])) { ?><p><?= lang('Receivings.transfer_receive') ?>: <?= esc($transfer['receiver_first_name'] . ' ' . $transfer['receiver_last_name']) ?> · <?= esc($transfer['received_at']) ?></p><?php } ?>
@@ -67,7 +88,6 @@
                         </div>
                         <?php if (! empty($transfer['discrepancy_note'])) { ?><p class="text-warning"><?= lang('Receivings.transfer_discrepancy') ?>: <?= esc($transfer['discrepancy_note']) ?></p><?php } ?>
                         <?php if (! empty($transfer['cancellation_reason'])) { ?><p class="text-warning"><?= lang('Receivings.transfer_cancel_reason') ?>: <?= esc($transfer['cancellation_reason']) ?></p><?php } ?>
-                    </div>
                 </section>
             <?php } ?>
         </div>

@@ -65,17 +65,22 @@ use App\Libraries\BrandLogo;
                             </div>
 
                             <div class="form-floating mt-2 mb-3">
-                                <input class="form-control" id="input-password" name="admin_password" type="password" autocomplete="new-password" minlength="8" placeholder="Password" required>
+                                <input class="form-control pe-5" id="input-password" name="admin_password" type="password" autocomplete="new-password" minlength="8" placeholder="Password" required>
                                 <label for="input-password">Password (min 8 chars)</label>
+                                <button type="button" class="btn btn-sm btn-link position-absolute top-50 end-0 translate-middle-y me-1" aria-controls="input-password" aria-label="Show password" data-password-toggle hidden>Show</button>
                             </div>
 
                             <div class="form-floating mb-3">
-                                <input class="form-control" id="input-password-confirm" name="admin_password_confirm" type="password" autocomplete="new-password" minlength="8" placeholder="Confirm password" required>
+                                <input class="form-control pe-5" id="input-password-confirm" name="admin_password_confirm" type="password" autocomplete="new-password" minlength="8" placeholder="Confirm password" required>
                                 <label for="input-password-confirm">Confirm password</label>
+                                <button type="button" class="btn btn-sm btn-link position-absolute top-50 end-0 translate-middle-y me-1" aria-controls="input-password-confirm" aria-label="Show confirmation password" data-password-toggle hidden>Show</button>
                             </div>
 
                             <div class="d-grid">
-                                <button class="btn btn-lg btn-primary" type="submit">Create Account</button>
+                                <button class="btn btn-lg btn-primary" type="submit">
+                                    <span data-register-label>Create Account</span>
+                                    <span data-register-loading role="status" hidden>Creating account…</span>
+                                </button>
                             </div>
                         </form>
 
@@ -87,6 +92,41 @@ use App\Libraries\BrandLogo;
             </section>
         </div>
     </main>
+    <script>
+        const registrationForm = document.getElementById('register-form');
+        if (registrationForm) {
+            const submitButton = registrationForm.querySelector('button[type="submit"]');
+            const label = submitButton.querySelector('[data-register-label]');
+            const loading = submitButton.querySelector('[data-register-loading]');
+            const setSubmitting = submitting => {
+                submitButton.disabled = submitting;
+                label.hidden = submitting;
+                loading.hidden = !submitting;
+            };
+
+            registrationForm.addEventListener('submit', event => {
+                if (submitButton.disabled) {
+                    event.preventDefault();
+                    return;
+                }
+                setSubmitting(true);
+            });
+            window.addEventListener('pageshow', () => setSubmitting(false));
+        }
+
+        document.querySelectorAll('[data-password-toggle]').forEach(button => {
+            const input = document.getElementById(button.getAttribute('aria-controls'));
+            const showLabel = button.getAttribute('aria-label');
+
+            button.addEventListener('click', () => {
+                const reveal = input.type === 'password';
+                input.type = reveal ? 'text' : 'password';
+                button.textContent = reveal ? 'Hide' : 'Show';
+                button.setAttribute('aria-label', reveal ? showLabel.replace(/^Show/, 'Hide') : showLabel);
+            });
+            button.hidden = false;
+        });
+    </script>
 </body>
 
 </html>

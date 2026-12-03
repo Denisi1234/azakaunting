@@ -2,6 +2,8 @@
 
 return [
     'company_code'                  => '',
+    'create_account'                => '',
+    'forgot_password'               => '',
     'gcaptcha'                      => 'Nejsem robot.',
     'go'                            => 'Přihlásit',
     'initialization_message'        => '',
@@ -31,4 +33,5 @@ return [
     'too_many_attempts'             => 'Příliš mnoho pokusů. Počkejte chvíli a zkuste to znovu.',
     'username'                      => 'Uživatelské jméno',
     'welcome'                       => '',
+    'welcome_subtitle'              => '',
 ];

@@ -2,6 +2,8 @@
 
 return [
     'company_code'                  => '',
+    'create_account'                => '',
+    'forgot_password'               => '',
     'gcaptcha'                      => 'Ja nisam robot.',
     'go'                            => 'Idi',
     'initialization_message'        => '',
@@ -31,4 +33,5 @@ return [
     'too_many_attempts'             => 'Previše pokušaja. Molimo pričekajte trenutak i pokušajte ponovo.',
     'username'                      => 'Korisničko ime',
     'welcome'                       => 'Dobrodošli u {0}!',
+    'welcome_subtitle'              => '',
 ];

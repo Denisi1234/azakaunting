@@ -154,3 +154,28 @@ footer a:not(:hover) {
         min-height: 86px;
     }
 }
+
+/* Password visibility toggle */
+.password-toggle {
+    cursor: pointer;
+    line-height: 1;
+}
+
+/* Submit button loading spinner */
+.btn-loading {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.btn-loading svg {
+    animation: btn-spin 1s linear infinite;
+}
+@keyframes btn-spin {
+    to { transform: rotate(360deg); }
+}
+.btn:disabled .btn-loading {
+    display: inline-flex;
+}
+.btn:disabled .btn-label {
+    display: none;
+}

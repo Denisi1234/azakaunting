@@ -1,5 +1,6 @@
 <?php
 
+use App\Libraries\AzaIcons;
 use App\Libraries\EnterpriseDocumentBuilder;
 
 /**
@@ -35,21 +36,46 @@ $doc = EnterpriseDocumentBuilder::fromSale('delivery_note', get_defined_vars(), 
 
 ob_start();
 ?>
-<?= anchor("sales/pdf/{$sale_id_num}/delivery_note", '<span class="glyphicon glyphicon-download-alt"></span> PDF', ['class' => 'btn btn-default btn-sm', 'id' => 'download_delivery_note_pdf_button', 'target' => '_blank']) ?>
+<a href="<?= site_url("sales/pdf/{$sale_id_num}/delivery_note") ?>" target="_blank" class="btn btn-default btn-sm" id="download_delivery_note_pdf_button">
+    <?= AzaIcons::ui('download', 14) ?> PDF
+</a>
 <?php if (! empty($customer_email)): ?>
-    <button type="button" class="btn btn-info btn-sm" id="show_email_button"><span class="glyphicon glyphicon-envelope"></span> <?= lang('Sales.send_invoice') ?></button>
+    <button type="button" class="btn btn-default btn-sm" id="show_email_button">
+        <?= AzaIcons::ui('mail', 14) ?> <?= lang('Sales.send_invoice') ?>
+    </button>
 <?php endif; ?>
-<?= anchor('sales', '<span class="glyphicon glyphicon-shopping-cart"></span> ' . lang('Sales.register'), ['class' => 'btn btn-default btn-sm', 'id' => 'show_sales_button']) ?>
-<?= anchor('sales/manage', '<span class="glyphicon glyphicon-list-alt"></span> ' . lang('Sales.takings'), ['class' => 'btn btn-default btn-sm', 'id' => 'show_takings_button']) ?>
+<a href="<?= site_url("sales/order/{$sale_id_num}") ?>" class="btn btn-default btn-sm">
+    <?= AzaIcons::ui('edit', 14) ?> Open Order
+</a>
 <?php
 $actionsHtml = ob_get_clean();
+
+ob_start();
+?>
+<?php if (! empty($customer_email)): ?>
+    <button type="button" class="btn btn-default btn-sm" onclick="document.getElementById('show_email_button').click();">
+        <?= AzaIcons::ui('mail', 14) ?> <?= lang('Sales.send_invoice') ?>
+    </button>
+<?php endif; ?>
+<a href="<?= site_url("sales/invoice/{$sale_id_num}") ?>" class="btn btn-default btn-sm">
+    <?= AzaIcons::ui('file-text', 14) ?> View Invoice
+</a>
+<a href="<?= site_url('sales_terminal') ?>" class="btn btn-default btn-sm" id="show_sales_button">
+    <?= AzaIcons::ui('store', 14) ?> Sales Terminal
+</a>
+<?php
+$sidebarActionsHtml = ob_get_clean();
 ?>
 
 <?= view('partial/doc_templates/bootstrap_document', [
-    'doc'            => $doc,
-    'actionsHtml'    => $actionsHtml,
-    'tableId'        => 'sales_delivery_note_items_table',
-    'exportFileName' => $doc['number'] ?: 'delivery_note',
+    'doc'                => $doc,
+    'actionsHtml'        => $actionsHtml,
+    'sidebarActionsHtml' => $sidebarActionsHtml,
+    'pdfUrl'             => site_url("sales/pdf/{$sale_id_num}/delivery_note"),
+    'backUrl'            => site_url('sales/orders'),
+    'backLabel'          => 'Orders',
+    'tableId'            => 'sales_delivery_note_items_table',
+    'exportFileName'     => $doc['number'] ?: 'delivery_note',
 ]) ?>
 
 <?php if (! empty($customer_email)): ?>

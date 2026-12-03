@@ -2,6 +2,8 @@
 
 return [
     'company_code'                  => '',
+    'create_account'                => '',
+    'forgot_password'               => '',
     'gcaptcha'                      => 'Tôi không phải là robot.',
     'go'                            => 'Đăng nhập',
     'initialization_message'        => '',
@@ -31,4 +33,5 @@ return [
     'too_many_attempts'             => 'Quá nhiều lần thử. Vui lòng đợi một chút và thử lại.',
     'username'                      => 'Tài khoản',
     'welcome'                       => 'Chào mừng đến với {0}!',
+    'welcome_subtitle'              => '',
 ];

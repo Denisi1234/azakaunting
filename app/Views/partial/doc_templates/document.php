@@ -1,183 +1,371 @@
 <?php
 
-use App\Libraries\DocumentTemplateHelper;
 use App\Libraries\DocumentLogo;
+use App\Libraries\DocumentTemplateHelper;
 use Config\OSPOS;
 
-$settings = config(OSPOS::class)->settings ?? [];
-$family = $documentFamily ?? DocumentTemplateHelper::getSelectedFamily();
-$title = (string) ($doc['title'] ?? 'Document');
-$logo = ! empty($isPdf) && ! empty($doc['logo_data_uri']) ? $doc['logo_data_uri'] : ($doc['logo_url'] ?? '');
-$stamp = '';
-foreach (['company_logo' => &$logo, 'company_stamp' => &$stamp] as $key => &$image) {
-    if ($image !== '' || empty($settings[$key])) {
+$docCfg     = DocumentTemplateHelper::getDocumentConfig($docLayoutOverrides ?? []);
+$family     = $documentFamily ?? $docCfg['family'];
+$tableStyle = $documentTableStyle ?? $docCfg['table_style'];
+$odooLayout = DocumentTemplateHelper::families()[$family]['odoo_key'] ?? $docCfg['odoo_layout'];
+
+$settings = is_object(config(OSPOS::class)) ? config(OSPOS::class)->settings : [];
+$logo     = ! empty($isPdf) && ! empty($doc['logo_data_uri']) ? (string) $doc['logo_data_uri'] : trim((string) ($doc['logo_url'] ?? ''));
+$stamp    = ! empty($isPdf) && ! empty($doc['stamp_data_uri']) ? (string) $doc['stamp_data_uri'] : trim((string) ($doc['stamp_url'] ?? ''));
+
+foreach (['company_logo' => &$logo, 'company_stamp' => &$stamp] as $cfgKey => &$imageRef) {
+    if ($imageRef !== '' || empty($settings[$cfgKey])) {
         continue;
     }
-
-    $filename = basename((string) $settings[$key]);
-    $path = FCPATH . 'uploads/' . $filename;
+    $filename = basename((string) $settings[$cfgKey]);
+    $path     = FCPATH . 'uploads/' . $filename;
     if (! empty($isPdf) && is_readable($path)) {
         $mime = mime_content_type($path);
         if (is_string($mime) && str_starts_with($mime, 'image/')) {
-            $image = 'data:' . $mime . ';base64,' . base64_encode((string) file_get_contents($path));
+            $imageRef = 'data:' . $mime . ';base64,' . base64_encode((string) file_get_contents($path));
         }
     } elseif (empty($isPdf)) {
-        $image = base_url('uploads/' . rawurlencode($filename));
+        $imageRef = base_url('uploads/' . rawurlencode($filename));
     }
 }
-unset($image);
+unset($imageRef);
 
-if (! empty($settings['company_logo'])) {
-    $logoPath = FCPATH . 'uploads/' . basename((string) $settings['company_logo']);
+if (! empty($settings['company_logo']) && class_exists(DocumentLogo::class)) {
+    $logoPath       = FCPATH . 'uploads/' . basename((string) $settings['company_logo']);
     $companyLogoUrl = base_url('uploads/' . rawurlencode(basename((string) $settings['company_logo'])));
     if (empty($doc['logo_url']) || $doc['logo_url'] === $companyLogoUrl || $doc['logo_url'] === base_url('uploads/' . $settings['company_logo'])) {
         $logo = DocumentLogo::transparentSource($logoPath) ?? $logo;
     }
 }
-
-$metaRows = $doc['meta_rows'] ?? [
-    ['label' => $doc['number_label'] ?? 'Reference', 'value' => $doc['number'] ?? ''],
-    ['label' => 'Date', 'value' => $doc['date'] ?? ''],
-];
-if (empty($doc['meta_rows']) && ! empty($doc['valid_until'])) {
-    $metaRows[] = ['label' => $doc['due_label'] ?? 'Valid Until', 'value' => $doc['valid_until']];
+if ($logo === '' && ! empty($doc['logo_data_uri'])) {
+    $logo = (string) $doc['logo_data_uri'];
 }
-$companyLines = array_filter([
-    $doc['company_address'] ?? $settings['address'] ?? '',
-    $doc['company_phone'] ?? $settings['phone'] ?? '',
-    $doc['company_website'] ?? $settings['website'] ?? '',
-    ! empty($doc['company_tax_id']) ? 'TIN: ' . $doc['company_tax_id'] : '',
+
+$isPreview  = ! empty($isTemplatePreview);
+$isDelivery = ! empty($doc['qty_columns']) && $doc['qty_columns'] === 'delivery';
+
+$primaryColor   = (string) ($docLayoutOverrides['primary_color'] ?? $docCfg['primary_color']);
+$secondaryColor = (string) ($docLayoutOverrides['secondary_color'] ?? $docCfg['secondary_color']);
+$resolvedHeader = $headerArtwork ?? DocumentTemplateHelper::headerArtwork($family, $primaryColor, $secondaryColor);
+$resolvedFooter = $footerArtwork ?? DocumentTemplateHelper::footerArtwork($family, $primaryColor, $secondaryColor);
+
+$companyName    = trim((string) ($doc['company_name'] ?? ($settings['company'] ?? 'Company')));
+$companyAddress = trim((string) ($doc['company_address'] ?? ($doc['company_info'] ?? '')));
+$tagline        = trim((string) ($doc['tagline'] ?? $docCfg['tagline'] ?? ''));
+$tin            = trim((string) ($doc['company_tax_id'] ?? ($settings['tax_id'] ?? '')));
+$companyPhone   = trim((string) ($doc['company_phone'] ?? ($settings['phone'] ?? '')));
+$companyEmail   = trim((string) ($doc['company_email'] ?? ($settings['email'] ?? '')));
+$companyWebsite = trim((string) ($doc['company_website'] ?? ($settings['website'] ?? '')));
+$companyReg     = trim((string) ($doc['company_reg_no'] ?? ($settings['account_number'] ?? '')));
+
+$tinDisplay   = $tin !== '' ? (str_starts_with(strtoupper($tin), 'TIN') ? $tin : ('TIN: ' . $tin)) : '';
+$footerCustom = trim((string) ($doc['footer'] ?? $docCfg['footer'] ?? ''));
+$footerParts  = array_filter([
+    $footerCustom !== '' ? $footerCustom : implode(' | ', array_filter([$companyPhone, $companyEmail, $companyWebsite])),
+    $tinDisplay,
+    $companyReg !== '' ? 'Reg: ' . $companyReg : '',
 ]);
-$showPrices = (bool) ($doc['show_prices'] ?? true);
-$showSku = (bool) ($doc['show_sku'] ?? false);
-$showDiscount = (bool) ($doc['show_discount'] ?? false);
-$showTax = (bool) ($doc['show_tax'] ?? false);
-$qtyColumns = (string) ($doc['qty_columns'] ?? 'single');
-$isDelivery = $qtyColumns === 'delivery' || ($doc['doc_kind'] ?? '') === 'delivery_note';
-$supplementLabels = ['bank_details' => 'Payment Details', 'terms' => 'Terms and Conditions', 'notes' => 'Notes', 'comments' => 'Comments'];
-$sectionId = empty($isTemplatePreview) && empty($isPdf) ? ($doc['html_id'] ?? 'page_wrap') : '';
-$companyName = $doc['company_name'] ?? $settings['company'] ?? '';
-$partyLabel = $doc['party_label'] ?? 'Customer';
-$partyInfo = (string) ($doc['party_info'] ?? '');
-$logoOnRight = in_array($family, ['lines', 'bubble', 'striped'], true);
-ob_start();
+$footerText = $footerParts !== [] ? implode(' | ', $footerParts) : $companyName;
+
+$partyLabel  = trim((string) ($doc['party_label'] ?? 'CUSTOMER'));
+$partyInfo   = trim((string) ($doc['party_info'] ?? ''));
+$docHeading  = trim((string) ($doc['document_heading'] ?? trim(($doc['title'] ?? 'Document') . ' ' . ($doc['number'] ?? ''))));
+$statusRaw   = strtoupper(trim((string) ($doc['status'] ?? '')));
+$ribbonClass = match ($statusRaw) {
+    'PAID', 'SETTLED'         => 'is-paid',
+    'PARTIALLY PAID'          => 'is-partial',
+    'DRAFT', 'OPEN QUOTATION' => 'is-draft',
+    default                   => '',
+};
+$showRibbon = ! empty($doc['show_ribbon']) && $ribbonClass !== '' && ! $isDelivery;
+
+$metaRows = $doc['meta_rows'] ?? array_filter([
+    ! empty($doc['date']) ? ['label' => (string) ($doc['date_label'] ?? 'Date'), 'value' => (string) $doc['date']] : null,
+    ! empty($doc['valid_until']) ? ['label' => (string) ($doc['due_label'] ?? 'Due Date'), 'value' => (string) $doc['valid_until']] : null,
+    ! empty($doc['source_doc']) ? ['label' => 'Source', 'value' => (string) $doc['source_doc']] : null,
+]);
+
+$paymentComm = trim((string) ($doc['payment_communication'] ?? ($doc['number'] ?? '')));
+$showQr      = ! empty($doc['show_qr']) || ! empty($docCfg['show_qr']);
+$qrImgSrc    = $showQr ? DocumentTemplateHelper::buildQrSvgDataUri($docHeading . '|' . ($doc['date'] ?? '') . '|' . ($doc['hero_value'] ?? '')) : '';
+
+$supplementLabels = [
+    'comments'        => 'Notes',
+    'amount_in_words' => 'Amount in Words',
+    'terms'           => 'Terms & Conditions',
+];
+
+$headerStyle = $resolvedHeader && empty($isPdf) ? ' style="background-image:url(\'' . esc($resolvedHeader, 'attr') . '\') !important;"' : '';
+$footerStyle = $resolvedFooter && empty($isPdf) ? ' style="background-image:url(\'' . esc($resolvedFooter, 'attr') . '\') !important;"' : '';
+$threeColumn = in_array($odooLayout, ['center', 'compact'], true);
+$logoRight   = in_array($odooLayout, ['bubble', 'lines'], true);
 ?>
-    <strong><?= esc($companyName) ?></strong>
-    <?php foreach ($companyLines as $line): ?>
-        <div><?= nl2br(esc((string) $line)) ?></div>
-    <?php endforeach; ?>
-<?php
-$companyDetails = ob_get_clean();
-ob_start();
-?>
-    <?php if ($logo !== ''): ?>
-        <img src="<?= esc($logo) ?>" alt="<?= esc($companyName, 'attr') ?>">
-    <?php else: ?>
-        <strong><?= esc($companyName) ?></strong>
+<article
+    <?= ! empty($doc['html_id']) ? 'id="' . esc($doc['html_id'], 'attr') . '" ' : '' ?>
+    class="aza-document <?= esc(DocumentTemplateHelper::documentClasses($family, $tableStyle), 'attr') ?> <?= $isPreview ? 'aza-document--preview' : '' ?> <?= $showRibbon ? 'aza-doc-has-ribbon' : '' ?>"
+    data-layout="<?= esc($odooLayout, 'attr') ?>"
+    data-table-style="<?= esc($tableStyle, 'attr') ?>"
+>
+    <?php if ($showRibbon): ?>
+        <div class="aza-doc-ribbon <?= esc($ribbonClass, 'attr') ?>"><?= esc($statusRaw === 'OPEN QUOTATION' ? 'DRAFT' : $statusRaw) ?></div>
     <?php endif; ?>
-<?php
-$brand = ob_get_clean();
-$docClass = DocumentTemplateHelper::layoutClass($family) . (! empty($isTemplatePreview) ? ' aza-document--preview' : '');
-?>
-<article class="<?= esc($docClass, 'attr') ?>"<?= $sectionId !== '' ? ' id="' . esc($sectionId, 'attr') . '"' : '' ?>>
-    <div class="report-letterhead">
-        <?php if (! empty($headerArtwork)): ?>
-            <img class="report-pdf-header-art" src="<?= esc($headerArtwork) ?>" alt="">
+
+    <header class="report-letterhead"<?= $headerStyle ?>>
+        <?php if (! empty($resolvedHeader) && ! empty($isPdf)): ?>
+            <img class="report-pdf-header-art" src="<?= esc($resolvedHeader, 'attr') ?>" alt="">
         <?php endif; ?>
-        <table class="report-identification">
-            <tr>
-                <?php if ($family === 'center'): ?>
-                    <td class="report-company"><?= $companyDetails ?></td>
-                    <td class="report-logo"><?= $brand ?></td>
-                    <td class="report-recipient"><strong><?= esc($partyLabel) ?></strong><br><?= nl2br(esc($partyInfo)) ?></td>
-                <?php elseif ($logoOnRight): ?>
-                    <td class="report-company"><?= $companyDetails ?></td>
-                    <td class="report-logo"><?= $brand ?></td>
-                <?php else: ?>
-                    <?php if ($logo !== '' || in_array($family, ['dual', 'minimal_monochrome'], true)): ?>
-                        <td class="report-logo"><?= $brand ?></td>
-                    <?php endif; ?>
-                    <td class="report-company"><?= $companyDetails ?></td>
-                <?php endif; ?>
-            </tr>
-        </table>
-        <?php if ($family === 'corporate_letterhead'): ?>
-            <h1 class="report-folder-tab"><?= esc($title) ?></h1>
-        <?php elseif ($family === 'modern_business'): ?>
-            <h1 class="report-bold-title"><?= esc($title) ?></h1>
+
+        <?php if ($threeColumn): ?>
+            <table class="report-identification">
+                <tr>
+                    <td style="width:36%; text-align:left;">
+                        <div class="report-company-name"><?= esc($companyName) ?></div>
+                        <?php if ($tagline !== ''): ?>
+                            <div class="report-tagline"><?= esc($tagline) ?></div>
+                        <?php endif; ?>
+                        <div class="report-company-meta">
+                            <?= $companyAddress !== '' ? nl2br(esc($companyAddress)) : '' ?>
+                        </div>
+                    </td>
+                    <td style="width:28%; text-align:center;">
+                        <?php if ($logo !== ''): ?>
+                            <div class="report-logo" style="display:inline-block;">
+                                <img src="<?= esc($logo, 'attr') ?>" alt="<?= esc($companyName, 'attr') ?>">
+                            </div>
+                        <?php endif; ?>
+                    </td>
+                    <td style="width:36%; text-align:right;">
+                        <?php if ($partyInfo !== ''): ?>
+                            <div class="report-address-label"><?= esc($partyLabel) ?></div>
+                            <div><?= nl2br(esc($partyInfo)) ?></div>
+                        <?php endif; ?>
+                    </td>
+                </tr>
+            </table>
+        <?php elseif ($logoRight): ?>
+            <table class="report-identification">
+                <tr>
+                    <td style="width:58%; text-align:left;">
+                        <?php if ($odooLayout === 'lines'): ?>
+                            <div class="report-company-name"><?= esc($companyName) ?></div>
+                            <?php if ($tagline !== ''): ?>
+                                <div class="report-tagline"><?= esc($tagline) ?></div>
+                            <?php endif; ?>
+                            <div class="report-company-meta">
+                                <?= $companyAddress !== '' ? nl2br(esc($companyAddress)) : '' ?>
+                            </div>
+                        <?php else: ?>
+                            &nbsp;
+                        <?php endif; ?>
+                    </td>
+                    <td style="width:42%; text-align:right;">
+                        <?php if ($logo !== ''): ?>
+                            <div class="report-logo" style="display:inline-block; margin-bottom:4px;">
+                                <img src="<?= esc($logo, 'attr') ?>" alt="<?= esc($companyName, 'attr') ?>">
+                            </div>
+                        <?php endif; ?>
+                        <?php if ($odooLayout !== 'lines'): ?>
+                            <div class="report-company-name"><?= esc($companyName) ?></div>
+                            <?php if ($tagline !== ''): ?>
+                                <div class="report-tagline"><?= esc($tagline) ?></div>
+                            <?php endif; ?>
+                            <div class="report-company-meta">
+                                <?= $companyAddress !== '' ? nl2br(esc($companyAddress)) : '' ?>
+                            </div>
+                        <?php endif; ?>
+                    </td>
+                </tr>
+            </table>
+        <?php else: ?>
+            <table class="report-identification">
+                <tr>
+                    <td style="width:100%; text-align:left;">
+                        <table style="border-collapse:collapse;">
+                            <tr>
+                                <?php if ($logo !== ''): ?>
+                                    <td style="padding-right:14px; vertical-align:middle;">
+                                        <div class="report-logo"><img src="<?= esc($logo, 'attr') ?>" alt="<?= esc($companyName, 'attr') ?>"></div>
+                                    </td>
+                                <?php endif; ?>
+                                <td style="vertical-align:top;">
+                                    <div class="report-company-name"><?= esc($companyName) ?></div>
+                                    <?php if ($tagline !== ''): ?>
+                                        <div class="report-tagline"><?= esc($tagline) ?></div>
+                                    <?php endif; ?>
+                                    <div class="report-company-meta">
+                                        <?= $companyAddress !== '' ? nl2br(esc($companyAddress)) : '' ?>
+                                    </div>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
         <?php endif; ?>
-    </div>
+
+        <?php if ($odooLayout === 'light'): ?>
+            <div class="report-header-divider"></div>
+        <?php endif; ?>
+    </header>
 
     <div class="report-content">
-        <?php if ($family === 'bubble'): ?>
-            <h1 class="report-bubble-title"><?= esc($title) ?></h1>
-        <?php endif; ?>
-        <?php if ($family !== 'center' || ! empty($doc['secondary_lines'])): ?>
-        <table class="report-address">
-            <tr>
-                <?php if ($family !== 'center'): ?>
-                <td>
-                    <strong><?= esc($partyLabel) ?></strong>
-                    <div><?= nl2br(esc($partyInfo)) ?></div>
-                </td>
-                <?php endif; ?>
-                <?php if (! empty($doc['secondary_lines'])): ?>
-                    <td class="report-reference">
-                        <?php foreach ($doc['secondary_lines'] as $line): ?>
-                            <div><strong><?= esc($line['label']) ?></strong> <?= esc($line['value']) ?></div>
-                        <?php endforeach; ?>
+        <?php if (! $threeColumn && $partyInfo !== ''): ?>
+            <table class="report-address-row">
+                <tr>
+                    <td style="width:50%;">&nbsp;</td>
+                    <td style="width:50%; text-align:right;">
+                        <div class="report-address-label"><?= esc($partyLabel) ?></div>
+                        <div><?= nl2br(esc($partyInfo)) ?></div>
                     </td>
-                <?php endif; ?>
-            </tr>
-        </table>
+                </tr>
+            </table>
         <?php endif; ?>
-        <?php if (! in_array($family, ['corporate_letterhead', 'bubble', 'modern_business'], true)): ?>
-            <h1><?= esc($title) ?></h1>
-        <?php endif; ?>
-        <table class="report-meta">
-            <tr>
-                <?php foreach ($metaRows as $meta): ?>
-                    <td><strong><?= esc($meta['label']) ?></strong><br><?= esc($meta['value']) ?></td>
-                <?php endforeach; ?>
-            </tr>
-        </table>
 
-        <?php require __DIR__ . '/document_lines.php'; ?>
+        <h1 class="aza-doc-heading"><?= esc($docHeading) ?></h1>
+
+        <?php if (! empty($metaRows)): ?>
+            <table class="report-meta">
+                <tr>
+                    <?php foreach (array_slice($metaRows, 0, 5) as $meta): ?>
+                        <td>
+                            <span class="report-meta-label"><?= esc((string) $meta['label']) ?></span>
+                            <span><?= esc((string) $meta['value']) ?></span>
+                        </td>
+                    <?php endforeach; ?>
+                </tr>
+            </table>
+        <?php endif; ?>
+
+        <div class="aza-doc-table-scroll">
+            <?php require __DIR__ . '/document_lines.php'; ?>
+        </div>
 
         <?php if (! empty($doc['totals'])): ?>
-            <table class="report-totals">
-                <?php foreach ($doc['totals'] as $total): ?>
-                    <tr<?= (! empty($total['emphasis']) || ! empty($total['is_grand'])) ? ' class="report-grand-total"' : '' ?>>
-                        <th scope="row"><?= esc($total['label']) ?></th>
-                        <td><?= esc($total['value']) ?></td>
-                    </tr>
-                <?php endforeach; ?>
+            <table class="report-summary-split report-summary-totals">
+                <tr>
+                    <td class="report-summary-left">&nbsp;</td>
+                    <td class="report-summary-right">
+                        <table class="report-totals">
+                            <?php foreach ($doc['totals'] as $total): ?>
+                                <?php
+                                $rowClasses = [];
+                                if (! empty($total['is_primary'])) {
+                                    $rowClasses[] = 'report-total-primary';
+                                }
+                                if (! empty($total['is_paid'])) {
+                                    $rowClasses[] = 'report-paid-row';
+                                }
+                                if (! empty($total['emphasis']) || ! empty($total['is_grand'])) {
+                                    $rowClasses[] = 'report-grand-total';
+                                }
+                                ?>
+                                <tr<?= $rowClasses !== [] ? ' class="' . esc(implode(' ', $rowClasses), 'attr') . '"' : '' ?>>
+                                    <th scope="row"><?= esc((string) $total['label']) ?></th>
+                                    <td><?= esc((string) $total['value']) ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </table>
+                    </td>
+                </tr>
             </table>
+        <?php endif; ?>
+
+        <?php $hasRemittance = ! empty($doc['bank_details']) || ($paymentComm !== '' && ! $isDelivery) || ($showQr && $qrImgSrc !== ''); ?>
+        <?php if ($hasRemittance): ?>
+            <div class="report-remittance-section">
+                <?php if ($showQr && $qrImgSrc !== ''): ?>
+                    <table class="report-remittance-table">
+                        <tr>
+                            <td class="report-remittance-main">
+                                <?php if (! empty($doc['bank_details'])): ?>
+                                    <div class="report-payment-comm">
+                                        <strong>Payment Terms / Remittance:</strong><br>
+                                        <span style="color:#4b5563;"><?= nl2br(esc((string) $doc['bank_details'])) ?></span>
+                                    </div>
+                                <?php endif; ?>
+
+                                <?php if ($paymentComm !== '' && ! $isDelivery): ?>
+                                    <div class="report-payment-comm">
+                                        Payment Communication: <strong><?= esc($paymentComm) ?></strong>
+                                    </div>
+                                <?php endif; ?>
+                            </td>
+                            <td class="report-remittance-qr">
+                                <div class="report-qr-block">
+                                    <img src="<?= esc($qrImgSrc, 'attr') ?>" alt="Document verification QR">
+                                    <div class="report-qr-caption">
+                                        <strong>Scan to Verify</strong><br>
+                                        <?= esc($paymentComm !== '' ? $paymentComm : $docHeading) ?>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+                <?php else: ?>
+                    <?php if (! empty($doc['bank_details'])): ?>
+                        <div class="report-payment-comm">
+                            <strong>Payment Terms / Remittance:</strong><br>
+                            <span style="color:#4b5563;"><?= nl2br(esc((string) $doc['bank_details'])) ?></span>
+                        </div>
+                    <?php endif; ?>
+
+                    <?php if ($paymentComm !== '' && ! $isDelivery): ?>
+                        <div class="report-payment-comm">
+                            Payment Communication: <strong><?= esc($paymentComm) ?></strong>
+                        </div>
+                    <?php endif; ?>
+                <?php endif; ?>
+            </div>
         <?php endif; ?>
 
         <?php if ($isDelivery): ?>
             <div class="report-terms">
                 <strong>Delivery Acknowledgement</strong>
-                <p>Received by: ____________________ &nbsp; Phone / ID: ____________________</p>
-                <p>Signature: ____________________ &nbsp; Date: ____________________</p>
-                <p>Dispatched by: ____________________ &nbsp; Signature: ____________________</p>
+                <p style="margin:6px 0 4px;">Received by: ____________________ &nbsp; Phone / ID: ____________________</p>
+                <p style="margin:4px 0 4px;">Signature: ____________________ &nbsp; Date: ____________________</p>
+                <p style="margin:4px 0 0;">Dispatched by: ____________________ &nbsp; Signature: ____________________</p>
             </div>
         <?php endif; ?>
+
         <?php foreach ($supplementLabels as $key => $label): ?>
             <?php if (! empty($doc[$key])): ?>
-                <div class="report-terms"><strong><?= esc($label) ?></strong><br><?= nl2br(esc((string) $doc[$key])) ?></div>
+                <div class="report-terms">
+                    <strong><?= esc($label) ?>:</strong>
+                    <?= nl2br(esc((string) $doc[$key])) ?>
+                </div>
             <?php endif; ?>
         <?php endforeach; ?>
+
+        <?php if (! empty($doc['signatures']) && is_array($doc['signatures']) && count($doc['signatures']) > 0 && empty($isPreview)): ?>
+            <table class="report-signatures">
+                <tr>
+                    <?php foreach (array_slice($doc['signatures'], 0, 3) as $sig): ?>
+                        <td style="width:<?= floor(100 / min(3, count($doc['signatures']))) ?>%;">
+                            <div class="report-sig-line"><?= esc((string) ($sig['role'] ?? 'Signature')) ?></div>
+                            <?php if (! empty($sig['name'])): ?>
+                                <div><?= esc((string) $sig['name']) ?></div>
+                            <?php endif; ?>
+                            <?php if (! empty($sig['caption'])): ?>
+                                <div style="font-size:10px;"><?= esc((string) $sig['caption']) ?></div>
+                            <?php endif; ?>
+                        </td>
+                    <?php endforeach; ?>
+                </tr>
+            </table>
+        <?php endif; ?>
+
         <?php if ($stamp !== '' && empty($doc['amount_only'])): ?>
             <img class="report-stamp" src="<?= esc($stamp, 'attr') ?>" alt="Official stamp">
         <?php endif; ?>
     </div>
 
-    <div class="report-footer">
-        <?php if (! empty($footerArtwork)): ?>
-            <img class="report-pdf-footer-art" src="<?= esc($footerArtwork) ?>" alt="">
+    <footer class="report-footer"<?= $footerStyle ?>>
+        <?php if (! empty($resolvedFooter) && ! empty($isPdf)): ?>
+            <img class="report-pdf-footer-art" src="<?= esc($resolvedFooter, 'attr') ?>" alt="">
         <?php endif; ?>
-        <span class="report-footer-text"><?= nl2br(esc((string) ($doc['footer'] ?? $settings['website'] ?? ''))) ?></span>
-    </div>
+        <span class="report-footer-text"><?= esc($footerText) ?></span>
+        <?php if (in_array($odooLayout, ['folder', 'dual', 'lines', 'compact'], true)): ?>
+            <span class="report-footer-page">Page 1 / 1</span>
+        <?php endif; ?>
+    </footer>
 </article>
-

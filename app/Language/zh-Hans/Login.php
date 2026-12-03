@@ -2,6 +2,8 @@
 
 return [
     'company_code'                  => '',
+    'create_account'                => '',
+    'forgot_password'               => '',
     'gcaptcha'                      => '我不是机器人。',
     'go'                            => '登入',
     'initialization_message'        => '',
@@ -31,4 +33,5 @@ return [
     'too_many_attempts'             => '太多次尝试。请稍等片刻后重试。',
     'username'                      => '用户名',
     'welcome'                       => '欢迎来到 {0}!',
+    'welcome_subtitle'              => '',
 ];

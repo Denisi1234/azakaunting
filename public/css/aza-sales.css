@@ -1,0 +1,967 @@
+/* ==========================================================================
+   Aza Akaunting — Level 3: Odoo-Grade Responsive Sales App
+   Quotations/Orders List & Kanban, KPI Ribbon, Paper-Sheet Document Form
+   ========================================================================== */
+
+.aza-sales-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - var(--aza-topbar-h));
+    background: var(--aza-canvas);
+}
+
+/* ==========================================================================
+   1. Sales Control Panel (Desktop 3-Slot + Mobile 1-Row Touch Strip)
+   ========================================================================== */
+
+.aza-sales-cp {
+    background: var(--aza-surface);
+    border-bottom: 1px solid var(--aza-border);
+    padding: 8px 16px;
+    min-height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: sticky;
+    top: var(--aza-topbar-h);
+    z-index: 1020;
+}
+
+.aza-sales-cp-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1 1 200px;
+}
+
+.aza-sales-cp-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex: 1 1 360px;
+    min-width: 0;
+}
+
+.aza-sales-cp-right {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex: 0 0 auto;
+}
+
+.aza-sales-breadcrumb {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.2;
+}
+
+.aza-sales-breadcrumb-parent {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--aza-accent) !important;
+    text-decoration: none !important;
+}
+
+.aza-sales-breadcrumb-parent:hover {
+    text-decoration: underline !important;
+}
+
+.aza-sales-breadcrumb-curr {
+    font-size: 15.5px;
+    font-weight: 600;
+    color: var(--aza-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.aza-sales-btn-outline-primary {
+    background: var(--aza-surface) !important;
+    border: 1px solid var(--aza-primary) !important;
+    color: var(--aza-primary) !important;
+    font-weight: 600;
+}
+
+.aza-sales-btn-outline-primary:hover {
+    background: var(--aza-primary-soft) !important;
+    color: var(--aza-primary-hover) !important;
+}
+
+/* Search Pill with Facet Chips */
+.aza-sales-search-form {
+    width: 100%;
+    max-width: 460px;
+}
+
+.aza-sales-search-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 8px 0 12px;
+    background: var(--aza-surface);
+    border: 1px solid var(--aza-border-strong);
+    border-radius: var(--aza-radius-pill);
+}
+
+.aza-sales-search-pill:focus-within {
+    border-color: var(--aza-accent);
+    box-shadow: 0 0 0 3px rgba(1, 126, 132, 0.12);
+}
+
+.aza-sales-facet {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: var(--aza-radius-pill);
+    background: var(--aza-primary-soft);
+    color: var(--aza-primary);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.aza-sales-facet a {
+    color: var(--aza-primary) !important;
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none !important;
+}
+
+.aza-sales-search-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--aza-ink);
+    font-size: 13.5px;
+    outline: none;
+}
+
+.aza-sales-pager {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--aza-ink-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   2. Odoo 19 KPI Quick-Filter Ribbon (Pastel Stat Tiles + Summary Card)
+   ========================================================================== */
+
+.aza-sales-ribbon {
+    background: var(--aza-surface);
+    border-bottom: 1px solid var(--aza-border);
+    padding: 10px 16px;
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.aza-sales-ribbon-tiles {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.aza-sales-stat-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 112px;
+    padding: 8px 16px;
+    border-radius: 7px;
+    text-decoration: none !important;
+    border: 1.5px solid transparent;
+    transition: transform 0.1s ease, border-color 0.12s ease;
+}
+
+.aza-sales-stat-tile:hover {
+    transform: translateY(-1px);
+}
+
+.aza-sales-stat-tile.is-peach {
+    background: #fde6d2;
+    color: #9a3412 !important;
+}
+
+.aza-sales-stat-tile.is-lavender {
+    background: #e3ddf8;
+    color: #5b21b6 !important;
+}
+
+.aza-sales-stat-tile.is-cyan {
+    background: #d5edf0;
+    color: #0e7490 !important;
+}
+
+.aza-sales-stat-tile.is-active {
+    border-color: var(--aza-accent);
+    box-shadow: 0 0 0 1px rgba(1, 126, 132, 0.12);
+}
+
+.aza-sales-stat-num {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+}
+
+.aza-sales-stat-lbl {
+    font-size: 12px;
+    font-weight: 600;
+    margin-top: 2px;
+    white-space: nowrap;
+}
+
+.aza-sales-summary-box {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 6px 14px;
+    border: 1px solid var(--aza-border);
+    border-radius: 7px;
+    background: var(--aza-surface);
+}
+
+.aza-sales-summary-metric {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+}
+
+.aza-sales-summary-lbl {
+    font-size: 11.5px;
+    color: var(--aza-ink-muted);
+    font-weight: 500;
+}
+
+.aza-sales-summary-val {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--aza-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   3. High-Density List View & Full-Bleed Mobile Kanban Cards
+   ========================================================================== */
+
+.aza-sales-list-wrap {
+    background: var(--aza-surface);
+    flex: 1 1 auto;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.aza-sales-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    background: var(--aza-surface);
+}
+
+.aza-sales-table thead th {
+    background: var(--aza-canvas);
+    color: var(--aza-ink-secondary);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--aza-border);
+    white-space: nowrap;
+    text-align: left;
+}
+
+.aza-sales-table tbody td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--aza-border);
+    vertical-align: middle;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.aza-sales-table tbody tr {
+    cursor: pointer;
+    transition: background-color 0.1s ease;
+}
+
+.aza-sales-table tbody tr:hover td {
+    background: #f9fafb;
+}
+
+.aza-sales-table tbody tr.is-selected td {
+    background: var(--aza-accent-selected);
+}
+
+.aza-sales-table tfoot td {
+    padding: 10px 12px;
+    font-weight: 700;
+    background: var(--aza-surface);
+    border-top: 1px solid var(--aza-border);
+    font-variant-numeric: tabular-nums;
+}
+
+.aza-sales-ref-link {
+    font-weight: 600;
+    color: var(--aza-accent) !important;
+    text-decoration: none !important;
+}
+
+.aza-sales-ref-link:hover {
+    text-decoration: underline !important;
+}
+
+/* Kanban Card Grid (Desktop 3-col / Mobile Full-Bleed Edge-to-Edge) */
+.aza-sales-kanban {
+    display: none;
+    padding: 14px 16px 28px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.aza-sales-shell.is-kanban .aza-sales-list-wrap {
+    display: none;
+}
+
+.aza-sales-shell.is-kanban .aza-sales-kanban {
+    display: grid;
+}
+
+.aza-sales-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 14px;
+    background: var(--aza-surface);
+    border: 1px solid var(--aza-border);
+    border-radius: 7px;
+    text-decoration: none !important;
+    color: var(--aza-ink) !important;
+    transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.aza-sales-card:hover {
+    border-color: var(--aza-accent-border);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+.aza-sales-card-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.aza-sales-card-customer {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--aza-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+
+.aza-sales-card-amount {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--aza-ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.aza-sales-card-meta {
+    font-size: 12.5px;
+    color: var(--aza-ink-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.aza-sales-empty {
+    padding: 56px 20px;
+    text-align: center;
+    background: var(--aza-surface);
+}
+
+.aza-sales-empty h3 {
+    margin: 0 0 6px;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--aza-ink);
+}
+
+.aza-sales-empty p {
+    margin: 0 0 16px;
+    color: var(--aza-ink-muted);
+    font-size: 13.5px;
+}
+
+/* ==========================================================================
+   4. Paper-Sheet Sales Order / Quotation Form View (Odoo 19 Document UI)
+   ========================================================================== */
+
+.aza-smart-strip {
+    display: inline-flex;
+    align-items: stretch;
+    background: var(--aza-surface);
+    border: 1px solid var(--aza-border-strong);
+    border-radius: var(--aza-radius);
+    overflow: hidden;
+}
+
+.aza-smart-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px;
+    min-height: 36px;
+    border: 0;
+    border-right: 1px solid var(--aza-border);
+    background: var(--aza-surface);
+    color: var(--aza-ink) !important;
+    text-decoration: none !important;
+    cursor: pointer;
+    font-size: 12px;
+    line-height: 1.15;
+}
+
+.aza-smart-btn:last-child {
+    border-right: 0;
+}
+
+.aza-smart-btn:hover {
+    background: var(--aza-surface-subtle);
+}
+
+.aza-smart-btn svg {
+    color: var(--aza-primary);
+    flex-shrink: 0;
+}
+
+.aza-smart-btn strong {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--aza-ink);
+}
+
+.aza-smart-btn span {
+    display: block;
+    font-size: 11px;
+    color: var(--aza-ink-muted);
+}
+
+.aza-doc-canvas {
+    flex: 1 1 auto;
+    padding: 14px 20px 40px;
+    background: var(--aza-canvas);
+}
+
+.aza-doc-container {
+    max-width: 980px;
+    margin: 0 auto;
+}
+
+/* Status Bar (Workflow Buttons Left | Stage Chevron Pipeline Right) */
+.aza-doc-statusbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+}
+
+.aza-doc-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.aza-stage-pipeline {
+    display: inline-flex;
+    align-items: center;
+    background: var(--aza-surface);
+    border: 1px solid var(--aza-border-strong);
+    border-radius: var(--aza-radius);
+    overflow: hidden;
+}
+
+.aza-stage-step {
+    padding: 6px 12px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--aza-ink-muted);
+    border-right: 1px solid var(--aza-border);
+    white-space: nowrap;
+}
+
+.aza-stage-step:last-child {
+    border-right: 0;
+}
+
+.aza-stage-step.is-active {
+    background: var(--aza-accent-soft);
+    color: var(--aza-accent);
+    font-weight: 700;
+}
+
+.aza-stage-mobile-chip {
+    display: none;
+}
+
+/* Pure White Paper Sheet */
+.aza-doc-sheet {
+    background: var(--aza-surface);
+    border: 1px solid var(--aza-border);
+    border-radius: var(--aza-radius);
+    padding: 24px 28px;
+}
+
+.aza-doc-overline {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--aza-ink-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 2px;
+}
+
+.aza-doc-h1 {
+    margin: 0 0 20px;
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--aza-ink);
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+}
+
+/* 2-Column Calm Field Grid (Desktop) -> Notched Outlined Cards (Mobile) */
+.aza-doc-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 32px;
+    margin-bottom: 24px;
+}
+
+.aza-doc-field {
+    display: grid;
+    grid-template-columns: 124px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+}
+
+.aza-doc-field label {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--aza-ink-secondary);
+}
+
+.aza-doc-field .form-control {
+    border: 0 !important;
+    border-bottom: 1px solid var(--aza-border) !important;
+    border-radius: 0 !important;
+    padding: 4px 2px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.aza-doc-field .form-control:focus {
+    border-bottom-color: var(--aza-accent) !important;
+    box-shadow: none !important;
+}
+
+/* Inline Order Lines Table */
+.aza-lines-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin-bottom: 10px;
+}
+
+.aza-lines-table th {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--aza-ink-secondary);
+    padding: 8px 6px;
+    border-bottom: 1px solid var(--aza-border);
+    text-align: left;
+    white-space: nowrap;
+}
+
+.aza-lines-table td {
+    padding: 6px;
+    border-bottom: 1px solid #f3f4f6;
+    vertical-align: middle;
+}
+
+.aza-lines-table .text-right {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.aza-lines-table .js-line-sub {
+    white-space: nowrap;
+}
+
+.aza-add-line-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 2px;
+    border: 0;
+    background: transparent;
+    color: var(--aza-accent);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.aza-add-line-link:hover {
+    color: var(--aza-accent-hover);
+    text-decoration: underline;
+}
+
+.aza-mobile-lines-list,
+.aza-mobile-add-line-cta {
+    display: none;
+}
+
+/* Right-Aligned Financial Totals Block */
+.aza-doc-footer-grid {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--aza-border);
+    flex-wrap: wrap;
+}
+
+.aza-doc-notes {
+    flex: 1 1 320px;
+}
+
+.aza-doc-totals {
+    width: 280px;
+    margin-left: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.aza-doc-total-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-size: 13.5px;
+    color: var(--aza-ink-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.aza-doc-total-row.is-grand {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--aza-ink);
+    padding-top: 8px;
+    margin-top: 4px;
+    border-top: 1px solid var(--aza-border);
+}
+
+.aza-doc-total-row.is-due {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--aza-accent);
+}
+
+/* ==========================================================================
+   5. Mobile Touch Responsive (<768px — 390x844 First!)
+   ========================================================================== */
+
+.aza-sales-m-only {
+    display: none;
+}
+
+@media (max-width: 991px) {
+    .aza-sales-kanban {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .aza-doc-fields {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .aza-smart-strip {
+        display: none;
+    }
+}
+
+@media (max-width: 767px) {
+    .aza-sales-m-only {
+        display: inline-flex;
+    }
+
+    .aza-sales-d-only {
+        display: none !important;
+    }
+
+    .aza-sales-cp {
+        padding: 8px 12px;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .aza-sales-cp-left {
+        flex: 0 0 auto;
+    }
+
+    .aza-sales-cp-left .btn {
+        min-height: 40px;
+        font-size: 14px;
+        padding: 0 16px;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .aza-sales-cp-right {
+        margin-left: auto;
+        gap: 6px;
+    }
+
+    .aza-sales-cp-center {
+        order: 3;
+        flex: 1 0 100%;
+        display: none;
+    }
+
+    .aza-sales-cp-center.is-mobile-open {
+        display: flex;
+    }
+
+    .aza-sales-search-form {
+        max-width: 100%;
+    }
+
+    .aza-sales-search-pill {
+        height: 42px;
+    }
+
+    .aza-sales-search-input {
+        font-size: 16px;
+    }
+
+    /* Mobile Ribbon: 3-Up Compact Pastel Stat Tiles */
+    .aza-sales-ribbon {
+        padding: 8px 10px;
+        gap: 8px;
+    }
+
+    .aza-sales-ribbon-tiles {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+    }
+
+    .aza-sales-stat-tile {
+        min-width: 0;
+        padding: 8px 6px;
+    }
+
+    .aza-sales-stat-num {
+        font-size: 16px;
+    }
+
+    .aza-sales-stat-lbl {
+        font-size: 11px;
+    }
+
+    .aza-sales-summary-box {
+        order: -1;
+        width: 100%;
+        justify-content: space-between;
+        padding: 8px 12px;
+        gap: 10px;
+    }
+
+    /* Full-Bleed Edge-to-Edge Mobile Kanban Order Cards */
+    .aza-sales-kanban {
+        padding: 0;
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    .aza-sales-card {
+        border-radius: 0;
+        border-left: 0;
+        border-right: 0;
+        border-top: 0;
+        padding: 13px 14px;
+    }
+
+    /* Mobile Paper-Sheet Form Transformation (Notched Outlined Cards!) */
+    .aza-doc-canvas {
+        padding: 0 0 28px;
+        background: var(--aza-surface);
+    }
+
+    .aza-doc-statusbar {
+        padding: 10px 12px;
+        margin-bottom: 0;
+        border-bottom: 1px solid var(--aza-border);
+        background: var(--aza-surface);
+    }
+
+    .aza-doc-actions .btn {
+        min-height: 40px;
+    }
+
+    .aza-stage-pipeline {
+        display: none;
+    }
+
+    .aza-stage-mobile-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--aza-ink-secondary);
+    }
+
+    .aza-doc-sheet {
+        border: 0;
+        border-radius: 0;
+        padding: 16px 14px 20px;
+    }
+
+    .aza-doc-h1 {
+        font-size: 24px;
+        margin-bottom: 16px;
+    }
+
+    /* Single-Column Material-Style Notched Outlined Field Cards */
+    .aza-doc-field {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 2px;
+        padding: 6px 12px 8px;
+        border: 1px solid var(--aza-border-strong);
+        border-radius: var(--aza-radius);
+        background: var(--aza-surface);
+    }
+
+    .aza-doc-field:focus-within {
+        border-color: var(--aza-accent);
+        box-shadow: 0 0 0 2px rgba(1, 126, 132, 0.12);
+    }
+
+    .aza-doc-field label {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--aza-ink-muted);
+    }
+
+    .aza-doc-field .form-control {
+        border-bottom: 0 !important;
+        padding: 2px 0 !important;
+        height: 34px !important;
+        font-size: 16px !important;
+    }
+
+    /* Mobile Order Lines -> Stacked Cards + Full-Width + Add CTA */
+    .aza-lines-desktop-wrap {
+        display: none;
+    }
+
+    .aza-mobile-lines-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+
+    .aza-mobile-line-card {
+        border: 1px solid var(--aza-border);
+        border-radius: var(--aza-radius);
+        padding: 10px 12px;
+        background: var(--aza-surface);
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .aza-mobile-line-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .aza-mobile-line-name {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--aza-ink);
+    }
+
+    .aza-mobile-line-sub {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--aza-ink);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .aza-mobile-line-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 12.5px;
+        color: var(--aza-ink-muted);
+    }
+
+    .aza-mobile-add-line-cta {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        width: 100%;
+        min-height: 54px;
+        border: 1px solid var(--aza-border-strong);
+        border-radius: var(--aza-radius);
+        background: var(--aza-surface);
+        color: var(--aza-accent);
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .aza-mobile-add-line-cta:active {
+        background: var(--aza-accent-soft);
+    }
+
+    .aza-doc-totals {
+        width: 100%;
+    }
+}

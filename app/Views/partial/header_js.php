@@ -3,16 +3,16 @@
 ?>
 
 <script type="text/javascript">
-    // Live clock
-    const clock_tick = function clock_tick() {
-        setInterval('update_clock();', 1000);
+    // Live clock (only ticks if a view explicitly renders #liveclock)
+    const update_clock = function update_clock() {
+        const clockEl = document.getElementById('liveclock');
+        if (clockEl) {
+            clockEl.innerHTML = moment().format("<?= dateformat_momentjs($config['dateformat'] . ' ' . $config['timeformat']) ?>");
+        }
     }
 
-    // Start the clock immediately
-    clock_tick();
-
-    const update_clock = function update_clock() {
-        document.getElementById('liveclock').innerHTML = moment().format("<?= dateformat_momentjs($config['dateformat'] . ' ' . $config['timeformat']) ?>");
+    if (document.getElementById('liveclock')) {
+        setInterval(update_clock, 1000);
     }
 
     const notify = $.notify;
@@ -115,211 +115,9 @@
             });
         });
 
-        // Mobile drawer handlers
-        const $drawer = $("#ospos-sidebar-collapse");
-        const $backdrop = $("#ospos-drawer-backdrop");
-        const $hamburger = $("#mobile-hamburger-btn");
-        const desktopBreakpoint = 992;
-        const focusableSelector = 'a[href], button:not([disabled]), summary, input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-        const getDrawerFocusableElements = function() {
-            return $drawer.find(focusableSelector).filter(function() {
-                return $(this).is(":visible");
-            });
-        };
-
-        if ($(window).width() >= desktopBreakpoint) {
-            $drawer.removeAttr("aria-hidden");
+        if (window.dialog_support && typeof window.dialog_support.init === "function") {
+            window.dialog_support.init(".aza-user-dropdown a.modal-dlg, .aza-drawer a.modal-dlg");
         }
-
-        function openDrawer() {
-            $("body").addClass("drawer-open");
-            $drawer.addClass("drawer-open").attr("aria-hidden", "false");
-            $hamburger.addClass("is-active").attr({"aria-expanded": "true", "aria-label": "Close navigation menu"});
-            const $closeBtn = $drawer.find(".drawer-close-btn");
-            if ($closeBtn.length && $closeBtn.is(":visible")) {
-                $closeBtn.trigger("focus");
-            } else {
-                const $focusables = getDrawerFocusableElements();
-                if ($focusables.length) {
-                    $focusables.first().trigger("focus");
-                }
-            }
-        }
-
-        function closeDrawer(restoreFocus) {
-            const wasOpen = $drawer.hasClass("drawer-open");
-            $("body").removeClass("drawer-open");
-            $drawer.removeClass("drawer-open");
-            $hamburger.removeClass("is-active").attr({"aria-expanded": "false", "aria-label": "Open navigation menu"});
-            if ($(window).width() >= desktopBreakpoint) {
-                $drawer.removeAttr("aria-hidden");
-            } else {
-                $drawer.attr("aria-hidden", "true");
-            }
-            if (restoreFocus && wasOpen && $(window).width() < desktopBreakpoint) {
-                $hamburger.trigger("focus");
-            }
-        }
-
-        $hamburger.on("click", function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            if ($drawer.hasClass("drawer-open")) {
-                closeDrawer(true);
-            } else {
-                openDrawer();
-            }
-        });
-
-        $backdrop.add(".drawer-close-btn").on("click", function(e) {
-            e.preventDefault();
-            closeDrawer(true);
-        });
-
-        $(document).on("keydown", function(e) {
-            if (!$drawer.hasClass("drawer-open")) {
-                return;
-            }
-
-            if (e.key === "Escape") {
-                e.preventDefault();
-                closeDrawer(true);
-                return;
-            }
-
-            if (e.key === "Tab") {
-                const $focusables = getDrawerFocusableElements();
-                if (!$focusables.length) {
-                    return;
-                }
-                const firstEl = $focusables.first()[0];
-                const lastEl = $focusables.last()[0];
-                const activeEl = document.activeElement;
-                const insideDrawer = $drawer[0].contains(activeEl);
-
-                if (e.shiftKey) {
-                    if (!insideDrawer || activeEl === firstEl) {
-                        e.preventDefault();
-                        lastEl.focus();
-                    }
-                } else {
-                    if (!insideDrawer || activeEl === lastEl) {
-                        e.preventDefault();
-                        firstEl.focus();
-                    }
-                }
-            }
-        });
-
-        $(window).on("resize", function() {
-            if ($(window).width() >= desktopBreakpoint) {
-                closeDrawer(false);
-                $drawer.removeAttr("aria-hidden");
-            } else if (!$drawer.hasClass("drawer-open")) {
-                $drawer.attr("aria-hidden", "true");
-            }
-        });
-
-        $drawer.on("click", ".ospos-sidebar-nav a", function(e) {
-            if (e.isDefaultPrevented() || e.button > 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey
-                || (this.target && this.target !== "_self") || this.hasAttribute("download")) {
-                return;
-            }
-
-            const currentPage = new URL(window.location.href);
-            const destination = new URL(this.href);
-            const normalizePath = (pathname) => pathname.replace(/\/+$/, "");
-            if (destination.origin === currentPage.origin
-                && normalizePath(destination.pathname) === normalizePath(currentPage.pathname)
-                && destination.search === currentPage.search
-                && destination.hash === currentPage.hash) {
-                e.preventDefault();
-            }
-
-            if ($(window).width() < desktopBreakpoint) {
-                closeDrawer(e.isDefaultPrevented());
-            }
-        });
-
-        // Sync compact mobile header title with active navigation item
-        const syncMobileHeaderTitle = function() {
-            const $brand = $("#ospos-mobile-page-title");
-            if (!$brand.length) {
-                return;
-            }
-            const defaultTitle = $brand.data("defaultTitle") || $brand.text().trim();
-            $brand.data("defaultTitle", defaultTitle);
-
-            if ($(window).width() < desktopBreakpoint) {
-                const $activeLink = $drawer.find('.ospos-sidebar-nav a[aria-current="page"]').last();
-                const pageTitle = $activeLink.length ? $activeLink.text().trim() : "";
-                $brand.text(pageTitle || defaultTitle);
-            } else {
-                $brand.text(defaultTitle);
-            }
-        };
-        syncMobileHeaderTitle();
-        $(window).on("resize", syncMobileHeaderTitle);
-
-        // Collapsible secondary filters on phone widths (< 768px) with active count badge
-        const initMobileToolbarFilters = function() {
-            const $toolbar = $("#toolbar");
-            const $formInline = $toolbar.find("> .form-inline, > div.form-inline").first();
-            if (!$toolbar.length || !$formInline.length || $toolbar.find(".mobile-filter-toggle-btn").length) {
-                return;
-            }
-            const $filterInputs = $formInline.find("select, input[type='text'], input[type='date'], #daterangepicker");
-            if (!$filterInputs.length) {
-                return;
-            }
-
-            const $toggleBtn = $('<button type="button" class="btn btn-default btn-sm mobile-filter-toggle-btn visible-xs-inline-flex" aria-expanded="false"><span class="glyphicon glyphicon-filter" aria-hidden="true"></span><span>Filters</span><span class="filter-count-badge" style="display:none;">0</span></button>');
-            $toolbar.prepend($toggleBtn);
-
-            const updateFilterBadge = function() {
-                let activeCount = 0;
-                $formInline.find("select").each(function() {
-                    const val = $(this).val();
-                    if (Array.isArray(val)) {
-                        activeCount += val.filter(Boolean).length;
-                    } else if (val && val !== "all" && val !== "") {
-                        activeCount += 1;
-                    }
-                });
-                const $badge = $toggleBtn.find(".filter-count-badge");
-                if (activeCount > 0) {
-                    $badge.text(activeCount).show();
-                } else {
-                    $badge.hide();
-                }
-            };
-
-            const applyFilterCollapseState = function() {
-                if ($(window).width() < 768) {
-                    if (!$toggleBtn.data("userToggled")) {
-                        $toolbar.addClass("mobile-filters-collapsed");
-                        $toggleBtn.attr("aria-expanded", "false");
-                    }
-                    $toggleBtn.show();
-                } else {
-                    $toolbar.removeClass("mobile-filters-collapsed");
-                    $toggleBtn.hide();
-                }
-            };
-
-            $toggleBtn.on("click", function() {
-                $toggleBtn.data("userToggled", true);
-                const collapsed = $toolbar.toggleClass("mobile-filters-collapsed").hasClass("mobile-filters-collapsed");
-                $toggleBtn.attr("aria-expanded", collapsed ? "false" : "true");
-            });
-
-            $formInline.on("change hidden.bs.select apply.daterangepicker", "select, input", updateFilterBadge);
-            updateFilterBadge();
-            applyFilterCollapseState();
-            $(window).on("resize", applyFilterCollapseState);
-        };
-        initMobileToolbarFilters();
 
         // Immediate Action Feedback Engine (Buttons, Forms, Tables, Exports, Navigation)
         const $navProgress = $("#ospos-nav-progress");

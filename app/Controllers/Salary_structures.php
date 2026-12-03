@@ -2,13 +2,17 @@
 
 namespace App\Controllers;
 
+use App\Libraries\PayrollWorkspaceService;
+use App\Libraries\TenantContext;
 use App\Models\Employee;
 use App\Models\Salary_structure;
-use CodeIgniter\HTTP\ResponseInterface;
+use CodeIgniter\HTTP\RedirectResponse;
+use Config\OSPOS;
 
 class Salary_structures extends Secure_Controller
 {
     private Salary_structure $salaryStructure;
+    private PayrollWorkspaceService $workspace;
     protected Employee $employee;
 
     public function __construct()
@@ -17,47 +21,39 @@ class Salary_structures extends Secure_Controller
 
         $this->salaryStructure = model(Salary_structure::class);
         $this->employee        = model(Employee::class);
+        $this->workspace       = new PayrollWorkspaceService();
     }
 
     public function getIndex(): string
     {
-        $employees = $this->employee->get_all()->getResult();
-        $list      = [];
+        $orgId      = TenantContext::getOrganizationId();
+        $structures = $this->workspace->getSalaryStructuresList($orgId);
+        $settings   = config(OSPOS::class)->settings;
 
-        foreach ($employees as $emp) {
-            if ($emp->deleted) {
-                continue;
-            }
-            $struct = $this->salaryStructure->get_info($emp->person_id);
-            $list[] = [
-                'employee_id'  => $emp->person_id,
-                'name'         => $emp->first_name . ' ' . $emp->last_name,
-                'username'     => $emp->username,
-                'pay_type'     => $struct->pay_type ?? 'monthly',
-                'basic_salary' => (float) ($struct->basic_salary ?? 0),
-                'hourly_rate'  => (float) ($struct->hourly_rate ?? 0),
-                'allowances'   => (float) ($struct->allowances ?? 0),
-                'deductions'   => (float) ($struct->deductions ?? 0),
-                'notes'        => $struct->notes ?? '',
-            ];
-        }
-
-        $data['structures'] = $list;
-
-        return view('payroll/salary_structures', $data);
+        return view('payroll/salary_structures', [
+            'structures'     => $structures,
+            'currencySymbol' => trim((string) ($settings['currency_symbol'] ?? '')),
+            'success'        => $this->session->getFlashdata('success'),
+            'error'          => $this->session->getFlashdata('error'),
+        ]);
     }
 
     public function getView(int $employeeId = NEW_ENTRY): string
     {
-        $data['employee_id']   = $employeeId;
-        $data['structure']     = $this->salaryStructure->get_info($employeeId);
-        $emp                   = $this->employee->get_info($employeeId);
-        $data['employee_name'] = $emp ? $emp->first_name . ' ' . $emp->last_name : '';
+        $emp      = $this->employee->get_info($employeeId);
+        $settings = config(OSPOS::class)->settings;
+        $empName  = $emp ? trim(($emp->first_name ?? '') . ' ' . ($emp->last_name ?? '')) : '';
 
-        return view('payroll/salary_structure_form', $data);
+        return view('payroll/salary_structure_form', [
+            'employee_id'    => $employeeId,
+            'employee'       => $emp,
+            'structure'      => $this->salaryStructure->get_info($employeeId),
+            'employee_name'  => $empName !== '' ? $empName : ($emp->username ?? 'Employee'),
+            'currencySymbol' => trim((string) ($settings['currency_symbol'] ?? '')),
+        ]);
     }
 
-    public function postSave(int $employeeId = NEW_ENTRY): ResponseInterface
+    public function postSave(int $employeeId = NEW_ENTRY): RedirectResponse
     {
         $data = [
             'employee_id'  => $employeeId,
@@ -70,7 +66,8 @@ class Salary_structures extends Secure_Controller
         ];
 
         $this->salaryStructure->save_value($data);
+        $this->session->setFlashdata('success', 'Employee salary structure updated.');
 
-        return $this->response->redirect(site_url('salary_structures'));
+        return redirect()->to('payroll/salaryStructures');
     }
 }

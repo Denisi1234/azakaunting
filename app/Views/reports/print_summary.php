@@ -1,6 +1,7 @@
 <?php
 
 $columns = [];
+
 foreach ($headers as $header) {
     $field = array_key_first($header);
     if ($showFinancialColumns || ! in_array($field, ['cost', 'profit'], true)) {
@@ -85,8 +86,8 @@ $totals = array_intersect_key($summary_data ?? [], $columns);
     </table>
     <?php if (isset($comparison)): ?>
         <?= view('reports/period_comparison', [
-            'current' => $summary_data,
-            'previous' => $comparison,
+            'current'          => $summary_data,
+            'previous'         => $comparison,
             'comparisonPeriod' => $comparisonPeriod,
         ]) ?>
     <?php endif; ?>

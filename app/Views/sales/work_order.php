@@ -1,5 +1,6 @@
 <?php
 
+use App\Libraries\AzaIcons;
 use App\Libraries\EnterpriseDocumentBuilder;
 
 /**
@@ -35,23 +36,48 @@ $doc = EnterpriseDocumentBuilder::fromSale('work_order', get_defined_vars(), $co
 
 ob_start();
 ?>
-<?= anchor("sales/pdf/{$sale_id_num}/work_order", '<span class="glyphicon glyphicon-download-alt"></span> PDF', ['class' => 'btn btn-default btn-sm', 'id' => 'download_work_order_pdf_button', 'target' => '_blank']) ?>
+<a href="<?= site_url("sales/pdf/{$sale_id_num}/work_order") ?>" target="_blank" class="btn btn-default btn-sm" id="download_work_order_pdf_button">
+    <?= AzaIcons::ui('download', 14) ?> PDF
+</a>
 <?php if (! empty($customer_email)): ?>
-    <button type="button" class="btn btn-info btn-sm" id="show_email_button"><span class="glyphicon glyphicon-envelope"></span> <?= lang('Sales.send_work_order') ?></button>
+    <button type="button" class="btn btn-default btn-sm" id="show_email_button">
+        <?= AzaIcons::ui('mail', 14) ?> <?= lang('Sales.send_work_order') ?>
+    </button>
 <?php endif; ?>
-<?= anchor('sales', '<span class="glyphicon glyphicon-shopping-cart"></span> ' . lang('Sales.register'), ['class' => 'btn btn-default btn-sm', 'id' => 'show_sales_button']) ?>
-<?= anchor('sales/discard_suspended_sale', '<span class="glyphicon glyphicon-remove"></span> ' . lang('Sales.discard'), ['class' => 'btn btn-danger btn-sm', 'id' => 'discard_work_order_button']) ?>
+<a href="<?= site_url('sales_terminal') ?>" class="btn btn-default btn-sm" id="show_sales_button">
+    <?= AzaIcons::ui('store', 14) ?> Sales Terminal
+</a>
 <?php
 $actionsHtml = ob_get_clean();
+
+ob_start();
+?>
+<?php if (! empty($customer_email)): ?>
+    <button type="button" class="btn btn-default btn-sm" onclick="document.getElementById('show_email_button').click();">
+        <?= AzaIcons::ui('mail', 14) ?> <?= lang('Sales.send_work_order') ?>
+    </button>
+<?php endif; ?>
+<a href="<?= site_url("sales/order/{$sale_id_num}") ?>" class="btn btn-default btn-sm">
+    <?= AzaIcons::ui('edit', 14) ?> Open Order
+</a>
+<a href="<?= site_url('sales/discard_suspended_sale') ?>" class="btn btn-default btn-sm text-danger" id="discard_work_order_button">
+    <?= AzaIcons::ui('x', 14) ?> <?= lang('Sales.discard') ?>
+</a>
+<?php
+$sidebarActionsHtml = ob_get_clean();
 ?>
 
 <?= view('partial/print_receipt', ['print_after_sale' => $print_after_sale ?? false, 'selected_printer' => 'invoice_printer']) ?>
 <?= view('partial/doc_templates/bootstrap_document', [
-    'doc'            => $doc,
-    'actionsHtml'    => $actionsHtml,
-    'tableId'        => 'work_order_items_table',
-    'exportFileName' => $doc['number'] ?: 'work_order',
-    'usePrintDoc'    => true,
+    'doc'                => $doc,
+    'actionsHtml'        => $actionsHtml,
+    'sidebarActionsHtml' => $sidebarActionsHtml,
+    'pdfUrl'             => site_url("sales/pdf/{$sale_id_num}/work_order"),
+    'backUrl'            => site_url('sales/orders'),
+    'backLabel'          => 'Orders',
+    'tableId'            => 'work_order_items_table',
+    'exportFileName'     => $doc['number'] ?: 'work_order',
+    'usePrintDoc'        => true,
 ]) ?>
 
 <?php if (! empty($customer_email)): ?>

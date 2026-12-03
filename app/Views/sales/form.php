@@ -15,14 +15,36 @@
  * @var string $controller_name
  * @var array  $config
  */
+use App\Libraries\AzaIcons;
+
 ?>
 
 <?php if (! service('request')->isAJAX()): ?>
 <?= view('partial/header') ?>
-<div class="container-fluid" style="max-width: 820px; margin-top: 20px;">
-    <div class="panel panel-default">
-        <div class="panel-heading"><h3 class="panel-title">Edit Sale</h3></div>
-        <div class="panel-body">
+<div class="aza-sales-shell aza-fullbleed">
+    <div class="aza-sales-cp print_hide">
+        <div class="aza-sales-cp-left">
+            <a href="<?= site_url('sales/manage') ?>" class="btn btn-default btn-sm">
+                <?= AzaIcons::ui('arrow-left', 14) ?> Sales History
+            </a>
+            <div class="aza-sales-breadcrumb aza-sales-d-only">
+                <a href="<?= site_url('sales/orders') ?>" class="aza-sales-breadcrumb-parent">Orders</a>
+                <span class="aza-sales-breadcrumb-curr">POS <?= (int) $sale_info['sale_id'] ?></span>
+            </div>
+        </div>
+        <div class="aza-sales-cp-right">
+            <a href="<?= site_url('sales/order/' . $sale_info['sale_id']) ?>" class="btn btn-default btn-sm">
+                <?= AzaIcons::ui('file-text', 14) ?> Order View
+            </a>
+            <button type="button" class="btn btn-primary btn-sm" onclick="$('#sales_edit_form').submit();">Save</button>
+        </div>
+    </div>
+
+    <div class="aza-doc-canvas">
+        <div class="aza-doc-container" style="max-width: 820px;">
+            <div class="aza-doc-sheet">
+                <div class="aza-doc-overline">Sale Record</div>
+                <h1 class="aza-doc-h1" style="margin-bottom: 18px;">POS <?= (int) $sale_info['sale_id'] ?></h1>
 <?php endif; ?>
 <div id="required_fields_message"><?= lang('Common.fields_required_message') ?></div>
 <ul id="error_message_box" class="error_message_box"></ul>
@@ -316,9 +338,10 @@ echo form_hidden('number_of_payments', (string) $i);
                     };
                 }
             </script>
-            <div class="text-right" style="margin-top: 16px; padding-top: 12px; border-top: 1px solid #e2e8f0;">
-                <a href="<?= site_url('sales/manage') ?>" class="btn btn-default">Back</a>
-                <button type="button" class="btn btn-primary" onclick="$('#sales_edit_form').submit();">Save</button>
+            <div class="text-right" style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--aza-border);">
+                <a href="<?= site_url('sales/manage') ?>" class="btn btn-default btn-sm">Back</a>
+                <button type="button" class="btn btn-primary btn-sm" onclick="$('#sales_edit_form').submit();">Save Changes</button>
+            </div>
             </div>
         </div>
     </div>

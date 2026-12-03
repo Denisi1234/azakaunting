@@ -1,7 +1,7 @@
 <?php
-$currentTotal = (float) ($current['total'] ?? 0);
+$currentTotal  = (float) ($current['total'] ?? 0);
 $previousTotal = (float) ($previous['total'] ?? 0);
-$change = $currentTotal - $previousTotal;
+$change        = $currentTotal - $previousTotal;
 ?>
 <table class="table table-condensed" id="report-period-comparison">
     <caption>Previous period comparison · <?= esc($comparisonPeriod) ?></caption>
@@ -13,6 +13,6 @@ $change = $currentTotal - $previousTotal;
         <td data-t="n" data-v="<?= esc($currentTotal) ?>"><?= esc(to_currency($currentTotal)) ?></td>
         <td data-t="n" data-v="<?= esc($previousTotal) ?>"><?= esc(to_currency($previousTotal)) ?></td>
         <td data-t="n" data-v="<?= esc($change) ?>"><?= esc(to_currency($change)) ?></td>
-        <td><?= $previousTotal == 0.0 ? '—' : esc(number_format(100 * $change / abs($previousTotal), 1) . '%') ?></td>
+        <td><?= $previousTotal === 0.0 ? '—' : esc(number_format(100 * $change / abs($previousTotal), 1) . '%') ?></td>
     </tr></tbody>
 </table>

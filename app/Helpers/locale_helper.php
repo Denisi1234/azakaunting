@@ -386,14 +386,14 @@ function to_date(int $date = DEFAULT_DATE): string
 {
     $config = config(OSPOS::class)->settings;
 
-    return date($config['dateformat'], $date);
+    return date($config['dateformat'] ?? 'm/d/Y', $date);
 }
 
 function to_datetime(int $datetime = DEFAULT_DATETIME): string
 {
     $config = config(OSPOS::class)->settings;
 
-    return date($config['dateformat'] . ' ' . $config['timeformat'], $datetime);
+    return date(($config['dateformat'] ?? 'm/d/Y') . ' ' . ($config['timeformat'] ?? 'H:i:s'), $datetime);
 }
 
 function to_currency(?string $number): string
@@ -423,7 +423,7 @@ function to_currency_with_currency(?string $number, ?int $currency_id = null): s
         return to_currency($number);
     }
 
-    $decimals = (int) $config['currency_decimals'];
+    $decimals = (int) ($config['currency_decimals'] ?? DEFAULT_PRECISION);
 
     if (is_right_side_currency_symbol()) {
         return to_decimals($number, $decimals) . ' ' . $currency->currency_symbol;
@@ -467,16 +467,17 @@ function to_quantity_decimals(?string $number): string
 /**
  * Converts a string to locale-specific number format for display.
  */
-function to_decimals(?string $number, ?string $decimals = null, int $type = NumberFormatter::DECIMAL): string
+function to_decimals(?string $number, int|string|null $decimals = null, int $type = NumberFormatter::DECIMAL): string
 {
     if (! isset($number)) {
         return '';
     }
 
-    $config = config(OSPOS::class)->settings;
-    $fmt    = new NumberFormatter($config['number_locale'] ?? 'en_US', $type);
-    $fmt->setAttribute(NumberFormatter::MIN_FRACTION_DIGITS, empty($decimals) ? DEFAULT_PRECISION : $config[$decimals]);
-    $fmt->setAttribute(NumberFormatter::MAX_FRACTION_DIGITS, empty($decimals) ? DEFAULT_PRECISION : $config[$decimals]);
+    $config    = config(OSPOS::class)->settings;
+    $fmt       = new NumberFormatter($config['number_locale'] ?? 'en_US', $type);
+    $precision = is_int($decimals) ? $decimals : (int) ($config[$decimals] ?? DEFAULT_PRECISION);
+    $fmt->setAttribute(NumberFormatter::MIN_FRACTION_DIGITS, $precision);
+    $fmt->setAttribute(NumberFormatter::MAX_FRACTION_DIGITS, $precision);
 
     if (empty($config['thousands_separator'])) {
         $fmt->setTextAttribute(NumberFormatter::GROUPING_SEPARATOR_SYMBOL, '');

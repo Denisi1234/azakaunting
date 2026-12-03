@@ -56,9 +56,9 @@ class PurchaseOrders extends Secure_Controller
 
     public function getReplenishment(): string
     {
-        $locations = $this->stockLocation->get_allowed_locations('receivings');
+        $locations  = $this->stockLocation->get_allowed_locations('receivings');
         $locationId = (int) ($this->request->getGet('location') ?? array_key_first($locations));
-        $items = isset($locations[$locationId])
+        $items      = isset($locations[$locationId])
             ? $this->purchaseOrder->getReplenishmentItems(TenantContext::getOrganizationId(), $locationId)
             : [];
 
@@ -68,14 +68,15 @@ class PurchaseOrders extends Secure_Controller
     public function postReplenishment(): RedirectResponse
     {
         $locationId = (int) $this->request->getPost('location');
-        $selected = $this->request->getPost('selected');
-        $targets = $this->request->getPost('target');
-        $return = redirect()->to(site_url('purchase_orders/replenishment') . '?location=' . $locationId);
+        $selected   = $this->request->getPost('selected');
+        $targets    = $this->request->getPost('target');
+        $return     = redirect()->to(site_url('purchase_orders/replenishment') . '?location=' . $locationId);
         if (! $this->stockLocation->is_allowed_location($locationId, 'receivings') || ! is_array($selected) || ! is_array($targets)) {
             return $return->with('error', 'Select a location and products to replenish.');
         }
 
         $orders = [];
+
         foreach ($this->purchaseOrder->getReplenishmentItems(TenantContext::getOrganizationId(), $locationId) as $item) {
             $itemId = (int) $item['item_id'];
             $target = $targets[$itemId] ?? null;
@@ -92,6 +93,7 @@ class PurchaseOrders extends Secure_Controller
             }
         }
         $created = 0;
+
         foreach ($orders as $supplierId => $cart) {
             if ($this->purchaseOrder->createDraft($cart, $supplierId, $locationId, (int) $this->session->get('person_id'), 'Stock replenishment', null) > 0) {
                 $created++;
@@ -391,9 +393,10 @@ class PurchaseOrders extends Secure_Controller
             return redirect()->to('purchase_orders/view/' . $purchaseOrderId)->with('error', 'Enter valid quantities to receive.');
         }
         $receiptItems = [];
+
         foreach ($this->purchaseOrder->getItems($purchaseOrderId) as $item) {
             $remaining = max(0, (float) $item['ordered_quantity'] - (float) $item['received_quantity']);
-            $quantity = $scanned === null ? $remaining : ($scanned[$item['item_id']] ?? 0);
+            $quantity  = $scanned === null ? $remaining : ($scanned[$item['item_id']] ?? 0);
             if (! is_numeric($quantity) || (float) $quantity < 0 || (float) $quantity > $remaining) {
                 return redirect()->to('purchase_orders/view/' . $purchaseOrderId)->with('error', 'A scanned quantity exceeds the outstanding order.');
             }

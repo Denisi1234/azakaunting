@@ -1,9 +1,11 @@
 <?php
 
+use App\Libraries\AzaIcons;
 use App\Models\Notification;
 
 $initialUnreadCount = 0;
 $loggedInPersonId   = (int) session()->get('person_id');
+
 if ($loggedInPersonId > 0) {
     try {
         $initialUnreadCount = model(Notification::class)->get_unread_count($loggedInPersonId);
@@ -36,16 +38,11 @@ if ($loggedInPersonId > 0) {
                 if (notifications.length === 0) {
                     list.append(
                         $('<li/>').append(
-                            $('<a/>', { 'href': '#', 'class': 'text-muted' })
-                                .append($('<span/>', { 'class': 'glyphicon glyphicon-inbox' }))
-                                .append(' No notifications')
+                            $('<a/>', { 'href': '#', 'class': 'text-muted' }).text('No notifications')
                         )
                     );
                 } else {
                     $.each(notifications, function(index, n) {
-                        const icon = n.type === 'success' ? 'glyphicon-ok-circle' :
-                                     n.type === 'warning' ? 'glyphicon-warning-sign' :
-                                     n.type === 'danger' ? 'glyphicon-exclamation-sign' : 'glyphicon-info-sign';
                         const readClass = n.is_read == 1 ? 'notification-read' : 'notification-unread';
                         const rawLink = n.link ? String(n.link) : '#';
                         const link = rawLink === '#' || /^https?:\/\//i.test(rawLink) || rawLink.startsWith('/')
@@ -57,7 +54,6 @@ if ($loggedInPersonId > 0) {
                             'class': 'notification-item',
                             'data-id': n.notification_id
                         });
-                        $a.append($('<span/>', { 'class': 'glyphicon ' + icon })).append(' ');
                         $a.append($('<strong/>').text(n.title || '')).append('<br>');
                         $a.append($('<small/>', { 'class': 'text-muted' }).text(n.message || '')).append('<br>');
                         $a.append($('<small/>', { 'class': 'text-muted' }).text(n.created_at || ''));
@@ -81,15 +77,12 @@ if ($loggedInPersonId > 0) {
             }, 'json');
         }
 
-        // Lazy-load the dropdown items only when opened so page navigation makes zero extra AJAX calls
         $('#notifications_dropdown').on('show.bs.dropdown', function() {
             loadNotifications();
         });
 
-        // Poll unread count every 2 minutes only while the tab is visible
         setInterval(updateUnreadCount, 120000);
 
-        // Mark as read on click
         $(document).on('click', '.notification-item', function() {
             const id = $(this).data('id');
             $.post('<?= base_url('notifications/markRead/') ?>' + id, function() {
@@ -97,7 +90,6 @@ if ($loggedInPersonId > 0) {
             }, 'json');
         });
 
-        // Mark all as read
         $('#mark_all_read').click(function(e) {
             e.preventDefault();
             $.post('<?= base_url('notifications/markAllRead') ?>', function() {
@@ -112,22 +104,36 @@ if ($loggedInPersonId > 0) {
 </script>
 
 <style>
-    .notification-unread { background: #f0f7ff; }
-    .notification-read { opacity: 0.7; }
-    .notification-item { white-space: normal; max-width: 300px; }
-    #notifications_count { background: #e74c3c; }
+    .notification-unread { background: var(--aza-accent-soft, #e6f4f5); }
+    .notification-read { opacity: 0.72; }
+    .notification-item { white-space: normal !important; max-width: 300px; padding: 8px 12px !important; }
+    #notifications_list {
+        min-width: 300px;
+        max-width: calc(100vw - 24px);
+        max-height: 400px;
+        overflow-y: auto;
+        border: 1px solid var(--aza-border, #e5e7eb);
+        border-radius: 8px;
+        box-shadow: var(--aza-shadow-dropdown, 0 10px 26px -6px rgba(15, 23, 42, 0.12));
+        padding: 6px;
+    }
+    #notifications_list > li > a {
+        border-radius: 5px;
+        font-size: 13px;
+        color: var(--aza-ink-secondary, #374151);
+    }
 </style>
 
 <div class="dropdown" id="notifications_dropdown">
-    <button class="btn btn-default btn-sm dropdown-toggle topbar-btn" type="button" data-toggle="dropdown" aria-label="Notifications">
-        <span class="glyphicon glyphicon-bell"></span>
-        <span class="badge" id="notifications_count"<?= $initialUnreadCount > 0 ? '' : ' style="display:none;"' ?>><?= (int) $initialUnreadCount ?></span>
+    <button class="aza-util-btn dropdown-toggle" type="button" data-toggle="dropdown" aria-label="Notifications" aria-haspopup="true" aria-expanded="false">
+        <?= AzaIcons::ui('bell', 18) ?>
+        <span class="aza-util-badge" id="notifications_count"<?= $initialUnreadCount > 0 ? '' : ' style="display:none;"' ?>><?= (int) $initialUnreadCount ?></span>
     </button>
-    <ul class="dropdown-menu dropdown-menu-right" id="notifications_list" style="min-width: 320px; max-height: 400px; overflow-y: auto;">
+    <ul class="dropdown-menu dropdown-menu-right" id="notifications_list">
         <li>
-            <a href="<?= base_url('communications/section/notifications') ?>"><span class="glyphicon glyphicon-th-list"></span> Notification Center &amp; Preferences</a>
+            <a href="<?= base_url('communications/section/notifications') ?>">Notification Center &amp; Preferences</a>
         </li>
-        <li><a href="#" id="mark_all_read"><span class="glyphicon glyphicon-ok"></span> Mark all as read</a></li>
+        <li><a href="#" id="mark_all_read">Mark all as read</a></li>
         <li class="divider"></li>
     </ul>
 </div>

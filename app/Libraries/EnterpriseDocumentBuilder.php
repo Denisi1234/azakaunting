@@ -62,6 +62,18 @@ class EnterpriseDocumentBuilder
         $hasDiscount = false;
         $hasSku      = false;
 
+        $taxes        = is_array($vars['taxes'] ?? null) ? $vars['taxes'] : [];
+        $hasLineTaxes = $taxes !== [];
+        $defaultTaxLb = '-';
+        if ($taxes !== []) {
+            $firstTax = reset($taxes);
+            if (is_array($firstTax)) {
+                $rateVal      = (float) ($firstTax['tax_rate'] ?? 0);
+                $groupName    = trim((string) ($firstTax['tax_group'] ?? ($firstTax['name'] ?? 'Tax')));
+                $defaultTaxLb = $rateVal > 0 ? ($rateVal . '% ' . $groupName) : $groupName;
+            }
+        }
+
         foreach ($cart as $item) {
             if (! is_array($item)) {
                 continue;
@@ -92,6 +104,10 @@ class EnterpriseDocumentBuilder
 
             $itemName = trim((string) ($item['name'] ?? '') . ' ' . (string) ($item['attribute_values'] ?? ''));
             $lineAmt  = (float) ($item['discounted_total'] ?? ($item['total'] ?? ((float) ($item['price'] ?? 0) * (float) ($item['quantity'] ?? 1))));
+            $lineTax  = trim((string) ($item['tax_label'] ?? ''));
+            if ($lineTax === '' && $hasLineTaxes) {
+                $lineTax = $defaultTaxLb;
+            }
 
             $docItems[] = [
                 'sku'           => $sku,
@@ -104,7 +120,7 @@ class EnterpriseDocumentBuilder
                 'remaining_qty' => self::fmtQty(0.0),
                 'price'         => $printPrices ? self::fmtMoney((float) ($item['price'] ?? 0)) : '-',
                 'discount'      => $discText,
-                'tax'           => '-',
+                'tax'           => $lineTax !== '' ? $lineTax : '-',
                 'total'         => $printPrices ? self::fmtMoney($lineAmt) : '-',
             ];
         }
@@ -112,7 +128,6 @@ class EnterpriseDocumentBuilder
         $subtotal  = (float) ($vars['subtotal'] ?? ($vars['tax_exclusive_subtotal'] ?? 0));
         $total     = (float) ($vars['total'] ?? 0);
         $payments  = is_array($vars['payments'] ?? null) ? $vars['payments'] : [];
-        $taxes     = is_array($vars['taxes'] ?? null) ? $vars['taxes'] : [];
         $paidTotal = 0.0;
 
         foreach ($payments as $payment) {
@@ -129,7 +144,7 @@ class EnterpriseDocumentBuilder
         $docTotals  = [];
 
         if ($printPrices) {
-            $docTotals[] = ['label' => 'Subtotal', 'value' => self::fmtMoney($subtotal), 'is_grand' => false, 'tone' => null];
+            $docTotals[] = ['label' => 'Untaxed Amount', 'value' => self::fmtMoney($subtotal), 'is_grand' => false, 'tone' => null];
             $discountTot = (float) ($vars['discount'] ?? 0);
             if ($discountTot > 0.0) {
                 $docTotals[] = ['label' => 'Discount', 'value' => '-' . self::fmtMoney($discountTot), 'is_grand' => false, 'tone' => null];
@@ -137,30 +152,36 @@ class EnterpriseDocumentBuilder
 
             foreach ($taxes as $taxKey => $taxEntry) {
                 if (is_array($taxEntry)) {
-                    $taxLabel  = trim(((float) ($taxEntry['tax_rate'] ?? 0) > 0 ? ((float) $taxEntry['tax_rate'] . '% ') : '') . (string) ($taxEntry['tax_group'] ?? ($taxEntry['name'] ?? 'Tax')));
+                    $taxLabel  = trim(((float) ($taxEntry['tax_rate'] ?? 0) > 0 ? ((float) $taxEntry['tax_rate'] . '% ') : '') . (string) ($taxEntry['tax_group'] ?? ($taxEntry['name'] ?? 'VAT')));
                     $taxAmount = (float) ($taxEntry['sale_tax_amount'] ?? $taxEntry['tax_amount'] ?? $taxEntry['amount'] ?? 0);
                 } else {
-                    $taxLabel  = is_string($taxKey) ? $taxKey : 'Tax';
+                    $taxLabel  = is_string($taxKey) ? $taxKey : 'VAT';
                     $taxAmount = (float) $taxEntry;
                 }
-                $docTotals[] = ['label' => $taxLabel !== '' ? $taxLabel : 'Tax', 'value' => self::fmtMoney($taxAmount), 'is_grand' => false, 'tone' => null];
+                $docTotals[] = ['label' => $taxLabel !== '' ? $taxLabel : 'VAT', 'value' => self::fmtMoney($taxAmount), 'is_grand' => false, 'tone' => null];
             }
-            $docTotals[] = ['label' => 'Grand Total', 'value' => self::fmtMoney($total), 'is_grand' => true, 'tone' => 'primary'];
+            $docTotals[] = ['label' => 'Total', 'value' => self::fmtMoney($total), 'is_primary' => true, 'is_grand' => $isQuote, 'tone' => 'primary'];
 
-            if (! $isQuote && ! $isDeliveryNote && $payments !== []) {
-                foreach ($payments as $payment) {
-                    $parts       = explode(':', (string) ($payment['payment_type'] ?? 'Payment'));
-                    $docTotals[] = ['label' => 'Paid (' . trim($parts[0]) . ')', 'value' => '-' . self::fmtMoney((float) ($payment['payment_amount'] ?? 0)), 'is_grand' => false, 'tone' => 'success'];
+            if (! $isQuote && ! $isDeliveryNote) {
+                if ($payments !== []) {
+                    foreach ($payments as $payment) {
+                        $payType = strtolower(trim((string) ($payment['payment_type'] ?? '')));
+                        if (str_contains($payType, 'due')) {
+                            continue;
+                        }
+                        $parts       = explode(':', (string) ($payment['payment_type'] ?? 'Payment'));
+                        $payTimeRaw  = (string) ($payment['payment_time'] ?? '');
+                        $payDateStr  = $payTimeRaw !== '' ? date('d/m/Y', strtotime($payTimeRaw) ?: time()) : '';
+                        $paidLabel   = $payDateStr !== '' ? 'Paid on ' . $payDateStr : 'Paid (' . trim($parts[0]) . ')';
+                        $docTotals[] = ['label' => $paidLabel, 'value' => self::fmtMoney((float) ($payment['payment_amount'] ?? 0)), 'is_paid' => true, 'is_grand' => false, 'tone' => 'success'];
+                    }
                 }
-                if (isset($vars['amount_change'])) {
-                    $changeVal   = (float) $vars['amount_change'];
-                    $docTotals[] = [
-                        'label'    => $changeVal >= 0 ? 'Change / Credit' : 'Balance Due',
-                        'value'    => self::fmtMoney(abs($changeVal)),
-                        'is_grand' => true,
-                        'tone'     => $changeVal >= 0 ? 'success' : 'danger',
-                    ];
-                }
+                $docTotals[] = [
+                    'label'    => 'Amount Due',
+                    'value'    => self::fmtMoney($balanceDue),
+                    'is_grand' => true,
+                    'tone'     => $balanceDue <= 0.009 ? 'success' : 'danger',
+                ];
             }
         } else {
             $totalUnits  = array_reduce($cart, static fn (float $sum, $it): float => $sum + (is_array($it) ? (float) ($it['quantity'] ?? 0) : 0.0), 0.0);
@@ -170,11 +191,11 @@ class EnterpriseDocumentBuilder
 
         $saleIdNum = (string) ($vars['sale_id_num'] ?? ($vars['sale_id'] ?? ''));
         $titleMap  = [
-            'quote'         => ['QUOTATION', 'Commercial Price Proposal', 'Quote #', (string) ($vars['quote_number'] ?? ('QTN-' . $saleIdNum))],
-            'invoice'       => ['COMMERCIAL INVOICE', 'Official Billing Statement', 'Invoice #', (string) ($vars['invoice_number'] ?? ('INV-' . $saleIdNum))],
-            'tax_invoice'   => ['TAX INVOICE', 'Statutory VAT / Tax Billing Document', 'Tax Invoice #', (string) ($vars['invoice_number'] ?? ('INV-' . $saleIdNum))],
-            'delivery_note' => ['DELIVERY NOTE', 'Dispatch & Proof of Delivery Document', 'Delivery Note #', (string) ($vars['delivery_note_number'] ?? ('DN-' . $saleIdNum))],
-            'work_order'    => ['WORK ORDER', 'Service & Fulfillment Job Sheet', (string) ($vars['work_order_number_label'] ?? 'Work Order #'), (string) ($vars['work_order_number'] ?? ('WO-' . $saleIdNum))],
+            'quote'         => ['Quotation', 'Commercial Price Proposal', 'Quote #', (string) ($vars['quote_number'] ?? ('QTN-' . $saleIdNum))],
+            'invoice'       => ['Invoice', 'Official Billing Statement', 'Invoice #', (string) ($vars['invoice_number'] ?? ('INV-' . $saleIdNum))],
+            'tax_invoice'   => ['Tax Invoice', 'Statutory VAT / Tax Billing Document', 'Tax Invoice #', (string) ($vars['invoice_number'] ?? ('INV-' . $saleIdNum))],
+            'delivery_note' => ['Delivery Note', 'Dispatch & Proof of Delivery Document', 'Delivery Note #', (string) ($vars['delivery_note_number'] ?? ('DN-' . $saleIdNum))],
+            'work_order'    => ['Work Order', 'Service & Fulfillment Job Sheet', (string) ($vars['work_order_number_label'] ?? 'Work Order #'), (string) ($vars['work_order_number'] ?? ('WO-' . $saleIdNum))],
         ];
         [$title, $subtitle, $numberLabel, $number] = $titleMap[$docKind] ?? $titleMap['invoice'];
 
@@ -263,41 +284,43 @@ class EnterpriseDocumentBuilder
         }
 
         return self::assembleDocument([
-            'doc_kind'        => $docKind,
-            'title'           => $title,
-            'subtitle'        => $subtitle,
-            'number_label'    => $numberLabel,
-            'number'          => $number,
-            'date_label'      => $isDeliveryNote ? 'Dispatch Date' : 'Issue Date',
-            'date'            => $dateStr,
-            'due_label'       => $dueLabel,
-            'valid_until'     => $validUntil,
-            'status'          => $status,
-            'status_tone'     => $statusTone,
-            'currency_code'   => $currencyCode,
-            'currency_symbol' => $currencySymbol,
-            'company_address' => $companyAddress,
-            'party_label'     => $isDeliveryNote ? 'DELIVER TO' : ($isQuote ? 'PREPARED FOR' : 'BILL TO'),
-            'party_info'      => $partyInfo,
-            'secondary_label' => $isDeliveryNote ? 'DISPATCH DETAILS' : ($isQuote ? 'PROPOSAL DETAILS' : 'BILLING SUMMARY'),
-            'secondary_lines' => $secondaryLines,
-            'meta_rows'       => $metaRows,
-            'show_prices'     => $printPrices,
-            'show_sku'        => $hasSku,
-            'show_discount'   => $printPrices && $hasDiscount,
-            'show_tax'        => false,
-            'qty_columns'     => $isDeliveryNote ? 'delivery' : 'single',
-            'items'           => $docItems,
-            'totals'          => $docTotals,
-            'amount_in_words' => $printPrices && $total > 0.0 ? self::amountToWords($total, $currencyCode) : '',
-            'hero_label'      => $printPrices ? ($isQuote ? 'QUOTED TOTAL' : ($balanceDue > 0.0 ? 'BALANCE DUE' : 'TOTAL PAID')) : 'TOTAL UNITS',
-            'hero_value'      => $printPrices ? self::fmtMoney($isQuote ? $total : ($balanceDue > 0.0 ? $balanceDue : $total)) : ($docTotals[1]['value'] ?? '0'),
-            'comments'        => $comments,
-            'bank_details'    => $paymentDetails !== '' ? $paymentDetails : self::defaultBankDetails($cfg),
-            'terms'           => $terms,
-            'barcode_html'    => $barcodeHtml,
-            'barcode_label'   => (string) ($vars['sale_id'] ?? $number),
-            'signatures'      => self::defaultSignatures($docKind, (string) ($vars['salesperson'] ?? ($vars['employee'] ?? ''))),
+            'doc_kind'              => $docKind,
+            'title'                 => $title,
+            'subtitle'              => $subtitle,
+            'number_label'          => $numberLabel,
+            'number'                => $number,
+            'date_label'            => $isDeliveryNote ? 'Dispatch Date' : 'Issue Date',
+            'date'                  => $dateStr,
+            'due_label'             => $dueLabel,
+            'valid_until'           => $validUntil,
+            'status'                => $status,
+            'status_tone'           => $statusTone,
+            'currency_code'         => $currencyCode,
+            'currency_symbol'       => $currencySymbol,
+            'company_address'       => $companyAddress,
+            'party_label'           => $isDeliveryNote ? 'DELIVER TO' : ($isQuote ? 'PREPARED FOR' : 'BILL TO'),
+            'party_info'            => $partyInfo,
+            'secondary_label'       => $isDeliveryNote ? 'DISPATCH DETAILS' : ($isQuote ? 'PROPOSAL DETAILS' : 'BILLING SUMMARY'),
+            'secondary_lines'       => $secondaryLines,
+            'meta_rows'             => $metaRows,
+            'show_prices'           => $printPrices,
+            'show_sku'              => $hasSku,
+            'show_discount'         => $printPrices && $hasDiscount,
+            'show_tax'              => $printPrices && $hasLineTaxes,
+            'show_ribbon'           => ! $isDeliveryNote,
+            'payment_communication' => $number,
+            'qty_columns'           => $isDeliveryNote ? 'delivery' : 'single',
+            'items'                 => $docItems,
+            'totals'                => $docTotals,
+            'amount_in_words'       => $printPrices && $total > 0.0 ? self::amountToWords($total, $currencyCode) : '',
+            'hero_label'            => $printPrices ? ($isQuote ? 'QUOTED TOTAL' : ($balanceDue > 0.0 ? 'BALANCE DUE' : 'TOTAL PAID')) : 'TOTAL UNITS',
+            'hero_value'            => $printPrices ? self::fmtMoney($isQuote ? $total : ($balanceDue > 0.0 ? $balanceDue : $total)) : ($docTotals[1]['value'] ?? '0'),
+            'comments'              => $comments,
+            'bank_details'          => $paymentDetails !== '' ? $paymentDetails : self::defaultBankDetails($cfg),
+            'terms'                 => $terms,
+            'barcode_html'          => $barcodeHtml,
+            'barcode_label'         => (string) ($vars['sale_id'] ?? $number),
+            'signatures'            => self::defaultSignatures($docKind, (string) ($vars['salesperson'] ?? ($vars['employee'] ?? ''))),
         ], $cfg);
     }
 
@@ -2044,6 +2067,1273 @@ class EnterpriseDocumentBuilder
             'signatures' => [
                 ['role' => 'Fleet Manager Authorization', 'name' => '', 'caption' => 'Signature & Date'],
                 ['role' => 'Workshop Supervisor', 'name' => '', 'caption' => 'Completion Sign-Off & Stamp'],
+            ],
+        ], $cfg);
+    }
+
+    /**
+     * @param array<string, mixed>      $slip
+     * @param array<string, mixed>|null $settings
+     *
+     * @return array<string, mixed>
+     */
+    public static function fromPayslip(object $item, array $slip, ?array $settings = null): array
+    {
+        $cfg            = self::settings($settings);
+        $currencyCode   = strtoupper((string) ($cfg['currency_code'] ?? 'TZS'));
+        $currencySymbol = (string) ($cfg['currency_symbol'] ?? 'TZS');
+        $companyName    = trim((string) ($cfg['company'] ?? 'Company'));
+
+        $itemId      = (int) ($item->payroll_item_id ?? ($slip['payroll_item_id'] ?? 0));
+        $periodStart = (string) ($slip['period_start'] ?? ($item->period_start ?? date('Y-m-01')));
+        $periodTs    = strtotime($periodStart);
+        $year        = $periodTs !== false ? date('Y', $periodTs) : date('Y');
+        $number      = $itemId > 0 ? sprintf('PS/%s/%04d', $year, $itemId) : 'PS-DRAFT';
+        $runRef      = trim((string) ($slip['run_reference'] ?? ''));
+
+        $empName  = trim((string) ($slip['employee_name'] ?? trim((string) ($item->first_name ?? '') . ' ' . (string) ($item->last_name ?? ''))));
+        $username = trim((string) ($slip['username'] ?? ($item->username ?? '')));
+        $payType  = ucfirst((string) ($item->pay_type ?? ($slip['pay_type'] ?? 'monthly')));
+        $empLines = [$empName !== '' ? $empName : 'Employee'];
+
+        if ($username !== '') {
+            $empLines[] = 'Employee ID / Username: ' . $username;
+        }
+        if (! empty($item->email)) {
+            $empLines[] = 'Email: ' . (string) $item->email;
+        }
+        if (! empty($item->phone_number)) {
+            $empLines[] = 'Phone: ' . (string) $item->phone_number;
+        }
+        $empLines[] = 'Pay Basis: ' . $payType;
+
+        $totalHours = round((float) ($item->total_hours ?? ($slip['total_hours'] ?? 0.0)), 2);
+        $basic      = round((float) ($item->basic_salary ?? ($slip['basic_salary'] ?? 0.0)), 2);
+        $allowances = round((float) ($item->allowances ?? ($slip['allowances'] ?? 0.0)), 2);
+        $deductions = round((float) ($item->deductions ?? ($slip['deductions'] ?? 0.0)), 2);
+        $gross      = round($basic + $allowances, 2);
+        $netPay     = round((float) ($item->net_pay ?? ($slip['net_pay'] ?? max(0.0, $gross - $deductions))), 2);
+
+        $docItems = [
+            [
+                'sku'         => 'BASE',
+                'name'        => 'Basic Salary',
+                'description' => 'Contractual base remuneration (' . $payType . ')',
+                'meta'        => $totalHours > 0.0 ? 'Worked Hours: ' . self::fmtQty($totalHours) . 'h' : '',
+                'qty'         => $totalHours > 0.0 ? self::fmtQty($totalHours) . ' hrs' : '1',
+                'price'       => self::fmtMoney($basic),
+                'discount'    => '-',
+                'tax'         => '-',
+                'total'       => self::fmtMoney($basic),
+            ],
+        ];
+
+        if ($allowances > 0.0) {
+            $docItems[] = [
+                'sku'         => 'ALW',
+                'name'        => 'Allowances & Benefits',
+                'description' => 'Housing, transport, and recurring taxable allowances',
+                'meta'        => '',
+                'qty'         => '1',
+                'price'       => self::fmtMoney($allowances),
+                'discount'    => '-',
+                'tax'         => '-',
+                'total'       => self::fmtMoney($allowances),
+            ];
+        }
+
+        if ($deductions > 0.0) {
+            $docItems[] = [
+                'sku'         => 'DED',
+                'name'        => 'Statutory & Other Deductions',
+                'description' => 'PAYE, social security, NHIF, loan & payroll recoveries',
+                'meta'        => '',
+                'qty'         => '1',
+                'price'       => '-' . self::fmtMoney($deductions),
+                'discount'    => '-',
+                'tax'         => '-',
+                'total'       => '-' . self::fmtMoney($deductions),
+            ];
+        }
+
+        $docTotals = [
+            ['label' => 'Basic Salary', 'value' => self::fmtMoney($basic), 'is_grand' => false, 'tone' => null],
+            ['label' => 'Allowances', 'value' => self::fmtMoney($allowances), 'is_grand' => false, 'tone' => null],
+            ['label' => 'Gross Earnings', 'value' => self::fmtMoney($gross), 'is_primary' => true, 'is_grand' => false, 'tone' => 'primary'],
+            ['label' => 'Total Deductions', 'value' => '-' . self::fmtMoney($deductions), 'is_paid' => true, 'is_grand' => false, 'tone' => null],
+            ['label' => 'Net Salary Payable', 'value' => self::fmtMoney($netPay), 'is_grand' => true, 'tone' => 'primary'],
+        ];
+
+        $rawStatus             = strtolower(trim((string) ($item->status ?? ($slip['status'] ?? 'draft'))));
+        [$status, $statusTone] = match ($rawStatus) {
+            'paid'                  => ['PAID', 'success'],
+            'approved'              => ['VALIDATED', 'info'],
+            'canceled', 'cancelled' => ['CANCELLED', 'danger'],
+            default                 => ['DRAFT', 'warning'],
+        };
+
+        $paidDate    = trim((string) ($item->paid_date ?? ($slip['paid_date'] ?? '')));
+        $periodLabel = trim((string) ($slip['period_label'] ?? '—'));
+
+        $metaRows = [
+            ['label' => 'Payslip #', 'value' => $number],
+            ['label' => 'Pay Run', 'value' => $runRef !== '' ? $runRef : 'Off-Cycle'],
+            ['label' => 'Pay Period', 'value' => $periodLabel],
+            ['label' => 'Payment Date', 'value' => $paidDate !== '' ? self::fmtDate($paidDate) : 'Pending'],
+            ['label' => 'Currency', 'value' => $currencyCode . ' (' . $currencySymbol . ')'],
+        ];
+
+        $settlementInfo = implode("\n", array_filter([
+            'Salary Journal: 6200 - Salaries & Payroll Expense',
+            $runRef !== '' ? 'Batch Reference: ' . $runRef : '',
+            'Payment Status: ' . $status,
+        ]));
+
+        $terms = "1. Please review all earnings, allowances, and statutory deductions carefully and report any discrepancy within 7 working days.\n"
+            . "2. Statutory deductions (PAYE, NSSF, WCF, SDL, NHIF) are remitted in accordance with applicable tax regulations.\n"
+            . '3. This payslip is an official confidential payroll record issued by ' . $companyName . '.';
+
+        return self::assembleDocument([
+            'doc_kind'              => 'payslip',
+            'title'                 => 'Employee Payslip',
+            'subtitle'              => 'Official Remuneration & Statutory Statement',
+            'number_label'          => 'Payslip #',
+            'number'                => $number,
+            'date_label'            => 'Pay Period',
+            'date'                  => $periodLabel,
+            'due_label'             => 'Payment Date',
+            'valid_until'           => $paidDate !== '' ? self::fmtDate($paidDate) : 'Pending',
+            'status'                => $status,
+            'status_tone'           => $statusTone,
+            'currency_code'         => $currencyCode,
+            'currency_symbol'       => $currencySymbol,
+            'party_label'           => 'EMPLOYEE',
+            'party_info'            => implode("\n", $empLines),
+            'secondary_label'       => 'PAYSLIP DETAILS',
+            'meta_rows'             => $metaRows,
+            'show_prices'           => true,
+            'show_sku'              => false,
+            'show_discount'         => false,
+            'show_tax'              => false,
+            'show_ribbon'           => true,
+            'payment_communication' => $number,
+            'qty_columns'           => 'single',
+            'items'                 => $docItems,
+            'totals'                => $docTotals,
+            'amount_in_words'       => $netPay > 0.0 ? self::amountToWords($netPay, $currencyCode) : '',
+            'hero_label'            => 'NET SALARY',
+            'hero_value'            => self::fmtMoney($netPay),
+            'comments'              => trim((string) ($item->notes ?? ($slip['notes'] ?? ''))),
+            'bank_details'          => $settlementInfo,
+            'terms'                 => $terms,
+            'signatures'            => [
+                ['role' => 'Authorized Signatory', 'name' => '', 'caption' => 'Payroll / Finance Officer & Stamp'],
+                ['role' => 'Employee Acknowledgement', 'name' => $empName, 'caption' => 'Signature & Date'],
+            ],
+        ], $cfg);
+    }
+
+    /**
+     * @param array<string, mixed>       $runData
+     * @param list<array<string, mixed>> $items
+     * @param array<string, mixed>|null  $settings
+     *
+     * @return array<string, mixed>
+     */
+    public static function fromPayRun(
+        array $runData,
+        array $items,
+        float $sumBasic,
+        float $sumAllowances,
+        float $sumDeductions,
+        float $sumNet,
+        ?array $settings = null,
+    ): array {
+        $cfg            = self::settings($settings);
+        $currencyCode   = strtoupper((string) ($cfg['currency_code'] ?? 'TZS'));
+        $currencySymbol = (string) ($cfg['currency_symbol'] ?? 'TZS');
+        $companyName    = trim((string) ($cfg['company'] ?? 'Company'));
+
+        $runRef      = (string) ($runData['reference'] ?? ('PR/' . date('Y') . '/0000'));
+        $periodLabel = (string) ($runData['period_label'] ?? '—');
+        $sumGross    = round($sumBasic + $sumAllowances, 2);
+
+        $docItems = [];
+
+        foreach ($items as $slip) {
+            $empName   = trim((string) ($slip['employee_name'] ?? 'Employee'));
+            $username  = trim((string) ($slip['username'] ?? ''));
+            $payType   = ucfirst((string) ($slip['pay_type'] ?? 'monthly'));
+            $hours     = round((float) ($slip['total_hours'] ?? 0.0), 2);
+            $basic     = round((float) ($slip['basic_salary'] ?? 0.0), 2);
+            $allow     = round((float) ($slip['allowances'] ?? 0.0), 2);
+            $deduct    = round((float) ($slip['deductions'] ?? 0.0), 2);
+            $net       = round((float) ($slip['net_pay'] ?? 0.0), 2);
+            $slipState = (string) ($slip['status_label'] ?? 'Draft');
+
+            $docItems[] = [
+                'sku'         => $username,
+                'name'        => $empName,
+                'description' => $payType . ' · ' . $slipState,
+                'meta'        => 'Allowances: +' . self::fmtMoney($allow) . ' | Deductions: -' . self::fmtMoney($deduct),
+                'qty'         => $hours > 0.0 ? self::fmtQty($hours) . ' hrs' : '1',
+                'price'       => self::fmtMoney($basic),
+                'discount'    => '-',
+                'tax'         => '-',
+                'total'       => self::fmtMoney($net),
+            ];
+        }
+
+        $docTotals = [
+            ['label' => 'Basic Salaries', 'value' => self::fmtMoney($sumBasic), 'is_grand' => false, 'tone' => null],
+            ['label' => 'Total Allowances', 'value' => self::fmtMoney($sumAllowances), 'is_grand' => false, 'tone' => null],
+            ['label' => 'Total Gross Payroll', 'value' => self::fmtMoney($sumGross), 'is_primary' => true, 'is_grand' => false, 'tone' => 'primary'],
+            ['label' => 'Total Deductions', 'value' => '-' . self::fmtMoney($sumDeductions), 'is_paid' => true, 'is_grand' => false, 'tone' => null],
+            ['label' => 'Total Net Disbursement', 'value' => self::fmtMoney($sumNet), 'is_grand' => true, 'tone' => 'primary'],
+        ];
+
+        $rawStatus             = strtolower(trim((string) ($runData['status'] ?? 'draft')));
+        [$status, $statusTone] = match ($rawStatus) {
+            'paid'                  => ['PAID', 'success'],
+            'approved'              => ['APPROVED', 'info'],
+            'canceled', 'cancelled' => ['CANCELLED', 'danger'],
+            default                 => ['DRAFT', 'warning'],
+        };
+
+        $paidAt   = trim((string) ($runData['paid_at'] ?? ''));
+        $created  = trim((string) ($runData['created_at'] ?? ''));
+        $metaRows = [
+            ['label' => 'Pay Run #', 'value' => $runRef],
+            ['label' => 'Pay Period', 'value' => $periodLabel],
+            ['label' => 'Employees', 'value' => count($items) . ' staff'],
+            ['label' => 'Paid At', 'value' => $paidAt !== '' ? self::fmtDate($paidAt) : 'Pending'],
+            ['label' => 'Currency', 'value' => $currencyCode . ' (' . $currencySymbol . ')'],
+        ];
+
+        $batchSummary = implode("\n", array_filter([
+            'All Active Eligible Employees (' . count($items) . ' payslips)',
+            'Period: ' . $periodLabel,
+            $created !== '' ? 'Created: ' . self::fmtDate($created) : '',
+        ]));
+
+        $terms = "1. This Pay Run Register summarizes employee compensation approved for disbursement.\n"
+            . "2. Upon payment confirmation, net payroll and statutory liabilities are posted to General Ledger.\n"
+            . '3. Prepared exclusively for internal finance, audit, and disbursement authorization at ' . $companyName . '.';
+
+        return self::assembleDocument([
+            'doc_kind'              => 'pay_run',
+            'title'                 => 'Pay Run Register',
+            'subtitle'              => 'Authorized Employee Payroll Disbursement Schedule',
+            'number_label'          => 'Pay Run #',
+            'number'                => $runRef,
+            'date_label'            => 'Pay Period',
+            'date'                  => $periodLabel,
+            'due_label'             => 'Paid At',
+            'valid_until'           => $paidAt !== '' ? self::fmtDate($paidAt) : 'Pending',
+            'status'                => $status,
+            'status_tone'           => $statusTone,
+            'currency_code'         => $currencyCode,
+            'currency_symbol'       => $currencySymbol,
+            'party_label'           => 'PAYROLL BATCH',
+            'party_info'            => $batchSummary,
+            'meta_rows'             => $metaRows,
+            'show_prices'           => true,
+            'show_sku'              => false,
+            'show_discount'         => false,
+            'show_tax'              => false,
+            'show_ribbon'           => true,
+            'payment_communication' => $runRef,
+            'qty_columns'           => 'single',
+            'items'                 => $docItems,
+            'totals'                => $docTotals,
+            'amount_in_words'       => $sumNet > 0.0 ? self::amountToWords($sumNet, $currencyCode) : '',
+            'hero_label'            => 'TOTAL NET PAY',
+            'hero_value'            => self::fmtMoney($sumNet),
+            'comments'              => trim((string) ($runData['notes'] ?? '')),
+            'bank_details'          => "Journal: 6200 - Salaries & Payroll Expense\nBatch Reference: " . $runRef,
+            'terms'                 => $terms,
+            'signatures'            => [
+                ['role' => 'Prepared By', 'name' => '', 'caption' => 'Payroll Officer & Date'],
+                ['role' => 'Approved By', 'name' => '', 'caption' => 'Finance Controller / Director & Stamp'],
+            ],
+        ], $cfg);
+    }
+
+    /**
+     * @param list<array<string, mixed>> $runs
+     * @param array<string, int>         $counts
+     * @param array<string, mixed>|null  $settings
+     *
+     * @return array<string, mixed>
+     */
+    public static function fromPayrollReport(
+        array $runs,
+        array $counts,
+        float $totalPaidNet,
+        float $totalPendingNet,
+        float $sumGross,
+        float $sumNet,
+        ?array $settings = null,
+    ): array {
+        $cfg            = self::settings($settings);
+        $currencyCode   = strtoupper((string) ($cfg['currency_code'] ?? 'TZS'));
+        $currencySymbol = (string) ($cfg['currency_symbol'] ?? 'TZS');
+        $companyName    = trim((string) ($cfg['company'] ?? 'Company'));
+
+        $docItems      = [];
+        $totalPayslips = 0;
+        $sumDeductions = 0.0;
+
+        foreach ($runs as $run) {
+            $empCount = (int) ($run['employees_count'] ?? 0);
+            $gross    = round((float) ($run['total_gross'] ?? 0.0), 2);
+            $deduct   = round((float) ($run['total_deductions'] ?? 0.0), 2);
+            $net      = round((float) ($run['total_net'] ?? 0.0), 2);
+            $totalPayslips += $empCount;
+            $sumDeductions += $deduct;
+
+            $docItems[] = [
+                'sku'         => '',
+                'name'        => (string) ($run['reference'] ?? ''),
+                'description' => (string) ($run['period_label'] ?? '') . ' · ' . (string) ($run['status_label'] ?? ''),
+                'meta'        => 'Gross: ' . self::fmtMoney($gross) . ' | Deductions: -' . self::fmtMoney($deduct),
+                'qty'         => (string) $empCount,
+                'price'       => self::fmtMoney($gross),
+                'discount'    => '-',
+                'tax'         => '-',
+                'total'       => self::fmtMoney($net),
+            ];
+        }
+
+        $number   = 'PR-SUM/' . date('Y-m');
+        $metaRows = [
+            ['label' => 'Report #', 'value' => $number],
+            ['label' => 'Generated', 'value' => date('Y-m-d')],
+            ['label' => 'Pay Runs', 'value' => (string) ($counts['all'] ?? count($runs))],
+            ['label' => 'Payslips', 'value' => (string) $totalPayslips],
+            ['label' => 'Currency', 'value' => $currencyCode . ' (' . $currencySymbol . ')'],
+        ];
+
+        $docTotals = [
+            ['label' => 'Paid Net Payroll', 'value' => self::fmtMoney($totalPaidNet), 'is_paid' => true, 'is_grand' => false, 'tone' => 'success'],
+            ['label' => 'Pending Approval / Payout', 'value' => self::fmtMoney($totalPendingNet), 'is_grand' => false, 'tone' => null],
+            ['label' => 'Total Gross Payroll', 'value' => self::fmtMoney($sumGross), 'is_primary' => true, 'is_grand' => false, 'tone' => 'primary'],
+            ['label' => 'Total Deductions', 'value' => '-' . self::fmtMoney($sumDeductions), 'is_grand' => false, 'tone' => null],
+            ['label' => 'Total Net Payroll', 'value' => self::fmtMoney($sumNet), 'is_grand' => true, 'tone' => 'primary'],
+        ];
+
+        return self::assembleDocument([
+            'doc_kind'              => 'payroll_summary',
+            'title'                 => 'Payroll Summary',
+            'subtitle'              => 'Executive Payroll Cost & Disbursement Statement',
+            'number_label'          => 'Report #',
+            'number'                => $number,
+            'date_label'            => 'Generated',
+            'date'                  => date('Y-m-d'),
+            'status'                => 'ISSUED',
+            'status_tone'           => 'info',
+            'currency_code'         => $currencyCode,
+            'currency_symbol'       => $currencySymbol,
+            'party_label'           => 'PREPARED FOR',
+            'party_info'            => $companyName . "\nFinance & Executive Payroll Review\nTotal Runs: " . count($runs),
+            'meta_rows'             => $metaRows,
+            'show_prices'           => true,
+            'show_sku'              => false,
+            'show_discount'         => false,
+            'show_tax'              => false,
+            'show_ribbon'           => false,
+            'payment_communication' => $number,
+            'qty_columns'           => 'single',
+            'items'                 => $docItems,
+            'totals'                => $docTotals,
+            'amount_in_words'       => $sumNet > 0.0 ? self::amountToWords($sumNet, $currencyCode) : '',
+            'hero_label'            => 'TOTAL NET PAYROLL',
+            'hero_value'            => self::fmtMoney($sumNet),
+            'bank_details'          => 'Paid Net: ' . self::fmtMoney($totalPaidNet) . "\nPending Net: " . self::fmtMoney($totalPendingNet),
+            'terms'                 => 'Consolidated payroll register generated from approved and draft pay runs for ' . $companyName . '.',
+            'signatures'            => [
+                ['role' => 'Prepared By', 'name' => '', 'caption' => 'Payroll / HR Office & Date'],
+                ['role' => 'Reviewed By', 'name' => '', 'caption' => 'Finance Controller & Stamp'],
+            ],
+        ], $cfg);
+    }
+
+    /**
+     * @param array<string, mixed>      $normalized
+     * @param array<string, mixed>|null $settings
+     *
+     * @return array<string, mixed>
+     */
+    public static function fromExpense(object $expenseInfo, array $normalized, ?array $settings = null): array
+    {
+        $cfg            = self::settings($settings);
+        $currencyCode   = strtoupper((string) ($cfg['currency_code'] ?? 'TZS'));
+        $currencySymbol = (string) ($cfg['currency_symbol'] ?? 'TZS');
+        $companyName    = trim((string) ($cfg['company'] ?? 'Company'));
+
+        $expenseId   = (int) ($expenseInfo->expense_id ?? ($normalized['expense_id'] ?? 0));
+        $reference   = (string) ($normalized['reference'] ?? sprintf('EXP/%s/%04d', date('Y'), max(0, $expenseId)));
+        $dateRaw     = (string) ($normalized['date'] ?? ($expenseInfo->date ?? date('Y-m-d')));
+        $dateDisplay = self::fmtDate(substr($dateRaw, 0, 10));
+        $netAmount   = round((float) ($normalized['amount'] ?? ($expenseInfo->amount ?? 0.0)), 2);
+        $taxAmount   = round((float) ($normalized['tax_amount'] ?? ($expenseInfo->tax_amount ?? 0.0)), 2);
+        $totalAmount = round((float) ($normalized['total_amount'] ?? ($netAmount + $taxAmount)), 2);
+        $category    = trim((string) ($normalized['category_name'] ?? ($expenseInfo->category_name ?? 'General')));
+        $payMethod   = trim((string) ($normalized['payment_type'] ?? ($expenseInfo->payment_type ?? 'Cash')));
+        $empName     = trim((string) ($normalized['employee_name'] ?? 'Staff'));
+        $supplier    = trim((string) ($normalized['supplier_name'] ?? ($expenseInfo->supplier_name ?? '')));
+        $taxCode     = trim((string) ($normalized['supplier_tax_code'] ?? ($expenseInfo->supplier_tax_code ?? '')));
+        $desc        = trim((string) ($normalized['description'] ?? ($expenseInfo->description ?? '')));
+
+        $partyLines = [$supplier !== '' ? $supplier : ('Employee Reimbursable / Payee: ' . $empName)];
+        if ($supplier !== '') {
+            $partyLines[] = 'Submitted By: ' . $empName;
+        }
+        if ($taxCode !== '') {
+            $partyLines[] = 'Vendor Tax / Receipt #: ' . $taxCode;
+        }
+        $partyLines[] = 'Expense Category: ' . $category;
+
+        $statusRaw                  = strtolower((string) ($normalized['approval_status'] ?? 'approved'));
+        [$statusLabel, $statusTone] = match ($statusRaw) {
+            'pending_approval' => ['PENDING APPROVAL', 'warning'],
+            'rejected'         => ['REJECTED', 'danger'],
+            'deleted'          => ['DELETED', 'danger'],
+            default            => ['APPROVED', 'success'],
+        };
+
+        $jeId     = (int) ($normalized['journal_entry_id'] ?? 0);
+        $deptName = trim((string) ($normalized['department_name'] ?? ''));
+        $ccName   = trim((string) ($normalized['cost_centre_name'] ?? ''));
+        $metaRows = [
+            ['label' => 'Voucher #', 'value' => $reference],
+            ['label' => 'Expense Date', 'value' => $dateDisplay],
+            ['label' => 'Category', 'value' => $category],
+            ['label' => 'Paid By', 'value' => $payMethod],
+            ['label' => 'Currency', 'value' => $currencyCode . ' (' . $currencySymbol . ')'],
+        ];
+
+        $docItems = [
+            [
+                'sku'         => 'EXP-' . $expenseId,
+                'name'        => $desc !== '' ? $desc : $category,
+                'description' => 'Category: ' . $category . ($deptName !== '' ? ' · Dept: ' . $deptName : '') . ($ccName !== '' ? ' · Cost Centre: ' . $ccName : ''),
+                'meta'        => $taxCode !== '' ? 'Tax Ref / Code: ' . $taxCode : '',
+                'qty'         => '1',
+                'price'       => self::fmtMoney($netAmount),
+                'discount'    => '-',
+                'tax'         => self::fmtMoney($taxAmount),
+                'total'       => self::fmtMoney($totalAmount),
+            ],
+        ];
+
+        $docTotals = [
+            ['label' => 'Subtotal (Excl. Tax)', 'value' => self::fmtMoney($netAmount), 'is_grand' => false, 'tone' => null],
+            ['label' => 'Included Tax / VAT', 'value' => self::fmtMoney($taxAmount), 'is_grand' => false, 'tone' => null],
+            ['label' => 'Total Expense', 'value' => self::fmtMoney($totalAmount), 'is_grand' => true, 'tone' => 'primary'],
+        ];
+
+        $remitLines = array_filter([
+            'Settlement Method: ' . $payMethod,
+            $jeId > 0 ? 'Journal Entry: #' . $jeId : 'Journal Posting: ' . ($statusRaw === 'pending_approval' ? 'Awaiting Approval' : '6000 - Operating Expenses'),
+            $deptName !== '' ? 'Department: ' . $deptName : '',
+            $ccName !== '' ? 'Cost Centre: ' . $ccName : '',
+        ]);
+
+        return self::assembleDocument([
+            'doc_kind'              => 'expense_voucher',
+            'title'                 => 'Expense Voucher',
+            'subtitle'              => 'Authorized Business Expenditure & Disbursement Record',
+            'number_label'          => 'Voucher #',
+            'number'                => $reference,
+            'date_label'            => 'Expense Date',
+            'date'                  => $dateDisplay,
+            'status'                => $statusLabel,
+            'status_tone'           => $statusTone,
+            'currency_code'         => $currencyCode,
+            'currency_symbol'       => $currencySymbol,
+            'party_label'           => 'PAYEE / SUPPLIER',
+            'party_info'            => implode("\n", $partyLines),
+            'meta_rows'             => $metaRows,
+            'show_prices'           => true,
+            'show_sku'              => false,
+            'show_discount'         => false,
+            'show_tax'              => $taxAmount > 0.0,
+            'show_ribbon'           => true,
+            'payment_communication' => $reference,
+            'qty_columns'           => 'single',
+            'items'                 => $docItems,
+            'totals'                => $docTotals,
+            'amount_in_words'       => $totalAmount > 0.0 ? self::amountToWords($totalAmount, $currencyCode) : '',
+            'hero_label'            => 'TOTAL EXPENSE',
+            'hero_value'            => self::fmtMoney($totalAmount),
+            'comments'              => $desc,
+            'bank_details'          => implode("\n", $remitLines),
+            'terms'                 => 'Official operating expenditure record submitted and verified under ' . $companyName . ' financial controls.',
+            'signatures'            => [
+                ['role' => 'Submitted By', 'name' => $empName, 'caption' => 'Employee / Claimant & Date'],
+                ['role' => 'Approved By', 'name' => '', 'caption' => 'Finance / Manager Authorization'],
+            ],
+        ], $cfg);
+    }
+
+    /**
+     * @param list<array<string, mixed>> $expenses
+     * @param array<string, mixed>       $counts
+     * @param array<string, mixed>|null  $settings
+     *
+     * @return array<string, mixed>
+     */
+    public static function fromExpensesReport(
+        array $expenses,
+        array $counts,
+        float $sumNet,
+        float $sumTax,
+        float $sumTotal,
+        ?array $settings = null,
+    ): array {
+        $cfg            = self::settings($settings);
+        $currencyCode   = strtoupper((string) ($cfg['currency_code'] ?? 'TZS'));
+        $currencySymbol = (string) ($cfg['currency_symbol'] ?? 'TZS');
+        $companyName    = trim((string) ($cfg['company'] ?? 'Company'));
+
+        $docItems = [];
+
+        foreach ($expenses as $exp) {
+            $docItems[] = [
+                'sku'         => (string) ($exp['reference'] ?? ''),
+                'name'        => (string) ($exp['title'] ?? 'Expense'),
+                'description' => (string) ($exp['category_name'] ?? 'General') . ' · ' . (string) ($exp['date_label'] ?? ''),
+                'meta'        => trim(((string) ($exp['supplier_name'] ?? '') !== '' ? 'Supplier: ' . (string) $exp['supplier_name'] . ' | ' : '') . 'Paid By: ' . (string) ($exp['payment_type'] ?? 'Cash')),
+                'qty'         => '1',
+                'price'       => self::fmtMoney((float) ($exp['amount'] ?? 0.0)),
+                'discount'    => '-',
+                'tax'         => self::fmtMoney((float) ($exp['tax_amount'] ?? 0.0)),
+                'total'       => self::fmtMoney((float) ($exp['total_amount'] ?? 0.0)),
+            ];
+        }
+
+        $number   = 'EXP-REG/' . date('Y-m');
+        $metaRows = [
+            ['label' => 'Register #', 'value' => $number],
+            ['label' => 'Generated', 'value' => date('Y-m-d')],
+            ['label' => 'Entries', 'value' => (string) count($expenses)],
+            ['label' => 'Pending', 'value' => (string) ($counts['pending_approval'] ?? 0)],
+            ['label' => 'Currency', 'value' => $currencyCode . ' (' . $currencySymbol . ')'],
+        ];
+
+        $docTotals = [
+            ['label' => 'Subtotal (Net)', 'value' => self::fmtMoney($sumNet), 'is_grand' => false, 'tone' => null],
+            ['label' => 'Total Tax / VAT', 'value' => self::fmtMoney($sumTax), 'is_grand' => false, 'tone' => null],
+            ['label' => 'Total Expenditure', 'value' => self::fmtMoney($sumTotal), 'is_grand' => true, 'tone' => 'primary'],
+        ];
+
+        return self::assembleDocument([
+            'doc_kind'              => 'expense_register',
+            'title'                 => 'Expense Register',
+            'subtitle'              => 'Consolidated Operating Expenditure Statement',
+            'number_label'          => 'Register #',
+            'number'                => $number,
+            'date_label'            => 'Generated',
+            'date'                  => date('Y-m-d'),
+            'status'                => 'ISSUED',
+            'status_tone'           => 'info',
+            'currency_code'         => $currencyCode,
+            'currency_symbol'       => $currencySymbol,
+            'party_label'           => 'PREPARED FOR',
+            'party_info'            => $companyName . "\nAccounts & Expenditure Review\nRecords Included: " . count($expenses),
+            'meta_rows'             => $metaRows,
+            'show_prices'           => true,
+            'show_sku'              => false,
+            'show_discount'         => false,
+            'show_tax'              => $sumTax > 0.0,
+            'show_ribbon'           => false,
+            'payment_communication' => $number,
+            'qty_columns'           => 'single',
+            'items'                 => $docItems,
+            'totals'                => $docTotals,
+            'amount_in_words'       => $sumTotal > 0.0 ? self::amountToWords($sumTotal, $currencyCode) : '',
+            'hero_label'            => 'TOTAL EXPENDITURE',
+            'hero_value'            => self::fmtMoney($sumTotal),
+            'bank_details'          => 'Approved Entries: ' . (int) ($counts['approved'] ?? 0) . "\nPending Approval Spend: " . self::fmtMoney((float) ($counts['pending_spend'] ?? 0.0)),
+            'terms'                 => 'Consolidated operating expense register generated from ' . $companyName . ' financial ledger.',
+            'signatures'            => [
+                ['role' => 'Prepared By', 'name' => '', 'caption' => 'Accounts Office & Date'],
+                ['role' => 'Reviewed By', 'name' => '', 'caption' => 'Finance Controller & Stamp'],
+            ],
+        ], $cfg);
+    }
+
+    /**
+     * @param array<string, mixed>       $normalized
+     * @param list<array<string, mixed>> $outstandingSales
+     * @param array<string, mixed>|null  $settings
+     *
+     * @return array<string, mixed>
+     */
+    public static function fromCustomerProfile(
+        object $personInfo,
+        array $normalized,
+        array $outstandingSales = [],
+        ?object $stats = null,
+        ?array $settings = null,
+    ): array {
+        $cfg            = self::settings($settings);
+        $currencyCode   = strtoupper((string) ($cfg['currency_code'] ?? 'TZS'));
+        $currencySymbol = (string) ($cfg['currency_symbol'] ?? 'TZS');
+        $companyName    = trim((string) ($cfg['company'] ?? 'Company'));
+
+        $personId     = (int) ($personInfo->person_id ?? ($normalized['person_id'] ?? 0));
+        $reference    = (string) ($normalized['reference'] ?? sprintf('CUS/%04d', max(0, $personId)));
+        $displayName  = (string) ($normalized['display_name'] ?? 'Customer');
+        $companyLabel = trim((string) ($normalized['company_name'] ?? ($personInfo->company_name ?? '')));
+        $phone        = trim((string) ($normalized['phone_number'] ?? ($personInfo->phone_number ?? '')));
+        $email        = trim((string) ($normalized['email'] ?? ($personInfo->email ?? '')));
+        $taxId        = trim((string) ($normalized['tax_id'] ?? ($personInfo->tax_id ?? '')));
+        $accountNo    = trim((string) ($normalized['account_number'] ?? ($personInfo->account_number ?? '')));
+        $addressLine  = trim((string) ($normalized['address_summary'] ?? ''));
+
+        $partyLines = [$displayName];
+        if ($companyLabel !== '' && $companyLabel !== $displayName) {
+            $partyLines[] = $companyLabel;
+        }
+        if ($addressLine !== '') {
+            $partyLines[] = $addressLine;
+        }
+        if ($phone !== '') {
+            $partyLines[] = 'Phone: ' . $phone;
+        }
+        if ($email !== '') {
+            $partyLines[] = 'Email: ' . $email;
+        }
+        if ($taxId !== '') {
+            $partyLines[] = 'Tax ID / TIN: ' . $taxId;
+        }
+
+        $totalSpent  = round((float) ($normalized['total_spent'] ?? ($stats->total ?? 0.0)), 2);
+        $balanceDue  = round((float) ($normalized['outstanding_balance'] ?? array_sum(array_column($outstandingSales, 'balance'))), 2);
+        $creditLimit = $normalized['credit_limit'] ?? null;
+        $termsDays   = (int) ($normalized['credit_terms_days'] ?? 30);
+        $statusTone  = ! empty($normalized['over_limit']) ? 'danger' : ($balanceDue > 0.01 ? 'warning' : 'success');
+        $statusText  = strtoupper((string) ($normalized['status_label'] ?? 'ACTIVE'));
+
+        $metaRows = [
+            ['label' => 'Customer #', 'value' => $reference],
+            ['label' => 'Account #', 'value' => $accountNo !== '' ? $accountNo : '-'],
+            ['label' => 'Credit Terms', 'value' => $termsDays . ' Days'],
+            ['label' => 'Credit Limit', 'value' => $creditLimit !== null ? self::fmtMoney((float) $creditLimit) : 'No Limit'],
+            ['label' => 'Reward Points', 'value' => (string) ((int) ($normalized['points'] ?? 0))],
+        ];
+
+        $docItems = [];
+
+        foreach ($outstandingSales as $inv) {
+            $invNo      = (string) ($inv['invoice_number'] ?: ('POS #' . ($inv['sale_id'] ?? '')));
+            $overdue    = (int) ($inv['days_overdue'] ?? 0);
+            $docItems[] = [
+                'sku'         => $invNo,
+                'name'        => 'Open Credit Invoice ' . $invNo,
+                'description' => 'Due Date: ' . (string) ($inv['due_date'] ?? '-'),
+                'meta'        => $overdue > 0 ? ($overdue . ' days overdue') : 'Within credit terms',
+                'qty'         => '1',
+                'price'       => self::fmtMoney((float) ($inv['balance'] ?? 0.0)),
+                'discount'    => '-',
+                'tax'         => '-',
+                'total'       => self::fmtMoney((float) ($inv['balance'] ?? 0.0)),
+            ];
+        }
+
+        if ($docItems === []) {
+            $docItems[] = [
+                'sku'         => $reference,
+                'name'        => 'Account Standing & Purchase Summary',
+                'description' => 'All invoices settled; no overdue credit balance',
+                'meta'        => 'Orders Recorded: ' . (int) ($normalized['sales_count'] ?? 0),
+                'qty'         => '1',
+                'price'       => self::fmtMoney($totalSpent),
+                'discount'    => '-',
+                'tax'         => '-',
+                'total'       => self::fmtMoney($balanceDue),
+            ];
+        }
+
+        $docTotals = [
+            ['label' => 'Lifetime Purchases', 'value' => self::fmtMoney($totalSpent), 'is_grand' => false, 'tone' => null],
+            ['label' => 'Credit Limit', 'value' => $creditLimit !== null ? self::fmtMoney((float) $creditLimit) : 'Unlimited', 'is_grand' => false, 'tone' => null],
+            ['label' => 'Outstanding Balance Due', 'value' => self::fmtMoney($balanceDue), 'is_grand' => true, 'tone' => $balanceDue > 0.01 ? 'warning' : 'primary'],
+        ];
+
+        return self::assembleDocument([
+            'doc_kind'              => 'customer_profile',
+            'title'                 => 'Customer Account Summary',
+            'subtitle'              => 'Customer Profile, Credit Standing & Open Receivables',
+            'number_label'          => 'Customer #',
+            'number'                => $reference,
+            'date_label'            => 'As Of Date',
+            'date'                  => self::fmtDate(date('Y-m-d')),
+            'status'                => $statusText,
+            'status_tone'           => $statusTone,
+            'currency_code'         => $currencyCode,
+            'currency_symbol'       => $currencySymbol,
+            'party_label'           => 'CUSTOMER / ACCOUNT',
+            'party_info'            => implode("\n", $partyLines),
+            'meta_rows'             => $metaRows,
+            'show_prices'           => true,
+            'show_sku'              => false,
+            'show_discount'         => false,
+            'show_tax'              => false,
+            'show_ribbon'           => true,
+            'payment_communication' => $reference,
+            'qty_columns'           => 'single',
+            'items'                 => $docItems,
+            'totals'                => $docTotals,
+            'amount_in_words'       => $balanceDue > 0.0 ? self::amountToWords($balanceDue, $currencyCode) : '',
+            'hero_label'            => 'BALANCE DUE',
+            'hero_value'            => self::fmtMoney($balanceDue),
+            'bank_details'          => 'Credit Terms: ' . $termsDays . " Days\nOpen Invoices: " . count($outstandingSales),
+            'terms'                 => 'Account profile and open receivables snapshot issued by ' . $companyName . '.',
+            'signatures'            => [
+                ['role' => 'Prepared By', 'name' => '', 'caption' => 'Accounts Receivable / Sales'],
+                ['role' => 'Customer Acknowledgement', 'name' => $displayName, 'caption' => 'Authorized Signatory'],
+            ],
+        ], $cfg);
+    }
+
+    /**
+     * @param array<string, mixed>      $statement
+     * @param array<string, mixed>|null $settings
+     *
+     * @return array<string, mixed>
+     */
+    public static function fromCustomerStatement(
+        array $statement,
+        string $startDate,
+        string $endDate,
+        ?array $settings = null,
+    ): array {
+        $cfg            = self::settings($settings);
+        $currencyCode   = strtoupper((string) ($cfg['currency_code'] ?? 'TZS'));
+        $currencySymbol = (string) ($cfg['currency_symbol'] ?? 'TZS');
+        $companyName    = trim((string) ($cfg['company'] ?? 'Company'));
+
+        $customer    = $statement['customer'] ?? [];
+        $txns        = $statement['transactions'] ?? [];
+        $opening     = round((float) ($statement['opening_balance'] ?? 0.0), 2);
+        $closing     = round((float) ($statement['closing_balance'] ?? $opening), 2);
+        $customerId  = (int) ($customer['person_id'] ?? 0);
+        $customerRef = sprintf('CUS/%04d', max(0, $customerId));
+        $endTs       = strtotime($endDate);
+        $statementNo = sprintf('STMT/%s/%04d', $endTs !== false ? date('Y', $endTs) : date('Y'), max(0, $customerId));
+
+        $firstName   = trim((string) ($customer['first_name'] ?? ''));
+        $lastName    = trim((string) ($customer['last_name'] ?? ''));
+        $fullName    = trim($firstName . ' ' . $lastName);
+        $companyLbl  = trim((string) ($customer['company_name'] ?? ''));
+        $displayName = $fullName !== '' ? $fullName : ($companyLbl !== '' ? $companyLbl : ('Customer #' . $customerId));
+
+        $partyLines = [$displayName];
+        if ($companyLbl !== '' && $companyLbl !== $displayName) {
+            $partyLines[] = $companyLbl;
+        }
+        if (! empty($customer['address_1'])) {
+            $partyLines[] = trim((string) $customer['address_1']);
+        }
+        if (! empty($customer['phone_number'])) {
+            $partyLines[] = 'Phone: ' . trim((string) $customer['phone_number']);
+        }
+        if (! empty($customer['email'])) {
+            $partyLines[] = 'Email: ' . trim((string) $customer['email']);
+        }
+        if (! empty($customer['tax_id'])) {
+            $partyLines[] = 'Tax ID / TIN: ' . trim((string) $customer['tax_id']);
+        }
+
+        $sumDebit  = 0.0;
+        $sumCredit = 0.0;
+        $docItems  = [];
+
+        foreach ($txns as $tx) {
+            $debit  = round((float) ($tx['debit'] ?? 0.0), 2);
+            $credit = round((float) ($tx['credit'] ?? 0.0), 2);
+            $bal    = round((float) ($tx['balance'] ?? 0.0), 2);
+            $sumDebit += $debit;
+            $sumCredit += $credit;
+
+            $ref        = trim((string) ($tx['reference'] ?? ''));
+            $txType     = trim((string) ($tx['type'] ?? 'Transaction'));
+            $docItems[] = [
+                'sku'         => $ref,
+                'name'        => $ref !== '' ? ($ref . ' — ' . $txType) : $txType,
+                'description' => trim((string) ($tx['description'] ?? '')),
+                'date'        => self::fmtDate((string) ($tx['date'] ?? '')),
+                'debit'       => self::fmtMoney($debit),
+                'credit'      => self::fmtMoney($credit),
+                'total'       => self::fmtMoney($bal),
+            ];
+        }
+
+        if ($docItems === []) {
+            $docItems[] = [
+                'sku'         => $customerRef,
+                'name'        => 'No transactions recorded in selected period',
+                'description' => 'Balance carried forward from ' . self::fmtDate($startDate),
+                'date'        => self::fmtDate($endDate),
+                'debit'       => self::fmtMoney(0.0),
+                'credit'      => self::fmtMoney(0.0),
+                'total'       => self::fmtMoney($closing),
+            ];
+        }
+
+        $termsDays   = max(0, (int) ($customer['credit_terms_days'] ?? 30));
+        $creditLimit = isset($customer['credit_limit']) && $customer['credit_limit'] !== ''
+            ? self::fmtMoney((float) $customer['credit_limit'])
+            : 'Unlimited';
+
+        $metaRows = [
+            ['label' => 'Customer #', 'value' => $customerRef],
+            ['label' => 'Period', 'value' => self::fmtDate($startDate) . ' → ' . self::fmtDate($endDate)],
+            ['label' => 'Credit Terms', 'value' => $termsDays . ' Days'],
+            ['label' => 'Credit Limit', 'value' => $creditLimit],
+            ['label' => 'Currency', 'value' => $currencyCode . ' (' . $currencySymbol . ')'],
+        ];
+
+        $docTotals = [
+            ['label' => 'Opening Balance', 'value' => self::fmtMoney($opening), 'is_grand' => false, 'tone' => null],
+            ['label' => 'Period Charges (Debit)', 'value' => self::fmtMoney($sumDebit), 'is_grand' => false, 'tone' => null],
+            ['label' => 'Payments & Credits', 'value' => ($sumCredit > 0.0 ? '-' : '') . self::fmtMoney($sumCredit), 'is_grand' => false, 'tone' => null],
+            ['label' => 'Closing Balance Due', 'value' => self::fmtMoney($closing), 'is_grand' => true, 'tone' => $closing > 0.01 ? 'warning' : 'primary'],
+        ];
+
+        return self::assembleDocument([
+            'doc_kind'              => 'customer_statement',
+            'title'                 => 'Customer Statement',
+            'subtitle'              => 'Account Activity, Charges, Receipts & Running Balance',
+            'number_label'          => 'Statement #',
+            'number'                => $statementNo,
+            'date_label'            => 'As Of Date',
+            'date'                  => self::fmtDate($endDate),
+            'status'                => $closing > 0.01 ? 'BALANCE DUE' : 'SETTLED',
+            'status_tone'           => $closing > 0.01 ? 'warning' : 'success',
+            'currency_code'         => $currencyCode,
+            'currency_symbol'       => $currencySymbol,
+            'party_label'           => 'CUSTOMER / ACCOUNT',
+            'party_info'            => implode("\n", $partyLines),
+            'meta_rows'             => $metaRows,
+            'show_prices'           => true,
+            'show_sku'              => false,
+            'show_discount'         => false,
+            'show_tax'              => false,
+            'show_ribbon'           => true,
+            'payment_communication' => $statementNo,
+            'qty_columns'           => 'statement',
+            'items'                 => $docItems,
+            'totals'                => $docTotals,
+            'amount_in_words'       => $closing > 0.0 ? self::amountToWords($closing, $currencyCode) : '',
+            'hero_label'            => 'CLOSING BALANCE DUE',
+            'hero_value'            => self::fmtMoney($closing),
+            'bank_details'          => 'Credit Terms: ' . $termsDays . " Days\nOpening Balance: " . self::fmtMoney($opening) . "\nClosing Balance Due: " . self::fmtMoney($closing),
+            'terms'                 => 'Customer account statement issued by ' . $companyName . '. Please quote the statement reference on all remittance transfers.',
+            'signatures'            => [
+                ['role' => 'Prepared By', 'name' => '', 'caption' => 'Accounts Receivable / Finance'],
+                ['role' => 'Customer Acknowledgement', 'name' => $displayName, 'caption' => 'Authorized Signatory & Date'],
+            ],
+        ], $cfg);
+    }
+
+    /**
+     * @param array<string, mixed>       $normalized
+     * @param list<array<string, mixed>> $recentActivity
+     * @param array<string, mixed>|null  $settings
+     *
+     * @return array<string, mixed>
+     */
+    public static function fromSupplierProfile(
+        object $personInfo,
+        array $normalized,
+        array $recentActivity = [],
+        ?array $settings = null,
+    ): array {
+        $cfg            = self::settings($settings);
+        $currencyCode   = strtoupper((string) ($cfg['currency_code'] ?? 'TZS'));
+        $currencySymbol = (string) ($cfg['currency_symbol'] ?? 'TZS');
+        $companyName    = trim((string) ($cfg['company'] ?? 'Company'));
+
+        $personId    = (int) ($personInfo->person_id ?? ($normalized['person_id'] ?? 0));
+        $reference   = (string) ($normalized['reference'] ?? sprintf('SUP/%04d', max(0, $personId)));
+        $displayName = (string) ($normalized['display_name'] ?? 'Supplier');
+        $contactName = trim((string) ($normalized['contact_name'] ?? ''));
+        $phone       = trim((string) ($normalized['phone_number'] ?? ''));
+        $email       = trim((string) ($normalized['email'] ?? ''));
+        $taxId       = trim((string) ($normalized['tax_id'] ?? ''));
+        $accountNo   = trim((string) ($normalized['account_number'] ?? ''));
+        $addressLine = trim((string) ($normalized['address_summary'] ?? ''));
+
+        $partyLines = [$displayName];
+        if ($contactName !== '' && $contactName !== $displayName) {
+            $partyLines[] = 'Contact: ' . $contactName;
+        }
+        if ($addressLine !== '') {
+            $partyLines[] = $addressLine;
+        }
+        if ($phone !== '') {
+            $partyLines[] = 'Phone: ' . $phone;
+        }
+        if ($email !== '') {
+            $partyLines[] = 'Email: ' . $email;
+        }
+        if ($taxId !== '') {
+            $partyLines[] = 'Tax ID / TIN: ' . $taxId;
+        }
+
+        $totalPurchases = round((float) ($normalized['total_purchases'] ?? 0.0), 2);
+        $payableBalance = round((float) ($normalized['payable_balance'] ?? 0.0), 2);
+        $statusTone     = $payableBalance > 0.01 ? 'warning' : 'success';
+        $statusText     = strtoupper((string) ($normalized['status_label'] ?? 'ACTIVE'));
+
+        $metaRows = [
+            ['label' => 'Supplier #', 'value' => $reference],
+            ['label' => 'Category', 'value' => (string) ($normalized['category_label'] ?? 'Goods Supplier')],
+            ['label' => 'Account #', 'value' => $accountNo !== '' ? $accountNo : '-'],
+            ['label' => 'Purchases', 'value' => (string) ((int) ($normalized['purchases_count'] ?? count($recentActivity)))],
+            ['label' => 'Currency', 'value' => $currencyCode . ' (' . $currencySymbol . ')'],
+        ];
+
+        $docItems = [];
+
+        foreach ($recentActivity as $act) {
+            $amt        = round((float) ($act['amount'] ?? 0.0), 2);
+            $docItems[] = [
+                'sku'         => (string) ($act['reference'] ?? ''),
+                'name'        => trim(((string) ($act['kind'] ?? 'Transaction')) . ': ' . ((string) ($act['reference'] ?? ''))),
+                'description' => 'Date: ' . (string) ($act['date_label'] ?? '-'),
+                'meta'        => '',
+                'qty'         => '1',
+                'price'       => self::fmtMoney($amt),
+                'discount'    => '-',
+                'tax'         => '-',
+                'total'       => self::fmtMoney($amt),
+            ];
+        }
+
+        if ($docItems === []) {
+            $docItems[] = [
+                'sku'         => $reference,
+                'name'        => 'Vendor Profile & Purchasing Summary',
+                'description' => (string) ($normalized['category_label'] ?? 'Goods Supplier'),
+                'meta'        => 'Agency: ' . ((string) ($normalized['agency_name'] ?: '-')),
+                'qty'         => '1',
+                'price'       => self::fmtMoney($totalPurchases),
+                'discount'    => '-',
+                'tax'         => '-',
+                'total'       => self::fmtMoney($totalPurchases),
+            ];
+        }
+
+        $docTotals = [
+            ['label' => 'Lifetime Purchases & Expenses', 'value' => self::fmtMoney($totalPurchases), 'is_grand' => false, 'tone' => null],
+            ['label' => 'Accounts Payable Due', 'value' => self::fmtMoney($payableBalance), 'is_grand' => true, 'tone' => $payableBalance > 0.01 ? 'warning' : 'primary'],
+        ];
+
+        return self::assembleDocument([
+            'doc_kind'              => 'supplier_profile',
+            'title'                 => 'Supplier Account Summary',
+            'subtitle'              => 'Vendor Profile, Purchasing Activity & Payables Standing',
+            'number_label'          => 'Supplier #',
+            'number'                => $reference,
+            'date_label'            => 'As Of Date',
+            'date'                  => self::fmtDate(date('Y-m-d')),
+            'status'                => $statusText,
+            'status_tone'           => $statusTone,
+            'currency_code'         => $currencyCode,
+            'currency_symbol'       => $currencySymbol,
+            'party_label'           => 'VENDOR / SUPPLIER',
+            'party_info'            => implode("\n", $partyLines),
+            'meta_rows'             => $metaRows,
+            'show_prices'           => true,
+            'show_sku'              => false,
+            'show_discount'         => false,
+            'show_tax'              => false,
+            'show_ribbon'           => true,
+            'payment_communication' => $reference,
+            'qty_columns'           => 'single',
+            'items'                 => $docItems,
+            'totals'                => $docTotals,
+            'amount_in_words'       => $payableBalance > 0.0 ? self::amountToWords($payableBalance, $currencyCode) : '',
+            'hero_label'            => 'PAYABLE DUE',
+            'hero_value'            => self::fmtMoney($payableBalance),
+            'bank_details'          => 'Category: ' . (string) ($normalized['category_label'] ?? 'Goods Supplier') . "\nActivity Records: " . count($recentActivity),
+            'terms'                 => 'Vendor account profile issued by ' . $companyName . ' procurement & accounts payable.',
+            'signatures'            => [
+                ['role' => 'Prepared By', 'name' => '', 'caption' => 'Procurement / Accounts Payable'],
+                ['role' => 'Vendor Representative', 'name' => $displayName, 'caption' => 'Authorized Signatory'],
+            ],
+        ], $cfg);
+    }
+
+    /**
+     * Builds an Employee Dossier & HR Profile printable document.
+     *
+     * @param array<string, mixed>      $normalized
+     * @param array<string, mixed>      $activity
+     * @param array<string, mixed>|null $settings
+     *
+     * @return array<string, mixed>
+     */
+    public static function fromEmployeeProfile(
+        object $personInfo,
+        array $normalized,
+        array $activity = [],
+        ?array $settings = null,
+    ): array {
+        $cfg            = self::settings($settings);
+        $currencyCode   = strtoupper((string) ($cfg['currency_code'] ?? 'TZS'));
+        $currencySymbol = (string) ($cfg['currency_symbol'] ?? 'TZS');
+        $companyName    = trim((string) ($cfg['company'] ?? 'Company'));
+
+        $personId       = (int) ($personInfo->person_id ?? ($normalized['person_id'] ?? 0));
+        $reference      = (string) ($normalized['reference'] ?? sprintf('EMP/%04d', max(0, $personId)));
+        $fullName       = (string) ($normalized['full_name'] ?? 'Employee');
+        $jobTitle       = trim((string) ($normalized['job_title'] ?? ''));
+        $department     = trim((string) ($normalized['department_label'] ?? 'Unassigned'));
+        $phone          = trim((string) ($normalized['phone_number'] ?? ''));
+        $email          = trim((string) ($normalized['email'] ?? ''));
+        $addressSummary = trim((string) ($normalized['address_summary'] ?? ''));
+
+        $partyLines = [$fullName];
+        if ($jobTitle !== '') {
+            $partyLines[] = $jobTitle . ' — ' . $department;
+        } else {
+            $partyLines[] = 'Department: ' . $department;
+        }
+        if ($addressSummary !== '') {
+            $partyLines[] = $addressSummary;
+        }
+        if ($phone !== '') {
+            $partyLines[] = 'Phone: ' . $phone;
+        }
+        if ($email !== '') {
+            $partyLines[] = 'Email: ' . $email;
+        }
+
+        $salary       = $activity['salary_structure'] ?? null;
+        $basicSalary  = round((float) ($salary['basic_salary'] ?? ($normalized['basic_salary'] ?? 0.0)), 2);
+        $hourlyRate   = round((float) ($normalized['hourly_rate'] ?? 0.0), 2);
+        $statusText   = strtoupper((string) ($normalized['status_label'] ?? 'ACTIVE'));
+        $statusTone   = ($normalized['status_key'] ?? 'active') === 'active' ? 'success' : 'warning';
+        $hireDate     = trim((string) ($normalized['hire_date'] ?? ''));
+        $username     = trim((string) ($normalized['username'] ?? ''));
+        $payslips     = is_array($activity['payslips'] ?? null) ? $activity['payslips'] : [];
+        $totalNetPaid = round((float) ($activity['total_net_paid'] ?? 0.0), 2);
+
+        $metaRows = [
+            ['label' => 'Employee #', 'value' => $reference],
+            ['label' => 'Department', 'value' => $department],
+            ['label' => 'Employment', 'value' => (string) ($normalized['employment_type_label'] ?? 'Unspecified')],
+            ['label' => 'Hire Date', 'value' => $hireDate !== '' ? self::fmtDate($hireDate) : '-'],
+            ['label' => 'System Login', 'value' => ! empty($normalized['has_login_account']) && $username !== '' ? $username : 'HR Only'],
+        ];
+
+        $docItems = [];
+
+        foreach ($payslips as $ps) {
+            $gross      = round((float) ($ps['gross_pay'] ?? 0.0), 2);
+            $net        = round((float) ($ps['net_pay'] ?? 0.0), 2);
+            $docItems[] = [
+                'sku'         => 'PS-' . (int) ($ps['payslip_id'] ?? 0),
+                'name'        => 'Payslip Period: ' . (string) ($ps['period_label'] ?? '-'),
+                'description' => 'Status: ' . ucfirst((string) ($ps['status'] ?? 'draft')) . ' | Deductions: ' . self::fmtMoney((float) ($ps['total_deductions'] ?? 0.0)),
+                'meta'        => '',
+                'qty'         => '1',
+                'price'       => self::fmtMoney($gross),
+                'discount'    => '-',
+                'tax'         => '-',
+                'total'       => self::fmtMoney($net),
+            ];
+        }
+
+        if ($docItems === []) {
+            $docItems[] = [
+                'sku'         => $reference,
+                'name'        => 'Active Employment Record & Compensation Baseline',
+                'description' => ($jobTitle !== '' ? $jobTitle . ' — ' : '') . $department,
+                'meta'        => 'Hourly Rate: ' . self::fmtMoney($hourlyRate),
+                'qty'         => '1',
+                'price'       => self::fmtMoney($basicSalary),
+                'discount'    => '-',
+                'tax'         => '-',
+                'total'       => self::fmtMoney($basicSalary),
+            ];
+        }
+
+        $docTotals = [
+            ['label' => 'Base Monthly Salary', 'value' => self::fmtMoney($basicSalary), 'is_grand' => false, 'tone' => null],
+            ['label' => 'Recorded Net Payslips Total', 'value' => self::fmtMoney($totalNetPaid), 'is_grand' => true, 'tone' => 'primary'],
+        ];
+
+        $emergencyParts = array_values(array_filter([
+            (string) ($normalized['emergency_contact_name'] ?? ''),
+            (string) ($normalized['emergency_contact_relation'] ?? ''),
+            (string) ($normalized['emergency_contact_phone'] ?? ''),
+        ], static fn (string $v): bool => $v !== ''));
+
+        return self::assembleDocument([
+            'doc_kind'              => 'employee_profile',
+            'title'                 => 'Employee HR Profile',
+            'subtitle'              => 'Employment Record, Role Assignment & Payroll Summary',
+            'number_label'          => 'Employee #',
+            'number'                => $reference,
+            'date_label'            => 'Issued Date',
+            'date'                  => self::fmtDate(date('Y-m-d')),
+            'status'                => $statusText,
+            'status_tone'           => $statusTone,
+            'currency_code'         => $currencyCode,
+            'currency_symbol'       => $currencySymbol,
+            'party_label'           => 'EMPLOYEE',
+            'party_info'            => implode("\n", $partyLines),
+            'meta_rows'             => $metaRows,
+            'show_prices'           => true,
+            'show_sku'              => false,
+            'show_discount'         => false,
+            'show_tax'              => false,
+            'show_ribbon'           => true,
+            'payment_communication' => $reference,
+            'qty_columns'           => 'single',
+            'items'                 => $docItems,
+            'totals'                => $docTotals,
+            'amount_in_words'       => '',
+            'hero_label'            => 'BASE SALARY',
+            'hero_value'            => self::fmtMoney($basicSalary),
+            'bank_details'          => $emergencyParts !== [] ? ('Emergency Contact: ' . implode(' · ', $emergencyParts)) : 'Emergency Contact: Not recorded',
+            'terms'                 => 'Confidential Human Resources dossier issued by ' . $companyName . '.',
+            'signatures'            => [
+                ['role' => 'Human Resources', 'name' => '', 'caption' => 'HR Department'],
+                ['role' => 'Employee', 'name' => $fullName, 'caption' => 'Staff Signature'],
+            ],
+        ], $cfg);
+    }
+
+    /**
+     * Builds a Project Charter, Budget & Delivery Status printable document.
+     *
+     * @param array<string, mixed>       $project
+     * @param list<array<string, mixed>> $wbsTasks
+     * @param list<array<string, mixed>> $timesheets
+     * @param list<array<string, mixed>> $expenses
+     * @param array<string, mixed>|null  $settings
+     *
+     * @return array<string, mixed>
+     */
+    public static function fromProjectProfile(
+        array $project,
+        array $wbsTasks = [],
+        array $timesheets = [],
+        array $expenses = [],
+        ?array $settings = null,
+    ): array {
+        $cfg            = self::settings($settings);
+        $currencyCode   = strtoupper((string) ($cfg['currency_code'] ?? 'TZS'));
+        $currencySymbol = (string) ($cfg['currency_symbol'] ?? 'TZS');
+        $companyName    = trim((string) ($cfg['company'] ?? 'Company'));
+
+        $projectId   = (int) ($project['project_id'] ?? 0);
+        $projectNo   = trim((string) ($project['project_number'] ?? '')) ?: sprintf('PRJ-%04d', max(0, $projectId));
+        $projectName = trim((string) ($project['project_name'] ?? 'Project'));
+        $customer    = trim((string) ($project['customer_name'] ?? '')) ?: 'Internal';
+        $manager     = trim((string) ($project['manager_name'] ?? '')) ?: 'Unassigned';
+        $budget      = round((float) ($project['budget_amount'] ?? 0.0), 2);
+        $laborCost   = round((float) ($project['labor_cost'] ?? 0.0), 2);
+        $expenseCost = round((float) ($project['expense_cost'] ?? 0.0), 2);
+        $actualSpend = round((float) ($project['actual_spend'] ?? ($laborCost + $expenseCost)), 2);
+        $margin      = round($budget - $actualSpend, 2);
+        $statusText  = strtoupper((string) ($project['status_label'] ?? 'ACTIVE'));
+        $statusTone  = ($project['status_tone'] ?? 'done') === 'warning' ? 'warning' : 'success';
+
+        $partyLines = [$customer, 'Project: ' . $projectName, 'Manager: ' . $manager];
+        if (! empty($project['start_date']) || ! empty($project['end_date'])) {
+            $partyLines[] = 'Schedule: ' . ($project['start_date'] ?: 'TBD') . ' to ' . ($project['end_date'] ?: 'TBD');
+        }
+
+        $metaRows = [
+            ['label' => 'Project Code', 'value' => $projectNo],
+            ['label' => 'Manager', 'value' => $manager],
+            ['label' => 'Tasks', 'value' => (string) count($wbsTasks)],
+            ['label' => 'Logged Hours', 'value' => number_format((float) ($project['hours_logged'] ?? 0.0), 2) . ' hrs'],
+            ['label' => 'Burn Rate', 'value' => number_format((float) ($project['burn_rate'] ?? 0.0), 1) . '%'],
+        ];
+
+        $docItems = [];
+
+        foreach ($wbsTasks as $task) {
+            $estHrs     = round((float) ($task['estimated_hours'] ?? 0.0), 2);
+            $rate       = round((float) ($task['hourly_rate'] ?? 0.0), 2);
+            $estValue   = round($estHrs * $rate, 2);
+            $taskTitle  = trim((string) ($task['title'] ?? '')) ?: trim((string) ($task['task_name'] ?? 'WBS Task'));
+            $docItems[] = [
+                'sku'         => 'TSK-' . (int) ($task['task_id'] ?? 0),
+                'name'        => $taskTitle,
+                'description' => 'Stage: ' . ($task['stage'] ?? 'Inbox') . ' | Status: ' . ucfirst(str_replace('_', ' ', (string) ($task['status'] ?? 'open'))),
+                'meta'        => trim((string) ($task['description'] ?? '')),
+                'qty'         => number_format($estHrs > 0 ? $estHrs : 1, 2),
+                'price'       => self::fmtMoney($rate),
+                'discount'    => '-',
+                'tax'         => '-',
+                'total'       => self::fmtMoney($estValue),
+            ];
+        }
+
+        if ($docItems === []) {
+            $docItems[] = [
+                'sku'         => $projectNo,
+                'name'        => $projectName . ' — Project Scope & Budget Baseline',
+                'description' => trim((string) ($project['description'] ?? '')) ?: 'Approved project budget and cost baseline',
+                'meta'        => count($timesheets) . ' timesheet(s) · ' . count($expenses) . ' expense(s)',
+                'qty'         => '1',
+                'price'       => self::fmtMoney($budget),
+                'discount'    => '-',
+                'tax'         => '-',
+                'total'       => self::fmtMoney($budget),
+            ];
+        }
+
+        $docTotals = [
+            ['label' => 'Approved Budget', 'value' => self::fmtMoney($budget), 'is_grand' => false, 'tone' => null],
+            ['label' => 'Labor Cost (' . count($timesheets) . ' entries)', 'value' => self::fmtMoney($laborCost), 'is_grand' => false, 'tone' => null],
+            ['label' => 'Direct Expenses (' . count($expenses) . ' bills)', 'value' => self::fmtMoney($expenseCost), 'is_grand' => false, 'tone' => null],
+            ['label' => 'Remaining Budget / Margin', 'value' => self::fmtMoney($margin), 'is_grand' => true, 'tone' => $margin < 0 ? 'warning' : 'primary'],
+        ];
+
+        return self::assembleDocument([
+            'doc_kind'              => 'project_profile',
+            'title'                 => 'Project Dossier & Financial Summary',
+            'subtitle'              => 'Charter, WBS Tasks, Timesheets & Cost Control',
+            'number_label'          => 'Project #',
+            'number'                => $projectNo,
+            'date_label'            => 'As Of Date',
+            'date'                  => self::fmtDate(date('Y-m-d')),
+            'status'                => $statusText,
+            'status_tone'           => $statusTone,
+            'currency_code'         => $currencyCode,
+            'currency_symbol'       => $currencySymbol,
+            'party_label'           => 'CLIENT / SPONSOR',
+            'party_info'            => implode("\n", $partyLines),
+            'meta_rows'             => $metaRows,
+            'show_prices'           => true,
+            'show_sku'              => false,
+            'show_discount'         => false,
+            'show_tax'              => false,
+            'show_ribbon'           => true,
+            'payment_communication' => $projectNo,
+            'qty_columns'           => 'single',
+            'items'                 => $docItems,
+            'totals'                => $docTotals,
+            'amount_in_words'       => '',
+            'hero_label'            => 'PROJECT BUDGET',
+            'hero_value'            => self::fmtMoney($budget),
+            'bank_details'          => 'Unbilled Billable Value: ' . self::fmtMoney((float) ($project['unbilled_value'] ?? 0.0)),
+            'terms'                 => 'Project management summary issued by ' . $companyName . '.',
+            'signatures'            => [
+                ['role' => 'Project Manager', 'name' => $manager, 'caption' => 'Delivery Lead'],
+                ['role' => 'Client / Sponsor', 'name' => $customer, 'caption' => 'Stakeholder Approval'],
             ],
         ], $cfg);
     }

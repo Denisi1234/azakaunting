@@ -21,5 +21,10 @@ class Project extends Model
         'end_date',
         'status',
         'deleted',
+        'is_favorite',
+        'email_alias',
+        'rating_avg',
+        'rating_count',
+        'tags',
     ];
 }

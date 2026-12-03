@@ -2,6 +2,8 @@
 
 return [
     'company_code'                  => '',
+    'create_account'                => '',
+    'forgot_password'               => '',
     'gcaptcha'                      => 'ខ្ញុំមិនមែនជាម៉ាស៊ីនទេ។',
     'go'                            => 'ចាប់ផ្ដើម',
     'initialization_message'        => '',
@@ -31,4 +33,5 @@ return [
     'too_many_attempts'             => 'ការព្យាយាមច្រើនពេក។ សូមរង់ចាំបន្តិច ហើយព្យាយាមម្តងទៀត។',
     'username'                      => 'ឈ្មោះ',
     'welcome'                       => '',
+    'welcome_subtitle'              => '',
 ];

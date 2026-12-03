@@ -2,6 +2,8 @@
 
 return [
     'company_code'                  => '',
+    'create_account'                => '',
+    'forgot_password'               => '',
     'gcaptcha'                      => 'Я не робот.',
     'go'                            => 'Увійти',
     'initialization_message'        => '',
@@ -31,4 +33,5 @@ return [
     'too_many_attempts'             => 'Забагато спроб. Будь ласка, зачекайте трохи і спробуйте знову.',
     'username'                      => 'Ім\'я користувача',
     'welcome'                       => '',
+    'welcome_subtitle'              => '',
 ];

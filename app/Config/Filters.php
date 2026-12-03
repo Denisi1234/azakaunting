@@ -78,7 +78,7 @@ class Filters extends BaseFilters
         'before' => [
             'honeypot',
             'isLoggedIn' => ['except' => ['login', 'signup', 'migrate', 'register', 'forgot_password', 'reset_password', 'reset_password/*', 'portal', 'portal/*', 'super_admin/login']],
-            'csrf'       => ['except' => 'login|migrate'],
+            'csrf'       => ['except' => 'migrate'],
             'invalidchars',
         ],
         'after' => [
@@ -112,7 +112,7 @@ class Filters extends BaseFilters
      * @var array<string, array<string, list<string>>>
      */
     public array $filters = [
-        'throttle' => ['before' => ['login', 'migrate']],
+        'throttle' => ['before' => ['login', 'login/mfa', 'migrate', 'register']],
     ];
 
     /**

@@ -580,7 +580,7 @@ class Item extends Model
     /**
      * Returns all the items
      */
-    public function get_all(int $stock_location_id = NEW_ENTRY, int $rows = 0, int $limit_from = 0): ResultInterface
+    public function get_all(int $stock_location_id = NEW_ENTRY, int $rows = 0, int $limit_from = 0, ?int $itemId = null): ResultInterface
     {
         $builder = $this->db->table('items');
 
@@ -591,6 +591,9 @@ class Item extends Model
 
         $builder->where('items.deleted', 0);
         $this->applyTenantScope($builder, 'items');
+        if ($itemId !== null) {
+            $builder->where('items.item_id', $itemId);
+        }
 
         // Order by name of item
         $builder->orderBy('items.name', 'asc');

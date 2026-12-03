@@ -1,282 +1,401 @@
 <?php
 /**
- * @var object $expenses_info
- * @var array  $payment_options
- * @var array  $expense_categories
- * @var array  $employees
- * @var string $controller_name
- * @var array  $config
+ * @var bool                       $isNew
+ * @var object                     $expenses_info
+ * @var array<string, mixed>|null  $normalized
+ * @var array<int|string, string>  $employees
+ * @var bool                       $can_assign_employee
+ * @var bool                       $canApprove
+ * @var array<int|string, string>  $expense_categories
+ * @var array<string, string>      $payment_options
+ * @var list<array<string, mixed>> $departments
+ * @var list<array<string, mixed>> $costCentres
+ * @var list<array<string, mixed>> $cashAccounts
+ * @var string                     $currencySymbol
+ * @var string|null                $success
+ * @var string|null                $error
  */
+
+use App\Libraries\AzaIcons;
+
+$expenseId = (int) ($expenses_info->expense_id ?? NEW_ENTRY);
+$reference = $isNew ? 'New' : (string) ($normalized['reference'] ?? ('EXP #' . $expenseId));
+$isDeleted = ! $isNew && ((int) ($expenses_info->deleted ?? 0) === 1);
+$approval  = $isNew ? 'draft' : (string) ($normalized['approval_status'] ?? 'approved');
+$amountVal = (float) ($expenses_info->amount ?? 0.0);
+$taxVal    = (float) ($expenses_info->tax_amount ?? 0.0);
+$totalVal  = $amountVal + $taxVal;
+$payType   = (string) ($expenses_info->payment_type ?? 'Cash');
+$rawDate   = (string) ($expenses_info->date ?? date('Y-m-d H:i:s'));
+$dateTs    = strtotime($rawDate) ?: time();
+$dateLocal = date('Y-m-d\TH:i', $dateTs);
+$jeId      = (int) ($expenses_info->journal_entry_id ?? 0);
+$fmtMoney  = static fn (float $v): string => ($currencySymbol !== '' ? $currencySymbol . ' ' : '') . number_format($v, 2);
+
+$stages = [
+    'draft'            => 'Draft',
+    'pending_approval' => 'Pending Approval',
+    'approved'         => 'Approved',
+];
 ?>
 
-<div id="required_fields_message"><?= lang('Common.fields_required_message') ?></div>
-<ul id="error_message_box" class="error_message_box"></ul>
+<?= view('partial/header') ?>
 
-<?= form_open("expenses/save/{$expenses_info->expense_id}", ['id' => 'expenses_edit_form', 'class' => 'form-horizontal']) ?>
-    <fieldset id="item_basic_info">
-
-        <div class="form-group form-group-sm">
-            <?= form_label(lang('Expenses.info'), 'expenses_info', ['class' => 'control-label col-xs-3']) ?>
-            <?= form_label(! empty($expenses_info->expense_id) ? lang('Expenses.expense_id') . " {$expenses_info->expense_id}" : '', 'expenses_info_id', ['class' => 'control-label col-xs-8', 'style' => 'text-align: left']) ?>
-        </div>
-
-        <div class="form-group form-group-sm">
-            <?= form_label(lang('Expenses.date'), 'date', ['class' => 'control-label col-xs-3 text-danger required']) ?>
-            <div class="col-xs-6">
-                <div class="input-group">
-                    <span class="input-group-addon input-sm"><span class="glyphicon glyphicon-calendar"></span></span>
-                    <?= form_input([
-                        'name'     => 'date',
-                        'class'    => 'form-control input-sm datetime',
-                        'value'    => to_datetime(strtotime($expenses_info->date)),
-                        'readonly' => 'readonly',
-                    ]) ?>
-                </div>
+<div class="aza-exp-shell aza-fullbleed" id="aza-exp-shell">
+    <!-- Control Panel -->
+    <div class="aza-exp-cp print_hide">
+        <div class="aza-exp-cp-left">
+            <a href="<?= site_url('expenses/view/-1') ?>" class="btn btn-sm aza-sales-btn-outline-primary">New</a>
+            <div class="aza-sales-breadcrumb">
+                <a href="<?= site_url('expenses') ?>" class="aza-sales-breadcrumb-parent">Expenses</a>
+                <span class="aza-sales-breadcrumb-curr"><?= esc($reference) ?></span>
             </div>
         </div>
 
-        <div class="form-group form-group-sm">
-            <?= form_label(lang('Expenses.supplier_name'), 'supplier_name', ['class' => 'control-label col-xs-3']) ?>
-            <div class="col-xs-6">
-                <?= form_input([
-                    'name'  => 'supplier_name',
-                    'id'    => 'supplier_name',
-                    'class' => 'form-control input-sm',
-                    'value' => lang('Expenses.start_typing_supplier_name'),
-                ]);
-echo form_input([
-    'type' => 'hidden',
-    'name' => 'supplier_id',
-    'id'   => 'supplier_id',
-]) ?>
-            </div>
-            <div class="col-xs-2">
-                <a id="remove_supplier_button" class="btn btn-danger btn-sm" title="Remove Supplier">
-                    <span class="glyphicon glyphicon-remove"></span>
+        <?php if (! $isNew): ?>
+            <div class="aza-smart-strip aza-exp-d-only">
+                <a href="<?= site_url('expenses/print/' . $expenseId) ?>" class="aza-smart-btn">
+                    <?= AzaIcons::ui('printer', 17) ?>
+                    <div><strong>Voucher</strong><span>Print / Document</span></div>
                 </a>
-            </div>
-        </div>
-
-        <div class="form-group form-group-sm">
-            <?= form_label(lang('Expenses.supplier_tax_code'), 'supplier_tax_code', ['class' => 'control-label col-xs-3']) ?>
-            <div class="col-xs-6">
-                <?= form_input([
-    'name'  => 'supplier_tax_code',
-    'id'    => 'supplier_tax_code',
-    'class' => 'form-control input-sm',
-    'value' => $expenses_info->supplier_tax_code,
-]) ?>
-            </div>
-        </div>
-
-        <div class="form-group form-group-sm">
-            <?= form_label(lang('Expenses.amount'), 'amount', ['class' => 'control-label col-xs-3 text-danger required']) ?>
-            <div class="col-xs-6">
-                <div class="input-group input-group-sm">
-                    <?php if (! is_right_side_currency_symbol()): ?>
-                        <span class="input-group-addon input-sm"><b><?= esc($config['currency_symbol']) ?></b></span>
-                    <?php endif; ?>
-                    <?= form_input([
-        'name'  => 'amount',
-        'id'    => 'amount',
-        'class' => 'form-control input-sm',
-        'value' => to_currency_no_money($expenses_info->amount),
-    ]) ?>
-                    <?php if (is_right_side_currency_symbol()): ?>
-                        <span class="input-group-addon input-sm"><b><?= esc($config['currency_symbol']) ?></b></span>
-                    <?php endif; ?>
-                </div>
-            </div>
-        </div>
-
-        <div class="form-group form-group-sm">
-            <?= form_label(lang('Expenses.tax_amount'), 'tax_amount', ['class' => 'control-label col-xs-3']) ?>
-            <div class="col-xs-6">
-                <div class="input-group input-group-sm">
-                    <?php if (! is_right_side_currency_symbol()): ?>
-                        <span class="input-group-addon input-sm"><b><?= esc($config['currency_symbol']) ?></b></span>
-                    <?php endif; ?>
-                    <?= form_input([
-        'name'  => 'tax_amount',
-        'id'    => 'tax_amount',
-        'class' => 'form-control input-sm',
-        'value' => to_currency_no_money($expenses_info->tax_amount),
-    ]) ?>
-                    <?php if (is_right_side_currency_symbol()): ?>
-                        <span class="input-group-addon input-sm"><b><?= esc($config['currency_symbol']) ?></b></span>
-                    <?php endif; ?>
-                </div>
-            </div>
-        </div>
-
-        <div class="form-group form-group-sm">
-            <?= form_label(lang('Expenses.payment'), 'payment_type', ['class' => 'control-label col-xs-3']) ?>
-            <div class="col-xs-6">
-                <?= form_dropdown('payment_type', $payment_options, $expenses_info->payment_type, ['class' => 'form-control', 'id' => 'payment_type']) ?>
-            </div>
-        </div>
-
-        <div class="form-group form-group-sm">
-            <?= form_label(lang('Expenses_categories.name'), 'category', ['class' => 'control-label col-xs-3']) ?>
-            <div class="col-xs-6">
-                <?php
-$categoryOptions = ($expenses_info->expense_id ?? NEW_ENTRY) === NEW_ENTRY
-    ? ['' => '-- ' . lang('Expenses_categories.name') . ' --'] + $expense_categories
-    : $expense_categories;
-?>
-                <?= form_dropdown('expense_category_id', $categoryOptions, $expenses_info->expense_category_id, ['class' => 'form-control', 'id' => 'category']) ?>
-                <?= form_input([
-    'name'        => 'new_category_name',
-    'id'          => 'new_category_name',
-    'class'       => 'form-control input-sm',
-    'placeholder' => lang('Expenses_categories.new'),
-    'style'       => 'display: none; margin-top: 6px;',
-]) ?>
-            </div>
-            <div class="col-xs-2">
-                <a id="toggle_new_category_button" class="btn btn-info btn-sm" title="<?= lang('Expenses_categories.new') ?>">
-                    <span class="glyphicon glyphicon-plus"></span>
+                <a href="<?= site_url('expenses/pdf/' . $expenseId) ?>" target="_blank" class="aza-smart-btn">
+                    <?= AzaIcons::ui('download', 17) ?>
+                    <div><strong>PDF</strong><span>Download</span></div>
                 </a>
-            </div>
-        </div>
-
-        <div class="form-group form-group-sm">
-            <?= form_label(lang('Expenses.employee'), 'employee', ['class' => 'control-label col-xs-3']) ?>
-            <div class="col-xs-6">
-                <?php if ($can_assign_employee): ?>
-                    <?= form_dropdown('employee_id', $employees, $expenses_info->employee_id, 'id="employee_id" class="form-control"') ?>
-                <?php else: ?>
-                    <?= form_hidden('employee_id', $expenses_info->employee_id) ?>
-                    <?= form_input(['name' => 'employee_name', 'value' => $employees[$expenses_info->employee_id] ?? '', 'class' => 'form-control', 'readonly' => 'readonly']) ?>
+                <?php if ($jeId > 0): ?>
+                    <a href="<?= site_url('accounting/journalEntries') ?>" class="aza-smart-btn">
+                        <?= AzaIcons::ui('file-text', 17) ?>
+                        <div><strong>JE #<?= $jeId ?></strong><span>Journal Entry</span></div>
+                    </a>
                 <?php endif; ?>
+                <a href="<?= site_url('expenses_categories') ?>" class="aza-smart-btn">
+                    <?= AzaIcons::ui('layers', 17) ?>
+                    <div><strong><?= esc((string) ($expenses_info->category_name ?? 'Category')) ?></strong><span>Category</span></div>
+                </a>
             </div>
-        </div>
+        <?php endif; ?>
 
-        <div class="form-group form-group-sm">
-            <?= form_label(lang('Expenses.description'), 'description', ['class' => 'control-label col-xs-3']) ?>
-            <div class="col-xs-6">
-                <?= form_textarea([
-    'name'  => 'description',
-    'id'    => 'description',
-    'class' => 'form-control input-sm',
-    'value' => $expenses_info->description,
-]) ?>
-            </div>
+        <div class="aza-exp-cp-right">
+            <a href="<?= site_url('expenses') ?>" class="btn btn-default btn-sm aza-exp-d-only">Back to List</a>
         </div>
+    </div>
 
-        <?php if (! empty($expenses_info->expense_id)) { ?>
-            <div class="form-group form-group-sm">
-                <?= form_label(lang('Expenses.is_deleted') . ':', 'deleted', ['class' => 'control-label col-xs-3']) ?>
-                <div class="col-xs-5">
-                    <?= form_checkbox([
-        'name'    => 'deleted',
-        'id'      => 'deleted',
-        'value'   => 1,
-        'checked' => $expenses_info->deleted === 1,
-    ]) ?>
+    <?php if (! empty($success)): ?>
+        <div class="alert alert-success alert-dismissible print_hide" style="margin:10px 16px 0;">
+            <button type="button" class="close" data-dismiss="alert">&times;</button>
+            <?= esc($success) ?>
+        </div>
+    <?php endif; ?>
+    <?php if (! empty($error)): ?>
+        <div class="alert alert-danger alert-dismissible print_hide" style="margin:10px 16px 0;">
+            <button type="button" class="close" data-dismiss="alert">&times;</button>
+            <?= esc($error) ?>
+        </div>
+    <?php endif; ?>
+
+    <!-- Paper Sheet -->
+    <div class="aza-doc-canvas">
+        <div class="aza-doc-container">
+            <?= form_open("expenses/save/{$expenseId}", ['id' => 'aza-expense-form']) ?>
+                <div class="aza-doc-statusbar print_hide">
+                    <div class="aza-doc-actions">
+                        <button type="submit" class="btn btn-primary btn-sm">
+                            <?= $isNew ? 'Save Expense' : 'Save' ?>
+                        </button>
+
+                        <?php if (! $isNew && $approval === 'pending_approval' && $canApprove): ?>
+                            <button
+                                type="button"
+                                class="btn btn-success btn-sm js-exp-post-action"
+                                data-url="<?= site_url('expenses/approve/' . $expenseId) ?>"
+                                data-confirm="Approve this expense and post it to General Ledger?"
+                            >Approve &amp; Post</button>
+                        <?php endif; ?>
+
+                        <?php if (! $isNew): ?>
+                            <?php if ($isDeleted): ?>
+                                <button
+                                    type="button"
+                                    id="aza-exp-single-restore"
+                                    class="btn btn-default btn-sm"
+                                    data-single-id="<?= $expenseId ?>"
+                                    data-url="<?= site_url('expenses/restore') ?>"
+                                    data-confirm="Restore this expense?"
+                                >Restore</button>
+                            <?php else: ?>
+                                <button
+                                    type="button"
+                                    id="aza-exp-single-delete"
+                                    class="btn btn-default btn-sm"
+                                    style="color:#b91c1c;"
+                                    data-single-id="<?= $expenseId ?>"
+                                    data-url="<?= site_url('expenses/delete') ?>"
+                                    data-confirm="<?= esc(lang('Expenses.confirm_delete'), 'attr') ?>"
+                                    data-redirect="<?= site_url('expenses') ?>"
+                                >Delete</button>
+                            <?php endif; ?>
+                        <?php else: ?>
+                            <a href="<?= site_url('expenses') ?>" class="btn btn-default btn-sm">Discard</a>
+                        <?php endif; ?>
+                    </div>
+
+                    <div class="aza-stage-pipeline" aria-label="Expense approval status">
+                        <?php foreach ($stages as $sKey => $sLabel): ?>
+                            <span class="aza-stage-step<?= $approval === $sKey ? ' is-active' : '' ?>"><?= esc($sLabel) ?></span>
+                        <?php endforeach; ?>
+                    </div>
+                    <div class="aza-stage-mobile-chip">
+                        <span><?= esc($stages[$approval] ?? ucfirst($approval)) ?></span>
+                    </div>
                 </div>
-            </div>
-        <?php } ?>
 
-    </fieldset>
-<?= form_close() ?>
+                <div class="aza-doc-sheet">
+                    <div class="aza-exp-sheet-head">
+                        <div class="aza-exp-sheet-title-wrap">
+                            <div class="aza-doc-overline">Expense Record<?= ! $isNew ? ' &middot; ' . esc($reference) : '' ?></div>
+                            <input
+                                type="text"
+                                name="description"
+                                id="aza-exp-description"
+                                class="aza-exp-title-input"
+                                value="<?= esc((string) ($expenses_info->description ?? ''), 'attr') ?>"
+                                placeholder="e.g. Fuel for delivery van, Lunch with client..."
+                                required
+                            >
+                        </div>
 
-<script type="text/javascript">
-    // Validation and submit handling
-    $(document).ready(function() {
-        <?= view('partial/datepicker_locale') ?>
+                        <div class="aza-exp-kpi-box">
+                            <span class="aza-exp-kpi-box-val" id="aza-exp-total-display" data-currency="<?= esc($currencySymbol, 'attr') ?>">
+                                <?= esc($fmtMoney($totalVal)) ?>
+                            </span>
+                            <span class="aza-exp-kpi-box-lbl" id="aza-exp-payment-display">
+                                Paid by <?= esc($payType) ?>
+                            </span>
+                        </div>
+                    </div>
 
-        $('#supplier_name').click(function() {
-            $(this).attr('value', '');
-        });
+                    <!-- Primary 2-Column Odoo Fields -->
+                    <div class="aza-doc-fields">
+                        <div class="aza-doc-field">
+                            <label for="aza-exp-category"><?= lang('Expenses_categories.name') ?></label>
+                            <div>
+                                <div class="aza-exp-inline-group">
+                                    <select name="expense_category_id" id="aza-exp-category" class="form-control input-sm" required>
+                                        <?php if ($isNew): ?>
+                                            <option value="">Select Category...</option>
+                                        <?php endif; ?>
+                                        <?php foreach ($expense_categories as $catId => $catName): ?>
+                                            <option value="<?= (int) $catId ?>" <?= (int) ($expenses_info->expense_category_id ?? 0) === (int) $catId ? 'selected' : '' ?>>
+                                                <?= esc($catName) ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                    <button type="button" id="aza-exp-toggle-cat" class="btn btn-default btn-xs" title="<?= esc(lang('Expenses_categories.new'), 'attr') ?>">
+                                        <?= AzaIcons::ui('plus', 13) ?>
+                                    </button>
+                                </div>
+                                <input
+                                    type="text"
+                                    name="new_category_name"
+                                    id="aza-exp-new-category"
+                                    class="form-control input-sm"
+                                    placeholder="<?= esc(lang('Expenses_categories.new'), 'attr') ?>"
+                                    style="display:none; margin-top:6px;"
+                                >
+                            </div>
+                        </div>
 
-        $('#supplier_name').autocomplete({
-            source: '<?= 'suppliers/suggest' ?>',
-            minChars: 0,
-            delay: 10,
-            select: function(event, ui) {
-                $('#supplier_id').val(ui.item.value);
-                $(this).val(ui.item.label);
-                $(this).attr('readonly', 'readonly');
-                $('#remove_supplier_button').css('display', 'inline-block');
-                return false;
-            }
-        });
+                        <div class="aza-doc-field">
+                            <label for="aza-exp-employee"><?= lang('Expenses.expenses_employee') ?></label>
+                            <?php if ($can_assign_employee): ?>
+                                <select name="employee_id" id="aza-exp-employee" class="form-control input-sm">
+                                    <?php foreach ($employees as $empId => $empName): ?>
+                                        <option value="<?= (int) $empId ?>" <?= (int) ($expenses_info->employee_id ?? 0) === (int) $empId ? 'selected' : '' ?>>
+                                            <?= esc($empName) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            <?php else: ?>
+                                <input type="hidden" name="employee_id" value="<?= (int) ($expenses_info->employee_id ?? 0) ?>">
+                                <input type="text" class="form-control input-sm" value="<?= esc((string) ($employees[$expenses_info->employee_id] ?? 'Staff'), 'attr') ?>" readonly>
+                            <?php endif; ?>
+                        </div>
 
-        $('#supplier_name').blur(function() {
-            $(this).attr('value', "<?= lang('Expenses.start_typing_supplier_name') ?>");
-        });
+                        <div class="aza-doc-field">
+                            <label for="aza-exp-amount">Base <?= lang('Expenses.amount') ?></label>
+                            <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                name="amount"
+                                id="aza-exp-amount"
+                                class="form-control input-sm"
+                                required
+                                value="<?= esc(number_format($amountVal, 2, '.', ''), 'attr') ?>"
+                            >
+                        </div>
 
-        $('#remove_supplier_button').css('display', 'none');
+                        <div class="aza-doc-field">
+                            <label for="aza-exp-date"><?= lang('Expenses.date') ?></label>
+                            <input
+                                type="datetime-local"
+                                name="date"
+                                id="aza-exp-date"
+                                class="form-control input-sm"
+                                required
+                                value="<?= esc($dateLocal, 'attr') ?>"
+                            >
+                        </div>
 
-        $('#remove_supplier_button').click(function() {
-            $('#supplier_id').val('');
-            $('#supplier_name').removeAttr('readonly');
-            $('#supplier_name').val('');
-            $(this).css('display', 'none');
-        });
+                        <div class="aza-doc-field">
+                            <label for="aza-exp-tax"><?= lang('Expenses.tax_amount') ?></label>
+                            <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                name="tax_amount"
+                                id="aza-exp-tax"
+                                class="form-control input-sm"
+                                value="<?= esc(number_format($taxVal, 2, '.', ''), 'attr') ?>"
+                            >
+                        </div>
 
-        $('#toggle_new_category_button').click(function() {
-            const newCatInput = $('#new_category_name');
-            if (newCatInput.is(':visible')) {
-                newCatInput.hide().val('');
-            } else {
-                newCatInput.show().focus();
-            }
-        });
+                        <div class="aza-doc-field">
+                            <label for="aza-exp-payment"><?= lang('Expenses.payment') ?></label>
+                            <select name="payment_type" id="aza-exp-payment" class="form-control input-sm">
+                                <?php foreach ($payment_options as $optKey => $optLabel): ?>
+                                    <option value="<?= esc((string) $optKey, 'attr') ?>" <?= (string) $payType === (string) $optKey ? 'selected' : '' ?>>
+                                        <?= esc((string) $optLabel) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
 
-        <?php if ($expenses_info->expense_id !== -1) { ?>
-            $('#supplier_id').val('<?= $expenses_info->supplier_id ?>');
-            $('#supplier_name').val('<?= esc($expenses_info->supplier_name, 'js') ?>').attr('readonly', 'readonly');
-            $('#remove_supplier_button').css('display', 'inline-block');
-        <?php } ?>
+                        <div class="aza-doc-field">
+                            <label for="aza-exp-supplier-name"><?= lang('Expenses.supplier_name') ?></label>
+                            <div class="aza-exp-inline-group">
+                                <input
+                                    type="text"
+                                    id="aza-exp-supplier-name"
+                                    name="supplier_name"
+                                    class="form-control input-sm"
+                                    data-suggest-url="<?= site_url('suppliers/suggest') ?>"
+                                    value="<?= esc((string) ($expenses_info->supplier_name ?? ''), 'attr') ?>"
+                                    placeholder="Optional vendor name..."
+                                    autocomplete="off"
+                                >
+                                <input type="hidden" id="aza-exp-supplier-id" name="supplier_id" value="<?= ! empty($expenses_info->supplier_id) ? (int) $expenses_info->supplier_id : '' ?>">
+                                <button
+                                    type="button"
+                                    id="aza-exp-clear-supplier"
+                                    class="btn btn-default btn-xs"
+                                    title="Clear vendor"
+                                    style="<?= empty($expenses_info->supplier_id) ? 'display:none;' : '' ?>"
+                                >
+                                    <?= AzaIcons::ui('x', 12) ?>
+                                </button>
+                            </div>
+                        </div>
 
-        $('#expenses_edit_form').validate($.extend({
-            submitHandler: function(form) {
-                $(form).ajaxSubmit({
-                    success: function(response) {
-                        dialog_support.hide();
-                        table_support.handle_submit("<?= esc($controller_name) ?>", response);
-                    },
-                    dataType: 'json'
-                });
-            },
+                        <div class="aza-doc-field">
+                            <label for="aza-exp-tax-code"><?= lang('Expenses.supplier_tax_code') ?></label>
+                            <input
+                                type="text"
+                                id="aza-exp-tax-code"
+                                name="supplier_tax_code"
+                                class="form-control input-sm"
+                                value="<?= esc((string) ($expenses_info->supplier_tax_code ?? ''), 'attr') ?>"
+                                placeholder="e.g. TIN / EFD Receipt #"
+                            >
+                        </div>
+                    </div>
 
-            errorLabelContainer: '#error_message_box',
+                    <!-- Notebook Tabs: Accounting & Cost Allocation | Audit & Controls -->
+                    <ul class="nav nav-tabs" role="tablist">
+                        <li role="presentation" class="active"><a href="#tab-exp-accounting" role="tab" data-toggle="tab">Accounting &amp; Allocation</a></li>
+                        <li role="presentation"><a href="#tab-exp-audit" role="tab" data-toggle="tab">Audit &amp; Status</a></li>
+                    </ul>
 
-            ignore: '',
+                    <div class="tab-content">
+                        <div role="tabpanel" class="tab-pane active" id="tab-exp-accounting">
+                            <div class="aza-doc-fields" style="margin-top:14px; margin-bottom:0;">
+                                <?php if ($departments !== []): ?>
+                                    <div class="aza-doc-field">
+                                        <label for="aza-exp-dept">Department</label>
+                                        <select name="department_id" id="aza-exp-dept" class="form-control input-sm">
+                                            <option value="0">— None —</option>
+                                            <?php foreach ($departments as $dept): ?>
+                                                <option value="<?= (int) $dept['department_id'] ?>" <?= (int) ($expenses_info->department_id ?? 0) === (int) $dept['department_id'] ? 'selected' : '' ?>>
+                                                    <?= esc((string) $dept['name']) ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+                                <?php endif; ?>
 
-            rules: {
-                supplier_name: 'required',
-                category: 'required',
-                expense_category_id: 'required',
-                date: {
-                    required: true
-                },
-                amount: {
-                    required: true,
-                    remote: "<?= "{$controller_name}/checkNumeric" ?>"
-                },
-                tax_amount: {
-                    remote: "<?= "{$controller_name}/checkNumeric" ?>"
-                }
-            },
+                                <?php if ($costCentres !== []): ?>
+                                    <div class="aza-doc-field">
+                                        <label for="aza-exp-cc">Cost Centre</label>
+                                        <select name="cost_centre_id" id="aza-exp-cc" class="form-control input-sm">
+                                            <option value="0">— None —</option>
+                                            <?php foreach ($costCentres as $cc): ?>
+                                                <option value="<?= (int) $cc['cost_centre_id'] ?>" <?= (int) ($expenses_info->cost_centre_id ?? 0) === (int) $cc['cost_centre_id'] ? 'selected' : '' ?>>
+                                                    <?= esc((string) $cc['name']) ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+                                <?php endif; ?>
 
-            messages: {
-                category: "<?= lang('Expenses.category_required') ?>",
-                expense_category_id: "<?= lang('Expenses_categories.category_name_required') ?>",
-                date: {
-                    required: "<?= lang('Expenses.date_required') ?>"
+                                <?php if ($cashAccounts !== []): ?>
+                                    <div class="aza-doc-field">
+                                        <label for="aza-exp-cash-acc">Payment Account</label>
+                                        <select name="cash_account_id" id="aza-exp-cash-acc" class="form-control input-sm">
+                                            <option value="0">Auto (by Payment Type)</option>
+                                            <?php foreach ($cashAccounts as $ca): ?>
+                                                <option value="<?= (int) $ca['cash_account_id'] ?>" <?= (int) ($expenses_info->cash_account_id ?? 0) === (int) $ca['cash_account_id'] ? 'selected' : '' ?>>
+                                                    <?= esc((string) ($ca['account_code'] . ' - ' . $ca['account_name'])) ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+                                <?php endif; ?>
 
-                },
-                amount: {
-                    required: "<?= lang('Expenses.amount_required') ?>",
-                    remote: "<?= lang('Expenses.amount_number') ?>"
-                },
-                tax_amount: {
-                    remote: "<?= lang('Expenses.tax_amount_number') ?>"
-                }
-            }
-        }, form_support.error));
-    });
-</script>
+                                <div class="aza-doc-field">
+                                    <label>Expense Account</label>
+                                    <input type="text" class="form-control input-sm" value="6000 - Operating Expenses" readonly>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div role="tabpanel" class="tab-pane" id="tab-exp-audit">
+                            <div class="aza-doc-fields" style="margin-top:14px; margin-bottom:0;">
+                                <div class="aza-doc-field">
+                                    <label>Voucher Reference</label>
+                                    <input type="text" class="form-control input-sm" value="<?= esc($reference, 'attr') ?>" readonly>
+                                </div>
+                                <div class="aza-doc-field">
+                                    <label>GL Posting Status</label>
+                                    <input type="text" class="form-control input-sm" value="<?= $jeId > 0 ? 'Posted (Journal #' . $jeId . ')' : ($approval === 'pending_approval' ? 'Held Pending Approval' : 'Posts on Save') ?>" readonly>
+                                </div>
+                                <div class="aza-doc-field">
+                                    <label>Approval Status</label>
+                                    <input type="text" class="form-control input-sm" value="<?= esc($stages[$approval] ?? ucfirst($approval), 'attr') ?>" readonly>
+                                </div>
+                                <div class="aza-doc-field">
+                                    <label>Archived / Deleted</label>
+                                    <label style="font-weight:400; margin:0; display:inline-flex; align-items:center; gap:6px;">
+                                        <input type="checkbox" name="deleted" value="1" <?= $isDeleted ? 'checked' : '' ?>>
+                                        <span>Mark as deleted (reverses GL entry)</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            <?= form_close() ?>
+        </div>
+    </div>
+</div>
+
+<?= view('partial/footer') ?>

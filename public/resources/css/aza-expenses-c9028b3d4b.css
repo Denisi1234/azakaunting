@@ -1,0 +1,736 @@
+/* ==========================================================================
+   Aza Akaunting — Odoo Expenses Workspace UI
+   White surfaces, #714B67 plum & #017E84 teal tokens, responsive List/Kanban/Graph
+   ========================================================================== */
+
+.aza-exp-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - var(--aza-topbar-h, 46px));
+    max-width: 100%;
+    overflow-x: clip;
+    background: var(--aza-canvas);
+}
+
+.aza-exp-shell.is-white {
+    background: #ffffff;
+}
+
+.aza-exp-cp {
+    position: sticky;
+    top: var(--aza-topbar-h, 46px);
+    z-index: 1020;
+    background: var(--aza-surface);
+    border-bottom: 1px solid var(--aza-border);
+    padding: 8px 16px;
+    min-height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.aza-exp-cp-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1 1 240px;
+    flex-wrap: wrap;
+}
+
+.aza-exp-cp-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 380px;
+    min-width: 0;
+}
+
+.aza-exp-cp-right {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex: 0 0 auto;
+}
+
+.aza-exp-cp .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.aza-exp-shell .aza-view-switcher {
+    display: inline-flex;
+    align-items: center;
+    background: #ffffff;
+    border: 1px solid var(--aza-border);
+    border-radius: var(--aza-radius);
+    overflow: hidden;
+}
+
+.aza-exp-shell .aza-view-switcher button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-right: 1px solid var(--aza-border);
+    background: transparent;
+    color: var(--aza-ink-secondary);
+    cursor: pointer;
+}
+
+.aza-exp-shell .aza-view-switcher button:last-child {
+    border-right: 0;
+}
+
+.aza-exp-shell .aza-view-switcher button:hover {
+    background: var(--aza-surface-subtle);
+    color: var(--aza-ink);
+}
+
+.aza-exp-shell .aza-view-switcher button.is-active {
+    background: #f3ecf1;
+    color: var(--aza-primary);
+}
+
+.aza-exp-cp-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--aza-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.aza-exp-actions-dot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--aza-radius);
+    border: 0;
+    background: transparent;
+    color: var(--aza-ink-secondary);
+    cursor: pointer;
+}
+
+.aza-exp-actions-dot:hover {
+    background: var(--aza-surface-subtle);
+    color: var(--aza-ink);
+}
+
+.aza-exp-m-only {
+    display: none;
+}
+
+.aza-exp-d-only {
+    display: inline-flex;
+}
+
+/* Status Filter & Period Strip */
+.aza-exp-filter-bar {
+    background: var(--aza-surface);
+    border-bottom: 1px solid var(--aza-border);
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.aza-exp-filter-chips {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.aza-exp-filter-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.aza-exp-filter-right select {
+    height: 30px;
+    padding: 2px 8px;
+    font-size: 12.5px;
+    border-radius: var(--aza-radius);
+    border: 1px solid var(--aza-border);
+    background: #ffffff;
+    color: var(--aza-ink);
+}
+
+/* Odoo Horizontal Pipeline Summary Strip */
+.aza-exp-pipeline-bar {
+    background: #ffffff;
+    border-bottom: 1px solid var(--aza-border);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    flex-wrap: wrap;
+}
+
+.aza-exp-pipe-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    min-width: 140px;
+    padding: 4px 12px;
+    border-radius: 6px;
+    text-decoration: none !important;
+    transition: background-color 0.12s ease;
+}
+
+.aza-exp-pipe-stage:hover {
+    background: #faf7f9;
+}
+
+.aza-exp-pipe-stage.is-active {
+    background: #f5eff3;
+}
+
+.aza-exp-pipe-val {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--aza-primary);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+}
+
+.aza-exp-pipe-stage.is-teal .aza-exp-pipe-val {
+    color: var(--aza-accent);
+}
+
+.aza-exp-pipe-stage.is-warn .aza-exp-pipe-val {
+    color: #b45309;
+}
+
+.aza-exp-pipe-lbl {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--aza-ink-secondary);
+    margin-top: 2px;
+}
+
+.aza-exp-pipe-sub {
+    font-size: 11px;
+    color: var(--aza-ink-muted);
+}
+
+.aza-exp-pipe-chevron {
+    color: #9ca3af;
+    display: inline-flex;
+    align-items: center;
+}
+
+/* Summary Strip (Report & Categories) */
+.aza-exp-kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    padding: 12px 16px 0;
+}
+
+.aza-exp-kpi-card {
+    background: #ffffff;
+    border: 1px solid var(--aza-border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.aza-exp-kpi-lbl {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--aza-ink-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.aza-exp-kpi-val {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--aza-ink);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+}
+
+.aza-exp-kpi-sub {
+    font-size: 12px;
+    color: var(--aza-ink-muted);
+}
+
+/* High-Density List View */
+.aza-exp-table-wrap {
+    margin: 12px 16px 28px;
+    background: #ffffff;
+    border: 1px solid var(--aza-border);
+    border-radius: 8px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.aza-exp-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.aza-exp-table thead th {
+    padding: 10px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--aza-ink-secondary);
+    background: #fafafa;
+    border-bottom: 1px solid var(--aza-border);
+    white-space: nowrap;
+    text-align: left;
+}
+
+.aza-exp-table tbody td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #f1f3f5;
+    vertical-align: middle;
+    color: var(--aza-ink);
+}
+
+.aza-exp-table tbody tr.js-exp-clickable-row {
+    cursor: pointer;
+}
+
+.aza-exp-table tbody tr:hover td {
+    background: #f9fafb;
+}
+
+.aza-exp-table tfoot td {
+    padding: 10px 12px;
+    background: #ffffff;
+    border-top: 1px solid var(--aza-border);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.aza-exp-table .is-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.aza-exp-ref-link {
+    font-weight: 600;
+    color: var(--aza-accent) !important;
+    text-decoration: none !important;
+}
+
+.aza-exp-ref-link:hover {
+    text-decoration: underline !important;
+}
+
+.aza-exp-cat-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 9999px;
+    background: var(--aza-surface-subtle);
+    color: var(--aza-ink-secondary);
+    font-size: 11.5px;
+    font-weight: 600;
+    border: 1px solid var(--aza-border);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.aza-exp-shell .nav-tabs {
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
+.aza-exp-shell .aza-doc-container,
+.aza-exp-shell .aza-doc-sheet {
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.aza-exp-shell .aza-doc-field {
+    min-width: 0;
+}
+
+.aza-exp-shell .aza-doc-field .form-control {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.aza-exp-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 9999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.aza-exp-pill.is-done {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.aza-exp-pill.is-warning {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.aza-exp-pill.is-danger,
+.aza-exp-pill.is-cancelled {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+/* Kanban Cards & Graph Switcher */
+.aza-exp-kanban {
+    display: none;
+    padding: 14px 16px 28px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.aza-exp-card {
+    background: #ffffff;
+    border: 1px solid var(--aza-border);
+    border-radius: 8px;
+    padding: 13px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    text-decoration: none !important;
+    color: var(--aza-ink) !important;
+    transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.aza-exp-card:hover {
+    border-color: var(--aza-accent-border);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+.aza-exp-card-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.aza-exp-card-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--aza-ink);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.aza-exp-card-amount {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--aza-ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.aza-exp-card-meta {
+    font-size: 12px;
+    color: var(--aza-ink-muted);
+}
+
+.aza-exp-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #f1f3f5;
+}
+
+.aza-exp-graph-wrap {
+    display: none;
+    padding: 14px 16px 28px;
+}
+
+.aza-exp-shell[data-view-mode="kanban"] .aza-exp-table-wrap,
+.aza-exp-shell[data-view-mode="kanban"] .aza-exp-graph-wrap {
+    display: none;
+}
+
+.aza-exp-shell[data-view-mode="kanban"] .aza-exp-kanban {
+    display: grid;
+}
+
+.aza-exp-shell[data-view-mode="graph"] .aza-exp-table-wrap,
+.aza-exp-shell[data-view-mode="graph"] .aza-exp-kanban {
+    display: none;
+}
+
+.aza-exp-shell[data-view-mode="graph"] .aza-exp-graph-wrap {
+    display: block;
+}
+
+.aza-exp-graph-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.aza-exp-graph-card {
+    background: #ffffff;
+    border: 1px solid var(--aza-border);
+    border-radius: 8px;
+    padding: 16px 18px;
+}
+
+.aza-exp-graph-card h3 {
+    margin: 0 0 14px;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--aza-ink);
+}
+
+.aza-exp-bar-row {
+    display: grid;
+    grid-template-columns: minmax(110px, 160px) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-size: 12.5px;
+}
+
+.aza-exp-bar-lbl {
+    color: var(--aza-ink-secondary);
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.aza-exp-bar-track {
+    height: 10px;
+    background: #f3f4f6;
+    border-radius: 9999px;
+    overflow: hidden;
+}
+
+.aza-exp-bar-fill {
+    height: 100%;
+    border-radius: 9999px;
+    background: var(--aza-primary);
+}
+
+.aza-exp-bar-fill.is-teal {
+    background: var(--aza-accent);
+}
+
+.aza-exp-bar-val {
+    font-weight: 600;
+    color: var(--aza-ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* Empty State */
+.aza-exp-empty {
+    margin: 48px auto;
+    padding: 36px 24px;
+    max-width: 460px;
+    text-align: center;
+    background: #ffffff;
+    border: 1px solid var(--aza-border);
+    border-radius: 10px;
+}
+
+.aza-exp-empty-ico {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    margin: 0 auto 14px;
+    background: #f3ecf1;
+    color: #714b67;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.aza-exp-empty h2 {
+    margin: 0 0 6px;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--aza-ink);
+}
+
+.aza-exp-empty p {
+    margin: 0 0 18px;
+    color: var(--aza-ink-muted);
+    font-size: 13.5px;
+}
+
+/* Paper Sheet Expense Form Helpers */
+.aza-exp-sheet-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+
+.aza-exp-sheet-title-wrap {
+    flex: 1 1 320px;
+    min-width: 0;
+}
+
+.aza-exp-title-input {
+    width: 100%;
+    border: 0 !important;
+    border-bottom: 1.5px solid var(--aza-border) !important;
+    border-radius: 0 !important;
+    padding: 4px 0 8px !important;
+    font-size: 24px !important;
+    font-weight: 600 !important;
+    color: var(--aza-ink) !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    line-height: 1.25 !important;
+}
+
+.aza-exp-title-input:focus {
+    border-bottom-color: var(--aza-accent) !important;
+    outline: none;
+}
+
+.aza-exp-kpi-box {
+    background: #f9f5f8;
+    border: 1px solid #e5d8e2;
+    border-left: 3px solid var(--aza-primary);
+    border-radius: 6px;
+    padding: 10px 16px;
+    min-width: 170px;
+}
+
+.aza-exp-kpi-box-val {
+    display: block;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--aza-primary);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+}
+
+.aza-exp-kpi-box-lbl {
+    display: block;
+    font-size: 11.5px;
+    color: var(--aza-ink-muted);
+    margin-top: 2px;
+}
+
+.aza-exp-inline-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.aza-exp-inline-group .form-control {
+    flex: 1 1 auto;
+}
+
+@media screen and (max-width: 991px) {
+    .aza-exp-kpi-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .aza-exp-graph-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media screen and (max-width: 767.98px) {
+    .aza-exp-d-only {
+        display: none !important;
+    }
+
+    .aza-exp-m-only {
+        display: inline-flex !important;
+    }
+
+    .aza-exp-cp {
+        top: var(--aza-topbar-h, 48px);
+        padding: 8px 12px;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .aza-exp-cp-left {
+        flex: 0 0 auto;
+    }
+
+    .aza-exp-cp-right {
+        margin-left: auto;
+        gap: 6px;
+    }
+
+    .aza-exp-cp-center {
+        order: 3;
+        flex: 1 0 100%;
+        display: none;
+    }
+
+    .aza-exp-cp-center.is-mobile-open {
+        display: flex;
+    }
+
+    .aza-exp-pipeline-bar {
+        padding: 10px 12px;
+        gap: 8px;
+    }
+
+    .aza-exp-pipe-stage {
+        min-width: 92px;
+        padding: 4px 6px;
+    }
+
+    .aza-exp-pipe-val {
+        font-size: 16px;
+    }
+
+    .aza-exp-kpi-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding: 10px 12px 0;
+    }
+
+    .aza-exp-kanban {
+        padding: 10px 0 24px;
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    .aza-exp-card {
+        border-radius: 0;
+        border-left: 0;
+        border-right: 0;
+        border-top: 0;
+    }
+}

@@ -1,4 +1,7 @@
 <?php
+
+use App\Libraries\AzaIcons;
+
 /**
  * @var string $controller_name
  * @var int    $stock_location
@@ -111,6 +114,16 @@
     font-weight: 700;
     color: #714B67;
 }
+#st_complete_btn {
+    background: #714B67;
+    border-color: #714B67;
+    color: #ffffff;
+    font-weight: 600;
+}
+#st_complete_btn:hover:not(:disabled) {
+    background: #5d3c54;
+    border-color: #5d3c54;
+}
 @media (max-width: 1199px) {
     #register_wrapper,
     #overall_sale {
@@ -149,7 +162,22 @@
 }
 </style>
 
-<?php if (! $has_open_shift) : ?>
+<div class="aza-sales-shell aza-fullbleed">
+    <div class="aza-sales-cp print_hide">
+        <div class="aza-sales-cp-left">
+            <a href="<?= site_url('sales_terminal') ?>" class="btn btn-primary btn-sm">Sales Terminal</a>
+            <div class="aza-sales-breadcrumb aza-sales-d-only">
+                <a href="<?= site_url('sales/orders') ?>" class="aza-sales-breadcrumb-parent">Orders</a>
+                <span class="aza-sales-breadcrumb-curr">Quick Grid Checkout</span>
+            </div>
+        </div>
+        <div class="aza-sales-cp-right">
+            <a href="<?= site_url('sales/orders') ?>" class="btn btn-default btn-sm">Orders</a>
+        </div>
+    </div>
+
+    <div style="padding: 12px 14px; overflow: hidden;">
+        <?php if (! $has_open_shift) : ?>
     <div class="alert alert-dismissible alert-warning">
         <?= esc(lang('Sales.shift_required')) ?>
         <?= anchor('register_shifts', 'Open Shift', ['class' => 'btn btn-warning btn-xs', 'style' => 'margin-left: 8px;']) ?>
@@ -243,11 +271,11 @@
             </div>
 
             <div style="display: flex; gap: 6px; margin-top: 8px;">
-                <button type="button" id="st_clear_btn" class="btn btn-danger btn-sm" style="flex: 0 0 auto;">
-                    <span class="glyphicon glyphicon-remove">&nbsp;</span><?= lang('Sales.cancel_sale') ?>
+                <button type="button" id="st_clear_btn" class="btn btn-default btn-sm" style="flex: 0 0 auto;">
+                    <?= AzaIcons::ui('x', 13) ?> <?= esc(lang('Sales.cancel_sale')) ?>
                 </button>
-                <button type="button" id="st_complete_btn" class="btn btn-success btn-sm" style="flex: 1 1 auto;" disabled>
-                    <span class="glyphicon glyphicon-ok">&nbsp;</span><?= lang('Sales.complete_sale') ?>
+                <button type="button" id="st_complete_btn" class="btn btn-primary btn-sm" style="flex: 1 1 auto;" disabled>
+                    <?= AzaIcons::ui('check', 14) ?> <?= esc(lang('Sales.complete_sale')) ?>
                 </button>
             </div>
         </div>
@@ -532,5 +560,7 @@
     fetchProducts();
 })();
 </script>
+    </div>
+</div>
 
 <?= view('partial/footer') ?>

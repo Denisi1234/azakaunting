@@ -3,27 +3,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>All 12 Modules &amp; Features | Aza Akaunting</title>
-    <meta name="description" content="Explore all 12 integrated modules in Aza Akaunting: POS, invoicing, inventory, purchasing, double-entry accounting, payroll, projects, and fixed assets.">
+    <title>All 12 Business Apps &amp; Modules | Aza Akaunting</title>
+    <meta name="description" content="Explore all 12 integrated business apps included in Aza Akaunting: Point of Sale, Sales, Invoicing, Double-Entry Accounting, Inventory, Purchasing, Payroll, HR, Projects, Fixed Assets, and BI Reporting.">
     <meta name="robots" content="index, follow">
-    <meta name="theme-color" content="#0B1641">
+    <meta name="theme-color" content="#714B67">
     <link rel="canonical" href="https://www.azakaunting.com/feature-details.html">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Aza Akaunting">
-    <meta property="og:title" content="All 12 Modules &amp; Features | Aza Akaunting">
-    <meta property="og:description" content="Explore all 12 integrated modules in Aza Akaunting: POS, invoicing, inventory, purchasing, double-entry accounting, payroll, projects, and fixed assets.">
+    <meta property="og:title" content="All 12 Business Apps &amp; Modules | Aza Akaunting">
+    <meta property="og:description" content="Explore every modular app included in Aza Akaunting — unified on one database with transparent pricing.">
     <meta property="og:url" content="https://www.azakaunting.com/feature-details.html">
-    <meta property="og:image" content="https://www.azakaunting.com/assets/aza_assert/screen-dashboard.png">
-    <meta property="og:image:width" content="1360">
-    <meta property="og:image:height" content="685">
-    <meta property="og:image:alt" content="Aza Akaunting Dashboard overview of integrated POS, inventory, payroll, and accounting modules">
+    <meta property="og:image" content="https://www.azakaunting.com/assets/aza_assert/screen-launcher.png">
+    <meta property="og:image:width" content="1680">
+    <meta property="og:image:height" content="890">
+    <meta property="og:image:alt" content="Aza Akaunting modular App Launcher showing all integrated ERP apps">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="All 12 Modules &amp; Features | Aza Akaunting">
-    <meta name="twitter:description" content="Explore all 12 integrated modules in Aza Akaunting: POS, invoicing, inventory, purchasing, double-entry accounting, payroll, projects, and fixed assets.">
-    <meta name="twitter:image" content="https://www.azakaunting.com/assets/aza_assert/screen-dashboard.png">
+    <meta name="twitter:title" content="All 12 Business Apps &amp; Modules | Aza Akaunting">
+    <meta name="twitter:description" content="Explore every modular app included in Aza Akaunting — unified on one database.">
+    <meta name="twitter:image" content="https://www.azakaunting.com/assets/aza_assert/screen-launcher.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/homepage.css">
     <link rel="apple-touch-icon" sizes="180x180" href="assets/aza_assert/aza-app-logo.png">
     <link rel="icon" type="image/png" href="assets/aza_assert/aza-app-logo.png" sizes="32x32">
@@ -34,25 +34,15 @@
         "@graph": [
             {
                 "@type": "CollectionPage",
-                "name": "All 12 Modules & Features | Aza Akaunting",
-                "description": "Explore all 12 integrated modules in Aza Akaunting: POS, invoicing, inventory, purchasing, double-entry accounting, payroll, projects, and fixed assets.",
+                "name": "All 12 Business Apps & Modules | Aza Akaunting",
+                "description": "Explore all 12 integrated business apps included in Aza Akaunting.",
                 "url": "https://www.azakaunting.com/feature-details.html"
             },
             {
                 "@type": "BreadcrumbList",
                 "itemListElement": [
-                    {
-                        "@type": "ListItem",
-                        "position": 1,
-                        "name": "Home",
-                        "item": "https://www.azakaunting.com/"
-                    },
-                    {
-                        "@type": "ListItem",
-                        "position": 2,
-                        "name": "All Modules",
-                        "item": "https://www.azakaunting.com/feature-details.html"
-                    }
+                    { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.azakaunting.com/" },
+                    { "@type": "ListItem", "position": 2, "name": "All Apps", "item": "https://www.azakaunting.com/feature-details.html" }
                 ]
             }
         ]
@@ -61,75 +51,26 @@
 </head>
 <body>
     <a href="#main-content" class="skip-link">Skip to main content</a>
+
     <header class="site-header">
         <div class="container header-bar">
             <a href="index.html" class="brand-link">
-                <img src="assets/aza_assert/aza-app-logo.png" alt="" width="42" height="42">
-                <span class="brand-name">Aza Akaunting</span>
+                <img src="assets/aza_assert/aza-app-logo.png" alt="" width="60" height="60">
+                <span class="brand-wordmark">Aza <span>Akaunting</span></span>
             </a>
 
             <nav class="desktop-nav" aria-label="Primary navigation">
-                <a href="index.html#apps" class="nav-link">Apps</a>
+                <button type="button" id="mega-menu-btn" class="nav-dropdown-btn is-active" aria-expanded="false" aria-controls="mega-menu-panel">
+                    <span>Apps</span>
+                </button>
                 <a href="index.html#workflows" class="nav-link">Workflows</a>
-                <div id="mega-menu-wrap" class="nav-dropdown-wrap">
-                    <button type="button" id="mega-menu-btn" class="nav-dropdown-btn" aria-current="page" aria-expanded="false" aria-controls="mega-menu-panel">
-                        <span>Products &amp; Solutions</span>
-                        <svg class="nav-caret" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                            <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
-                        </svg>
-                    </button>
-                    <div id="mega-menu-panel" class="mega-panel" hidden>
-                        <div class="mega-grid">
-                            <div class="mega-col mega-col-sales">
-                                <p class="mega-col-title">Sales &amp; POS</p>
-                                <ul class="mega-list">
-                                    <li><a href="feature-pos-sales.html" class="mega-link">POS &amp; Register Shifts</a></li>
-                                    <li><a href="feature-invoicing-docs.html" class="mega-link">Invoicing &amp; Credit Notes</a></li>
-                                    <li><a href="feature-customers-loyalty.html" class="mega-link">Customers &amp; Discounts</a></li>
-                                </ul>
-                            </div>
-                            <div class="mega-col mega-col-inventory">
-                                <p class="mega-col-title">Inventory &amp; Supply</p>
-                                <ul class="mega-list">
-                                    <li><a href="feature-items-barcodes.html" class="mega-link">Items, Kits &amp; Barcodes</a></li>
-                                    <li><a href="feature-inventory-transfers.html" class="mega-link">Multi-Store Stock</a></li>
-                                    <li><a href="feature-purchasing-bills.html" class="mega-link">Purchasing &amp; Suppliers</a></li>
-                                </ul>
-                            </div>
-                            <div class="mega-col mega-col-finance">
-                                <p class="mega-col-title">Finance &amp; Accounting</p>
-                                <ul class="mega-list">
-                                    <li><a href="feature-accounting.html" class="mega-link">Double-Entry Accounting</a></li>
-                                    <li><a href="feature-banking-expenses.html" class="mega-link">Banking &amp; Expenses</a></li>
-                                    <li><a href="feature-fixed-assets.html" class="mega-link">Fixed Assets</a></li>
-                                </ul>
-                            </div>
-                            <div class="mega-col mega-col-people">
-                                <p class="mega-col-title">People &amp; Controls</p>
-                                <ul class="mega-list">
-                                    <li><a href="feature-payroll-hr.html" class="mega-link">Payroll, Timeclocks &amp; HR</a></li>
-                                    <li><a href="feature-projects-costing.html" class="mega-link">Projects &amp; Timesheets</a></li>
-                                    <li><a href="feature-taxes-portals.html" class="mega-link">Taxes, Controls &amp; Audit</a></li>
-                                </ul>
-                            </div>
-                        </div>
-                        <div class="mega-footer">
-                            <div class="mega-footer-links">
-                                <a href="index.html#pricing">Pricing</a>
-                                <a href="faq.html">FAQ</a>
-                                <a href="login">Sign in</a>
-                            </div>
-                            <a href="feature-details.html" class="editorial-link">Explore all 12 modules</a>
-                        </div>
-                    </div>
-                </div>
                 <a href="index.html#pricing" class="nav-link">Pricing</a>
-                <a href="faq.html" class="nav-link">FAQ</a>
+                <a href="faq.html" class="nav-link">Help</a>
             </nav>
 
             <div class="header-actions">
-                <a href="register" class="btn btn-primary btn-sm header-cta">Create Account</a>
-                <a href="login" class="btn btn-outline btn-sm header-signin">Sign in</a>
+                <a href="/app/login" class="header-signin-link">Sign in</a>
+                <a href="/app/register" class="btn btn-primary btn-sm header-cta">Create Account</a>
                 <button type="button" id="mobile-menu-open" class="mobile-nav-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobile-drawer">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
                         <line x1="3" y1="6" x2="21" y2="6"></line>
@@ -141,193 +82,309 @@
         </div>
     </header>
 
+    <div id="mega-backdrop" class="mega-backdrop" aria-hidden="true"></div>
+    <div id="mega-menu-panel" class="mega-panel" hidden>
+        <div class="mega-inner">
+            <div class="mega-grid">
+                <div class="mega-col mega-col-finance">
+                    <p class="mega-col-title">Finance</p>
+                    <ul class="mega-list">
+                        <li><a href="feature-accounting.html" class="mega-link">Accounting &amp; General Ledger</a></li>
+                        <li><a href="feature-invoicing-docs.html" class="mega-link">Invoicing &amp; Credit Notes</a></li>
+                        <li><a href="feature-banking-expenses.html" class="mega-link">Banking, Cashups &amp; Expenses</a></li>
+                        <li><a href="feature-fixed-assets.html" class="mega-link">Fixed Assets &amp; Depreciation</a></li>
+                        <li><a href="feature-taxes-portals.html" class="mega-link">Taxes, Controls &amp; Audit</a></li>
+                    </ul>
+                </div>
+                <div class="mega-col mega-col-sales">
+                    <p class="mega-col-title">Sales &amp; POS</p>
+                    <ul class="mega-list">
+                        <li><a href="feature-pos-sales.html" class="mega-link">Point of Sale Terminal</a></li>
+                        <li><a href="feature-pos-sales.html#workflows" class="mega-link">Register Shifts &amp; Cash Control</a></li>
+                        <li><a href="feature-invoicing-docs.html" class="mega-link">Quotations &amp; Sales Orders</a></li>
+                        <li><a href="feature-customers-loyalty.html" class="mega-link">Customers, Credit &amp; Discounts</a></li>
+                    </ul>
+                </div>
+                <div class="mega-col mega-col-supply">
+                    <p class="mega-col-title">Supply Chain</p>
+                    <ul class="mega-list">
+                        <li><a href="feature-inventory-transfers.html" class="mega-link">Multi-Store Inventory</a></li>
+                        <li><a href="feature-inventory-transfers.html#workflows" class="mega-link">Internal Transfers &amp; Audits</a></li>
+                        <li><a href="feature-items-barcodes.html" class="mega-link">Products, Bundles &amp; Barcodes</a></li>
+                        <li><a href="feature-purchasing-bills.html" class="mega-link">Purchasing, Suppliers &amp; AP</a></li>
+                    </ul>
+                </div>
+                <div class="mega-col mega-col-people">
+                    <p class="mega-col-title">People &amp; Services</p>
+                    <ul class="mega-list">
+                        <li><a href="feature-payroll-hr.html" class="mega-link">Payroll, Payslips &amp; Returns</a></li>
+                        <li><a href="feature-payroll-hr.html#workflows" class="mega-link">Employees &amp; Timeclocks</a></li>
+                        <li><a href="feature-projects-costing.html" class="mega-link">Projects, WBS &amp; Timesheets</a></li>
+                        <li><a href="feature-taxes-portals.html" class="mega-link">Dashboards &amp; BI Reporting</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="mega-footer">
+                <a href="feature-details.html" class="mega-footer-item"><span>Explore all 12 Apps</span></a>
+                <a href="index.html#pricing" class="mega-footer-item"><span>Transparent TZS Pricing</span></a>
+                <a href="faq.html" class="mega-footer-item"><span>Help &amp; FAQ</span></a>
+            </div>
+        </div>
+    </div>
+
     <div id="mobile-drawer" class="mobile-drawer" role="dialog" aria-modal="true" aria-labelledby="mobile-drawer-title" aria-hidden="true">
         <div class="mobile-drawer-backdrop" data-drawer-close></div>
         <div class="mobile-drawer-panel">
             <div class="mobile-drawer-head">
                 <span id="mobile-drawer-title" class="brand-link">
-                    <img src="assets/aza_assert/aza-app-logo.png" alt="" width="36" height="36">
-                    <span class="brand-name">Aza Akaunting</span>
+                    <img src="assets/aza_assert/aza-app-logo.png" alt="" width="28" height="28">
+                    <span class="brand-wordmark">Aza <span>Akaunting</span></span>
                 </span>
                 <button type="button" id="mobile-menu-close" class="mobile-drawer-close" aria-label="Close navigation menu">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                    </svg>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                 </button>
             </div>
             <nav class="mobile-drawer-nav" aria-label="Mobile navigation">
-                <a href="index.html#apps" class="mobile-drawer-link">Apps</a>
-                <a href="index.html#workflows" class="mobile-drawer-link">Workflows</a>
-                <button type="button" class="mobile-sub-toggle" data-mobile-sub-toggle aria-expanded="false" aria-controls="mobile-solutions-list">
-                    <span>Products &amp; Solutions</span>
-                    <svg class="nav-caret" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                        <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
-                    </svg>
-                </button>
-                <ul id="mobile-solutions-list" class="mobile-sub-list" hidden>
-                    <li><a href="feature-pos-sales.html">POS &amp; Register Shifts</a></li>
-                    <li><a href="feature-invoicing-docs.html">Invoicing &amp; Credit Notes</a></li>
-                    <li><a href="feature-inventory-transfers.html">Multi-Store Stock</a></li>
-                    <li><a href="feature-purchasing-bills.html">Purchasing &amp; Suppliers</a></li>
-                    <li><a href="feature-accounting.html">Double-Entry Accounting</a></li>
-                    <li><a href="feature-payroll-hr.html">Payroll &amp; HR</a></li>
-                    <li><a href="feature-details.html">All 12 Modules</a></li>
-                </ul>
+                <a href="index.html" class="mobile-drawer-link">Home</a>
+                <a href="feature-details.html" class="mobile-drawer-link">All 12 Apps</a>
                 <a href="index.html#pricing" class="mobile-drawer-link">Pricing</a>
-                <a href="faq.html" class="mobile-drawer-link">FAQ</a>
+                <a href="faq.html" class="mobile-drawer-link">Help &amp; FAQ</a>
             </nav>
             <div class="mobile-drawer-actions">
-                <a href="register" class="btn btn-primary">Create Account</a>
-                <a href="login" class="btn btn-outline">Sign in</a>
+                <a href="/app/register" class="btn btn-primary btn-block">Create Account</a>
+                <a href="/app/login" class="btn btn-light btn-block">Sign in</a>
             </div>
         </div>
     </div>
+
     <main id="main-content">
-        <section class="page-hero">
-            <div class="container">
+        <section class="app-hero">
+            <div class="container app-hero-inner">
                 <ol class="breadcrumb" aria-label="Breadcrumb">
                     <li><a href="index.html">Home</a></li>
                     <li aria-hidden="true">/</li>
-                    <li aria-current="page">All 12 Modules</li>
+                    <li aria-current="page">All 12 Apps</li>
                 </ol>
-                <h1>All 12 modules in one connected workspace</h1>
-                <p class="page-hero-lead">Explore every module included in Aza Akaunting &mdash; from retail POS checkout and multi-store inventory to VAT invoicing, payroll, and double-entry General Ledger accounting.</p>
-                <div class="page-hero-actions">
-                    <a href="register" class="btn btn-primary">Create Account</a>
-                    <a href="index.html#pricing" class="editorial-link">View pricing</a>
+                <h1 class="display-1">
+                    One need, <span class="text-mint">one app.</span>
+                </h1>
+                <p class="lead-copy">
+                    <strong>All 12 integrated business apps</strong> included in every plan — built on a single database so your POS lanes, warehouse stock, payroll runs, and double-entry books stay perfectly aligned.
+                </p>
+                <div class="hero-cta-row">
+                    <a href="/app/register" class="btn btn-primary">Start now - Create Account</a>
+                    <a href="index.html#pricing" class="btn btn-light">View Pricing</a>
                 </div>
             </div>
         </section>
 
-        <section class="dir-band">
+        <section class="app-hero-shot-band">
             <div class="container">
-                <div class="dir-grid">
-                    <a href="feature-accounting.html" class="dir-card">
-                        <div>
-                            <span class="dir-card-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><circle cx="15" cy="15" r="7" fill="#F59E0B"/><circle cx="33" cy="33" r="7" fill="#10B981"/><rect x="21.5" y="7" width="5.5" height="34" rx="2.75" transform="rotate(45 24 24)" fill="#0B1641"/></svg></span>
-                            <h2>Double-Entry Accounting &amp; GL</h2>
-                            <p>Chart of accounts, automated and manual journals, Trial Balance, P&amp;L, Balance Sheet, Cash Flow, and period lock dates.</p>
+                <div class="app-hero-shot-wrap">
+                    <svg class="hero-burst-sparks is-sky" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                        <path d="M12 46 L26 42 M18 24 L32 33 M38 10 L42 26" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
+                    </svg>
+                    <div class="erp-frame">
+                        <div class="erp-frame-bar">
+                            <div class="erp-frame-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+                            <span class="erp-frame-url">app.azakaunting.com/home</span>
+                            <span style="width:42px;"></span>
                         </div>
-                        <span class="editorial-link">Explore module</span>
-                    </a>
-                    <a href="feature-pos-sales.html" class="dir-card">
-                        <div>
-                            <span class="dir-card-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><rect x="8" y="21" width="32" height="19" rx="3" fill="#E0F2FE"/><rect x="19" y="28" width="10" height="12" rx="1.5" fill="#0B1641"/><path d="M6 12a4 4 0 0 1 4-4h28a4 4 0 0 1 4 4l2 9a5 5 0 0 1-10 0 5 5 0 0 1-10 0 5 5 0 0 1-10 0 5 5 0 0 1-10 0l2-9z" fill="#F59E0B"/><path d="M16 8h8v13a5 5 0 0 1-10 0l2-13z" fill="#E11D48"/><path d="M32 8h6a4 4 0 0 1 4 4l2 9a5 5 0 0 1-10 0L32 8z" fill="#0B1641"/></svg></span>
-                            <h2>POS, Shifts &amp; Price Approvals</h2>
-                            <p>Multi-mode retail and wholesale POS register, split tender payments, cashier shifts, and manager price override approvals.</p>
+                        <div class="erp-frame-screen">
+                            <img src="assets/aza_assert/screen-launcher.png" alt="Aza Akaunting unified App Launcher showing all integrated apps" width="1680" height="890" fetchpriority="high">
                         </div>
-                        <span class="editorial-link">Explore module</span>
-                    </a>
-                    <a href="feature-invoicing-docs.html" class="dir-card">
-                        <div>
-                            <span class="dir-card-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><rect x="15" y="6" width="24" height="30" rx="4" fill="#38BDF8"/><rect x="9" y="12" width="24" height="30" rx="4" fill="#1F65D6"/><rect x="14" y="20" width="14" height="3" rx="1.5" fill="#FFFFFF"/><rect x="14" y="26" width="10" height="3" rx="1.5" fill="#BFDBFE"/><circle cx="33" cy="35" r="7" fill="#10B981"/><path d="M30 35l2 2 4-4" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                            <h2>Quotes, Invoices &amp; Credit Notes</h2>
-                            <p>Proforma quotations, VAT invoices, 10-stage delivery notes, customer credit notes, and official PDF payment receipts.</p>
-                        </div>
-                        <span class="editorial-link">Explore module</span>
-                    </a>
-                    <a href="feature-purchasing-bills.html" class="dir-card">
-                        <div>
-                            <span class="dir-card-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M16 16v-3a8 8 0 0 1 16 0v3" stroke="#0B1641" stroke-width="4" stroke-linecap="round"/><rect x="8" y="15" width="32" height="25" rx="5" fill="#EA580C"/><path d="M8 20a5 5 0 0 1 5-5h22a5 5 0 0 1 5 5v4H8v-4z" fill="#F59E0B"/><path d="M18 30l4 4 8-8" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                            <h2>Purchasing, Suppliers &amp; AP</h2>
-                            <p>Supplier RFQs, purchase order approvals, stock receivings, landed cost allocation, debit notes, and Accounts Payable.</p>
-                        </div>
-                        <span class="editorial-link">Explore module</span>
-                    </a>
-                    <a href="feature-items-barcodes.html" class="dir-card">
-                        <div>
-                            <span class="dir-card-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><rect x="6" y="10" width="36" height="28" rx="5" fill="#E2E8F0"/><rect x="11" y="16" width="3.5" height="16" rx="1" fill="#0B1641"/><rect x="17" y="16" width="2.5" height="16" rx="1" fill="#1F65D6"/><rect x="22" y="16" width="4.5" height="16" rx="1" fill="#0B1641"/><rect x="29" y="16" width="2.5" height="16" rx="1" fill="#1F65D6"/><rect x="34" y="16" width="3" height="16" rx="1" fill="#0B1641"/><rect x="8" y="23" width="32" height="2.4" rx="1.2" fill="#06B6D4"/></svg></span>
-                            <h2>Items, Kits, Attributes &amp; Barcodes</h2>
-                            <p>Product and service SKUs, bundled item kits, custom attributes, reorder levels, and printable barcode labels.</p>
-                        </div>
-                        <span class="editorial-link">Explore module</span>
-                    </a>
-                    <a href="feature-inventory-transfers.html" class="dir-card">
-                        <div>
-                            <span class="dir-card-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M24 6L40 15L24 24L8 15L24 6Z" fill="#F472B6"/><path d="M8 15L24 24V42L8 33V15Z" fill="#BE185D"/><path d="M40 15L24 24V42L40 33V15Z" fill="#EC4899"/></svg></span>
-                            <h2>Multi-Store Stock &amp; Transfers</h2>
-                            <p>Multi-store switching, controlled inter-branch stock transfers, physical stock audits, and valuation reports.</p>
-                        </div>
-                        <span class="editorial-link">Explore module</span>
-                    </a>
-                    <a href="feature-banking-expenses.html" class="dir-card">
-                        <div>
-                            <span class="dir-card-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><rect x="10" y="9" width="32" height="20" rx="4" fill="#34D399"/><rect x="6" y="16" width="32" height="22" rx="4" fill="#059669"/><circle cx="22" cy="27" r="5.5" fill="#D1FAE5"/><rect x="10" y="21" width="4" height="12" rx="2" fill="#047857"/><rect x="30" y="21" width="4" height="12" rx="2" fill="#047857"/></svg></span>
-                            <h2>Banking, Cashups &amp; Expenses</h2>
-                            <p>Daily drawer cashups, payment tender reconciliation, bank statement reconciliation, petty cash, and expenses.</p>
-                        </div>
-                        <span class="editorial-link">Explore module</span>
-                    </a>
-                    <a href="feature-customers-loyalty.html" class="dir-card">
-                        <div>
-                            <span class="dir-card-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M24 40L10.5 26.8A9.2 9.2 0 0 1 23.5 13.8L24 14.3L24.5 13.8A9.2 9.2 0 0 1 37.5 26.8L24 40Z" fill="#0D9488"/><path d="M24 14.3L24.5 13.8A9.2 9.2 0 0 1 37.5 26.8L24 40V14.3Z" fill="#F59E0B"/></svg></span>
-                            <h2>Customers, Credit &amp; Discounts</h2>
-                            <p>Customer directories, enforceable credit limits, account statements, gift cards, and controlled POS discounts.</p>
-                        </div>
-                        <span class="editorial-link">Explore module</span>
-                    </a>
-                    <a href="feature-payroll-hr.html" class="dir-card">
-                        <div>
-                            <span class="dir-card-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><circle cx="31" cy="17" r="6" fill="#34D399"/><path d="M22 38c0-5 4-9 9-9s9 4 9 9v2H22v-2z" fill="#34D399"/><circle cx="18" cy="15" r="7" fill="#059669"/><path d="M7 38c0-6.1 4.9-11 11-11s11 4.9 11 11v2H7v-2z" fill="#059669"/><circle cx="35" cy="34" r="6" fill="#0B1641"/></svg></span>
-                            <h2>Payroll, Timeclocks &amp; HR</h2>
-                            <p>Employee profiles, role permissions, staff timeclocks, salary structures, payslips, PAYE, and statutory returns.</p>
-                        </div>
-                        <span class="editorial-link">Explore module</span>
-                    </a>
-                    <a href="feature-projects-costing.html" class="dir-card">
-                        <div>
-                            <span class="dir-card-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M9 24.5L19.5 35L25 29.5L14.5 19L9 24.5Z" fill="#1F65D6"/><path d="M19.5 35L39 15.5L33.5 10L14 29.5L19.5 35Z" fill="#10B981"/></svg></span>
-                            <h2>Projects, WBS Tasks &amp; Timesheets</h2>
-                            <p>Work breakdown tasks, employee timesheet logging, linked invoices and expenses, and live project profitability.</p>
-                        </div>
-                        <span class="editorial-link">Explore module</span>
-                    </a>
-                    <a href="feature-fixed-assets.html" class="dir-card">
-                        <div>
-                            <span class="dir-card-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><rect x="8" y="18" width="14" height="22" rx="3" fill="#C4B5FD"/><rect x="20" y="8" width="20" height="32" rx="4" fill="#7C3AED"/><rect x="25" y="14" width="4" height="4" rx="1" fill="#EDE9FE"/><rect x="31" y="14" width="4" height="4" rx="1" fill="#EDE9FE"/><rect x="25" y="21" width="4" height="4" rx="1" fill="#EDE9FE"/><rect x="31" y="21" width="4" height="4" rx="1" fill="#EDE9FE"/><rect x="27" y="30" width="6" height="10" rx="1.5" fill="#3ED6A1"/></svg></span>
-                            <h2>Fixed Assets &amp; Depreciation</h2>
-                            <p>Central fixed asset register, scheduled depreciation runs, net book value tracking, and Balance Sheet sync.</p>
-                        </div>
-                        <span class="editorial-link">Explore module</span>
-                    </a>
-                    <a href="feature-taxes-portals.html" class="dir-card">
-                        <div>
-                            <span class="dir-card-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><rect x="8" y="26" width="8" height="14" rx="2.5" fill="#38BDF8"/><rect x="20" y="18" width="8" height="22" rx="2.5" fill="#1F65D6"/><rect x="32" y="10" width="8" height="30" rx="2.5" fill="#0B1641"/><rect x="6" y="38" width="36" height="3" rx="1.5" fill="#CBD5E1"/></svg></span>
-                            <h2>Taxes, Controls &amp; Audit</h2>
-                            <p>Tax codes and jurisdictions, spending limits, accounting period locks, and summary, tax, and audit reports.</p>
-                        </div>
-                        <span class="editorial-link">Explore module</span>
-                    </a>
+                    </div>
                 </div>
             </div>
         </section>
-        <section class="island-band">
+
+        <section class="bg-gray-band" style="padding: 16px 0 88px;">
             <div class="container">
-                <div class="navy-island">
-                    <div class="island-cta-row">
-                        <div>
-                            <h2>Create your Aza Akaunting account</h2>
-                            <p>Register your company, configure your store and tax settings, and start recording sales and accounting entries.</p>
-                        </div>
-                        <div class="island-cta-actions">
-                            <a href="register" class="btn btn-cobalt btn-lg">Create Account</a>
-                            <a href="login" class="editorial-link-white">Sign in</a>
-                        </div>
+                <!-- Finance Suite -->
+                <div class="catalog-group">
+                    <h2 class="catalog-group-title is-finance">Finance &amp; Accounting</h2>
+                    <div class="catalog-grid">
+                        <a href="feature-accounting.html" class="catalog-card">
+                            <div class="catalog-card-top">
+                                <span class="related-app-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="15" cy="15" r="7" fill="#F4B740"/><circle cx="33" cy="33" r="7" fill="#00B8A9"/><path d="M13 37L35 11" stroke="#714B67" stroke-width="6.5" stroke-linecap="round"/></svg></span>
+                                <div>
+                                    <h2>Double-Entry Accounting</h2>
+                                    <p>Chart of Accounts, automated &amp; manual journals, Trial Balance, P&amp;L, Balance Sheet, Cash Flow, and period locks.</p>
+                                </div>
+                            </div>
+                            <span class="odoo-link">Explore Accounting &rarr;</span>
+                        </a>
+
+                        <a href="feature-banking-expenses.html" class="catalog-card">
+                            <div class="catalog-card-top">
+                                <span class="related-app-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="19" cy="16" r="8" fill="#38BDF8"/><text x="19" y="19.5" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">$</text><circle cx="34" cy="21" r="4.5" fill="#1D4ED8"/><path d="M8 29h32a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z" fill="#0284C7"/><rect x="12" y="35" width="24" height="4" rx="2" fill="#1E3A8A"/></svg></span>
+                                <div>
+                                    <h2>Banking, Cashups &amp; Expenses</h2>
+                                    <p>Cash &amp; bank treasury, daily register cashups, bank statement reconciliation, petty cash, and expense approvals.</p>
+                                </div>
+                            </div>
+                            <span class="odoo-link">Explore Banking &rarr;</span>
+                        </a>
+
+                        <a href="feature-fixed-assets.html" class="catalog-card">
+                            <div class="catalog-card-top">
+                                <span class="related-app-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><polygon points="24,6 39,14.5 39,33.5 24,42 9,33.5 9,14.5" fill="#714B67"/><polygon points="24,6 39,14.5 24,24 9,14.5" fill="#E86F52"/><polygon points="39,14.5 39,33.5 24,42 24,24" fill="#F4B740"/><circle cx="24" cy="24" r="6.5" fill="#FFFFFF"/></svg></span>
+                                <div>
+                                    <h2>Fixed Assets &amp; Depreciation</h2>
+                                    <p>Central company asset register, scheduled depreciation entries, net book value tracking, and Balance Sheet sync.</p>
+                                </div>
+                            </div>
+                            <span class="odoo-link">Explore Fixed Assets &rarr;</span>
+                        </a>
                     </div>
+                </div>
+
+                <!-- Sales & POS Suite -->
+                <div class="catalog-group">
+                    <h2 class="catalog-group-title is-sales">Sales &amp; Point of Sale</h2>
+                    <div class="catalog-grid">
+                        <a href="feature-pos-sales.html" class="catalog-card">
+                            <div class="catalog-card-top">
+                                <span class="related-app-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M9 11h30l3 10H6l3-10z" fill="#F2A93B"/><path d="M17 11h7l1 10h-9l1-10z" fill="#714B67"/><path d="M31 11h8l3 10h-9l-2-10z" fill="#8F5D82"/><rect x="9" y="21" width="30" height="18" rx="2" fill="#E6E9EF"/><rect x="13" y="25" width="11" height="14" rx="1.5" fill="#714B67"/><rect x="27" y="25" width="9" height="8" rx="1.5" fill="#017E84"/></svg></span>
+                                <div>
+                                    <h2>Point of Sale &amp; Shifts</h2>
+                                    <p>Fast touch POS terminal, barcode scanning, held tickets, split tenders, cashier shifts, and price override approvals.</p>
+                                </div>
+                            </div>
+                            <span class="odoo-link">Explore Point of Sale &rarr;</span>
+                        </a>
+
+                        <a href="feature-invoicing-docs.html" class="catalog-card">
+                            <div class="catalog-card-top">
+                                <span class="related-app-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="7" y="24" width="11" height="16" rx="2.5" fill="#714B67"/><rect x="18.5" y="16" width="11" height="24" rx="2.5" fill="#E86F52"/><rect x="30" y="9" width="11" height="31" rx="2.5" fill="#F4B740"/></svg></span>
+                                <div>
+                                    <h2>Sales, Quotes &amp; Invoicing</h2>
+                                    <p>Quotations, confirmed sales orders, VAT-ready invoices, delivery notes, credit memos, and official PDF receipts.</p>
+                                </div>
+                            </div>
+                            <span class="odoo-link">Explore Invoicing &rarr;</span>
+                        </a>
+
+                        <a href="feature-customers-loyalty.html" class="catalog-card">
+                            <div class="catalog-card-top">
+                                <span class="related-app-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="13" cy="18" r="4.5" fill="#F4B740"/><path d="M6 34a7 7 0 0 1 14 0v3H6v-3z" fill="#F4B740"/><circle cx="35" cy="18" r="4.5" fill="#00B8A9"/><path d="M28 34a7 7 0 0 1 14 0v3H28v-3z" fill="#00B8A9"/><circle cx="24" cy="15" r="5.5" fill="#714B67"/><path d="M14 35a10 10 0 0 1 20 0v4H14v-4z" fill="#714B67"/></svg></span>
+                                <div>
+                                    <h2>Customers, Credit &amp; Discounts</h2>
+                                    <p>Customer directories, enforceable credit limits, aged AR statements, gift cards, and controlled POS discounts.</p>
+                                </div>
+                            </div>
+                            <span class="odoo-link">Explore Customers &rarr;</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Supply Chain Suite -->
+                <div class="catalog-group">
+                    <h2 class="catalog-group-title is-supply">Inventory &amp; Supply Chain</h2>
+                    <div class="catalog-grid">
+                        <a href="feature-inventory-transfers.html" class="catalog-card">
+                            <div class="catalog-card-top">
+                                <span class="related-app-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><polygon points="24,6 40,15 24,24 8,15" fill="#F4B740"/><polygon points="8,15 24,24 24,42 8,33" fill="#E86F52"/><polygon points="40,15 24,24 24,42 40,33" fill="#714B67"/></svg></span>
+                                <div>
+                                    <h2>Multi-Store Inventory</h2>
+                                    <p>Warehouse operation cards for receipts, deliveries, internal transfers, physical stock counts, scrap, and replenishment.</p>
+                                </div>
+                            </div>
+                            <span class="odoo-link">Explore Inventory &rarr;</span>
+                        </a>
+
+                        <a href="feature-items-barcodes.html" class="catalog-card">
+                            <div class="catalog-card-top">
+                                <span class="related-app-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="6" y="10" width="36" height="28" rx="5" fill="#F1EDF0"/><rect x="11" y="16" width="3.5" height="16" rx="1" fill="#714B67"/><rect x="17" y="16" width="2.5" height="16" rx="1" fill="#017E84"/><rect x="22" y="16" width="4.5" height="16" rx="1" fill="#714B67"/><rect x="29" y="16" width="2.5" height="16" rx="1" fill="#E86F52"/><rect x="34" y="16" width="3" height="16" rx="1" fill="#714B67"/><rect x="8" y="23" width="32" height="2.4" rx="1.2" fill="#00CEB3"/></svg></span>
+                                <div>
+                                    <h2>Items, Bundles &amp; Barcodes</h2>
+                                    <p>Stocked goods, service items, bundled item kits, custom attributes, reorder levels, and printable barcode sheets.</p>
+                                </div>
+                            </div>
+                            <span class="odoo-link">Explore Products &rarr;</span>
+                        </a>
+
+                        <a href="feature-purchasing-bills.html" class="catalog-card">
+                            <div class="catalog-card-top">
+                                <span class="related-app-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="10" y="14" width="28" height="26" rx="4" fill="#017E84"/><path d="M17 14v-2a7 7 0 0 1 14 0v2" fill="none" stroke="#714B67" stroke-width="4" stroke-linecap="round"/><rect x="16" y="22" width="16" height="4" rx="2" fill="#FFFFFF" opacity="0.9"/><rect x="16" y="29" width="10" height="4" rx="2" fill="#F4B740"/></svg></span>
+                                <div>
+                                    <h2>Purchasing, Suppliers &amp; AP</h2>
+                                    <p>Supplier RFQs, PO approvals, stock receivings, vendor bills, debit notes, landed cost allocation, and AP aging.</p>
+                                </div>
+                            </div>
+                            <span class="odoo-link">Explore Purchasing &rarr;</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- People, Projects & Reporting -->
+                <div class="catalog-group">
+                    <h2 class="catalog-group-title is-people">People, Projects &amp; Intelligence</h2>
+                    <div class="catalog-grid">
+                        <a href="feature-payroll-hr.html" class="catalog-card">
+                            <div class="catalog-card-top">
+                                <span class="related-app-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="6" y="10" width="36" height="28" rx="5" fill="#714B67"/><rect x="6" y="10" width="36" height="10" rx="4" fill="#9E6C8E"/><rect x="11" y="25" width="12" height="4" rx="2" fill="#FFFFFF" opacity="0.92"/><circle cx="34" cy="27" r="4.5" fill="#E86F52"/><circle cx="34" cy="27" r="2" fill="#F4B740"/></svg></span>
+                                <div>
+                                    <h2>Payroll, Employees &amp; HR</h2>
+                                    <p>Employee directory, departments, timeclocks, salary structures, pay runs, payslips, PAYE, NSSF, SDL, WCF, and NHIF.</p>
+                                </div>
+                            </div>
+                            <span class="odoo-link">Explore Payroll &amp; HR &rarr;</span>
+                        </a>
+
+                        <a href="feature-projects-costing.html" class="catalog-card">
+                            <div class="catalog-card-top">
+                                <span class="related-app-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M10 25l8 8 20-20" fill="none" stroke="#00B8A9" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 25l8 8" fill="none" stroke="#714B67" stroke-width="7.5" stroke-linecap="round"/></svg></span>
+                                <div>
+                                    <h2>Projects, WBS &amp; Timesheets</h2>
+                                    <p>Kanban project boards, WBS tasks, employee time logging, linked invoices and expenses, and live margin tracking.</p>
+                                </div>
+                            </div>
+                            <span class="odoo-link">Explore Projects &rarr;</span>
+                        </a>
+
+                        <a href="feature-taxes-portals.html" class="catalog-card">
+                            <div class="catalog-card-top">
+                                <span class="related-app-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="6" y="7" width="16" height="14" rx="3" fill="#714B67"/><rect x="25" y="7" width="17" height="8" rx="3" fill="#E86F52"/><rect x="25" y="18" width="17" height="10" rx="3" fill="#017E84"/><rect x="6" y="24" width="16" height="17" rx="3" fill="#2B7DE9"/><rect x="25" y="31" width="17" height="10" rx="3" fill="#24B47E"/></svg></span>
+                                <div>
+                                    <h2>Dashboards, Taxes &amp; Audit</h2>
+                                    <p>Live multi-department BI dashboards, VAT codes and jurisdictions, spending controls, period locks, and operational reports.</p>
+                                </div>
+                            </div>
+                            <span class="odoo-link">Explore Reports &amp; Taxes &rarr;</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="final-cta-band">
+            <div class="container">
+                <div class="final-cta-heading">
+                    <svg class="fireworks-svg" viewBox="0 0 520 74" fill="none" aria-hidden="true">
+                        <path d="M52 54 L26 24 M74 44 L66 12 M96 52 L114 28" stroke="#FBB945" stroke-width="3.2" stroke-linecap="round"/>
+                        <path d="M468 54 L494 24 M446 44 L454 12 M424 52 L406 28" stroke="#FBB945" stroke-width="3.2" stroke-linecap="round"/>
+                    </svg>
+                    <h2 class="display-1">
+                        Unleash<br>
+                        your <span class="text-mint">growth potential</span>
+                    </h2>
+                </div>
+                <div>
+                    <a href="/app/register" class="btn btn-primary btn-lg">Start now - Create Account</a>
+                </div>
+                <div class="final-cta-note">
+                    <svg class="up-arrow-mint" viewBox="0 0 24 28" fill="none" aria-hidden="true"><path d="M12 24 L12 6 M5 12 L12 5 L19 12" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <span>All 12 modules included &middot; Instant workspace setup</span>
                 </div>
             </div>
         </section>
     </main>
 
     <div id="shared-footer"></div>
-
     <button type="button" id="scroll-top-btn" class="scroll-top-btn" aria-label="Scroll back to top" hidden>
-        <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path fill-rule="evenodd" d="M10 17a.75.75 0 01-.75-.75V5.612L5.29 9.77a.75.75 0 01-1.08-1.04l5.25-5.5a.75.75 0 011.08 0l5.25 5.5a.75.75 0 11-1.08 1.04l-3.96-4.158V16.25A.75.75 0 0110 17z" clip-rule="evenodd" />
-        </svg>
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 17a.75.75 0 01-.75-.75V5.612L5.29 9.77a.75.75 0 01-1.08-1.04l5.25-5.5a.75.75 0 011.08 0l5.25 5.5a.75.75 0 11-1.08 1.04l-3.96-4.158V16.25A.75.75 0 0110 17z" clip-rule="evenodd"/></svg>
     </button>
-
     <script src="assets/js/homepage.js"></script>
     <script src="assets/js/shared-footer.js"></script>
 </body>

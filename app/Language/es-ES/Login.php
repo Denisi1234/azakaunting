@@ -2,6 +2,8 @@
 
 return [
     'company_code'                  => '',
+    'create_account'                => '',
+    'forgot_password'               => '',
     'gcaptcha'                      => 'No soy un robot.',
     'go'                            => 'Ir',
     'initialization_message'        => 'La base de datos no ha sido inicializada.',
@@ -31,4 +33,5 @@ return [
     'too_many_attempts'             => 'Demasiados intentos. Por favor, espere un momento e inténtelo de nuevo.',
     'username'                      => 'Usuario',
     'welcome'                       => 'Bienvenido a {0}!',
+    'welcome_subtitle'              => '',
 ];

@@ -2,41 +2,60 @@
 
 namespace App\Controllers;
 
+use App\Libraries\ExpenseWorkspaceService;
+use App\Libraries\TenantContext;
 use App\Models\Expense_category;
 use CodeIgniter\HTTP\ResponseInterface;
+use Config\OSPOS;
 
-class Expenses_categories extends Secure_Controller    // TODO: Is this class ever used?
+class Expenses_categories extends Secure_Controller
 {
     private Expense_category $expense_category;
+    private ExpenseWorkspaceService $workspace;
 
     public function __construct()
     {
         parent::__construct('expenses_categories');
 
         $this->expense_category = model(Expense_category::class);
+        $this->workspace        = new ExpenseWorkspaceService();
     }
 
-    /**
-     * @return void
-     */
+    private function currencySymbol(): string
+    {
+        $settings = config(OSPOS::class)->settings;
+
+        return trim((string) ($settings['currency_symbol'] ?? ''));
+    }
+
     public function getIndex(): string
     {
-        $data['table_headers'] = get_expense_category_manage_table_headers();
+        $orgId       = TenantContext::getOrganizationId();
+        $searchQuery = trim((string) ($this->request->getGet('q') ?? ''));
+        $page        = max(1, (int) ($this->request->getGet('page') ?? 1));
+        $perPage     = 30;
+        $data        = $this->workspace->getCategoriesData($orgId, $searchQuery, $page, $perPage);
 
-        return view('expenses_categories/manage', $data);
+        return view('expenses_categories/manage', [
+            'categories'      => $data['categories'],
+            'totalCategories' => $data['totalCategories'],
+            'totalSpend'      => $data['totalSpend'],
+            'searchQuery'     => $searchQuery,
+            'page'            => $page,
+            'perPage'         => $perPage,
+            'currencySymbol'  => $this->currencySymbol(),
+            'success'         => $this->session->getFlashdata('success'),
+            'error'           => $this->session->getFlashdata('error'),
+        ]);
     }
 
-    /**
-     * Returns expense_category_manage table data rows. This will be called with AJAX.
-     */
     public function getSearch(): ResponseInterface
     {
-        $search = $this->request->getGet('search');
-        $limit  = $this->request->getGet('limit', FILTER_SANITIZE_NUMBER_INT);
-        $offset = $this->request->getGet('offset', FILTER_SANITIZE_NUMBER_INT);
-        $sort   = $this->sanitizeSortColumn(expense_category_headers(), $this->request->getGet('sort', FILTER_SANITIZE_FULL_SPECIAL_CHARS), 'expense_category_id');
-        $order  = $this->request->getGet('order', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
-
+        $search             = (string) ($this->request->getGet('search') ?? '');
+        $limit              = $this->request->getGet('limit', FILTER_SANITIZE_NUMBER_INT);
+        $offset             = $this->request->getGet('offset', FILTER_SANITIZE_NUMBER_INT);
+        $sort               = $this->sanitizeSortColumn(expense_category_headers(), $this->request->getGet('sort', FILTER_SANITIZE_FULL_SPECIAL_CHARS), 'expense_category_id');
+        $order              = $this->request->getGet('order', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
         $expense_categories = $this->expense_category->search($search, $limit, $offset, $sort, $order);
         $total_rows         = $this->expense_category->get_found_rows($search);
 
@@ -49,9 +68,6 @@ class Expenses_categories extends Secure_Controller    // TODO: Is this class ev
         return $this->response->setJSON(['total' => $total_rows, 'rows' => $data_rows]);
     }
 
-    /**
-     * @return void
-     */
     public function getRow(int $row_id): ResponseInterface
     {
         $data_row = get_expense_category_data_row($this->expense_category->get_info($row_id));
@@ -59,61 +75,70 @@ class Expenses_categories extends Secure_Controller    // TODO: Is this class ev
         return $this->response->setJSON($data_row);
     }
 
-    /**
-     * @return void
-     */
     public function getView(int $expense_category_id = NEW_ENTRY): string
     {
-        $data['category_info'] = $this->expense_category->get_info($expense_category_id);
+        $categoryInfo = $this->expense_category->get_info($expense_category_id);
+        $isNew        = (int) ($categoryInfo->expense_category_id ?? 0) <= 0;
 
-        return view('expenses_categories/form', $data);
-    }
-
-    /**
-     * @return void
-     */
-    public function postSave(int $expense_category_id = NEW_ENTRY): ResponseInterface
-    {
-        $expense_category_data = [
-            'category_name'        => $this->request->getPost('category_name', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
-            'category_description' => $this->request->getPost('category_description', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
-        ];
-
-        if ($this->expense_category->save_value($expense_category_data, $expense_category_id)) {
-            // New expense_category
-            if ($expense_category_id === NEW_ENTRY) {
-                return $this->response->setJSON([
-                    'success' => true,
-                    'message' => lang('Expenses_categories.successful_adding'),
-                    'id'      => $expense_category_data['expense_category_id'],
-                ]);
-            }   // Existing Expense Category
-
-            return $this->response->setJSON([
-                'success' => true,
-                'message' => lang('Expenses_categories.successful_updating'),
-                'id'      => $expense_category_id,
-            ]);
-        }   // Failure
-
-        return $this->response->setJSON([
-            'success' => true,
-            'message' => lang('Expenses_categories.error_adding_updating') . ' ' . $expense_category_data['category_name'],
-            'id'      => NEW_ENTRY,
+        return view('expenses_categories/form', [
+            'isNew'         => $isNew,
+            'category_info' => $categoryInfo,
+            'success'       => $this->session->getFlashdata('success'),
+            'error'         => $this->session->getFlashdata('error'),
         ]);
     }
 
-    /**
-     * @return void
-     */
+    public function postSave(int $expense_category_id = NEW_ENTRY): ResponseInterface
+    {
+        $categoryName = trim((string) ($this->request->getPost('category_name', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?? ''));
+        $description  = trim((string) ($this->request->getPost('category_description', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?? ''));
+
+        if ($categoryName === '') {
+            $msg = lang('Expenses_categories.category_name_required');
+            if ($this->request->isAJAX()) {
+                return $this->response->setJSON(['success' => false, 'message' => $msg, 'id' => NEW_ENTRY]);
+            }
+            $this->session->setFlashdata('error', $msg);
+
+            return redirect()->to($expense_category_id === NEW_ENTRY ? 'expenses_categories/view/-1' : "expenses_categories/view/{$expense_category_id}");
+        }
+
+        $categoryData = [
+            'category_name'        => $categoryName,
+            'category_description' => $description,
+        ];
+
+        if ($this->expense_category->save_value($categoryData, $expense_category_id)) {
+            $savedId = $expense_category_id === NEW_ENTRY ? (int) $categoryData['expense_category_id'] : $expense_category_id;
+            $msg     = lang($expense_category_id === NEW_ENTRY ? 'Expenses_categories.successful_adding' : 'Expenses_categories.successful_updating');
+
+            if ($this->request->isAJAX()) {
+                return $this->response->setJSON(['success' => true, 'message' => $msg, 'id' => $savedId]);
+            }
+            $this->session->setFlashdata('success', $msg);
+
+            return redirect()->to('expenses_categories');
+        }
+
+        $errMsg = lang('Expenses_categories.error_adding_updating') . ' ' . $categoryName;
+        if ($this->request->isAJAX()) {
+            return $this->response->setJSON(['success' => false, 'message' => $errMsg, 'id' => NEW_ENTRY]);
+        }
+        $this->session->setFlashdata('error', $errMsg);
+
+        return redirect()->to('expenses_categories');
+    }
+
     public function postDelete(): ResponseInterface
     {
-        $expense_category_to_delete = $this->request->getPost('ids', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+        $rawIds = $this->request->getPost('ids');
+        $ids    = is_array($rawIds) ? $rawIds : explode(',', (string) $rawIds);
+        $ids    = array_values(array_filter(array_map('intval', $ids), static fn (int $id): bool => $id > 0));
 
-        if ($this->expense_category->delete_list($expense_category_to_delete)) {    // TODO: Convert to ternary notation.
+        if ($ids !== [] && $this->expense_category->delete_list($ids)) {
             return $this->response->setJSON([
                 'success' => true,
-                'message' => lang('Expenses_categories.successful_deleted') . ' ' . count($expense_category_to_delete) . ' ' . lang('Expenses_categories.one_or_multiple'),
+                'message' => lang('Expenses_categories.successful_deleted') . ' ' . count($ids) . ' ' . lang('Expenses_categories.one_or_multiple'),
             ]);
         }
 

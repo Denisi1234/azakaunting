@@ -2,6 +2,8 @@
 
 return [
     'company_code'                  => '',
+    'create_account'                => '',
+    'forgot_password'               => '',
     'gcaptcha'                      => 'אני לא רובוט.',
     'go'                            => 'שלח',
     'initialization_message'        => '',
@@ -31,4 +33,5 @@ return [
     'too_many_attempts'             => 'יותר מדי ניסיונות. אנא המתן רגע ונסה שוב.',
     'username'                      => 'שם משתמש',
     'welcome'                       => '',
+    'welcome_subtitle'              => '',
 ];

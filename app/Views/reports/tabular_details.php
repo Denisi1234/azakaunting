@@ -11,19 +11,30 @@
 ?>
 
 <?= view('partial/header') ?>
+<?= view('reports/_odoo_report_shell') ?>
 
-<div id="page_title"><?= esc($title) ?></div>
+<div class="o-inv-shell aza-fullbleed">
+    <?= view('inventory/_control_panel', [
+        'cpTitle'       => $title,
+        'cpParentLabel' => 'Reporting',
+        'cpParentUrl'   => site_url('reports'),
+        'cpCount'       => -1,
+        'cpShowSearch'  => false,
+    ]) ?>
 
-<div id="page_subtitle"><?= esc($subtitle) ?></div>
+    <div class="o-canvas">
+        <div class="o-rep-sheet-wide">
+            <div id="page_title"><?= esc($title) ?></div>
 
-<div id="toolbar">
-    <div class="pull-left form-inline" role="toolbar">
-        <!-- Toggle Button -->
-        <button id="toggleCostProfitButton" class="btn btn-default btn-sm print_hide">
-            <?= lang('Reports.toggle_cost_and_profit'); ?>
-        </button>
-    </div>
-</div>
+            <div id="page_subtitle"><?= esc($subtitle) ?></div>
+
+            <div id="toolbar">
+                <div class="pull-left form-inline" role="toolbar">
+                    <button id="toggleCostProfitButton" class="btn btn-odoo-secondary btn-sm print_hide">
+                        <?= lang('Reports.toggle_cost_and_profit'); ?>
+                    </button>
+                </div>
+            </div>
 
 <div id="table_holder">
     <table id="table"></table>
@@ -95,5 +106,8 @@
         init_dialog();
     });
 </script>
+        </div>
+    </div>
+</div>
 
 <?= view('partial/footer') ?>

@@ -43,14 +43,6 @@ class AddSuperAdminExtendedTables extends Migration
         $this->forge->addUniqueKey('code');
         $this->forge->createTable('platform_extensions', true);
 
-        $this->db->table('platform_users')->insert([
-            'email'         => 'admin',
-            'full_name'     => 'Platform Super Admin',
-            'password_hash' => password_hash('admin', PASSWORD_DEFAULT),
-            'role'          => 'super_admin',
-            'status'        => 'active',
-            'created_at'    => date('Y-m-d H:i:s'),
-        ]);
     }
 
     public function down(): void

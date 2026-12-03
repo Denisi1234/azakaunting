@@ -27,7 +27,7 @@ final class SwalaSms
                 'json' => [
                     'sender_id' => $senderId,
                     'recipient' => $phoneNumber,
-                    'message'   => 'Karibu AZAKAUNTING! Akaunti yako iko tayari. Ingia kwa nambari yako ya simu na nenosiri uliloweka.',
+                    'message'   => 'Karibu Aza Akaunting. Akaunti yako imefunguliwa kwa mafanikio. Ingia kwa nambari yako ya simu na nenosiri uliloweka.',
                 ],
                 'connect_timeout' => 2,
                 'timeout'         => 5,
