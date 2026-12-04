@@ -315,7 +315,7 @@ class DeliveryNotes extends Secure_Controller
         return redirect()->to('delivery_notes/' . $deliveryNoteId);
     }
 
-    public function getDeliveryNote(int $deliveryNoteId): ResponseInterface
+    public function getDeliveryNote(int $deliveryNoteId): string
     {
         $deliveryNote = $this->deliveryNote->get_info($deliveryNoteId);
 

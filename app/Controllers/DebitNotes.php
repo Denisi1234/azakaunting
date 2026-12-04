@@ -207,7 +207,7 @@ class DebitNotes extends Secure_Controller
         return redirect()->to('debit_notes/' . $debitNoteId);
     }
 
-    public function getDebitNote(int $debitNoteId): ResponseInterface
+    public function getDebitNote(int $debitNoteId): string
     {
         $debitNote = $this->debitNote->get_info($debitNoteId);
 

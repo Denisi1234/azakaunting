@@ -337,8 +337,8 @@ $routes->post('discounts/save', 'Discounts::postSave');
 $routes->post('discounts/delete', 'Discounts::postDelete');
 $routes->post('discounts/validate', 'Discounts::postValidate');
 
-$routes->add('no_access/index/(:segment)', 'No_access::index/$1');
-$routes->add('no_access/index/(:segment)/(:segment)', 'No_access::index/$1/$2');
+$routes->add('no_access/index/(:segment)', 'No_access::getIndex/$1');
+$routes->add('no_access/index/(:segment)/(:segment)', 'No_access::getIndex/$1/$2');
 
 $routes->add('reports/summary_locations/(:segment)/(:segment)/(:segment)/(:segment)/(:segment)', 'Reports::summary_locations/$1/$2/$3/$4');
 $routes->add('reports/summary_(:any)/(:any)/(:any)', 'Reports::Summary_$1/$2/$3/$4');
@@ -621,8 +621,8 @@ $routes->get('notifications/unreadCount', 'Notifications::getUnreadCount');
 $routes->post('notifications/markRead/(:num)', 'Notifications::postMarkRead/$1');
 $routes->post('notifications/markAllRead', 'Notifications::postMarkAllRead');
 
-$routes->add('no_access/index/(:segment)', 'No_access::index/$1');
-$routes->add('no_access/index/(:segment)/(:segment)', 'No_access::index/$1/$2');
+$routes->add('no_access/index/(:segment)', 'No_access::getIndex/$1');
+$routes->add('no_access/index/(:segment)/(:segment)', 'No_access::getIndex/$1/$2');
 
 $routes->add('reports/summary_locations/(:segment)/(:segment)/(:segment)/(:segment)/(:segment)', 'Reports::summary_locations/$1/$2/$3/$4');
 $routes->add('reports/summary_(:any)/(:any)/(:any)', 'Reports::Summary_$1/$2/$3/$4');

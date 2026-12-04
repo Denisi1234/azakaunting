@@ -8,9 +8,27 @@ $family         = $documentFamily ?? $docCfg['family'];
 $tableStyle     = $documentTableStyle ?? $docCfg['table_style'];
 $primaryColor   = $docCfg['primary_color'];
 $secondaryColor = $docCfg['secondary_color'];
+$primaryRgb     = $docCfg['primary_rgb'];
+$secondaryRgb   = $docCfg['secondary_rgb'];
 $resolvedHeader = DocumentTemplateHelper::headerArtwork($family, $primaryColor, $secondaryColor);
 $resolvedFooter = DocumentTemplateHelper::footerArtwork($family, $primaryColor, $secondaryColor);
 $paperSizeCss   = DocumentTemplateHelper::paperFormats()[$docCfg['paper_format']]['css_size'] ?? 'A4 portrait';
+$styleTag       = (string) preg_replace('/@page[^{]*\{[^}]*\}/', '', DocumentTemplateHelper::renderStyleTag());
+$styleTag       = strtr($styleTag, [
+    'var(--doc-primary)'            => $primaryColor,
+    'var(--doc-secondary)'          => $secondaryColor,
+    'var(--doc-primary-soft)'       => 'rgba(' . $primaryRgb . ', 0.09)',
+    'var(--doc-primary-tint)'       => 'rgba(' . $primaryRgb . ', 0.045)',
+    'var(--doc-secondary-soft)'     => 'rgba(' . $secondaryRgb . ', 0.12)',
+    'var(--doc-ink)'                => '#111827',
+    'var(--doc-muted)'              => '#6b7280',
+    'var(--doc-border)'             => '#d1d5db',
+    'var(--doc-border-soft)'        => '#e5e7eb',
+    'var(--doc-font)'               => 'Helvetica, Arial, sans-serif',
+    'var(--aza-border, #e5e7eb)'    => '#e5e7eb',
+    'var(--aza-ink, #111827)'       => '#111827',
+    'var(--aza-ink-muted, #6b7280)' => '#6b7280',
+]);
 
 $settings       = is_object(config(OSPOS::class)) ? config(OSPOS::class)->settings : [];
 $companyName    = trim((string) ($doc['company_name'] ?? ($settings['company'] ?? 'Company')));
@@ -33,7 +51,7 @@ $pdfFooterText = $footerParts !== [] ? implode(' | ', $footerParts) : $companyNa
 <head>
     <meta charset="UTF-8">
     <title><?= esc(trim(($doc['title'] ?? 'Document') . ' ' . ($doc['number'] ?? ''))) ?></title>
-    <?= preg_replace('/@page[^{]*\{[^}]*\}/', '', DocumentTemplateHelper::renderStyleTag()) ?>
+    <?= $styleTag ?>
     <style>
         @page { size: <?= esc($paperSizeCss) ?>; margin: 14mm 0 22mm 0; }
         html { margin: 0 !important; padding: 0 !important; }

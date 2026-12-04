@@ -148,10 +148,16 @@ class SalesOrders extends Secure_Controller
             return redirect()->back()->withInput();
         }
 
-        $db         = Database::connect();
-        $hasOrg     = $db->fieldExists('organization_id', 'sales');
-        $locationId = (int) ($this->stockLocation->get_default_location_id('sales') ?: 1);
-        $saleTime   = preg_match('/^\d{4}-\d{2}-\d{2}$/', $orderDate) ? ($orderDate . ' ' . date('H:i:s')) : date('Y-m-d H:i:s');
+        $locationId = $cleanLines !== [] ? $this->stockLocation->getDefaultLocationId('sales') : null;
+        if ($cleanLines !== [] && $locationId === null) {
+            $this->session->setFlashdata('error', 'A sales stock location must be assigned to your account before saving product lines.');
+
+            return redirect()->back()->withInput();
+        }
+
+        $db       = Database::connect();
+        $hasOrg   = $db->fieldExists('organization_id', 'sales');
+        $saleTime = preg_match('/^\d{4}-\d{2}-\d{2}$/', $orderDate) ? ($orderDate . ' ' . date('H:i:s')) : date('Y-m-d H:i:s');
 
         $db->transStart();
 

@@ -83,7 +83,7 @@ class CreditNotes extends Secure_Controller
                 'customer_name'      => esc($note->company_name ?: $note->customer_name),
                 'invoice_number'     => esc($note->invoice_number ?: '#' . $note->sale_id),
                 'credit_date'        => esc($note->credit_date),
-                'total_amount'       => to_currency($note->total_amount),
+                'total_amount'       => to_currency($note->total),
                 'remaining_amount'   => to_currency($note->remaining_amount),
                 'status'             => esc($note->status),
                 'view'               => anchor("credit_notes/view/{$note->credit_note_id}", '<span class="glyphicon glyphicon-eye-open"></span>', ['title' => lang('Common.view')]),
