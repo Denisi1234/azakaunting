@@ -33,34 +33,20 @@ class CreditNotes extends Secure_Controller
             'search'      => $this->request->getGet('search', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
         ];
 
-        $personId  = (int) $this->session->get('person_id');
-        $canManage = $this->employee->has_grant('employees', $personId);
-        $notes     = $this->creditNote->getAll($filters);
-
-        foreach ($notes as &$note) {
-            $note->can_edit = $note->status === CreditNote::STATUS_DRAFT
-                && ($canManage || (int) $note->created_by === $personId);
-            $note->can_approve = $note->status === CreditNote::STATUS_PENDING_APPROVAL
-                && $this->employee->has_grant('credit_notes_approve', $personId)
-                && (int) $note->created_by !== $personId;
-            $note->can_issue = $note->status === CreditNote::STATUS_APPROVED
-                && $this->employee->has_grant('credit_notes_issue', $personId);
-            $note->can_apply = in_array($note->status, [CreditNote::STATUS_ISSUED, CreditNote::STATUS_APPLIED], true)
-                && $note->remaining_amount > 0
-                && $this->employee->has_grant('credit_notes_apply', $personId);
-            $note->can_refund = $note->status === CreditNote::STATUS_ISSUED
-                && $note->remaining_amount > 0
-                && $this->employee->has_grant('credit_notes_refund', $personId);
-        }
-        unset($note);
+        $notes = $this->creditNote->getAll($filters);
+        $totalNotes = count($notes);
+        $perPage = max(1, (int) (config(OSPOS::class)->settings['lines_per_page'] ?? 25));
+        $page = min(max(1, (int) $this->request->getGet('page')), max(1, (int) ceil($totalNotes / $perPage)));
 
         return view('credit_notes/index', [
-            'notes'    => $notes,
-            'filters'  => $filters,
-            'statuses' => $this->statusOptions(),
-            'metrics'  => $this->creditNote->getDashboardMetrics(),
-            'success'  => $this->session->getFlashdata('success'),
-            'error'    => $this->session->getFlashdata('error'),
+            'notes'      => array_slice($notes, ($page - 1) * $perPage, $perPage),
+            'totalNotes' => $totalNotes,
+            'page'       => $page,
+            'perPage'    => $perPage,
+            'filters'    => $filters,
+            'statuses'   => $this->statusOptions(),
+            'success'    => $this->session->getFlashdata('success'),
+            'error'      => $this->session->getFlashdata('error'),
         ]);
     }
 

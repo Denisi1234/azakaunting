@@ -79,13 +79,6 @@ class Sales extends Secure_Controller
         $this->employee           = model(Employee::class);
     }
 
-    public function getIndex(): ResponseInterface|string
-    {
-        $this->session->set('allow_temp_items', 1);
-
-        return $this->reload();
-    }
-
     public function getQuickPos(): ResponseInterface|string
     {
         $this->session->set('allow_temp_items', 1);
@@ -662,10 +655,10 @@ class Sales extends Secure_Controller
             $this->sale_lib->return_entire_sale('POS ' . $saleId);
         }
 
-        return redirect()->to('sales');
+        return redirect()->to('sales/mode/return');
     }
 
-    public function getMode(string $mode = 'sale'): ResponseInterface
+    public function getMode(string $mode = 'sale'): ResponseInterface|string
     {
         $saleTypeMap = [
             'sale'            => SALE_TYPE_POS,
@@ -680,7 +673,9 @@ class Sales extends Secure_Controller
             $this->sale_lib->set_sale_type($saleTypeMap[$mode]);
         }
 
-        return redirect()->to('sales');
+        $this->session->set('allow_temp_items', 1);
+
+        return $this->reload();
     }
 
     public function postChangeMode(): ResponseInterface|string
@@ -2113,6 +2108,10 @@ class Sales extends Secure_Controller
         } else {
             $data['mode_label']        = lang('Sales.receipt');
             $data['customer_required'] = lang('Sales.customer_optional');
+        }
+
+        if ($data['mode'] === 'return') {
+            return view('sales/return_register', $data);
         }
 
         return view('sales/register', $data);

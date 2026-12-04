@@ -33,7 +33,38 @@
 <div class="sa-topbar">
     <div><?= date('m/d/Y H:i:s') ?></div>
     <div class="fw-bold">BUSINESS OS &mdash; SUPER ADMIN</div>
-    <div><?= esc($operator_name ?? 'Admin') ?> | <a href="<?= site_url('super_admin/logout') ?>">Logout</a></div>
+    <div>
+        <?= esc($operator_name ?? 'Admin') ?> |
+        <a href="#" onclick="document.getElementById('saChangePasswordModal').style.display='flex';return false;">Change Password</a> |
+        <a href="<?= site_url('super_admin/logout') ?>">Logout</a>
+    </div>
+</div>
+<div id="saChangePasswordModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.5);z-index:9999;align-items:center;justify-content:center;padding:16px;">
+    <div style="background:#fff;border-radius:8px;max-width:400px;width:100%;padding:20px 24px;box-shadow:0 10px 30px rgba(0,0,0,0.2);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <strong style="font-size:16px;color:#111827;">Change Super Admin Password</strong>
+            <button type="button" onclick="document.getElementById('saChangePasswordModal').style.display='none';" style="border:0;background:transparent;font-size:20px;cursor:pointer;color:#6b7280;">&times;</button>
+        </div>
+        <?= form_open('super_admin/change_password') ?>
+            <?= csrf_field() ?>
+            <div style="margin-bottom:10px;">
+                <label style="display:block;font-size:12px;font-weight:600;color:#4b5563;margin-bottom:4px;">Current Password</label>
+                <input type="password" name="current_password" class="form-control input-sm" required>
+            </div>
+            <div style="margin-bottom:10px;">
+                <label style="display:block;font-size:12px;font-weight:600;color:#4b5563;margin-bottom:4px;">New Password (min 8 chars)</label>
+                <input type="password" name="new_password" class="form-control input-sm" minlength="8" required>
+            </div>
+            <div style="margin-bottom:14px;">
+                <label style="display:block;font-size:12px;font-weight:600;color:#4b5563;margin-bottom:4px;">Confirm New Password</label>
+                <input type="password" name="confirm_password" class="form-control input-sm" minlength="8" required>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;">
+                <button type="button" class="btn btn-default btn-sm" onclick="document.getElementById('saChangePasswordModal').style.display='none';">Cancel</button>
+                <button type="submit" class="btn btn-primary btn-sm">Update Password</button>
+            </div>
+        <?= form_close() ?>
+    </div>
 </div>
 <div class="sa-shell">
     <aside class="sa-sidebar">

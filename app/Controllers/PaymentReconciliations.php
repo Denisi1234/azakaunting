@@ -39,6 +39,96 @@ class PaymentReconciliations extends Secure_Controller
         ]);
     }
 
+    public function getPdf(): ResponseInterface
+    {
+        $businessDate = (string) $this->request->getGet('business_date');
+        if (! $this->isValidDate($businessDate)) {
+            $businessDate = date('Y-m-d');
+        }
+
+        $locations       = $this->stockLocation->get_allowed_locations('sales');
+        $rows            = $this->reconciliation->getDailySummary($businessDate, array_map('intval', array_keys($locations)));
+        $totalExpected   = 0.0;
+        $totalCollected  = 0.0;
+        $reconciledCount = 0;
+        $items           = [];
+
+        foreach ($rows as $row) {
+            $expected  = (float) ($row['expected_amount'] ?? 0);
+            $collected = $row['collected_amount'] !== null ? (float) $row['collected_amount'] : null;
+            $variance  = $row['variance'] !== null ? (float) $row['variance'] : null;
+            $totalExpected += $expected;
+            if ($collected !== null) {
+                $totalCollected += $collected;
+                $reconciledCount++;
+            }
+            $locName = (string) ($locations[$row['location_id']] ?? '');
+            $status  = ! empty($row['approval_status']) ? strtoupper((string) $row['approval_status']) : 'UNRECONCILED';
+            $items[] = [
+                'name'        => ($locName !== '' ? $locName . ' · ' : '') . (string) $row['payment_type'],
+                'description' => 'Expected: ' . to_currency($expected)
+                    . ' | Collected: ' . ($collected === null ? '—' : to_currency($collected))
+                    . ' | Variance: ' . ($variance === null ? '—' : to_currency($variance))
+                    . ' | Status: ' . $status,
+                'total'       => $collected === null ? to_currency($expected) : to_currency($collected),
+            ];
+        }
+
+        $totalVariance   = $totalCollected - $totalExpected;
+        $companyLogoFile = trim((string) ($this->config['company_logo'] ?? ''));
+        $companyLogoPath = $companyLogoFile !== '' ? FCPATH . 'uploads/' . $companyLogoFile : '';
+        $companyLogoUrl  = ($companyLogoPath !== '' && is_file($companyLogoPath))
+            ? 'data:' . (mime_content_type($companyLogoPath) ?: 'image/png') . ';base64,' . base64_encode((string) file_get_contents($companyLogoPath))
+            : '';
+
+        $doc = [
+            'type'            => 'report',
+            'title'           => 'PAYMENT RECONCILIATION',
+            'number'          => 'PR-' . str_replace('-', '', $businessDate),
+            'date'            => $businessDate,
+            'date_label'      => 'Business Date',
+            'status'          => $reconciledCount . '/' . count($rows) . ' RECONCILED',
+            'status_tone'     => abs($totalVariance) < 0.005 ? 'success' : 'warning',
+            'company_name'    => (string) ($this->config['company'] ?? 'Company'),
+            'company_logo'    => $companyLogoUrl,
+            'company_address' => (string) ($this->config['address'] ?? ''),
+            'company_phone'   => (string) ($this->config['phone'] ?? ''),
+            'company_email'   => (string) ($this->config['email'] ?? ''),
+            'company_website' => (string) ($this->config['website'] ?? ''),
+            'company_tax_id'  => (string) ($this->config['tax_id'] ?? ''),
+            'party_label'     => 'Reconciliation Date',
+            'party_name'      => $businessDate,
+            'party_details'   => ['Generated: ' . date('Y-m-d H:i')],
+            'meta'            => [
+                ['label' => 'Business Date', 'value' => $businessDate],
+                ['label' => 'Reconciled', 'value' => $reconciledCount . ' / ' . count($rows)],
+                ['label' => 'Currency', 'value' => (string) ($this->config['currency_code'] ?? $this->config['currency_symbol'] ?? '')],
+            ],
+            'amount_only'     => true,
+            'show_prices'     => true,
+            'items'           => $items,
+            'totals'          => [
+                ['label' => 'Total Expected', 'value' => to_currency($totalExpected)],
+                ['label' => 'Total Collected', 'value' => to_currency($totalCollected)],
+                ['label' => 'Total Variance', 'value' => to_currency($totalVariance), 'grand' => true],
+            ],
+            'signatures'      => [
+                ['label' => 'Prepared By'],
+                ['label' => 'Approved By'],
+            ],
+            'notes'           => 'Daily payment channel reconciliation summary.',
+        ];
+
+        helper('dompdf');
+        $html     = view('partial/doc_templates/pdf_enterprise', ['doc' => $doc]);
+        $filename = preg_replace('/[^A-Za-z0-9._-]/', '_', (string) $doc['number']) . '.pdf';
+
+        return $this->response
+            ->setHeader('Content-Type', 'application/pdf')
+            ->setHeader('Content-Disposition', 'inline; filename="' . $filename . '"')
+            ->setBody((string) create_pdf($html));
+    }
+
     /**
      * @return false
      */

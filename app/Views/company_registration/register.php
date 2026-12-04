@@ -15,7 +15,7 @@ use App\Libraries\BrandLogo;
     <link rel="shortcut icon" type="image/x-icon" href="images/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32x32.png">
     <link rel="stylesheet" href="resources/bootswatch5/flatly/bootstrap.min.css">
-    <link rel="stylesheet" href="css/login.css">
+    <link rel="stylesheet" href="css/login.css?v=4">
     <meta name="theme-color" content="#2c3e50">
 </head>
 
@@ -28,7 +28,8 @@ use App\Libraries\BrandLogo;
 
             <section class="box-login d-flex flex-column justify-content-center align-items-center p-md-4">
                 <div class="w-100">
-                    <h3 class="text-center mb-3">Create Account</h3>
+                    <h3 class="text-center mb-1">Create Account</h3>
+                    <p class="text-center text-muted small mb-3">Set up your business workspace in seconds</p>
 
                     <?php if (! empty($error)) : ?>
                         <div class="alert alert-danger py-2"><?= esc($error) ?></div>
@@ -98,6 +99,13 @@ use App\Libraries\BrandLogo;
             </section>
         </div>
     </main>
+
+    <footer class="d-flex justify-content-center flex-shrink-0 text-center">
+        <div class="footer container-fluid bg-body rounded shadow p-3 mb-md-4 mx-md-3">
+            <img src="<?= esc(BrandLogo::defaultUrl(), 'attr') ?>" alt="<?= esc($platform_name ?? 'Aza Akaunting', 'attr') ?>" style="height: 1.35em; width: auto; vertical-align: -0.22em; margin-right: 6px;">
+            <span><?= esc($platform_name ?? 'Aza Akaunting') ?></span>
+        </div>
+    </footer>
     <script>
         const registrationForm = document.getElementById('register-form');
         if (registrationForm) {

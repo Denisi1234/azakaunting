@@ -1,4 +1,4 @@
-/* Standard Dekstop Styling */
+/* Standard Desktop Styling */
 html {
     height: -webkit-fill-available; /* Prevent mobile webkit browsers from dropping footer behind the navigation bar */
 }
@@ -42,19 +42,6 @@ img.logo {
 .box-login .form-floating:focus-within,
 .box-login .input-group:focus-within {
     z-index: 2;
-}
-
-.box-login input[name="username"],
-.box-login span[id="input-username"] {
-    margin-bottom: -1px;
-    border-bottom-right-radius: 0 !important;
-    border-bottom-left-radius: 0 !important;
-}
-
-.box-login input[name="password"],
-.box-login span[id="input-password"] {
-    border-top-left-radius: 0;
-    border-top-right-radius: 0;
 }
 
 .alert div:not(:first-child) {
@@ -113,69 +100,4 @@ footer a:not(:hover) {
         padding: 12px 14px !important;
         border-radius: 12px !important;
     }
-}
-
-/* QHD Styling */
-@media (min-width: 2560px) {
-    .container-login,
-    .footer {
-        max-width: 960px;
-    }
-
-    .container-login {
-        min-height: 540px;
-    }
-
-    .logo {
-        max-height: calc(540px - 3rem);
-    }
-}
-
-/* 4K Styling */
-@media (min-width: 3840px) {
-    .container-login,
-    .footer {
-        max-width: 1140px;
-    }
-
-    .container-login {
-        min-height: 641.25px;
-    }
-
-    .logo {
-        max-height: calc(641.25px - 3rem);
-    }
-}
-
-/* Specific Styling */
-@media (max-width: 359.98px) {
-    .g-recaptcha {
-        overflow-x: auto; /* Makes sure reCAPTCHA is usable on the smallest screens */
-        min-height: 86px;
-    }
-}
-
-/* Password visibility toggle */
-.password-toggle {
-    cursor: pointer;
-    line-height: 1;
-}
-
-/* Submit button loading spinner */
-.btn-loading {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-}
-.btn-loading svg {
-    animation: btn-spin 1s linear infinite;
-}
-@keyframes btn-spin {
-    to { transform: rotate(360deg); }
-}
-.btn:disabled .btn-loading {
-    display: inline-flex;
-}
-.btn:disabled .btn-label {
-    display: none;
 }

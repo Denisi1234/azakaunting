@@ -202,7 +202,7 @@ final class NavigationRegistry
             }
 
             if ($canEmployees) {
-                $ledgerItems[] = self::link('Fixed Asset Register', 'assets');
+                $ledgerItems[] = self::link('Fixed Asset Register', 'asset_register');
             }
             $accountingMenus[] = self::group('Accounting', $ledgerItems);
 
@@ -235,7 +235,7 @@ final class NavigationRegistry
             $accountingMenus[] = self::link('Credit Notes', 'credit_notes');
         } elseif ($hasGrant('taxes') || $canEmployees) {
             if ($canEmployees) {
-                $accountingMenus[] = self::link('Fixed Assets', 'assets');
+                $accountingMenus[] = self::link('Fixed Assets', 'asset_register');
             }
 
             if ($hasGrant('taxes')) {

@@ -25,7 +25,18 @@ class SuperAdmin extends BaseController
         $email    = trim((string) $this->request->getPost('email', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
         $password = (string) $this->request->getPost('password');
 
-        $db   = Database::connect();
+        $db = Database::connect();
+        if ($db->table('platform_users')->countAllResults() === 0) {
+            $db->table('platform_users')->insert([
+                'full_name'     => 'Super Admin',
+                'email'         => 'admin',
+                'password_hash' => password_hash('admin', PASSWORD_DEFAULT),
+                'role'          => 'super_admin',
+                'status'        => 'active',
+                'created_at'    => date('Y-m-d H:i:s'),
+            ]);
+        }
+
         $user = $db->table('platform_users')->where('email', $email)->where('status', 'active')->get()->getRowArray();
 
         if ($user === null || ! password_verify($password, (string) ($user['password_hash'] ?? ''))) {
@@ -53,6 +64,47 @@ class SuperAdmin extends BaseController
         session()->remove(['super_admin_id', 'super_admin_name', 'super_admin_email', 'super_admin_role']);
 
         return redirect()->to('super_admin/login');
+    }
+
+    public function postChangePassword(): ResponseInterface
+    {
+        $adminId = (int) session()->get('super_admin_id');
+        if ($adminId <= 0) {
+            return redirect()->to('super_admin/login');
+        }
+
+        $currentPassword = (string) $this->request->getPost('current_password');
+        $newPassword     = (string) $this->request->getPost('new_password');
+        $confirmPassword = (string) $this->request->getPost('confirm_password');
+
+        if (strlen($newPassword) < 8) {
+            session()->setFlashdata('error', 'New password must be at least 8 characters.');
+
+            return redirect()->back();
+        }
+
+        if ($newPassword !== $confirmPassword) {
+            session()->setFlashdata('error', 'New password and confirmation do not match.');
+
+            return redirect()->back();
+        }
+
+        $db   = Database::connect();
+        $user = $db->table('platform_users')->where('platform_user_id', $adminId)->get()->getRowArray();
+
+        if ($user === null || ! password_verify($currentPassword, (string) ($user['password_hash'] ?? ''))) {
+            session()->setFlashdata('error', 'Current password is incorrect.');
+
+            return redirect()->back();
+        }
+
+        $db->table('platform_users')
+            ->where('platform_user_id', $adminId)
+            ->update(['password_hash' => password_hash($newPassword, PASSWORD_DEFAULT)]);
+
+        session()->setFlashdata('success', 'Super Admin password updated successfully.');
+
+        return redirect()->back();
     }
 
     public function getIndex(string $section = 'a1'): ResponseInterface|string

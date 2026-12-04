@@ -1,59 +1,59 @@
 /* ==========================================================================
    Aza Akaunting — Public Website Design System
-   Faithfully aligned with Odoo.com public aesthetic & Aza Akaunting ERP tokens
+   Shared typography and colors for public pages
    ========================================================================== */
 
 :root {
-    /* Core Brand Tokens (matched to internal Odoo-style ERP & odoo.com) */
-    --odoo-plum: #714B67;
-    --odoo-plum-hover: #604058;
-    --odoo-plum-active: #5A3C52;
-    --odoo-plum-tint: #F1EDF0;
-    --odoo-plum-focus: rgba(113, 75, 103, 0.32);
+    /* Core brand colors */
+    --odoo-plum: #2354C7;
+    --odoo-plum-hover: #1945AB;
+    --odoo-plum-active: #15398E;
+    --odoo-plum-tint: #EAF0FF;
+    --odoo-plum-focus: rgba(35, 84, 199, 0.32);
 
-    --odoo-teal: #017E84;
-    --odoo-teal-hover: #01666B;
-    --odoo-teal-light: #00A09D;
+    --odoo-teal: #087761;
+    --odoo-teal-hover: #05634F;
+    --odoo-teal-light: #0D9F82;
 
     /* Vibrant Marketing Accents */
     --odoo-coral: #FC787D;
-    --odoo-amber: #FBB945;
-    --odoo-sky: #1BB6F9;
-    --odoo-mint: #00CEB3;
+    --odoo-amber: #F5C76A;
+    --odoo-sky: #4189E3;
+    --odoo-mint: #62C9AB;
 
     /* Mega-Menu Category Colors */
-    --cat-finance: #017E84;
+    --cat-finance: #087761;
     --cat-sales: #E46F78;
     --cat-supply: #6E6D99;
     --cat-people: #5C5B80;
     --cat-services: #D5653E;
-    --cat-productivity: #714B67;
+    --cat-productivity: #2354C7;
 
     /* Neutrals */
     --odoo-white: #FFFFFF;
-    --odoo-gray-100: #F8F9FA;
-    --odoo-gray-200: #F3F4F6;
-    --odoo-gray-300: #E6E9ED;
-    --odoo-gray-400: #D8DADD;
+    --odoo-gray-100: #F7F9FD;
+    --odoo-gray-200: #F0F4FC;
+    --odoo-gray-300: #E2E8F4;
+    --odoo-gray-400: #D1DBEC;
     --odoo-gray-500: #ADB5BD;
-    --odoo-gray-600: #6C757D;
-    --odoo-text: #374151;
-    --odoo-ink: #111827;
+    --odoo-gray-600: #56647B;
+    --odoo-text: #34435A;
+    --odoo-ink: #10203A;
 
     /* Dark Footer */
-    --odoo-footer-bg: #252733;
-    --odoo-footer-sub: #1E202B;
+    --odoo-footer-bg: #132440;
+    --odoo-footer-sub: #0D1B32;
 
     /* Typography */
-    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-    --font-display: 'Caveat', 'Comic Sans MS', cursive;
+    --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --font-display: 'Bricolage Grotesque', var(--font-sans);
 
     /* Elevation */
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
     --shadow-tile: 0 8px 16px rgba(0, 0, 0, 0.1);
-    --shadow-tile-hover: 0 14px 26px rgba(113, 75, 103, 0.18);
+    --shadow-tile-hover: 0 14px 26px rgba(35, 84, 199, 0.18);
     --shadow-card: 0 8px 24px rgba(17, 24, 39, 0.07);
-    --shadow-shot: 0 16px 42px rgba(27, 182, 249, 0.13), 0 8px 24px rgba(17, 24, 39, 0.09);
+    --shadow-shot: 0 16px 42px rgba(65, 137, 227, 0.13), 0 8px 24px rgba(17, 24, 39, 0.09);
     --shadow-lg: 0 18px 44px rgba(17, 24, 39, 0.16);
 
     /* Layout */
@@ -164,14 +164,14 @@ button {
 }
 
 /* ==========================================================================
-   Typography & Handwritten Display Accents (Odoo Signature)
+   Typography and display accents
    ========================================================================== */
 
 h1, h2, h3, h4, h5, h6 {
     margin: 0;
     color: var(--odoo-ink);
-    font-family: var(--font-sans);
-    font-weight: 600;
+    font-family: var(--font-display);
+    font-weight: 700;
     line-height: 1.2;
     overflow-wrap: break-word;
 }
@@ -975,7 +975,7 @@ h1, h2, h3, h4, h5, h6 {
     pointer-events: none;
     transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
     z-index: 5;
-    box-shadow: 0 4px 12px rgba(113, 75, 103, 0.14);
+    box-shadow: 0 4px 12px rgba(35, 84, 199, 0.14);
 }
 
 .app-tile:nth-child(even) .without-tag {
@@ -1234,8 +1234,8 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .erp-frame-dots span:nth-child(1) { background: #FC787D; }
-.erp-frame-dots span:nth-child(2) { background: #FBB945; }
-.erp-frame-dots span:nth-child(3) { background: #00CEB3; }
+.erp-frame-dots span:nth-child(2) { background: #F5C76A; }
+.erp-frame-dots span:nth-child(3) { background: #62C9AB; }
 
 .erp-frame-url {
     font-size: 0.75rem;
@@ -1253,7 +1253,7 @@ h1, h2, h3, h4, h5, h6 {
 
 .erp-frame-screen {
     position: relative;
-    background: #F8F9FA;
+    background: #F7F9FD;
     aspect-ratio: 1680 / 890;
     overflow: hidden;
 }
@@ -1333,7 +1333,7 @@ h1, h2, h3, h4, h5, h6 {
     border-radius: 50%;
     background: var(--odoo-plum);
     transform: translate(-50%, -50%);
-    box-shadow: 0 0 0 4px rgba(113, 75, 103, 0.18);
+    box-shadow: 0 0 0 4px rgba(35, 84, 199, 0.18);
     transition: left 0.25s ease;
 }
 
@@ -2235,7 +2235,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* ==========================================================================
-   Section 9: Odoo Bordered FAQ Accordion (#F1EDF0 Active Header)
+   Section 9: Odoo Bordered FAQ Accordion (#EAF0FF Active Header)
    ========================================================================== */
 
 .faq-band {
@@ -2639,7 +2639,7 @@ h1, h2, h3, h4, h5, h6 {
     border: 0;
     background: var(--odoo-plum);
     color: var(--odoo-white);
-    box-shadow: 0 8px 22px rgba(113, 75, 103, 0.35);
+    box-shadow: 0 8px 22px rgba(35, 84, 199, 0.35);
     display: inline-flex;
     align-items: center;
     justify-content: center;

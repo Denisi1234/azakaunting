@@ -31,7 +31,7 @@ $kpiCards = [
 
 <div class="aza-control-panel print_hide">
     <div class="aza-cp-left">
-        <a href="<?= site_url('sales') ?>" class="btn btn-primary btn-sm">New Sale</a>
+        <a href="<?= site_url('sales_terminal') ?>" class="btn btn-primary btn-sm">New Sale</a>
         <h1 class="aza-cp-title">Dashboard Overview</h1>
     </div>
     <div class="aza-cp-right">

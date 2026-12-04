@@ -22,7 +22,7 @@ foreach ($receipts as $r) {
     <a class="btn btn-info btn-sm pull-right" href="<?= site_url('payment_receipts/edit') ?>">
         <span class="glyphicon glyphicon-plus">&nbsp;</span><?= lang('Payments.new_receipt') ?>
     </a>
-    <a class="btn btn-default btn-sm pull-right" href="<?= site_url('sales') ?>">
+    <a class="btn btn-default btn-sm pull-right" href="<?= site_url('sales/orders') ?>">
         <span class="glyphicon glyphicon-shopping-cart">&nbsp;</span>Sales
     </a>
     <a class="btn btn-default btn-sm pull-right" href="<?= site_url('accounting/accountsReceivable') ?>">

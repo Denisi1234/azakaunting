@@ -1,593 +1,478 @@
 <?php
 /**
- * @var string   $controller_name
- * @var array    $modes
- * @var string   $mode
- * @var bool     $show_stock_locations
- * @var array    $stock_locations
- * @var int      $stock_source
- * @var string   $stock_destination
- * @var array    $cart
- * @var bool     $items_module_allowed
- * @var float    $total
- * @var string   $comment
- * @var bool     $print_after_sale
- * @var string   $reference
- * @var int|null $purchase_order_id
- * @var int      $supplier_id
- * @var array    $payment_options
- * @var array    $config
+ * @var string      $controller_name
+ * @var array       $modes
+ * @var string      $mode
+ * @var bool        $show_stock_locations
+ * @var array       $stock_locations
+ * @var int         $stock_source
+ * @var string      $stock_destination
+ * @var array       $cart
+ * @var bool        $items_module_allowed
+ * @var float       $total
+ * @var string      $comment
+ * @var bool        $print_after_sale
+ * @var string      $reference
+ * @var int|null    $purchase_order_id
+ * @var int         $supplier_id
+ * @var string|null $supplier
+ * @var string|null $supplier_email
+ * @var array       $payment_options
+ * @var array       $config
  */
+
+use App\Libraries\AzaIcons;
+
+$cartCount    = count($cart);
+$isRequisition = $mode === 'requisition';
+$isReturn      = $mode === 'return';
+$modeTitle     = $isRequisition ? 'Stock Requisition' : ($isReturn ? 'Supplier Return' : 'Purchase Receiving');
+$stageKey      = $cartCount === 0 ? 'draft' : ($supplier_id > 0 || $isRequisition ? 'ready' : 'items');
+$stages        = [
+    'draft' => 'Draft',
+    'items' => 'Items Added',
+    'ready' => 'Ready to Validate',
+];
+$stageLabel = $stages[$stageKey];
 ?>
 
 <?= view('partial/header') ?>
 
-<?php
-if (isset($error)) {
-    echo '<div class="alert alert-dismissible alert-danger">' . esc($error) . '</div>';
-}
-
-if (! empty($warning)) {
-    echo '<div class="alert alert-dismissible alert-warning">' . esc($warning) . '</div>';
-}
-
-if (isset($success)) {
-    echo '<div class="alert alert-dismissible alert-success">' . esc($success) . '</div>';
-}
-?>
-
-<div id="register_wrapper">
-
-    <!-- Top register controls -->
-
-    <?= form_open("{$controller_name}/changeMode", ['id' => 'mode_form', 'class' => 'form-horizontal panel panel-default']) ?>
-
-    <div class="panel-body form-group">
-        <ul>
-            <li class="pull-left first_li">
-                <label class="control-label"><?= lang(ucfirst($controller_name) . '.mode') ?></label>
-            </li>
-            <li class="pull-left">
-                <?= form_dropdown('mode', $modes, $mode, ['onchange' => "$('#mode_form').submit();", 'class' => 'selectpicker show-menu-arrow', 'data-style' => 'btn-default btn-sm', 'data-width' => 'fit']) ?>
-            </li>
-
-            <?php if ($show_stock_locations) { ?>
-                <li class="pull-left">
-                    <label class="control-label"><?= lang(ucfirst($controller_name) . '.stock_source') ?></label>
-                </li>
-                <li class="pull-left">
-                    <?= form_dropdown('stock_source', $stock_locations, $stock_source, ['onchange' => "$('#mode_form').submit();", 'class' => 'selectpicker show-menu-arrow', 'data-style' => 'btn-default btn-sm', 'data-width' => 'fit']) ?>
-                </li>
-
-                <?php if ($mode === 'requisition') { ?>
-                    <li class="pull-left">
-                        <label class="control-label"><?= lang(ucfirst($controller_name) . '.stock_destination') ?></label>
-                    </li>
-                    <li class="pull-left">
-                        <?= form_dropdown('stock_destination', $stock_locations, $stock_destination, ['onchange' => "$('#mode_form').submit();", 'class' => 'selectpicker show-menu-arrow', 'data-style' => 'btn-default btn-sm', 'data-width' => 'fit']) ?>
-                    </li>
-            <?php
-                }
-            }
-?>
-        </ul>
-    </div>
-
-    <?= form_close() ?>
-
-    <div class="row" style="margin-bottom: 12px;">
-        <div class="col-xs-12 text-right">
-            <div class="btn-group" role="group">
-                <a class="btn btn-default btn-sm" href="<?= site_url('purchase_orders') ?>" title="<?= lang('Receivings.purchase_orders') ?>">
-                    <span class="glyphicon glyphicon-list-alt">&nbsp;</span><?= lang('Receivings.purchase_orders') ?>
-                </a>
-                <a class="btn btn-default btn-sm" href="<?= site_url('stock_transfers') ?>" title="<?= lang('Receivings.stock_transfers') ?>">
-                    <span class="glyphicon glyphicon-random">&nbsp;</span><?= lang('Receivings.stock_transfers') ?>
-                </a>
+<div class="aza-sales-shell aza-fullbleed" id="aza-receiving-shell">
+    <!-- Odoo-Style Control Panel -->
+    <div class="aza-sales-cp print_hide">
+        <div class="aza-sales-cp-left">
+            <button type="button" id="new_item_button" class="btn btn-sm aza-sales-btn-outline-primary modal-dlg" data-btn-submit="<?= esc(lang('Common.submit'), 'attr') ?>" data-btn-new="<?= esc(lang('Common.new'), 'attr') ?>" data-href="<?= site_url('items/view') ?>" title="<?= esc(lang('Sales.new_item'), 'attr') ?>">
+                <?= AzaIcons::ui('plus', 14) ?> New Item
+            </button>
+            <div class="aza-sales-breadcrumb aza-sales-d-only">
+                <a href="<?= site_url('purchase_orders') ?>" class="aza-sales-breadcrumb-parent">Purchases</a>
+                <span class="aza-sales-breadcrumb-curr"><?= esc($modeTitle) ?></span>
             </div>
+        </div>
+
+        <div class="aza-smart-strip">
+            <a href="#tab-recv-lines" data-toggle="tab" class="aza-smart-btn">
+                <?= AzaIcons::ui('list', 17) ?>
+                <div><strong><?= $cartCount ?></strong><span>Lines</span></div>
+            </a>
+            <a href="<?= site_url('purchase_orders') ?>" class="aza-smart-btn">
+                <?= AzaIcons::ui('file-text', 17) ?>
+                <div><strong>POs</strong><span>Purchase Orders</span></div>
+            </a>
+            <a href="<?= site_url('stock_transfers') ?>" class="aza-smart-btn">
+                <?= AzaIcons::ui('truck', 17) ?>
+                <div><strong>Transfers</strong><span>Stock Moves</span></div>
+            </a>
+        </div>
+
+        <div class="aza-sales-cp-right">
+            <a href="<?= site_url('suppliers') ?>" class="btn btn-default btn-sm aza-sales-d-only">Suppliers</a>
         </div>
     </div>
 
-    <?= form_open("{$controller_name}/add", ['id' => 'add_item_form', 'class' => 'form-horizontal panel panel-default']) ?>
+    <?php if (isset($error)): ?>
+        <div class="alert alert-danger alert-dismissible print_hide" style="margin:10px 16px 0;">
+            <button type="button" class="close" data-dismiss="alert">&times;</button>
+            <?= esc($error) ?>
+        </div>
+    <?php endif; ?>
 
-    <div class="panel-body form-group">
-        <ul>
-            <li class="pull-left first_li">
-                <label for="item" class="control-label">
-                    <?php if ($mode === 'receive' || $mode === 'requisition') { ?>
-                        <?= lang(ucfirst($controller_name) . '.find_or_scan_item') ?>
-                    <?php } else { ?>
-                        <?= lang(ucfirst($controller_name) . '.find_or_scan_item_or_receipt') ?>
-                    <?php } ?>
-                </label>
-            </li>
+    <?php if (! empty($warning)): ?>
+        <div class="alert alert-warning alert-dismissible print_hide" style="margin:10px 16px 0;">
+            <button type="button" class="close" data-dismiss="alert">&times;</button>
+            <?= esc($warning) ?>
+        </div>
+    <?php endif; ?>
 
-            <li class="pull-left">
-                <?= form_input(['name' => 'item', 'id' => 'item', 'class' => 'form-control input-sm', 'size' => '50', 'tabindex' => '1']) ?>
-            </li>
+    <?php if (isset($success)): ?>
+        <div class="alert alert-success alert-dismissible print_hide" style="margin:10px 16px 0;">
+            <button type="button" class="close" data-dismiss="alert">&times;</button>
+            <?= esc($success) ?>
+        </div>
+    <?php endif; ?>
 
-            <li class="pull-right">
-                <button id="new_item_button" class="btn btn-info btn-sm pull-right modal-dlg" data-btn-submit="<?= lang('Common.submit') ?>" data-btn-new="<?= lang('Common.new') ?>" data-href="<?= 'items/view' ?>" title="<?= lang('Sales.new_item') ?>">
-                    <span class="glyphicon glyphicon-tag">&nbsp;</span><?= lang('Sales.new_item') ?>
-                </button>
-            </li>
-        </ul>
-    </div>
+    <!-- Main Paper Sheet Canvas -->
+    <div class="aza-doc-canvas">
+        <div class="aza-doc-container">
+            <!-- Status Bar (Workflow Actions | Stage Pipeline) -->
+            <div class="aza-doc-statusbar print_hide">
+                <div class="aza-doc-actions">
+                    <?php if ($cartCount > 0): ?>
+                        <button type="button" class="btn btn-primary btn-sm" id="finish_receiving_button">
+                            <?= AzaIcons::ui('check', 14) ?> <?= $isRequisition ? 'Complete Transfer' : ($isReturn ? 'Complete Return' : 'Validate Receiving') ?>
+                        </button>
+                        <button type="button" class="btn btn-default btn-sm text-danger" id="cancel_receiving_button">
+                            <?= AzaIcons::ui('x', 14) ?> <?= esc(lang('Receivings.cancel_receiving')) ?>
+                        </button>
+                    <?php else: ?>
+                        <span class="text-muted" style="font-size:12px;">Search or scan a product below to start receiving stock.</span>
+                    <?php endif; ?>
+                </div>
 
-    <?= form_close() ?>
+                <div class="aza-stage-pipeline" aria-label="Receiving stage">
+                    <?php foreach ($stages as $sKey => $sLabel): ?>
+                        <span class="aza-stage-step<?= $stageKey === $sKey ? ' is-active' : '' ?>"><?= esc($sLabel) ?></span>
+                    <?php endforeach; ?>
+                </div>
 
-    <!-- Receiving Items List -->
-
-    <div class="sales-register-table-wrapper">
-    <table class="sales_table_100" id="register">
-        <thead>
-            <tr>
-                <th style="width: 5%;"><?= lang('Common.delete') ?></th>
-                <th style="width: 15%;"><?= lang('Sales.item_number') ?></th>
-                <th style="width: 23%;"><?= lang(ucfirst($controller_name) . '.item_name') ?></th>
-                <th style="width: 10%;"><?= lang(ucfirst($controller_name) . '.cost') ?></th>
-                <th style="width: 8%;"><?= lang(ucfirst($controller_name) . '.quantity') ?></th>
-                <th style="width: 10%;"><?= lang(ucfirst($controller_name) . '.ship_pack') ?></th>
-                <th style="width: 14%;"><?= lang(ucfirst($controller_name) . '.discount') ?></th>
-                <th style="width: 10%;"><?= lang(ucfirst($controller_name) . '.total') ?></th>
-                <th style="width: 5%;"><?= lang(ucfirst($controller_name) . '.update') ?></th>
-            </tr>
-        </thead>
-
-        <tbody id="cart_contents">
-            <?php if (count($cart) === 0) { ?>
-                <tr>
-                    <td colspan="9">
-                        <div class="alert alert-dismissible alert-info"><?= lang('Sales.no_items_in_cart') ?></div>
-                    </td>
-                </tr>
-                <?php
-            } else {
-                foreach (array_reverse($cart, true) as $line => $item) {
-                    ?>
-
-                    <?= form_open("{$controller_name}/editItem/{$line}", ['class' => 'form-horizontal', 'id' => "cart_{$line}"]) ?>
-
-                    <tr>
-                        <td><?= anchor("{$controller_name}/deleteItem/{$line}", '<span class="glyphicon glyphicon-trash"></span>') ?></td>
-                        <td><?= esc($item['item_number']) ?></td>
-                        <td style="text-align: center;">
-                            <?= esc($item['name'] . ' ' . implode(' ', [$item['attribute_values'], $item['attribute_dtvalues']])) ?><br>
-                            <?= '[' . to_quantity_decimals($item['in_stock']) . ' in ' . esc($item['stock_name']) . ']' ?>
-                            <?= form_hidden('location', (string) $item['item_location']) ?>
-                        </td>
-
-                        <?php if ($items_module_allowed && $mode !== 'requisition') { ?>
-                            <td>
-                                <?= form_input([
-                                    'name'    => 'price',
-                                    'class'   => 'form-control input-sm',
-                                    'value'   => to_currency_no_money($item['price']),
-                                    'onClick' => 'this.select();',
-                                ]) ?>
-                            </td>
-                        <?php } else { ?>
-                            <td>
-                                <?= $item['price'] ?>
-                                <?= form_hidden('price', to_currency_no_money($item['price'])) ?>
-                            </td>
-                        <?php } ?>
-
-                        <td>
-                            <?= form_input(['name' => 'quantity', 'class' => 'form-control input-sm', 'value' => to_quantity_decimals($item['quantity']), 'onClick' => 'this.select();']) ?>
-                        </td>
-                        <td>
-                            <?= form_dropdown(
-                                'receiving_quantity',
-                                $item['receiving_quantity_choices'],
-                                $item['receiving_quantity'],
-                                ['class' => 'form-control input-sm'],
-                            ) ?>
-                        </td>
-
-                        <?php if ($items_module_allowed && $mode !== 'requisition') { ?>
-                            <td>
-                                <div class="input-group">
-                                    <?= form_input(['name' => 'discount', 'class' => 'form-control input-sm', 'value' => $item['discount_type'] ? to_currency_no_money($item['discount']) : to_decimals($item['discount']), 'onClick' => 'this.select();']) ?>
-                                    <span class="input-group-btn">
-                                        <?= form_checkbox([
-                                            'id'           => 'discount_toggle',
-                                            'name'         => 'discount_toggle',
-                                            'value'        => 1,
-                                            'data-toggle'  => 'toggle',
-                                            'data-size'    => 'small',
-                                            'data-onstyle' => 'success',
-                                            'data-on'      => '<b>' . $config['currency_symbol'] . '</b>',
-                                            'data-off'     => '<b>%</b>',
-                                            'data-line'    => $line,
-                                            'checked'      => $item['discount_type'] === 1,
-                                        ]) ?>
-                                    </span>
-                                </div>
-                            </td>
-                        <?php } else { ?>
-                            <td><?= $item['discount'] ?></td>
-                            <?= form_hidden('discount', (string) $item['discount']) ?>
-                        <?php } ?>
-                        <td>
-                            <?= to_currency(($item['discount_type'] === PERCENT) ? $item['price'] * $item['quantity'] * $item['receiving_quantity'] - $item['price'] * $item['quantity'] * $item['receiving_quantity'] * $item['discount'] / 100 : $item['price'] * $item['quantity'] * $item['receiving_quantity'] - $item['discount']) ?>
-                        </td>
-                        <td>
-                            <a href="javascript:$('#<?= esc("cart_{$line}", 'js') ?>').submit();" title=<?= lang(ucfirst($controller_name) . '.update') ?>>
-                                <span class="glyphicon glyphicon-refresh"></span>
-                            </a>
-                        </td>
-                    </tr>
-                    <tr>
-                        <?php if ($item['allow_alt_description'] === 1) {    // TODO: ===?
-                            ?>
-                            <td style="color: #2F4F4F;"><?= lang('Sales.description_abbrv') . ':' ?></td>
-                        <?php } ?>
-                        <td colspan="2" style="text-align: left;">
-                            <?php
-                                if ($item['allow_alt_description'] === 1) {    // TODO: ===?
-                                    echo form_input([
-                                        'name'  => 'description',
-                                        'class' => 'form-control input-sm',
-                                        'value' => $item['description'],
-                                    ]);
-                                } else {
-                                    if ($item['description'] !== '') {    // TODO: !==?
-                                        echo esc($item['description']);
-                                        echo form_hidden('description', $item['description']);
-                                    } else {
-                                        echo '<i>' . lang('Sales.no_description') . '</i>';
-                                        echo form_hidden('description', '');
-                                    }
-                                }
-                    ?>
-                        </td>
-                        <td colspan="7"></td>
-                    </tr>
-
-                    <?= form_close() ?>
-
-            <?php
-                }
-            }
-?>
-        </tbody>
-    </table>
-    </div>
-</div>
-
-<!-- Overall Receiving -->
-
-<div id="overall_sale" class="panel panel-default">
-    <div class="panel-body">
-        <?php if (isset($supplier)) { ?>
-
-            <table class="sales_table_100">
-                <tr>
-                    <th style="width: 55%;"><?= lang(ucfirst($controller_name) . '.supplier') ?></th>
-                    <th style="width: 45%; text-align: right;"><?= esc($supplier) ?></th>
-                </tr>
-                <?php if (! empty($supplier_email)) { ?>
-                    <tr>
-                        <th style="width: 55%;"><?= lang(ucfirst($controller_name) . '.supplier_email') ?></th>
-                        <th style="width: 45%; text-align: right;"><?= esc($supplier_email) ?></th>
-                    </tr>
-                <?php } ?>
-                <?php if (! empty($supplier_address)) { ?>
-                    <tr>
-                        <th style="width: 55%;"><?= lang(ucfirst($controller_name) . '.supplier_address') ?></th>
-                        <th style="width: 45%; text-align: right;"><?= esc($supplier_address) ?></th>
-                    </tr>
-                <?php } ?>
-                <?php if (! empty($supplier_location)) { ?>
-                    <tr>
-                        <th style="width: 55%;"><?= lang(ucfirst($controller_name) . '.supplier_location') ?></th>
-                        <th style="width: 45%; text-align: right;"><?= esc($supplier_location) ?></th>
-                    </tr>
-                <?php } ?>
-            </table>
-
-            <?= anchor(
-                "{$controller_name}/removeSupplier",
-                '<span class="glyphicon glyphicon-remove">&nbsp;</span>' . lang('Common.remove') . ' ' . lang('Suppliers.supplier'),
-                [
-                    'class' => 'btn btn-danger btn-sm',
-                    'id'    => 'remove_supplier_button',
-                    'title' => lang('Common.remove') . ' ' . lang('Suppliers.supplier'),
-                ],
-            ) ?>
-
-        <?php } else { ?>
-
-            <?= form_open("{$controller_name}/selectSupplier", ['id' => 'select_supplier_form', 'class' => 'form-horizontal']) ?>
-
-            <div class="form-group" id="select_customer">
-                <label id="supplier_label" for="supplier" class="control-label" style="margin-bottom: 1em; margin-top: -1em;">
-                    <?= lang(ucfirst($controller_name) . '.select_supplier') ?>
-                </label>
-                <?= form_input([
-                    'name'  => 'supplier',
-                    'id'    => 'supplier',
-                    'class' => 'form-control input-sm',
-                    'value' => lang(ucfirst($controller_name) . '.start_typing_supplier_name'),
-                ]) ?>
-
-                <button id="new_supplier_button" class="btn btn-info btn-sm modal-dlg" data-btn-submit="<?= lang('Common.submit') ?>" data-href="<?= 'suppliers/view' ?>" title="<?= lang(ucfirst($controller_name) . '.new_supplier') ?>">
-                    <span class="glyphicon glyphicon-user">&nbsp;</span><?= lang(ucfirst($controller_name) . '.new_supplier') ?>
-                </button>
-
+                <div class="aza-stage-mobile-chip">
+                    <?= AzaIcons::ui('chevron-right', 14) ?>
+                    <span><?= esc($stageLabel) ?></span>
+                </div>
             </div>
 
-            <?= form_close() ?>
+            <!-- Pure White Paper Sheet -->
+            <div class="aza-doc-sheet">
+                <div class="aza-doc-overline"><?= esc($modeTitle) ?></div>
+                <h1 class="aza-doc-h1">
+                    <?= $reference !== '' ? esc($reference) : ($cartCount > 0 ? $modeTitle . ' (' . $cartCount . ' ' . ($cartCount === 1 ? 'line' : 'lines') . ')' : 'New ' . $modeTitle) ?>
+                </h1>
 
-        <?php } ?>
-
-        <table class="sales_table_100" id="sale_totals">
-            <tr>
-                <?php if ($mode !== 'requisition') { ?>
-                    <th style="width: 55%;"><?= lang('Sales.total') ?></th>
-                    <th style="width: 45%; text-align: right;"><?= to_currency($total) ?></th>
-                <?php } else { ?>
-                    <th style="width: 55%;"></th>
-                    <th style="width: 45%; text-align: right;"></th>
-                <?php } ?>
-            </tr>
-        </table>
-
-        <?php if (count($cart) > 0) { ?>
-            <div id="finish_sale">
-                <?php if ($mode === 'requisition') { ?>
-
-                    <?= form_open("{$controller_name}/requisitionComplete", ['id' => 'finish_receiving_form', 'class' => 'form-horizontal']) ?>
-
-                    <div class="form-group form-group-sm">
-                        <label id="comment_label" for="comment"><?= lang('Common.comments') ?></label>
-                        <?= form_textarea([
-                            'name'  => 'comment',
-                            'id'    => 'comment',
-                            'class' => 'form-control input-sm',
-                            'value' => $comment,
-                            'rows'  => '4',
-                        ]) ?>
-
-                        <div class="btn btn-sm btn-danger pull-left" id="cancel_receiving_button">
-                            <span class="glyphicon glyphicon-remove">&nbsp;</span><?= lang(ucfirst($controller_name) . '.cancel_receiving') ?>
-                        </div>
-                        <div class="btn btn-sm btn-success pull-right" id="finish_receiving_button">
-                            <span class="glyphicon glyphicon-ok">&nbsp;</span><?= lang(ucfirst($controller_name) . '.complete_receiving') ?>
-                        </div>
+                <!-- Two-Column Odoo Header Fields -->
+                <div class="aza-doc-fields">
+                    <!-- Mode & Stock Locations -->
+                    <div class="aza-doc-field">
+                        <label for="recv_mode_select">Operation Mode</label>
+                        <?= form_open("{$controller_name}/changeMode", ['id' => 'mode_form']) ?>
+                            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                <?= form_dropdown('mode', $modes, $mode, ['id' => 'recv_mode_select', 'class' => 'form-control input-sm', 'style' => 'flex:1;min-width:140px;', 'onchange' => "$('#mode_form').submit();"]) ?>
+                                <?php if ($show_stock_locations): ?>
+                                    <?= form_dropdown('stock_source', $stock_locations, $stock_source, ['class' => 'form-control input-sm', 'style' => 'flex:1;min-width:130px;', 'title' => lang('Receivings.stock_source'), 'onchange' => "$('#mode_form').submit();"]) ?>
+                                    <?php if ($isRequisition): ?>
+                                        <?= form_dropdown('stock_destination', $stock_locations, $stock_destination, ['class' => 'form-control input-sm', 'style' => 'flex:1;min-width:130px;', 'title' => lang('Receivings.stock_destination'), 'onchange' => "$('#mode_form').submit();"]) ?>
+                                    <?php endif; ?>
+                                <?php endif; ?>
+                            </div>
+                        <?= form_close() ?>
                     </div>
 
-                    <?= form_close() ?>
+                    <!-- Supplier Field -->
+                    <div class="aza-doc-field">
+                        <label for="supplier">Supplier</label>
+                        <?php if (! empty($supplier)): ?>
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border:1px solid #d1d5db;border-radius:4px;background:#f9fafb;">
+                                <div>
+                                    <strong><?= esc($supplier) ?></strong>
+                                    <?php if (! empty($supplier_email)): ?>
+                                        <div class="text-muted" style="font-size:11px;"><?= esc($supplier_email) ?></div>
+                                    <?php endif; ?>
+                                </div>
+                                <a href="<?= site_url("{$controller_name}/removeSupplier") ?>" class="btn btn-xs btn-default text-danger">
+                                    <?= AzaIcons::ui('x', 12) ?> Remove
+                                </a>
+                            </div>
+                        <?php else: ?>
+                            <?= form_open("{$controller_name}/selectSupplier", ['id' => 'select_supplier_form']) ?>
+                                <div class="input-group input-group-sm">
+                                    <input type="text" name="supplier" id="supplier" class="form-control input-sm" placeholder="Search supplier name...">
+                                    <span class="input-group-btn">
+                                        <button type="button" class="btn btn-default btn-sm modal-dlg" data-btn-submit="<?= esc(lang('Common.submit'), 'attr') ?>" data-href="<?= site_url('suppliers/view') ?>" title="<?= esc(lang('Receivings.new_supplier'), 'attr') ?>">
+                                            <?= AzaIcons::ui('plus', 13) ?>
+                                        </button>
+                                    </span>
+                                </div>
+                            <?= form_close() ?>
+                        <?php endif; ?>
+                    </div>
 
-                <?php } else { ?>
+                    <!-- Scan / Add Product -->
+                    <div class="aza-doc-field">
+                        <label for="item">Add Product (Name / Barcode / SKU)</label>
+                        <?= form_open("{$controller_name}/add", ['id' => 'add_item_form']) ?>
+                            <div class="input-group input-group-sm">
+                                <input type="text" name="item" id="item" class="form-control input-sm" placeholder="Type product name or scan barcode..." autofocus>
+                                <span class="input-group-btn">
+                                    <button type="submit" class="btn btn-primary btn-sm">Add</button>
+                                </span>
+                            </div>
+                        <?= form_close() ?>
+                    </div>
 
-                    <?= form_open("{$controller_name}/complete", ['id' => 'finish_receiving_form', 'class' => 'form-horizontal']) ?>
+                    <!-- Reference Field -->
+                    <div class="aza-doc-field">
+                        <label for="recv_reference"><?= esc(lang('Receivings.reference')) ?></label>
+                        <input type="text" name="recv_reference" id="recv_reference" class="form-control input-sm" value="<?= esc($reference) ?>" placeholder="Supplier bill / delivery ref...">
+                    </div>
+                </div>
 
-                    <?php if ($purchase_order_id !== null): ?>
-                        <div class="form-group form-group-sm">
-                            <?= form_label(lang('Receivings.purchase_order_discrepancy'), 'purchase_order_discrepancy') ?>
-                            <?= form_textarea(['name' => 'purchase_order_discrepancy', 'id' => 'purchase_order_discrepancy', 'class' => 'form-control input-sm', 'value' => $purchase_order_discrepancy ?? '', 'maxlength' => 255, 'rows' => 2]) ?>
-                        </div>
+                <!-- Folder-Style Notebook Tabs -->
+                <ul class="nav nav-tabs" role="tablist">
+                    <li role="presentation" class="active">
+                        <a href="#tab-recv-lines" aria-controls="tab-recv-lines" role="tab" data-toggle="tab">
+                            Receiving Lines (<?= $cartCount ?>)
+                        </a>
+                    </li>
+                    <?php if ($mode === 'receive' && $supplier_id > 0 && $purchase_order_id === null && $cartCount > 0): ?>
+                        <li role="presentation">
+                            <a href="#tab-recv-po" aria-controls="tab-recv-po" role="tab" data-toggle="tab">
+                                Save as Purchase Order
+                            </a>
+                        </li>
                     <?php endif; ?>
-                    <div class="form-group form-group-sm">
-                        <label id="comment_label" for="comment"><?= lang('Common.comments') ?></label>
-                        <?= form_textarea([
-                            'name'  => 'comment',
-                            'id'    => 'comment',
-                            'class' => 'form-control input-sm',
-                            'value' => $comment,
-                            'rows'  => '4',
-                        ]) ?>
-                        <div id="payment_details">
-                            <table class="sales_table_100">
-                                <tr>
-                                    <td><?= lang(ucfirst($controller_name) . '.print_after_sale') ?></td>
-                                    <td>
-                                        <?= form_checkbox([
-                                            'name'    => 'recv_print_after_sale',
-                                            'id'      => 'recv_print_after_sale',
-                                            'class'   => 'checkbox',
-                                            'value'   => 1,
-                                            'checked' => $print_after_sale === 1,
-                                        ]) ?>
-                                    </td>
-                                </tr>
-                                <?php if ($mode === 'receive') { ?>
+                    <li role="presentation">
+                        <a href="#tab-recv-other" aria-controls="tab-recv-other" role="tab" data-toggle="tab">
+                            Other Info
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="tab-content">
+                    <!-- Tab 1: Receiving Lines -->
+                    <div role="tabpanel" class="tab-pane active" id="tab-recv-lines">
+                        <div class="aza-lines-desktop-wrap">
+                            <table class="aza-lines-table" id="register">
+                                <thead>
                                     <tr>
-                                        <td><?= lang(ucfirst($controller_name) . '.reference') ?></td>
-                                        <td>
-                                            <?= form_input([
-                                                'name'  => 'recv_reference',
-                                                'id'    => 'recv_reference',
-                                                'class' => 'form-control input-sm',
-                                                'value' => $reference,
-                                                'size'  => 5,
-                                            ]) ?>
-                                        </td>
+                                        <th style="width:34%;">Product</th>
+                                        <th style="width:12%;" class="text-right">Quantity</th>
+                                        <th style="width:12%;" class="text-right">Pack</th>
+                                        <th style="width:16%;" class="text-right">Unit Cost</th>
+                                        <th style="width:10%;" class="text-right">Disc</th>
+                                        <th style="width:12%;" class="text-right">Subtotal</th>
+                                        <th style="width:4%;"></th>
                                     </tr>
-                                <?php } ?>
-                                <tr>
-                                    <td><?= lang('Sales.payment') ?></td>
-                                    <td>
-                                        <?= form_dropdown(
-                                            'payment_type',
-                                            $payment_options,
-                                            [],
-                                            [
-                                                'id'         => 'payment_types',
-                                                'class'      => 'selectpicker show-menu-arrow',
-                                                'data-style' => 'btn-default btn-sm',
-                                                'data-width' => 'auto',
-                                            ],
-                                        ) ?>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td><?= lang('Sales.amount_tendered') ?></td>
-                                    <td>
-                                        <?= form_input([
-                                            'name'  => 'amount_tendered',
-                                            'value' => '',
-                                            'class' => 'form-control input-sm',
-                                            'size'  => '5',
-                                        ]) ?>
-                                    </td>
-                                </tr>
+                                </thead>
+                                <tbody id="cart_contents">
+                                    <?php if ($cartCount === 0): ?>
+                                        <tr>
+                                            <td colspan="7" class="text-center text-muted" style="padding:28px 12px;">
+                                                No items added yet. Search or scan a product above to begin.
+                                            </td>
+                                        </tr>
+                                    <?php else: ?>
+                                        <?php foreach (array_reverse($cart, true) as $line => $item): ?>
+                                            <tr>
+                                                <td>
+                                                    <?= form_open("{$controller_name}/editItem/{$line}", ['id' => "cart_{$line}", 'class' => 'recv-line-form']) ?>
+                                                        <input type="hidden" name="description" value="<?= esc((string) ($item['description'] ?? '')) ?>">
+                                                        <input type="hidden" name="serialnumber" value="<?= esc((string) ($item['serialnumber'] ?? '')) ?>">
+                                                        <input type="hidden" name="discount_type" value="<?= esc((string) ($item['discount_type'] ?? 0)) ?>">
+                                                        <div style="font-weight:600;color:#111827;"><?= esc((string) ($item['name'] ?? '')) ?></div>
+                                                        <?php if (! empty($item['item_number'])): ?>
+                                                            <div class="text-muted" style="font-size:11px;">SKU: <?= esc((string) $item['item_number']) ?></div>
+                                                        <?php endif; ?>
+                                                    <?= form_close() ?>
+                                                </td>
+                                                <td>
+                                                    <input type="text" form="cart_<?= esc((string) $line) ?>" name="quantity" class="form-control input-sm text-right recv-line-input" value="<?= esc(to_quantity_decimals($item['quantity'])) ?>">
+                                                </td>
+                                                <td>
+                                                    <input type="text" form="cart_<?= esc((string) $line) ?>" name="receiving_quantity" class="form-control input-sm text-right recv-line-input" value="<?= esc(to_quantity_decimals($item['receiving_quantity'] ?? 1)) ?>">
+                                                </td>
+                                                <td>
+                                                    <?php if ($items_module_allowed && ! $isRequisition): ?>
+                                                        <input type="text" form="cart_<?= esc((string) $line) ?>" name="price" class="form-control input-sm text-right recv-line-input" value="<?= esc(to_currency_no_money($item['price'])) ?>">
+                                                    <?php else: ?>
+                                                        <input type="hidden" form="cart_<?= esc((string) $line) ?>" name="price" value="<?= esc(to_currency_no_money($item['price'])) ?>">
+                                                        <div class="text-right"><?= esc(to_currency($item['price'])) ?></div>
+                                                    <?php endif; ?>
+                                                </td>
+                                                <td>
+                                                    <input type="text" form="cart_<?= esc((string) $line) ?>" name="discount" class="form-control input-sm text-right recv-line-input" value="<?= esc((string) ($item['discount'] ?? 0)) ?>">
+                                                </td>
+                                                <td class="text-right">
+                                                    <strong><?= esc(to_currency($item['price'] * $item['quantity'] * ($item['receiving_quantity'] ?? 1))) ?></strong>
+                                                </td>
+                                                <td class="text-right">
+                                                    <a href="<?= site_url("{$controller_name}/deleteItem/{$line}") ?>" class="aza-bi-filter-chevron" aria-label="Remove line">
+                                                        <?= AzaIcons::ui('x', 15) ?>
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    <?php endif; ?>
+                                </tbody>
                             </table>
                         </div>
 
-                        <div class="btn btn-sm btn-danger pull-left" id="cancel_receiving_button">
-                            <span class="glyphicon glyphicon-remove">&nbsp;</span><?= lang(ucfirst($controller_name) . '.cancel_receiving') ?>
-                        </div>
-                        <div class="btn btn-sm btn-success pull-right" id="finish_receiving_button">
-                            <span class="glyphicon glyphicon-ok">&nbsp;</span><?= lang(ucfirst($controller_name) . '.complete_receiving') ?>
+                        <!-- Totals & Payment Footer Grid (matching order_form.php) -->
+                        <div class="aza-doc-footer-grid">
+                            <div class="aza-doc-notes">
+                                <?php if ($cartCount > 0): ?>
+                                    <?php $completeAction = $isRequisition ? "{$controller_name}/requisitionComplete" : "{$controller_name}/complete"; ?>
+                                    <?= form_open($completeAction, ['id' => 'finish_receiving_form']) ?>
+                                        <input type="hidden" name="recv_reference" id="recv_reference_hidden" value="<?= esc($reference) ?>">
+                                        <input type="hidden" name="comment" id="comment_hidden" value="<?= esc($comment) ?>">
+                                        <?php if (! $isRequisition): ?>
+                                            <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;padding:12px;margin-bottom:12px;">
+                                                <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#6b7280;margin-bottom:8px;">
+                                                    Payment Details
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-xs-6">
+                                                        <label for="payment_types" style="font-size:11px;color:#6b7280;">Payment Method</label>
+                                                        <?= form_dropdown('payment_type', $payment_options, '', ['id' => 'payment_types', 'class' => 'form-control input-sm']) ?>
+                                                    </div>
+                                                    <div class="col-xs-6">
+                                                        <label for="amount_tendered" style="font-size:11px;color:#6b7280;">Amount Paid</label>
+                                                        <input type="text" name="amount_tendered" id="amount_tendered" class="form-control input-sm text-right" value="<?= esc(to_currency_no_money($total)) ?>">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        <?php endif; ?>
+                                    <?= form_close() ?>
+                                <?php endif; ?>
+
+                                <label for="comment" class="small text-muted" style="font-weight:600;">Receiving Notes</label>
+                                <textarea name="comment" id="comment" rows="3" class="form-control" placeholder="Add delivery notes, batch info, or supplier remarks..."><?= esc($comment) ?></textarea>
+                            </div>
+
+                            <div class="aza-doc-totals">
+                                <div class="aza-doc-total-row is-grand">
+                                    <span>Total</span>
+                                    <span><?= esc(to_currency($total)) ?></span>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
-                    <?= form_close() ?>
-
-                    <?php if ($mode === 'receive' && $supplier_id > 0 && $purchase_order_id === null): ?>
-                        <?= form_open('receivings/savePurchaseOrder', ['class' => 'form-inline text-right']) ?>
-                            <input type="date" id="purchase_order_expected_date" name="expected_date" class="form-control input-sm" title="<?= lang('Receivings.expected_date') ?>">
-                            <input type="text" name="supplier_reference" class="form-control input-sm" maxlength="64" placeholder="<?= lang('Receivings.purchase_order_supplier_reference') ?>">
-                            <input type="text" name="payment_terms" class="form-control input-sm" maxlength="64" placeholder="<?= lang('Receivings.purchase_order_payment_terms') ?>">
-                            <input type="number" step="0.0001" min="0" name="shipping_cost" class="form-control input-sm" placeholder="<?= lang('Receivings.purchase_order_shipping_cost') ?>">
-                            <input type="number" step="0.0001" min="0" name="tax" class="form-control input-sm" placeholder="<?= lang('Receivings.tax') ?>">
-                            <input type="number" step="0.0001" min="0" name="discount" class="form-control input-sm" placeholder="<?= lang('Receivings.discount') ?>">
-                            <select name="discount_type" class="form-control input-sm">
-                                <option value="0"><?= lang('Sales.fixed_discount') ?></option>
-                                <option value="<?= PERCENT ?>"><?= lang('Sales.discount_included') ?></option>
-                            </select>
-                            <button type="submit" class="btn btn-default btn-sm"><?= lang('Receivings.save_purchase_order') ?></button>
-                        <?= form_close() ?>
+                    <!-- Tab 2: Save as Purchase Order -->
+                    <?php if ($mode === 'receive' && $supplier_id > 0 && $purchase_order_id === null && $cartCount > 0): ?>
+                        <div role="tabpanel" class="tab-pane" id="tab-recv-po">
+                            <?= form_open('receivings/savePurchaseOrder', ['style' => 'padding:12px 0;']) ?>
+                                <div class="aza-doc-fields">
+                                    <div class="aza-doc-field">
+                                        <label for="purchase_order_expected_date"><?= esc(lang('Receivings.expected_date')) ?></label>
+                                        <input type="date" id="purchase_order_expected_date" name="expected_date" class="form-control input-sm">
+                                    </div>
+                                    <div class="aza-doc-field">
+                                        <label for="po_supplier_ref"><?= esc(lang('Receivings.purchase_order_supplier_reference')) ?></label>
+                                        <input type="text" id="po_supplier_ref" name="supplier_reference" class="form-control input-sm" maxlength="64">
+                                    </div>
+                                    <div class="aza-doc-field">
+                                        <label for="po_payment_terms"><?= esc(lang('Receivings.purchase_order_payment_terms')) ?></label>
+                                        <input type="text" id="po_payment_terms" name="payment_terms" class="form-control input-sm" maxlength="64">
+                                    </div>
+                                    <div class="aza-doc-field">
+                                        <label for="po_shipping_cost"><?= esc(lang('Receivings.purchase_order_shipping_cost')) ?></label>
+                                        <input type="number" step="0.0001" min="0" id="po_shipping_cost" name="shipping_cost" class="form-control input-sm">
+                                    </div>
+                                    <div class="aza-doc-field">
+                                        <label for="po_tax"><?= esc(lang('Receivings.tax')) ?></label>
+                                        <input type="number" step="0.0001" min="0" id="po_tax" name="tax" class="form-control input-sm">
+                                    </div>
+                                    <div class="aza-doc-field">
+                                        <label for="po_discount"><?= esc(lang('Receivings.discount')) ?></label>
+                                        <div style="display:flex;gap:6px;">
+                                            <input type="number" step="0.0001" min="0" id="po_discount" name="discount" class="form-control input-sm">
+                                            <select name="discount_type" class="form-control input-sm" style="width:130px;">
+                                                <option value="0"><?= esc(lang('Sales.fixed_discount')) ?></option>
+                                                <option value="<?= PERCENT ?>"><?= esc(lang('Sales.discount_included')) ?></option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div style="margin-top:14px;">
+                                    <button type="submit" class="btn btn-primary btn-sm">
+                                        <?= AzaIcons::ui('file-text', 14) ?> <?= esc(lang('Receivings.save_purchase_order')) ?>
+                                    </button>
+                                </div>
+                            <?= form_close() ?>
+                        </div>
                     <?php endif; ?>
 
-                <?php } ?>
+                    <!-- Tab 3: Other Info -->
+                    <div role="tabpanel" class="tab-pane" id="tab-recv-other">
+                        <div style="padding:12px 0;">
+                            <div class="checkbox">
+                                <label>
+                                    <input type="checkbox" id="recv_print_after_sale" <?= ! empty($print_after_sale) ? 'checked' : '' ?>>
+                                    <?= esc(lang('Receivings.print_after_sale')) ?>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
-        <?php } ?>
+        </div>
     </div>
 </div>
 
 <script type="text/javascript">
-    $(document).ready(function() {
-        $("#item").autocomplete({
-            source: '<?= esc("{$controller_name}/stockItemSearch") ?>',
+    $(document).ready(() => {
+        $('#item').autocomplete({
+            source: <?= json_encode(site_url("{$controller_name}/stockItemSearch")) ?>,
             minChars: 0,
-            delay: 10,
+            delay: 150,
             autoFocus: false,
-            select: function(a, ui) {
-                $(this).val(ui.item.value);
-                $("#add_item_form").submit();
-                return false;
-            }
-        });
-
-        $('#item').focus();
-
-        $('#item').keypress(function(e) {
-            if (e.which == 13) {
+            select: (event, ui) => {
+                $('#item').val(ui.item.value);
                 $('#add_item_form').submit();
                 return false;
             }
         });
 
-        $('#item').blur(function() {
-            $(this).attr('value', "<?= lang('Sales.start_typing_item_name') ?>");
-        });
-
-        $('#comment').keyup(function() {
-            $.post('<?= esc("{$controller_name}/setComment") ?>', {
-                comment: $('#comment').val()
-            });
-        });
-
-        $('#recv_reference').keyup(function() {
-            $.post('<?= esc("{$controller_name}/setReference") ?>', {
-                recv_reference: $('#recv_reference').val()
-            });
-        });
-
-        $("#recv_print_after_sale").change(function() {
-            $.post('<?= esc("{$controller_name}/setPrintAfterSale") ?>', {
-                recv_print_after_sale: $(this).is(":checked")
-            });
-        });
-
-        $('#item,#supplier').click(function() {
-            $(this).attr('value', '');
-        });
-
-        $("#supplier").autocomplete({
-            source: '<?= 'suppliers/suggest' ?>',
+        $('#supplier').autocomplete({
+            source: <?= json_encode(site_url('suppliers/suggest')) ?>,
             minChars: 0,
-            delay: 10,
-            select: function(a, ui) {
-                $(this).val(ui.item.value);
-                $("#select_supplier_form").submit();
+            delay: 150,
+            select: (event, ui) => {
+                $('#supplier').val(ui.item.value);
+                $('#select_supplier_form').submit();
+                return false;
             }
         });
 
-        dialog_support.init("a.modal-dlg, button.modal-dlg");
+        if (typeof dialog_support !== 'undefined') {
+            dialog_support.init('a.modal-dlg, button.modal-dlg');
+        }
 
-        $('#supplier').blur(function() {
-            $(this).attr('value', "<?= lang(ucfirst($controller_name) . '.start_typing_supplier_name') ?>");
+        $('.recv-line-input').on('change', function () {
+            const formId = $(this).attr('form');
+            if (formId) {
+                $('#' + formId).submit();
+            }
         });
 
-        $("#finish_receiving_button").click(function() {
+        $('#comment').on('change', function () {
+            const val = $(this).val();
+            $('#comment_hidden').val(val);
+            $.post(<?= json_encode(site_url("{$controller_name}/setComment")) ?>, { comment: val });
+        });
+
+        $('#recv_reference').on('change', function () {
+            const val = $(this).val();
+            $('#recv_reference_hidden').val(val);
+            $.post(<?= json_encode(site_url("{$controller_name}/setReference")) ?>, { recv_reference: val });
+        });
+
+        $('#recv_print_after_sale').on('change', function () {
+            $.post(<?= json_encode(site_url("{$controller_name}/setPrintAfterSale")) ?>, {
+                recv_print_after_sale: $(this).is(':checked')
+            });
+        });
+
+        $('#finish_receiving_button').on('click', () => {
+            $('#comment_hidden').val($('#comment').val());
+            $('#recv_reference_hidden').val($('#recv_reference').val());
             $('#finish_receiving_form').submit();
         });
 
-        $("#cancel_receiving_button").click(function() {
-            if (confirm('<?= lang(ucfirst($controller_name) . '.confirm_cancel_receiving') ?>')) {
-                $('#finish_receiving_form').attr('action', '<?= esc("{$controller_name}/cancelReceiving") ?>');
-                $('#finish_receiving_form').submit();
+        $('#cancel_receiving_button').on('click', () => {
+            if (confirm(<?= json_encode(lang('Receivings.confirm_cancel_receiving')) ?>)) {
+                $('#finish_receiving_form').attr('action', <?= json_encode(site_url("{$controller_name}/cancelReceiving")) ?>).submit();
             }
         });
 
-        $("#cart_contents input").keypress(function(event) {
-            if (event.which == 13) {
-                $(this).parents("tr").prevAll("form:first").submit();
-            }
-        });
-
-        table_support.handle_submit = function(resource, response, stay_open) {
-            if (response.success) {
-                if (resource.match(/suppliers$/)) {
-                    $("#supplier").val(response.id);
-                    $("#select_supplier_form").submit();
-                } else {
-                    $("#item").val(response.id);
-                    if (stay_open) {
-                        $("#add_item_form").ajaxSubmit();
+        if (typeof table_support !== 'undefined') {
+            table_support.handle_submit = (resource, response, stayOpen) => {
+                if (response.success) {
+                    if (resource.match(/suppliers$/)) {
+                        $('#supplier').val(response.id);
+                        $('#select_supplier_form').submit();
                     } else {
-                        $("#add_item_form").submit();
+                        $('#item').val(response.id);
+                        if (stayOpen) {
+                            $('#add_item_form').ajaxSubmit();
+                        } else {
+                            $('#add_item_form').submit();
+                        }
                     }
                 }
-            }
+            };
         }
-
-        $('[name="price"],[name="quantity"],[name="receiving_quantity"],[name="discount"],[name="description"],[name="serialnumber"]').change(function() {
-            $(this).parents("tr").prevAll("form:first").submit()
-        });
-
-        $('[name="discount_toggle"]').change(function() {
-            const input = $("<input>").attr("type", "hidden").attr("name", "discount_type").val(($(this).prop('checked')) ? 1 : 0);
-            $('#cart_' + $(this).attr('data-line')).append($(input));
-            $('#cart_' + $(this).attr('data-line')).submit();
-        });
-
     });
 </script>
-
-<?php if (count($cart) > 0): ?>
-    <div class="mobile-cart-action-bar" role="region" aria-label="<?= esc(lang('Sales.payment')) ?>">
-        <div class="mobile-cart-action-summary">
-            <span class="mobile-cart-action-label"><?= lang('Sales.total') ?></span>
-            <strong class="mobile-cart-action-total"><?= to_currency($total) ?></strong>
-        </div>
-        <a class="btn" href="#overall_sale"><?= lang('Sales.payment') ?></a>
-    </div>
-<?php endif; ?>
 
 <?= view('partial/footer') ?>

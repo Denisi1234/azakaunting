@@ -16,7 +16,7 @@ class PublicSite extends BaseController
             'is_logged_in' => $isLoggedIn,
             'login_url'    => site_url('login'),
             'app_url'      => site_url('home'),
-            'register_url' => site_url('sales'),
+            'register_url' => site_url('register'),
         ]);
     }
 }

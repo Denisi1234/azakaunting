@@ -155,7 +155,7 @@ class Accounting extends Secure_Controller
         ]));
     }
 
-    public function getProfitLoss(): string
+    private function buildProfitLossData(): array
     {
         $orgId        = $this->orgId();
         $startDate    = (string) ($this->request->getGet('start_date') ?: date('Y-m-01'));
@@ -238,19 +238,19 @@ class Accounting extends Secure_Controller
             ? $db->table('departments')->where('organization_id', $orgId)->orderBy('name', 'asc')->get()->getResultArray()
             : [];
 
-        return view('accounting/manage', $this->baseViewData('profit_loss', [
-            'start_date'           => $startDate,
-            'end_date'             => $endDate,
-            'gross_sales'          => $grossSales,
-            'discounts'            => $discounts,
-            'net_sales'            => $netSales,
-            'cogs'                 => $cogs,
-            'gross_profit'         => $grossProfit,
-            'total_tax'            => $totalTax,
-            'expense_rows'         => $expenseRows,
-            'total_expenses'       => $totalExpenses,
-            'net_operating_profit' => $netOperatingProfit,
-            'ledger_pl'            => $this->accountingModel->getLedgerProfitLoss(
+        return [
+            'start_date'            => $startDate,
+            'end_date'              => $endDate,
+            'gross_sales'           => $grossSales,
+            'discounts'             => $discounts,
+            'net_sales'             => $netSales,
+            'cogs'                  => $cogs,
+            'gross_profit'          => $grossProfit,
+            'total_tax'             => $totalTax,
+            'expense_rows'          => $expenseRows,
+            'total_expenses'        => $totalExpenses,
+            'net_operating_profit'  => $netOperatingProfit,
+            'ledger_pl'             => $this->accountingModel->getLedgerProfitLoss(
                 $orgId,
                 $startDate,
                 $endDate,
@@ -261,7 +261,100 @@ class Accounting extends Secure_Controller
             'departments'           => $departments,
             'filter_cost_centre_id' => $costCentreId,
             'filter_department_id'  => $departmentId,
-        ]));
+        ];
+    }
+
+    public function getProfitLoss(): string
+    {
+        return view('accounting/manage', $this->baseViewData('profit_loss', $this->buildProfitLossData()));
+    }
+
+    public function getProfitLossPdf(): ResponseInterface
+    {
+        $pl    = $this->buildProfitLossData();
+        $items = [
+            ['name' => 'Gross Sales Revenue', 'description' => 'Operating Revenue', 'total' => to_currency($pl['gross_sales'])],
+            ['name' => 'Less: Sales Discounts & Allowances', 'description' => 'Operating Revenue', 'total' => '-' . to_currency($pl['discounts'])],
+            ['name' => 'Net Sales Revenue', 'description' => 'Subtotal', 'total' => to_currency($pl['net_sales'])],
+            ['name' => 'Cost of Goods Sold (COGS)', 'description' => 'Direct Merchandise Cost', 'total' => '-' . to_currency($pl['cogs'])],
+            ['name' => 'Gross Profit', 'description' => 'Net Sales less COGS', 'total' => to_currency($pl['gross_profit'])],
+        ];
+
+        foreach ($pl['expense_rows'] as $exp) {
+            $items[] = [
+                'name'        => (string) ($exp['category_name'] ?: 'Uncategorized Expense'),
+                'description' => 'Operating Expense',
+                'total'       => '-' . to_currency((float) $exp['category_total']),
+            ];
+        }
+
+        $items[] = [
+            'name'        => 'Total Operating Expenses',
+            'description' => 'Overhead Subtotal',
+            'total'       => '-' . to_currency($pl['total_expenses']),
+        ];
+
+        $netSales        = (float) $pl['net_sales'];
+        $grossMarginPct  = $netSales > 0.005 ? round(((float) $pl['gross_profit'] / $netSales) * 100, 1) : 0.0;
+        $netMarginPct    = $netSales > 0.005 ? round(((float) $pl['net_operating_profit'] / $netSales) * 100, 1) : 0.0;
+        $companyLogoFile = trim((string) ($this->config['company_logo'] ?? ''));
+        $companyLogoPath = $companyLogoFile !== '' ? FCPATH . 'uploads/' . $companyLogoFile : '';
+        $companyLogoUrl  = ($companyLogoPath !== '' && is_file($companyLogoPath))
+            ? 'data:' . (mime_content_type($companyLogoPath) ?: 'image/png') . ';base64,' . base64_encode((string) file_get_contents($companyLogoPath))
+            : '';
+
+        $doc = [
+            'type'            => 'report',
+            'title'           => 'PROFIT & LOSS STATEMENT',
+            'number'          => 'PL-' . str_replace('-', '', $pl['start_date']) . '-' . str_replace('-', '', $pl['end_date']),
+            'date'            => $pl['end_date'],
+            'date_label'      => 'Period End',
+            'status'          => $pl['net_operating_profit'] >= 0 ? 'PROFIT' : 'LOSS',
+            'status_tone'     => $pl['net_operating_profit'] >= 0 ? 'success' : 'danger',
+            'company_name'    => (string) ($this->config['company'] ?? 'Company'),
+            'company_logo'    => $companyLogoUrl,
+            'company_address' => (string) ($this->config['address'] ?? ''),
+            'company_phone'   => (string) ($this->config['phone'] ?? ''),
+            'company_email'   => (string) ($this->config['email'] ?? ''),
+            'company_website' => (string) ($this->config['website'] ?? ''),
+            'company_tax_id'  => (string) ($this->config['tax_id'] ?? ''),
+            'party_label'     => 'Reporting Period',
+            'party_name'      => $pl['start_date'] . ' to ' . $pl['end_date'],
+            'party_details'   => [
+                'Accounting Basis: Accrual',
+                'Generated: ' . date('Y-m-d H:i'),
+                'Currency: ' . (string) ($this->config['currency_code'] ?? $this->config['currency_symbol'] ?? ''),
+            ],
+            'meta'            => [
+                ['label' => 'Period', 'value' => $pl['start_date'] . ' to ' . $pl['end_date']],
+                ['label' => 'Basis', 'value' => 'Accrual'],
+                ['label' => 'Currency', 'value' => (string) ($this->config['currency_code'] ?? $this->config['currency_symbol'] ?? '')],
+            ],
+            'amount_only'     => true,
+            'show_prices'     => true,
+            'items'           => $items,
+            'totals'          => [
+                ['label' => 'Net Sales Revenue', 'value' => to_currency($pl['net_sales'])],
+                ['label' => 'Gross Profit (' . number_format($grossMarginPct, 1) . '%)', 'value' => to_currency($pl['gross_profit'])],
+                ['label' => 'Total Operating Expenses', 'value' => '-' . to_currency($pl['total_expenses'])],
+                ['label' => 'Statutory Output VAT Collected', 'value' => to_currency($pl['total_tax'])],
+                ['label' => 'Net Operating Income / (Loss) (' . number_format($netMarginPct, 1) . '%)', 'value' => to_currency($pl['net_operating_profit']), 'grand' => true],
+            ],
+            'signatures'      => [
+                ['label' => 'Prepared By'],
+                ['label' => 'Approved By'],
+            ],
+            'notes'           => 'Generated from Operational Profit & Loss (POS & Expenses) on an Accrual basis.',
+        ];
+
+        helper('dompdf');
+        $html     = view('partial/doc_templates/pdf_enterprise', ['doc' => $doc]);
+        $filename = preg_replace('/[^A-Za-z0-9._-]/', '_', (string) $doc['number']) . '.pdf';
+
+        return $this->response
+            ->setHeader('Content-Type', 'application/pdf')
+            ->setHeader('Content-Disposition', 'inline; filename="' . $filename . '"')
+            ->setBody((string) create_pdf($html));
     }
 
     public function getBalanceSheet(): string
@@ -479,6 +572,92 @@ class Accounting extends Secure_Controller
             'journal_entries' => $this->accountingModel->getJournalEntries($startDate, $endDate),
             'currencies'      => $currencies,
         ]));
+    }
+
+    public function getJournalEntriesPdf(): ResponseInterface
+    {
+        $startDate = (string) ($this->request->getGet('start_date') ?: date('Y-m-01'));
+        $endDate   = (string) ($this->request->getGet('end_date') ?: date('Y-m-d'));
+        $entries   = $this->accountingModel->getJournalEntries($startDate, $endDate);
+
+        $items       = [];
+        $totalDebit  = 0.0;
+        $totalCredit = 0.0;
+
+        foreach ($entries as $je) {
+            $entryHeader = trim((string) ($je['entry_number'] ?? '') . ' · ' . (string) ($je['entry_date'] ?? '') . ' · ' . (string) ($je['description'] ?? ''));
+            foreach ($je['lines'] ?? [] as $line) {
+                $debit        = (float) ($line['debit'] ?? 0);
+                $credit       = (float) ($line['credit'] ?? 0);
+                $totalDebit  += $debit;
+                $totalCredit += $credit;
+                $accountLabel = trim((string) ($line['account_code'] ?? '') . ' - ' . (string) ($line['account_name'] ?? ''));
+                $memo         = trim((string) ($line['memo'] ?? ''));
+                $descParts    = array_filter([$entryHeader, $memo !== '' ? 'Memo: ' . $memo : '']);
+                $items[]      = [
+                    'name'        => $accountLabel,
+                    'description' => implode(' | ', $descParts),
+                    'total'       => ($debit > 0 ? 'Dr ' . to_currency($debit) : '') . ($debit > 0 && $credit > 0 ? ' / ' : '') . ($credit > 0 ? 'Cr ' . to_currency($credit) : ($debit <= 0 ? to_currency(0) : '')),
+                ];
+            }
+        }
+
+        $companyLogoFile = trim((string) ($this->config['company_logo'] ?? ''));
+        $companyLogoPath = $companyLogoFile !== '' ? FCPATH . 'uploads/' . $companyLogoFile : '';
+        $companyLogoUrl  = ($companyLogoPath !== '' && is_file($companyLogoPath))
+            ? 'data:' . (mime_content_type($companyLogoPath) ?: 'image/png') . ';base64,' . base64_encode((string) file_get_contents($companyLogoPath))
+            : '';
+
+        $doc = [
+            'type'            => 'report',
+            'title'           => 'JOURNAL ENTRIES REGISTER',
+            'number'          => 'JE-' . str_replace('-', '', $startDate) . '-' . str_replace('-', '', $endDate),
+            'date'            => $endDate,
+            'date_label'      => 'Period End',
+            'status'          => count($entries) . ' ENTRIES',
+            'status_tone'     => 'info',
+            'company_name'    => (string) ($this->config['company'] ?? 'Company'),
+            'company_logo'    => $companyLogoUrl,
+            'company_address' => (string) ($this->config['address'] ?? ''),
+            'company_phone'   => (string) ($this->config['phone'] ?? ''),
+            'company_email'   => (string) ($this->config['email'] ?? ''),
+            'company_website' => (string) ($this->config['website'] ?? ''),
+            'company_tax_id'  => (string) ($this->config['tax_id'] ?? ''),
+            'party_label'     => 'Reporting Period',
+            'party_name'      => $startDate . ' to ' . $endDate,
+            'party_details'   => [
+                'Total Entries: ' . count($entries),
+                'Generated: ' . date('Y-m-d H:i'),
+                'Currency: ' . (string) ($this->config['currency_code'] ?? $this->config['currency_symbol'] ?? ''),
+            ],
+            'meta'            => [
+                ['label' => 'Period', 'value' => $startDate . ' to ' . $endDate],
+                ['label' => 'Entries', 'value' => (string) count($entries)],
+                ['label' => 'Currency', 'value' => (string) ($this->config['currency_code'] ?? $this->config['currency_symbol'] ?? '')],
+            ],
+            'amount_only'     => true,
+            'show_prices'     => true,
+            'items'           => $items,
+            'totals'          => [
+                ['label' => 'Total Debits', 'value' => to_currency($totalDebit)],
+                ['label' => 'Total Credits', 'value' => to_currency($totalCredit)],
+                ['label' => 'Net Difference', 'value' => to_currency($totalDebit - $totalCredit), 'grand' => true],
+            ],
+            'signatures'      => [
+                ['label' => 'Prepared By'],
+                ['label' => 'Reviewed By'],
+            ],
+            'notes'           => 'Double-entry journal register generated from posted ledger entries.',
+        ];
+
+        helper('dompdf');
+        $html     = view('partial/doc_templates/pdf_enterprise', ['doc' => $doc]);
+        $filename = preg_replace('/[^A-Za-z0-9._-]/', '_', (string) $doc['number']) . '.pdf';
+
+        return $this->response
+            ->setHeader('Content-Type', 'application/pdf')
+            ->setHeader('Content-Disposition', 'inline; filename="' . $filename . '"')
+            ->setBody((string) create_pdf($html));
     }
 
     public function postSaveJournalEntry(): RedirectResponse
@@ -983,6 +1162,112 @@ class Accounting extends Secure_Controller
             'reconciliations'   => $this->financeControl->getBankReconciliations($orgId),
             'journal_entries'   => $this->accountingModel->getJournalEntries($startDate, $endDate),
         ]));
+    }
+
+    public function getBankReconciliationPdf(): ResponseInterface
+    {
+        $orgId     = $this->orgId();
+        $startDate = (string) ($this->request->getGet('start_date') ?: date('Y-m-01'));
+        $endDate   = (string) ($this->request->getGet('end_date') ?: date('Y-m-d'));
+
+        $db     = Database::connect();
+        $prefix = $db->getPrefix();
+
+        $rows = $db->query("
+            SELECT
+                s.sale_id,
+                s.sale_time,
+                s.invoice_number,
+                CONCAT(p.first_name, ' ', p.last_name) AS customer_name,
+                sp.payment_type,
+                sp.payment_amount,
+                sp.reference_code
+            FROM {$prefix}sales_payments sp
+            JOIN {$prefix}sales s ON sp.sale_id = s.sale_id
+            LEFT JOIN {$prefix}people p ON s.customer_id = p.person_id
+            WHERE sp.payment_type IN ('Bank Transfer', 'Debit Card', 'Credit Card', 'Wallet')
+              AND DATE(s.sale_time) BETWEEN ? AND ?
+            ORDER BY s.sale_time DESC
+        ", [$startDate, $endDate])->getResultArray();
+
+        $totalElectronic = 0.0;
+        $totalWithRef    = 0.0;
+        $totalPendingRef = 0.0;
+        $items           = [];
+
+        foreach ($rows as $r) {
+            $amt = (float) $r['payment_amount'];
+            $totalElectronic += $amt;
+            if (! empty($r['reference_code'])) {
+                $totalWithRef += $amt;
+            } else {
+                $totalPendingRef += $amt;
+            }
+            $refLabel = ! empty($r['reference_code']) ? 'Ref: ' . $r['reference_code'] : 'Pending Ref';
+            $items[]  = [
+                'name'        => ($r['invoice_number'] ?: ('POS ' . $r['sale_id'])) . ' · ' . ($r['customer_name'] ?: 'Walk-in Customer'),
+                'description' => substr((string) $r['sale_time'], 0, 16) . ' | ' . (string) $r['payment_type'] . ' | ' . $refLabel,
+                'total'       => to_currency($amt),
+            ];
+        }
+
+        $reconciliations = $this->financeControl->getBankReconciliations($orgId);
+        $companyLogoFile = trim((string) ($this->config['company_logo'] ?? ''));
+        $companyLogoPath = $companyLogoFile !== '' ? FCPATH . 'uploads/' . $companyLogoFile : '';
+        $companyLogoUrl  = ($companyLogoPath !== '' && is_file($companyLogoPath))
+            ? 'data:' . (mime_content_type($companyLogoPath) ?: 'image/png') . ';base64,' . base64_encode((string) file_get_contents($companyLogoPath))
+            : '';
+
+        $doc = [
+            'type'            => 'report',
+            'title'           => 'BANK RECONCILIATION REPORT',
+            'number'          => 'BR-' . str_replace('-', '', $startDate) . '-' . str_replace('-', '', $endDate),
+            'date'            => $endDate,
+            'date_label'      => 'Period End',
+            'status'          => count($reconciliations) . ' SESSIONS',
+            'status_tone'     => 'info',
+            'company_name'    => (string) ($this->config['company'] ?? 'Company'),
+            'company_logo'    => $companyLogoUrl,
+            'company_address' => (string) ($this->config['address'] ?? ''),
+            'company_phone'   => (string) ($this->config['phone'] ?? ''),
+            'company_email'   => (string) ($this->config['email'] ?? ''),
+            'company_website' => (string) ($this->config['website'] ?? ''),
+            'company_tax_id'  => (string) ($this->config['tax_id'] ?? ''),
+            'party_label'     => 'Reconciliation Period',
+            'party_name'      => $startDate . ' to ' . $endDate,
+            'party_details'   => [
+                'Electronic Transactions: ' . count($rows),
+                'Reconciliation Sessions: ' . count($reconciliations),
+                'Generated: ' . date('Y-m-d H:i'),
+            ],
+            'meta'            => [
+                ['label' => 'Period', 'value' => $startDate . ' to ' . $endDate],
+                ['label' => 'Transactions', 'value' => (string) count($rows)],
+                ['label' => 'Currency', 'value' => (string) ($this->config['currency_code'] ?? $this->config['currency_symbol'] ?? '')],
+            ],
+            'amount_only'     => true,
+            'show_prices'     => true,
+            'items'           => $items,
+            'totals'          => [
+                ['label' => 'Matched with Reference', 'value' => to_currency($totalWithRef)],
+                ['label' => 'Pending Reference', 'value' => to_currency($totalPendingRef)],
+                ['label' => 'Total Electronic Collections', 'value' => to_currency($totalElectronic), 'grand' => true],
+            ],
+            'signatures'      => [
+                ['label' => 'Prepared By'],
+                ['label' => 'Approved By'],
+            ],
+            'notes'           => 'Bank & electronic channel reconciliation report.',
+        ];
+
+        helper('dompdf');
+        $html     = view('partial/doc_templates/pdf_enterprise', ['doc' => $doc]);
+        $filename = preg_replace('/[^A-Za-z0-9._-]/', '_', (string) $doc['number']) . '.pdf';
+
+        return $this->response
+            ->setHeader('Content-Type', 'application/pdf')
+            ->setHeader('Content-Disposition', 'inline; filename="' . $filename . '"')
+            ->setBody((string) create_pdf($html));
     }
 
     public function postCreateReconciliation(): RedirectResponse
@@ -1739,5 +2024,620 @@ class Accounting extends Secure_Controller
         }
 
         return redirect()->to('accounting/accountsReceivable');
+    }
+
+    private function renderEnterpriseReportPdf(array $doc): ResponseInterface
+    {
+        $companyLogoFile = trim((string) ($this->config['company_logo'] ?? ''));
+        $companyLogoPath = $companyLogoFile !== '' ? FCPATH . 'uploads/' . $companyLogoFile : '';
+        $companyLogoUrl  = ($companyLogoPath !== '' && is_file($companyLogoPath))
+            ? 'data:' . (mime_content_type($companyLogoPath) ?: 'image/png') . ';base64,' . base64_encode((string) file_get_contents($companyLogoPath))
+            : '';
+
+        $defaults = [
+            'type'            => 'report',
+            'company_name'    => (string) ($this->config['company'] ?? 'Company'),
+            'company_logo'    => $companyLogoUrl,
+            'company_address' => (string) ($this->config['address'] ?? ''),
+            'company_phone'   => (string) ($this->config['phone'] ?? ''),
+            'company_email'   => (string) ($this->config['email'] ?? ''),
+            'company_website' => (string) ($this->config['website'] ?? ''),
+            'company_tax_id'  => (string) ($this->config['tax_id'] ?? ''),
+            'amount_only'     => true,
+            'show_prices'     => true,
+            'signatures'      => [
+                ['label' => 'Prepared By'],
+                ['label' => 'Approved By'],
+            ],
+        ];
+
+        $merged   = array_merge($defaults, $doc);
+        helper('dompdf');
+        $html     = view('partial/doc_templates/pdf_enterprise', ['doc' => $merged]);
+        $filename = preg_replace('/[^A-Za-z0-9._-]/', '_', (string) ($merged['number'] ?? 'accounting-report')) . '.pdf';
+
+        return $this->response
+            ->setHeader('Content-Type', 'application/pdf')
+            ->setHeader('Content-Disposition', 'inline; filename="' . $filename . '"')
+            ->setBody((string) create_pdf($html));
+    }
+
+    public function getBalanceSheetPdf(): ResponseInterface
+    {
+        $orgId    = $this->orgId();
+        $asOfDate = (string) ($this->request->getGet('end_date') ?: date('Y-m-d'));
+        $ledgerBs = $this->accountingModel->getLedgerBalanceSheet($orgId, $asOfDate);
+        $items    = [];
+
+        foreach ($ledgerBs['assets'] ?? [] as $a) {
+            $items[] = [
+                'name'        => $a['account_code'] . ' - ' . $a['account_name'],
+                'description' => 'Asset',
+                'total'       => to_currency((float) $a['balance']),
+            ];
+        }
+        foreach ($ledgerBs['liabilities'] ?? [] as $l) {
+            $items[] = [
+                'name'        => $l['account_code'] . ' - ' . $l['account_name'],
+                'description' => 'Liability',
+                'total'       => to_currency((float) $l['balance']),
+            ];
+        }
+        foreach ($ledgerBs['equity'] ?? [] as $e) {
+            $items[] = [
+                'name'        => $e['account_code'] . ' - ' . $e['account_name'],
+                'description' => 'Equity',
+                'total'       => to_currency((float) $e['balance']),
+            ];
+        }
+
+        return $this->renderEnterpriseReportPdf([
+            'title'         => 'BALANCE SHEET',
+            'number'        => 'BS-' . str_replace('-', '', $asOfDate),
+            'date'          => $asOfDate,
+            'date_label'    => 'As of Date',
+            'status'        => ! empty($ledgerBs['is_balanced']) ? 'BALANCED' : 'UNBALANCED',
+            'status_tone'   => ! empty($ledgerBs['is_balanced']) ? 'success' : 'warning',
+            'party_label'   => 'Statement Date',
+            'party_name'    => 'As of ' . $asOfDate,
+            'party_details' => ['Basis: Accrual', 'Generated: ' . date('Y-m-d H:i')],
+            'meta'          => [
+                ['label' => 'As of', 'value' => $asOfDate],
+                ['label' => 'Basis', 'value' => 'Accrual'],
+                ['label' => 'Currency', 'value' => (string) ($this->config['currency_code'] ?? $this->config['currency_symbol'] ?? '')],
+            ],
+            'items'         => $items,
+            'totals'        => [
+                ['label' => 'Total Assets', 'value' => to_currency((float) ($ledgerBs['total_assets'] ?? 0))],
+                ['label' => 'Total Liabilities', 'value' => to_currency((float) ($ledgerBs['total_liabilities'] ?? 0))],
+                ['label' => 'Current Period Earnings', 'value' => to_currency((float) ($ledgerBs['current_net_earnings'] ?? 0))],
+                ['label' => 'Total Liabilities & Equity', 'value' => to_currency((float) ($ledgerBs['total_liabilities_equity'] ?? 0)), 'grand' => true],
+            ],
+            'notes'         => 'Statement of Financial Position generated from posted General Ledger balances.',
+        ]);
+    }
+
+    public function getCashFlowPdf(): ResponseInterface
+    {
+        $startDate = (string) ($this->request->getGet('start_date') ?: date('Y-m-01'));
+        $endDate   = (string) ($this->request->getGet('end_date') ?: date('Y-m-d'));
+        $cf        = $this->accountingModel->getCashFlowStatement($startDate, $endDate);
+
+        return $this->renderEnterpriseReportPdf([
+            'title'         => 'STATEMENT OF CASH FLOWS',
+            'number'        => 'CF-' . str_replace('-', '', $startDate) . '-' . str_replace('-', '', $endDate),
+            'date'          => $endDate,
+            'date_label'    => 'Period End',
+            'status'        => 'CASH BASIS',
+            'status_tone'   => 'info',
+            'party_label'   => 'Reporting Period',
+            'party_name'    => $startDate . ' to ' . $endDate,
+            'party_details' => ['Basis: Cash', 'Generated: ' . date('Y-m-d H:i')],
+            'meta'          => [
+                ['label' => 'Period', 'value' => $startDate . ' to ' . $endDate],
+                ['label' => 'Basis', 'value' => 'Cash'],
+                ['label' => 'Currency', 'value' => (string) ($this->config['currency_code'] ?? $this->config['currency_symbol'] ?? '')],
+            ],
+            'items'         => [
+                ['name' => 'Cash Receipts from Customers', 'description' => 'Operating Activities', 'total' => to_currency((float) $cf['receipts_from_customers'])],
+                ['name' => 'Cash Paid for Operating Expenses', 'description' => 'Operating Activities', 'total' => '-' . to_currency((float) $cf['operating_expenses_paid'])],
+                ['name' => 'Cash Paid to Suppliers (PO Invoices)', 'description' => 'Operating Activities', 'total' => '-' . to_currency((float) $cf['supplier_payments'])],
+                ['name' => 'Purchases of Fixed Assets', 'description' => 'Investing Activities', 'total' => '-' . to_currency((float) $cf['fixed_asset_purchases'])],
+                ['name' => 'Net Owner Equity & Financing Adjustments', 'description' => 'Financing Activities', 'total' => to_currency((float) $cf['net_financing_cash_flow'])],
+            ],
+            'totals'        => [
+                ['label' => 'Net Operating Cash Flow', 'value' => to_currency((float) $cf['net_operating_cash_flow'])],
+                ['label' => 'Net Investing Cash Flow', 'value' => to_currency((float) $cf['net_investing_cash_flow'])],
+                ['label' => 'Net Financing Cash Flow', 'value' => to_currency((float) $cf['net_financing_cash_flow'])],
+                ['label' => 'Net Increase / (Decrease) in Cash', 'value' => to_currency((float) $cf['net_cash_change']), 'grand' => true],
+            ],
+            'notes'         => 'Statement of Cash Flows prepared on a Cash basis.',
+        ]);
+    }
+
+    public function getTrialBalancePdf(): ResponseInterface
+    {
+        $asOfDate = (string) ($this->request->getGet('end_date') ?: date('Y-m-d'));
+        $tb       = $this->accountingModel->getTrialBalance($asOfDate);
+        $items    = [];
+
+        foreach ($tb['rows'] ?? [] as $row) {
+            $dr      = (float) ($row['debit_balance'] ?? 0);
+            $cr      = (float) ($row['credit_balance'] ?? 0);
+            $items[] = [
+                'name'        => $row['account_code'] . ' - ' . $row['account_name'],
+                'description' => ucfirst((string) ($row['account_type'] ?? '')),
+                'total'       => ($dr > 0 ? 'Dr ' . to_currency($dr) : '') . ($dr > 0 && $cr > 0 ? ' / ' : '') . ($cr > 0 ? 'Cr ' . to_currency($cr) : ($dr <= 0 ? to_currency(0) : '')),
+            ];
+        }
+
+        return $this->renderEnterpriseReportPdf([
+            'title'         => 'TRIAL BALANCE',
+            'number'        => 'TB-' . str_replace('-', '', $asOfDate),
+            'date'          => $asOfDate,
+            'date_label'    => 'As of Date',
+            'status'        => ! empty($tb['is_balanced']) ? 'BALANCED' : 'UNBALANCED',
+            'status_tone'   => ! empty($tb['is_balanced']) ? 'success' : 'danger',
+            'party_label'   => 'Reporting Date',
+            'party_name'    => 'As of ' . $asOfDate,
+            'party_details' => ['Accounts: ' . count($items), 'Generated: ' . date('Y-m-d H:i')],
+            'meta'          => [
+                ['label' => 'As of', 'value' => $asOfDate],
+                ['label' => 'Accounts', 'value' => (string) count($items)],
+                ['label' => 'Currency', 'value' => (string) ($this->config['currency_code'] ?? $this->config['currency_symbol'] ?? '')],
+            ],
+            'items'         => $items,
+            'totals'        => [
+                ['label' => 'Total Debit', 'value' => to_currency((float) ($tb['total_debit'] ?? 0))],
+                ['label' => 'Total Credit', 'value' => to_currency((float) ($tb['total_credit'] ?? 0))],
+                ['label' => 'Difference', 'value' => to_currency((float) ($tb['total_debit'] ?? 0) - (float) ($tb['total_credit'] ?? 0)), 'grand' => true],
+            ],
+            'notes'         => 'Trial Balance generated from General Ledger account balances.',
+        ]);
+    }
+
+    public function getAccountsReceivablePdf(): ResponseInterface
+    {
+        $orgId    = $this->orgId();
+        $asOfDate = (string) ($this->request->getGet('as_of_date') ?: date('Y-m-d'));
+        $ar       = $this->financeControl->getReceivablesDetail($orgId, $asOfDate);
+        $items    = [];
+        $totalOut = 0.0;
+
+        foreach ($ar as $row) {
+            $bal       = (float) ($row['aging']['total'] ?? 0);
+            $totalOut += $bal;
+            $items[]   = [
+                'name'        => (string) ($row['name'] ?: $row['company_name']),
+                'description' => 'Current: ' . to_currency((float) ($row['aging']['current'] ?? 0))
+                    . ' | 1-30d: ' . to_currency((float) ($row['aging']['1_30'] ?? 0))
+                    . ' | >30d: ' . to_currency((float) ($row['aging']['31_60'] ?? 0) + (float) ($row['aging']['61_90'] ?? 0) + (float) ($row['aging']['over_90'] ?? 0)),
+                'total'       => to_currency($bal),
+            ];
+        }
+
+        return $this->renderEnterpriseReportPdf([
+            'title'         => 'ACCOUNTS RECEIVABLE AGING',
+            'number'        => 'AR-' . str_replace('-', '', $asOfDate),
+            'date'          => $asOfDate,
+            'date_label'    => 'As of Date',
+            'status'        => count($ar) . ' CUSTOMERS',
+            'status_tone'   => 'info',
+            'party_label'   => 'Aging Date',
+            'party_name'    => 'As of ' . $asOfDate,
+            'party_details' => ['Generated: ' . date('Y-m-d H:i')],
+            'meta'          => [
+                ['label' => 'As of', 'value' => $asOfDate],
+                ['label' => 'Customers', 'value' => (string) count($ar)],
+                ['label' => 'Currency', 'value' => (string) ($this->config['currency_code'] ?? $this->config['currency_symbol'] ?? '')],
+            ],
+            'items'         => $items,
+            'totals'        => [
+                ['label' => 'Total Accounts Receivable', 'value' => to_currency($totalOut), 'grand' => true],
+            ],
+            'notes'         => 'Customer aging and outstanding receivables summary.',
+        ]);
+    }
+
+    public function getAccountsPayablePdf(): ResponseInterface
+    {
+        $orgId    = $this->orgId();
+        $asOfDate = (string) ($this->request->getGet('as_of_date') ?: date('Y-m-d'));
+        $ap       = $this->financeControl->getPayablesDetail($orgId, $asOfDate);
+        $items    = [];
+        $totalOut = 0.0;
+
+        foreach ($ap['supplier_aging'] ?? [] as $row) {
+            $bal       = (float) ($row['total'] ?? 0);
+            $totalOut += $bal;
+            $items[]   = [
+                'name'        => (string) ($row['supplier_name'] ?? 'Supplier'),
+                'description' => 'Current: ' . to_currency((float) ($row['current'] ?? 0))
+                    . ' | 1-30d: ' . to_currency((float) ($row['1_30'] ?? 0))
+                    . ' | >30d: ' . to_currency((float) ($row['31_60'] ?? 0) + (float) ($row['61_90'] ?? 0) + (float) ($row['over_90'] ?? 0)),
+                'total'       => to_currency($bal),
+            ];
+        }
+
+        return $this->renderEnterpriseReportPdf([
+            'title'         => 'ACCOUNTS PAYABLE AGING',
+            'number'        => 'AP-' . str_replace('-', '', $asOfDate),
+            'date'          => $asOfDate,
+            'date_label'    => 'As of Date',
+            'status'        => count($items) . ' SUPPLIERS',
+            'status_tone'   => 'info',
+            'party_label'   => 'Aging Date',
+            'party_name'    => 'As of ' . $asOfDate,
+            'party_details' => ['Generated: ' . date('Y-m-d H:i')],
+            'meta'          => [
+                ['label' => 'As of', 'value' => $asOfDate],
+                ['label' => 'Suppliers', 'value' => (string) count($items)],
+                ['label' => 'Currency', 'value' => (string) ($this->config['currency_code'] ?? $this->config['currency_symbol'] ?? '')],
+            ],
+            'items'         => $items,
+            'totals'        => [
+                ['label' => 'Total Accounts Payable', 'value' => to_currency($totalOut), 'grand' => true],
+            ],
+            'notes'         => 'Supplier aging and outstanding payables summary.',
+        ]);
+    }
+
+    public function getGeneralLedgerPdf(): ResponseInterface
+    {
+        $orgId        = $this->orgId();
+        $startDate    = (string) ($this->request->getGet('start_date') ?: date('Y-m-01'));
+        $endDate      = (string) ($this->request->getGet('end_date') ?: date('Y-m-d'));
+        $accountId    = (int) ($this->request->getGet('account_id', FILTER_SANITIZE_NUMBER_INT) ?: 0);
+        $costCentreId = (int) ($this->request->getGet('cost_centre_id', FILTER_SANITIZE_NUMBER_INT) ?: 0);
+        $gl           = $this->accountingModel->getGeneralLedger(
+            $orgId,
+            $accountId > 0 ? $accountId : null,
+            $startDate,
+            $endDate,
+            $costCentreId > 0 ? $costCentreId : null,
+        );
+        $items     = [];
+        $totDebit  = 0.0;
+        $totCredit = 0.0;
+
+        foreach ($gl['entries'] ?? [] as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $dr         = (float) ($row['base_debit'] ?? ($row['debit'] ?? 0));
+            $cr         = (float) ($row['base_credit'] ?? ($row['credit'] ?? 0));
+            $totDebit  += $dr;
+            $totCredit += $cr;
+            $items[]    = [
+                'name'        => trim((string) ($row['account_code'] ?? '') . ' - ' . (string) ($row['account_name'] ?? '')),
+                'description' => trim((string) ($row['entry_date'] ?? '') . ' | ' . (string) ($row['entry_number'] ?? '') . ' | ' . (string) ($row['description'] ?? ($row['memo'] ?? ''))),
+                'total'       => ($dr > 0 ? 'Dr ' . to_currency($dr) : '') . ($dr > 0 && $cr > 0 ? ' / ' : '') . ($cr > 0 ? 'Cr ' . to_currency($cr) : ($dr <= 0 ? to_currency(0) : '')),
+            ];
+        }
+
+        return $this->renderEnterpriseReportPdf([
+            'title'         => 'GENERAL LEDGER',
+            'number'        => 'GL-' . str_replace('-', '', $startDate) . '-' . str_replace('-', '', $endDate),
+            'date'          => $endDate,
+            'date_label'    => 'Period End',
+            'status'        => count($items) . ' LINES',
+            'status_tone'   => 'info',
+            'party_label'   => 'Reporting Period',
+            'party_name'    => $startDate . ' to ' . $endDate,
+            'party_details' => ['Generated: ' . date('Y-m-d H:i')],
+            'meta'          => [
+                ['label' => 'Period', 'value' => $startDate . ' to ' . $endDate],
+                ['label' => 'Lines', 'value' => (string) count($items)],
+                ['label' => 'Currency', 'value' => (string) ($this->config['currency_code'] ?? $this->config['currency_symbol'] ?? '')],
+            ],
+            'items'         => $items,
+            'totals'        => [
+                ['label' => 'Total Debits', 'value' => to_currency($totDebit)],
+                ['label' => 'Total Credits', 'value' => to_currency($totCredit)],
+                ['label' => 'Net Movement', 'value' => to_currency($totDebit - $totCredit), 'grand' => true],
+            ],
+            'notes'         => 'General Ledger transaction detail.',
+        ]);
+    }
+
+    public function getChartOfAccountsPdf(): ResponseInterface
+    {
+        $accounts = $this->accountingModel->getAccounts();
+        $items    = [];
+        $totBal   = 0.0;
+
+        foreach ($accounts as $acc) {
+            $bal     = (float) ($acc['current_balance'] ?? 0);
+            $totBal += $bal;
+            $items[] = [
+                'name'        => $acc['account_code'] . ' - ' . $acc['account_name'],
+                'description' => ucfirst((string) ($acc['account_type'] ?? '')) . (! empty($acc['sub_type']) ? ' (' . $acc['sub_type'] . ')' : '') . ' | Normal: ' . ucfirst((string) ($acc['normal_balance'] ?? '')),
+                'total'       => to_currency($bal),
+            ];
+        }
+
+        return $this->renderEnterpriseReportPdf([
+            'title'         => 'CHART OF ACCOUNTS',
+            'number'        => 'COA-' . date('Ymd'),
+            'date'          => date('Y-m-d'),
+            'date_label'    => 'As of Date',
+            'status'        => count($accounts) . ' ACCOUNTS',
+            'status_tone'   => 'info',
+            'party_label'   => 'Ledger Directory',
+            'party_name'    => (string) ($this->config['company'] ?? 'Company'),
+            'party_details' => ['Generated: ' . date('Y-m-d H:i')],
+            'meta'          => [
+                ['label' => 'Date', 'value' => date('Y-m-d')],
+                ['label' => 'Accounts', 'value' => (string) count($accounts)],
+                ['label' => 'Currency', 'value' => (string) ($this->config['currency_code'] ?? $this->config['currency_symbol'] ?? '')],
+            ],
+            'items'         => $items,
+            'totals'        => [
+                ['label' => 'Total Accounts', 'value' => (string) count($accounts)],
+                ['label' => 'Sum of Balances', 'value' => to_currency($totBal), 'grand' => true],
+            ],
+            'notes'         => 'Active Chart of Accounts and current ledger balances.',
+        ]);
+    }
+
+    public function getCashBankPdf(): ResponseInterface
+    {
+        $accounts = $this->financeControl->getCashBankAccounts($this->orgId());
+        $items    = [];
+        $totBal   = 0.0;
+
+        foreach ($accounts as $ca) {
+            $bal     = (float) ($ca['current_balance'] ?? 0);
+            $totBal += $bal;
+            $items[] = [
+                'name'        => (string) ($ca['account_name'] ?? 'Account'),
+                'description' => ucwords(str_replace('_', ' ', (string) ($ca['account_type'] ?? 'bank'))) . (! empty($ca['bank_name']) ? ' · ' . $ca['bank_name'] : ''),
+                'total'       => to_currency($bal),
+            ];
+        }
+
+        return $this->renderEnterpriseReportPdf([
+            'title'         => 'CASH & BANK ACCOUNTS',
+            'number'        => 'CB-' . date('Ymd'),
+            'date'          => date('Y-m-d'),
+            'date_label'    => 'As of Date',
+            'status'        => count($accounts) . ' ACCOUNTS',
+            'status_tone'   => 'info',
+            'party_label'   => 'Treasury Summary',
+            'party_name'    => 'As of ' . date('Y-m-d'),
+            'party_details' => ['Generated: ' . date('Y-m-d H:i')],
+            'meta'          => [
+                ['label' => 'Date', 'value' => date('Y-m-d')],
+                ['label' => 'Accounts', 'value' => (string) count($accounts)],
+                ['label' => 'Currency', 'value' => (string) ($this->config['currency_code'] ?? $this->config['currency_symbol'] ?? '')],
+            ],
+            'items'         => $items,
+            'totals'        => [
+                ['label' => 'Total Cash & Bank Balance', 'value' => to_currency($totBal), 'grand' => true],
+            ],
+            'notes'         => 'Treasury balances across all active cash, bank, and mobile money accounts.',
+        ]);
+    }
+
+    public function getPettyCashPdf(): ResponseInterface
+    {
+        $vouchers = $this->financeControl->getPettyCashVouchers($this->orgId());
+        $items    = [];
+        $totAmt   = 0.0;
+
+        foreach ($vouchers as $v) {
+            $amt     = (float) ($v['amount'] ?? 0);
+            $totAmt += $amt;
+            $items[] = [
+                'name'        => (string) ($v['voucher_number'] ?? '') . ' · ' . (string) ($v['payee_name'] ?? ''),
+                'description' => (string) ($v['voucher_date'] ?? '') . ' | ' . ucfirst((string) ($v['voucher_type'] ?? '')) . ' | ' . (string) ($v['purpose'] ?? '') . ' [' . strtoupper((string) ($v['status'] ?? '')) . ']',
+                'total'       => to_currency($amt),
+            ];
+        }
+
+        return $this->renderEnterpriseReportPdf([
+            'title'         => 'PETTY CASH VOUCHERS',
+            'number'        => 'PC-' . date('Ymd'),
+            'date'          => date('Y-m-d'),
+            'date_label'    => 'Report Date',
+            'status'        => count($vouchers) . ' VOUCHERS',
+            'status_tone'   => 'info',
+            'party_label'   => 'Petty Cash Register',
+            'party_name'    => 'As of ' . date('Y-m-d'),
+            'party_details' => ['Generated: ' . date('Y-m-d H:i')],
+            'meta'          => [
+                ['label' => 'Date', 'value' => date('Y-m-d')],
+                ['label' => 'Vouchers', 'value' => (string) count($vouchers)],
+                ['label' => 'Currency', 'value' => (string) ($this->config['currency_code'] ?? $this->config['currency_symbol'] ?? '')],
+            ],
+            'items'         => $items,
+            'totals'        => [
+                ['label' => 'Total Petty Cash Vouchers', 'value' => to_currency($totAmt), 'grand' => true],
+            ],
+            'notes'         => 'Petty cash disbursements and replenishments register.',
+        ]);
+    }
+
+    public function getPeriodsPdf(): ResponseInterface
+    {
+        $periods = $this->accountingModel->getFiscalPeriods($this->orgId());
+        $items   = [];
+
+        foreach ($periods as $p) {
+            $items[] = [
+                'name'        => (string) ($p['period_name'] ?? ('Period #' . ($p['period_id'] ?? ''))),
+                'description' => (string) ($p['start_date'] ?? '') . ' to ' . (string) ($p['end_date'] ?? ''),
+                'total'       => strtoupper((string) ($p['status'] ?? 'OPEN')),
+            ];
+        }
+
+        return $this->renderEnterpriseReportPdf([
+            'title'         => 'ACCOUNTING PERIODS & CLOSE',
+            'number'        => 'PER-' . date('Ymd'),
+            'date'          => date('Y-m-d'),
+            'date_label'    => 'Report Date',
+            'status'        => count($periods) . ' PERIODS',
+            'status_tone'   => 'info',
+            'party_label'   => 'Fiscal Calendar',
+            'party_name'    => (string) ($this->config['company'] ?? 'Company'),
+            'party_details' => ['Generated: ' . date('Y-m-d H:i')],
+            'meta'          => [
+                ['label' => 'Date', 'value' => date('Y-m-d')],
+                ['label' => 'Periods', 'value' => (string) count($periods)],
+            ],
+            'items'         => $items,
+            'totals'        => [
+                ['label' => 'Total Fiscal Periods', 'value' => (string) count($periods), 'grand' => true],
+            ],
+            'notes'         => 'Fiscal period status and closing audit summary.',
+        ]);
+    }
+
+    public function getFixedAssetsPdf(): ResponseInterface
+    {
+        $assets  = $this->accountingModel->getFixedAssets();
+        $items   = [];
+        $totCost = 0.0;
+        $totNet  = 0.0;
+
+        foreach ($assets as $a) {
+            $cost     = (float) ($a['purchase_cost'] ?? 0);
+            $accum    = (float) ($a['accumulated_depreciation'] ?? 0);
+            $net      = max(0.0, $cost - $accum);
+            $totCost += $cost;
+            $totNet  += $net;
+            $items[]  = [
+                'name'        => (string) ($a['asset_name'] ?? 'Asset'),
+                'description' => 'Purchased: ' . (string) ($a['purchase_date'] ?? '-') . ' | Cost: ' . to_currency($cost) . ' | Accum. Depr: ' . to_currency($accum),
+                'total'       => to_currency($net),
+            ];
+        }
+
+        return $this->renderEnterpriseReportPdf([
+            'title'         => 'FIXED ASSETS REGISTER',
+            'number'        => 'FA-' . date('Ymd'),
+            'date'          => date('Y-m-d'),
+            'date_label'    => 'As of Date',
+            'status'        => count($assets) . ' ASSETS',
+            'status_tone'   => 'info',
+            'party_label'   => 'Asset Valuation',
+            'party_name'    => 'As of ' . date('Y-m-d'),
+            'party_details' => ['Generated: ' . date('Y-m-d H:i')],
+            'meta'          => [
+                ['label' => 'Date', 'value' => date('Y-m-d')],
+                ['label' => 'Assets', 'value' => (string) count($assets)],
+                ['label' => 'Currency', 'value' => (string) ($this->config['currency_code'] ?? $this->config['currency_symbol'] ?? '')],
+            ],
+            'items'         => $items,
+            'totals'        => [
+                ['label' => 'Total Acquisition Cost', 'value' => to_currency($totCost)],
+                ['label' => 'Net Book Value', 'value' => to_currency($totNet), 'grand' => true],
+            ],
+            'notes'         => 'Fixed assets register and net book valuation.',
+        ]);
+    }
+
+    public function getTaxCompliancePdf(): ResponseInterface
+    {
+        $taxYear     = (int) ($this->request->getGet('tax_year', FILTER_SANITIZE_NUMBER_INT) ?: date('Y'));
+        $accounts    = $this->accountingModel->getAccounts();
+        $taxAccounts = array_values(array_filter(
+            $accounts,
+            static fn (array $acct): bool => in_array((string) $acct['account_code'], ['2100', '2110'], true),
+        ));
+        $vendors     = $this->accountingModel->get1099Report($taxYear);
+        $items       = [];
+        $totTax      = 0.0;
+
+        foreach ($taxAccounts as $ta) {
+            $bal     = (float) ($ta['current_balance'] ?? 0);
+            $totTax += $bal;
+            $items[] = [
+                'name'        => (string) ($ta['account_code'] ?? '') . ' - ' . (string) ($ta['account_name'] ?? ''),
+                'description' => 'Statutory Tax Control Account (' . $taxYear . ')',
+                'total'       => to_currency($bal),
+            ];
+        }
+
+        foreach ($vendors as $v) {
+            $items[] = [
+                'name'        => (string) ($v['company_name'] ?: ($v['first_name'] . ' ' . $v['last_name'])),
+                'description' => '1099/W-9 (' . (string) ($v['form_1099_type'] ?? '1099-NEC') . ') | W-9: ' . strtoupper((string) ($v['w9_status'] ?? 'missing')) . (! empty($v['tax_id']) ? ' | TIN: ' . $v['tax_id'] : ''),
+                'total'       => to_currency((float) ($v['total_paid'] ?? 0)),
+            ];
+        }
+
+        return $this->renderEnterpriseReportPdf([
+            'title'         => 'TAX & COMPLIANCE REPORT',
+            'number'        => 'TAX-' . $taxYear,
+            'date'          => date('Y-m-d'),
+            'date_label'    => 'Report Date',
+            'status'        => 'TAX YEAR ' . $taxYear,
+            'status_tone'   => 'info',
+            'party_label'   => 'Tax Period',
+            'party_name'    => 'Year ' . $taxYear,
+            'party_details' => ['Generated: ' . date('Y-m-d H:i')],
+            'meta'          => [
+                ['label' => 'Tax Year', 'value' => (string) $taxYear],
+                ['label' => 'Accounts', 'value' => (string) count($items)],
+                ['label' => 'Currency', 'value' => (string) ($this->config['currency_code'] ?? $this->config['currency_symbol'] ?? '')],
+            ],
+            'items'         => $items,
+            'totals'        => [
+                ['label' => 'Total Tax Control Balance', 'value' => to_currency($totTax), 'grand' => true],
+            ],
+            'notes'         => 'Statutory tax control accounts summary for ' . $taxYear . '.',
+        ]);
+    }
+
+    public function getBudgetsPdf(): ResponseInterface
+    {
+        $orgId        = $this->orgId();
+        $startDate    = (string) ($this->request->getGet('start_date') ?: date('Y-m-01'));
+        $endDate      = (string) ($this->request->getGet('end_date') ?: date('Y-m-d'));
+        $budgets      = $this->financeControl->getBudgets($orgId);
+        $items        = [];
+        $totAllocated = 0.0;
+        $totSpent     = 0.0;
+        $totRemaining = 0.0;
+
+        foreach ($budgets as $b) {
+            $alloc         = (float) ($b['total_allocated'] ?? 0);
+            $spent         = (float) ($b['total_spent'] ?? 0);
+            $rem           = (float) ($b['remaining'] ?? 0);
+            $totAllocated += $alloc;
+            $totSpent     += $spent;
+            $totRemaining += $rem;
+            $pct           = $alloc > 0 ? round((($spent + (float) ($b['total_committed'] ?? 0)) / $alloc) * 100, 1) : 0;
+            $items[]       = [
+                'name'        => (string) ($b['budget_code'] ?? '') . ' · ' . (string) ($b['name'] ?? ''),
+                'description' => 'FY ' . (string) ($b['fiscal_year'] ?? '') . ' | ' . ($b['department_name'] ?: 'All Depts') . ' / ' . ($b['cost_centre_code'] ?: 'All CC') . ' | Spent: ' . to_currency($spent) . ' (' . $pct . '%)',
+                'total'       => to_currency($alloc),
+            ];
+        }
+
+        return $this->renderEnterpriseReportPdf([
+            'title'         => 'BUDGETS & UTILIZATION REPORT',
+            'number'        => 'BDG-' . str_replace('-', '', $startDate) . '-' . str_replace('-', '', $endDate),
+            'date'          => $endDate,
+            'date_label'    => 'Period End',
+            'status'        => count($budgets) . ' BUDGETS',
+            'status_tone'   => 'info',
+            'party_label'   => 'Reporting Period',
+            'party_name'    => $startDate . ' to ' . $endDate,
+            'party_details' => ['Generated: ' . date('Y-m-d H:i')],
+            'meta'          => [
+                ['label' => 'Period', 'value' => $startDate . ' to ' . $endDate],
+                ['label' => 'Budgets', 'value' => (string) count($budgets)],
+                ['label' => 'Currency', 'value' => (string) ($this->config['currency_code'] ?? $this->config['currency_symbol'] ?? '')],
+            ],
+            'items'         => $items,
+            'totals'        => [
+                ['label' => 'Total Allocated', 'value' => to_currency($totAllocated)],
+                ['label' => 'Total Actual Spent', 'value' => to_currency($totSpent)],
+                ['label' => 'Total Remaining', 'value' => to_currency($totRemaining), 'grand' => true],
+            ],
+            'notes'         => 'Operating budgets and actual utilization summary.',
+        ]);
     }
 }

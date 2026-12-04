@@ -217,6 +217,7 @@
                                     <li><a href="index.html#pricing">Pricing Plans</a></li>
                                     <li><a href="index.html#savings-calculator">Savings Calculator</a></li>
                                     <li><a href="faq.html">Help &amp; FAQ</a></li>
+                                    <li><a href="tel:+25524105850">Call support: +255 24 105 850</a></li>
                                 </ul>
                             </div>
 

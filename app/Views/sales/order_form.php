@@ -33,8 +33,9 @@ $stages = [
     'invoiced'  => 'Invoiced',
     'paid'      => 'Paid',
 ];
-$stageLabel = $stages[$stage] ?? ucfirst($stage);
-$fmtMoney   = static fn (float $v): string => ($currencySymbol !== '' ? $currencySymbol . ' ' : '') . number_format($v, 2);
+$stageLabel  = $stages[$stage] ?? ucfirst($stage);
+$isQuotation = $stage === 'quotation';
+$fmtMoney    = static fn (float $v): string => ($currencySymbol !== '' ? $currencySymbol . ' ' : '') . number_format($v, 2);
 ?>
 
 <?= view('partial/header') ?>
@@ -67,10 +68,17 @@ $fmtMoney   = static fn (float $v): string => ($currencySymbol !== '' ? $currenc
                     <?= AzaIcons::ui('file-text', 17) ?>
                     <div><strong><?= (int) $smartStats['payments'] ?></strong><span>Payments</span></div>
                 </a>
-                <a href="<?= site_url('sales/invoice/' . $saleId) ?>" target="_blank" class="aza-smart-btn">
-                    <?= AzaIcons::ui('printer', 17) ?>
-                    <div><strong>PDF</strong><span>Invoice</span></div>
-                </a>
+                <?php if ($isQuotation): ?>
+                    <a href="<?= site_url('sales/quote/' . $saleId) ?>" target="_blank" class="aza-smart-btn">
+                        <?= AzaIcons::ui('printer', 17) ?>
+                        <div><strong>PDF</strong><span>Quotation</span></div>
+                    </a>
+                <?php else: ?>
+                    <a href="<?= site_url('sales/invoice/' . $saleId) ?>" target="_blank" class="aza-smart-btn">
+                        <?= AzaIcons::ui('printer', 17) ?>
+                        <div><strong>PDF</strong><span>Invoice</span></div>
+                    </a>
+                <?php endif; ?>
                 <a href="<?= site_url('sales/delivery_note/' . $saleId) ?>" target="_blank" class="aza-smart-btn">
                     <?= AzaIcons::ui('store', 17) ?>
                     <div><strong><?= (int) $smartStats['deliveries'] ?></strong><span>Delivery</span></div>
@@ -120,8 +128,13 @@ $fmtMoney   = static fn (float $v): string => ($currencySymbol !== '' ? $currenc
                                 <button type="submit" formaction="<?= site_url('sales/order/confirm/' . $saleId) ?>" class="btn btn-primary btn-sm">Confirm</button>
                             <?php endif; ?>
                             <button type="submit" class="btn <?= $stage === 'quotation' ? 'btn-default' : 'btn-primary' ?> btn-sm">Save</button>
-                            <a href="<?= site_url('sales/invoice/' . $saleId) ?>" target="_blank" class="btn btn-default btn-sm aza-sales-d-only">Print Invoice</a>
-                            <a href="<?= site_url('sales/pdf/' . $saleId . '/invoice') ?>" target="_blank" class="btn btn-default btn-sm aza-sales-d-only">Download PDF</a>
+                            <?php if ($isQuotation): ?>
+                                <a href="<?= site_url('sales/quote/' . $saleId) ?>" target="_blank" class="btn btn-default btn-sm aza-sales-d-only">Print Quotation</a>
+                                <a href="<?= site_url('sales/pdf/' . $saleId . '/quote') ?>" target="_blank" class="btn btn-default btn-sm aza-sales-d-only">Download Quotation PDF</a>
+                            <?php else: ?>
+                                <a href="<?= site_url('sales/invoice/' . $saleId) ?>" target="_blank" class="btn btn-default btn-sm aza-sales-d-only">Print Invoice</a>
+                                <a href="<?= site_url('sales/pdf/' . $saleId . '/invoice') ?>" target="_blank" class="btn btn-default btn-sm aza-sales-d-only">Download Invoice PDF</a>
+                            <?php endif; ?>
                             <?php if ($stage !== 'canceled'): ?>
                                 <button type="submit" formaction="<?= site_url('sales/order/cancel/' . $saleId) ?>" class="btn btn-default btn-sm aza-sales-d-only" onclick="return confirm('Cancel this order?');">Cancel</button>
                             <?php endif; ?>
@@ -314,10 +327,14 @@ $fmtMoney   = static fn (float $v): string => ($currencySymbol !== '' ? $currenc
     <?php if (! $isNew): ?>
         <template id="aza-sales-smart-tpl">
             <div class="aza-sheet-action-list">
-                <a href="<?= site_url('sales/quote/' . $saleId) ?>" target="_blank" class="aza-sheet-action-item">Preview / Print Quotation</a>
-                <a href="<?= site_url('sales/pdf/' . $saleId . '/quote') ?>" target="_blank" class="aza-sheet-action-item">Download Quote PDF</a>
-                <a href="<?= site_url('sales/invoice/' . $saleId) ?>" target="_blank" class="aza-sheet-action-item">Preview / Print Invoice</a>
-                <a href="<?= site_url('sales/pdf/' . $saleId . '/invoice') ?>" target="_blank" class="aza-sheet-action-item">Download Invoice PDF</a>
+                <?php if ($isQuotation): ?>
+                    <a href="<?= site_url('sales/quote/' . $saleId) ?>" target="_blank" class="aza-sheet-action-item">Preview / Print Quotation</a>
+                    <a href="<?= site_url('sales/pdf/' . $saleId . '/quote') ?>" target="_blank" class="aza-sheet-action-item">Download Quotation PDF</a>
+                <?php else: ?>
+                    <a href="<?= site_url('sales/invoice/' . $saleId) ?>" target="_blank" class="aza-sheet-action-item">Preview / Print Invoice</a>
+                    <a href="<?= site_url('sales/pdf/' . $saleId . '/invoice') ?>" target="_blank" class="aza-sheet-action-item">Download Invoice PDF</a>
+                    <a href="<?= site_url('sales/quote/' . $saleId) ?>" target="_blank" class="aza-sheet-action-item">Preview / Print Quotation</a>
+                <?php endif; ?>
                 <a href="<?= site_url('sales/delivery_note/' . $saleId) ?>" target="_blank" class="aza-sheet-action-item">Delivery Note (<?= (int) $smartStats['deliveries'] ?>)</a>
                 <a href="<?= site_url('sales/receipt/' . $saleId) ?>" target="_blank" class="aza-sheet-action-item">POS Receipt</a>
             </div>

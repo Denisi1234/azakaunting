@@ -175,12 +175,7 @@ $applyAmount  = $firstInvoice === null ? 0 : min((float) $note->remaining_amount
                 search: false,
                 sortable: false,
                 showColumns: false,
-                showExport: true,
-                exportDataType: 'all',
-                exportTypes: ['csv', 'excel', 'pdf'],
-                exportOptions: {
-                    fileName: '<?= esc($note->credit_note_number ?: 'credit_note', 'js') ?>'
-                },
+                showExport: false,
                 iconsPrefix: 'glyphicon',
                 iconSize: 'sm',
                 escape: false

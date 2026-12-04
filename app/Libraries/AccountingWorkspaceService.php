@@ -164,7 +164,7 @@ class AccountingWorkspaceService
                 'subtitle'       => 'POS Register & Sessions',
                 'accent'         => 'blue',
                 'primary_label'  => 'Open POS',
-                'primary_url'    => 'sales',
+                'primary_url'    => 'sales_terminal/dashboard',
                 'secondary_text' => 'Sales Orders',
                 'secondary_url'  => 'sales/orders',
                 'metrics'        => [

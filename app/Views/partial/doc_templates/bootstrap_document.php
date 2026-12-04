@@ -3,7 +3,9 @@ use App\Libraries\AzaIcons;
 use App\Libraries\DocumentTemplateHelper;
 
 $docCfg       = DocumentTemplateHelper::getDocumentConfig($docLayoutOverrides ?? []);
-$printOnclick = ! empty($usePrintDoc) ? 'if(typeof printdoc===\'function\'){printdoc();}else{window.print();}' : 'window.print()';
+$pdfUrlValue  = trim((string) ($pdfUrl ?? ''));
+$fallbackPrint = ! empty($usePrintDoc) ? 'if(typeof printdoc===\'function\'){printdoc();}else{window.print();}' : 'window.print();';
+$printOnclick = $pdfUrlValue !== '' ? 'azaPrintDocumentPdf(this)' : $fallbackPrint;
 $backUrl      = (string) ($backUrl ?? site_url('sales/orders'));
 $backLabel    = (string) ($backLabel ?? 'Orders');
 $docNumber    = (string) ($doc['number'] ?? ($doc['title'] ?? 'Document'));
@@ -93,6 +95,65 @@ $heroValue = trim((string) ($doc['hero_value'] ?? ''));
             </div>
         </div>
     </div>
+    <?php if ($pdfUrlValue !== ''): ?>
+        <script type="text/javascript">
+            function azaPrintDocumentPdf(button) {
+                const pdfUrl = <?= json_encode($pdfUrlValue, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+                const runFallback = () => { <?= $fallbackPrint ?> };
+                const originalHtml = button ? button.innerHTML : '';
+
+                if (button) {
+                    button.disabled = true;
+                }
+
+                fetch(pdfUrl, { credentials: 'same-origin' })
+                    .then((response) => {
+                        const contentType = response.headers.get('content-type') || '';
+                        if (!response.ok || !contentType.toLowerCase().includes('pdf')) {
+                            throw new Error('PDF response unavailable');
+                        }
+                        return response.blob();
+                    })
+                    .then((blob) => {
+                        const blobUrl = URL.createObjectURL(blob);
+                        let frame = document.getElementById('aza_pdf_print_frame');
+                        if (frame) {
+                            frame.remove();
+                        }
+                        frame = document.createElement('iframe');
+                        frame.id = 'aza_pdf_print_frame';
+                        frame.style.position = 'fixed';
+                        frame.style.right = '0';
+                        frame.style.bottom = '0';
+                        frame.style.width = '0';
+                        frame.style.height = '0';
+                        frame.style.border = '0';
+                        frame.onload = () => {
+                            try {
+                                frame.contentWindow.focus();
+                                frame.contentWindow.print();
+                            } catch (e) {
+                                window.open(blobUrl, '_blank');
+                            }
+                            setTimeout(() => {
+                                URL.revokeObjectURL(blobUrl);
+                            }, 60000);
+                        };
+                        frame.src = blobUrl;
+                        document.body.appendChild(frame);
+                    })
+                    .catch(() => {
+                        runFallback();
+                    })
+                    .finally(() => {
+                        if (button) {
+                            button.disabled = false;
+                            button.innerHTML = originalHtml;
+                        }
+                    });
+            }
+        </script>
+    <?php endif; ?>
 <?php else: ?>
     <?= view('partial/doc_templates/document', [
         'doc'                => $doc,

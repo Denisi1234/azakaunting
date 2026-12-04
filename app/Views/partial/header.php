@@ -102,7 +102,7 @@ $useDebugAssets        = get_cookie('debug') === 'true'
         <!-- inject:debug:js -->
         <script src="resources/js/jquery-12e87d2f3a.js"></script>
         <script src="resources/js/jquery-ui-c0267985b7.js"></script>
-        <script src="resources/js/bootstrap-894d79839f.js"></script>
+        <script src="resources/js/bootstrap-30bd2a776d.js"></script>
         <script src="resources/js/bootstrap-table-d4bc308c7c.js"></script>
         <script src="resources/js/bootstrap-table-export-9bab513c39.js"></script>
         <script src="resources/js/bootstrap-table-mobile-e5b76c7e5a.js"></script>
@@ -120,7 +120,7 @@ $useDebugAssets        = get_cookie('debug') === 'true'
         <script src="resources/js/html2canvas-e1d3a8d7cd.js"></script>
         <script src="resources/js/jspdf-bbbebb610c.umd.js"></script>
         <script src="resources/js/jspdf-6221cbe80a.plugin.autotable.js"></script>
-        <script src="resources/js/purify-74ff140709.js"></script>
+        <script src="resources/js/purify-671656fa8f.js"></script>
         <script src="resources/js/xlsx-6b3130af1c.full.min.js"></script>
         <script src="resources/js/tableExport-3d506dfa61.min.js"></script>
         <script src="resources/js/chartist-8a7ecb4445.js"></script>
@@ -149,7 +149,7 @@ $useDebugAssets        = get_cookie('debug') === 'true'
         <?php } ?>
         <!-- inject:prod:js -->
         <script src="resources/jquery-2c872dbe60.min.js"></script>
-        <script src="resources/opensourcepos-8e6afec929.min.js"></script>
+        <script src="resources/opensourcepos-670cc0c0cd.min.js"></script>
         <!-- endinject -->
     <?php endif; ?>
 

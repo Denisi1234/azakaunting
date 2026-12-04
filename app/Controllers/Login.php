@@ -130,6 +130,13 @@ class Login extends BaseController
 
     public function migrate(): ResponseInterface
     {
+        if (defined('ENVIRONMENT') && ENVIRONMENT === 'production' && ! is_cli()) {
+            return $this->response->setJSON([
+                'success' => false,
+                'message' => 'Web migrations are disabled in production. Use php spark migrate via CLI.',
+            ])->setStatusCode(403);
+        }
+
         $currentVersion = MY_Migration::getCurrentVersion();
 
         if ($currentVersion === null) {

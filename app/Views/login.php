@@ -41,7 +41,7 @@ $formLayout = $config['login_form'] ?? '';
         : $config['theme']);
 ?>
     <link rel="stylesheet" href="resources/bootswatch5/<?= esc($theme, 'attr') ?>/bootstrap.min.css">
-    <link rel="stylesheet" href="css/login.css">
+    <link rel="stylesheet" href="css/login.css?v=4">
     <meta name="theme-color" content="#2c3e50">
 </head>
 
@@ -124,7 +124,7 @@ $formLayout = $config['login_form'] ?? '';
 
                 <div id="login-fields" class="w-100<?= $isNewInstall ? ' d-none' : '' ?>">
                     <?php if ($formLayout !== 'input_groups'): ?>
-                        <div class="form-floating mt-3">
+                        <div class="form-floating mt-3 mb-2">
                             <input class="form-control" id="input-phone" name="phone_number" type="tel" autocomplete="username" value="<?= esc($defaultPhone, 'attr') ?>" placeholder="<?= lang('Common.phone_number') ?>">
                             <label for="input-phone"><?= lang('Common.phone_number') ?></label>
                         </div>

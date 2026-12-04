@@ -43,6 +43,8 @@ use App\Libraries\AzaIcons;
 
 use App\Models\Employee;
 
+$isRefund = $mode === 'return';
+
 ?>
 
 <?= view('partial/header') ?>
@@ -255,13 +257,142 @@ use App\Models\Employee;
         font-size: 13px !important;
     }
 }
+<?php if ($isRefund): ?>
+.aza-refund-workspace {
+    padding: clamp(12px, 2vw, 24px);
+}
+.aza-refund-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(290px, 360px);
+    gap: 16px;
+    align-items: start;
+}
+.aza-refund-grid #register_wrapper,
+.aza-refund-grid #overall_sale {
+    float: none;
+    width: auto;
+    min-width: 0;
+    margin: 0;
+}
+.aza-refund-grid #overall_sale,
+.aza-refund-grid #mode_form,
+.aza-refund-grid #add_item_form {
+    background: var(--aza-surface, #fff);
+    border: 1px solid var(--aza-border, #dedde0);
+    border-radius: 8px;
+    box-shadow: none;
+}
+.aza-refund-grid #overall_sale {
+    padding: 0;
+    text-align: start;
+}
+.aza-refund-grid #overall_sale > .panel-body {
+    padding: 16px;
+}
+.aza-refund-section-title {
+    margin: 0;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--aza-border, #dedde0);
+    color: var(--aza-ink, #242126);
+    font-size: 15px;
+    font-weight: 600;
+}
+.aza-refund-grid #add_item_form .panel-body {
+    padding: 14px 16px;
+}
+.aza-refund-grid .item-search-li {
+    flex: 1 1 200px;
+    min-width: 0;
+}
+.aza-refund-grid #item {
+    width: 100%;
+    min-height: 38px;
+}
+.aza-refund-list-title {
+    background: var(--aza-surface, #fff);
+    border: 1px solid var(--aza-border, #dedde0);
+    border-radius: 8px 8px 0 0;
+}
+.aza-refund-list {
+    border: 1px solid var(--aza-border, #dedde0);
+    border-top: 0;
+    border-radius: 0 0 8px 8px;
+}
+.aza-refund-grid #register.aza-refund-lines :is(th, td) {
+    padding: 9px 12px;
+    text-align: start;
+    border-bottom: 1px solid var(--aza-border, #dedde0);
+}
+.aza-refund-grid #register.aza-refund-lines thead th {
+    background: var(--aza-canvas, #f7f7f8);
+    color: var(--aza-ink-secondary, #655e68);
+    font-size: 12px;
+}
+.aza-refund-grid #register.aza-refund-lines tbody tr,
+.aza-refund-payments tbody tr {
+    cursor: default;
+}
+.aza-refund-grid #register.aza-refund-lines tbody tr:last-child td {
+    border-bottom: 0;
+}
+.aza-refund-grid #register.aza-refund-lines:has(.register-empty) thead {
+    display: none;
+}
+.aza-refund-grid #register.aza-refund-lines .register-empty td {
+    text-align: center;
+}
+.aza-refund-values {
+    width: 100%;
+    border-collapse: collapse;
+    color: var(--aza-ink, #242126);
+    font-variant-numeric: tabular-nums;
+}
+.aza-refund-values :is(th, td) {
+    padding: 8px 0;
+    text-align: start;
+}
+.aza-refund-values th:first-child {
+    font-weight: 500;
+    color: var(--aza-ink-secondary, #655e68);
+}
+.aza-refund-values#sale_totals tr:last-child th {
+    border-top: 1px solid var(--aza-border, #dedde0);
+    font-weight: 600;
+}
+.aza-refund-payments {
+    margin-top: 12px;
+}
+.aza-refund-payments td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.aza-refund-grid .register-empty .alert {
+    margin: 0;
+    padding: 24px 12px;
+    border: 0;
+    background: transparent;
+    color: var(--aza-ink-secondary, #655e68);
+}
+.aza-refund-grid #finish_sale_button,
+.aza-refund-grid #cash_complete_button {
+    background: var(--aza-primary, #714b67);
+    border-color: var(--aza-primary, #714b67);
+}
+@media (max-width: 991px) {
+    .aza-refund-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+<?php endif; ?>
 </style>
 
 <div class="aza-sales-shell aza-fullbleed">
     <div class="aza-sales-cp print_hide">
         <div class="aza-sales-cp-left">
-            <a href="<?= site_url('sales/order/new') ?>" class="btn btn-primary btn-sm">New Quotation</a>
-            <div class="aza-sales-breadcrumb aza-sales-d-only">
+            <?php if (! $isRefund): ?>
+                <a href="<?= site_url('sales/order/new') ?>" class="btn btn-primary btn-sm">New Quotation</a>
+            <?php endif; ?>
+            <div class="aza-sales-breadcrumb<?= $isRefund ? '' : ' aza-sales-d-only' ?>">
                 <a href="<?= site_url('sales/orders') ?>" class="aza-sales-breadcrumb-parent">Orders</a>
                 <span class="aza-sales-breadcrumb-curr"><?= esc($mode === 'return' ? 'Sales Refunds' : ($mode_label ?? 'Sales Workbench')) ?></span>
             </div>
@@ -276,7 +407,7 @@ use App\Models\Employee;
         </div>
     </div>
 
-    <div style="padding: 12px 14px; overflow: hidden;">
+    <div<?= $isRefund ? ' class="aza-refund-workspace"' : ' style="padding: 12px 14px; overflow: hidden;"' ?>>
         <?php
         if (isset($error)) {
             echo '<div class="alert alert-dismissible alert-danger">' . esc($error) . '</div>';
@@ -293,6 +424,9 @@ if (isset($success)) {
 helper('url');
 ?>
 
+<?php if ($isRefund): ?>
+    <div class="aza-refund-grid">
+<?php endif; ?>
 <div id="register_wrapper">
 
     <!-- Top register controls -->
@@ -403,8 +537,11 @@ helper('url');
 
     <!-- Sale Items List -->
 
-    <div class="sales-register-table-wrapper">
-    <table class="sales_table_100" id="register">
+    <?php if ($isRefund): ?>
+        <h2 class="aza-refund-section-title aza-refund-list-title" id="refund-items-heading">Items to Return</h2>
+    <?php endif; ?>
+    <div<?= $isRefund ? ' class="aza-sales-list-wrap aza-refund-list" role="region" aria-labelledby="refund-items-heading" tabindex="0"' : ' class="sales-register-table-wrapper"' ?>>
+    <table class="<?= $isRefund ? 'aza-sales-table aza-refund-lines' : 'sales_table_100' ?>" id="register">
         <thead>
             <tr>
                 <th style="width: 5%;"><?= lang('Common.delete') ?></th>
@@ -568,10 +705,13 @@ helper('url');
 <!-- Overall Sale -->
 
 <div id="overall_sale" class="panel panel-default">
+    <?php if ($isRefund): ?>
+        <h2 class="aza-refund-section-title">Refund Summary</h2>
+    <?php endif; ?>
     <div class="panel-body">
         <?= form_open("{$controller_name}/selectCustomer", ['id' => 'select_customer_form', 'class' => 'form-horizontal']) ?>
             <?php if (isset($customer)) { ?>
-                <table class="sales_table_100">
+                <table class="<?= $isRefund ? 'aza-refund-values' : 'sales_table_100' ?>">
                     <tr>
                         <th style="width: 55%;"><?= lang(ucfirst($controller_name) . '.customer') ?></th>
                         <th style="width: 45%; text-align: right;"><?= anchor("customers/view/{$customer_id}", esc($customer), ['class' => 'modal-dlg', 'data-btn-submit' => lang('Common.submit'), 'title' => lang('Customers.update')]) ?></th>
@@ -704,7 +844,7 @@ helper('url');
             </div>
         <?php } ?>
 
-        <table class="sales_table_100" id="sale_totals">
+        <table class="<?= $isRefund ? 'aza-refund-values' : 'sales_table_100' ?>" id="sale_totals">
             <tr>
                 <th style="width: 55%;"><?= lang(ucfirst($controller_name) . '.quantity_of_items', [$item_count]) ?></th>
                 <th style="width: 45%; text-align: right;"><?= $total_units ?></th>
@@ -726,7 +866,7 @@ helper('url');
         </table>
 
         <?php if (count($cart) > 0) { // Only show this part if there are Items already in the register?>
-            <table class="sales_table_100" id="payment_totals">
+            <table class="<?= $isRefund ? 'aza-refund-values' : 'sales_table_100' ?>" id="payment_totals">
                 <tr>
                     <th style="width: 55%;"><?= lang(ucfirst($controller_name) . '.payments_total') ?></th>
                     <th style="width: 45%; text-align: right;"><?= to_currency($payments_total) ?></th>
@@ -747,7 +887,7 @@ helper('url');
                 <?php if ($payments_cover_total) { // Show Complete sale button instead of Add Payment if there is no amount due left?>
                     <?= form_open("{$controller_name}/addPayment", ['id' => 'add_payment_form', 'class' => 'form-horizontal', 'data-local-feedback' => 'true']) ?>
                         <input type="hidden" name="complete_after_payment" value="0">
-                        <table class="sales_table_100">
+                        <table class="<?= $isRefund ? 'aza-refund-values' : 'sales_table_100' ?>">
                             <tr>
                                 <td><?= lang(ucfirst($controller_name) . '.payment') ?></td>
                                 <td>
@@ -816,7 +956,7 @@ helper('url');
                                 }
                             </style>
                             <div class="btn btn-sm btn-success pull-right" id="finish_sale_button" tabindex="<?= ++$tabindex ?>">
-                                <span class="glyphicon glyphicon-ok">&nbsp;</span><?= lang(ucfirst($controller_name) . '.complete_sale') ?>
+                                <span class="glyphicon glyphicon-ok">&nbsp;</span><?= $isRefund ? 'Complete Refund' : esc(lang(ucfirst($controller_name) . '.complete_sale')) ?>
                             </div>
                     <?php
                         }
@@ -825,7 +965,7 @@ helper('url');
                 <?php } else { ?>
                     <?= form_open("{$controller_name}/addPayment", ['id' => 'add_payment_form', 'class' => 'form-horizontal', 'data-local-feedback' => 'true']) ?>
                         <input type="hidden" name="complete_after_payment" value="0">
-                        <table class="sales_table_100">
+                        <table class="<?= $isRefund ? 'aza-refund-values' : 'sales_table_100' ?>">
                             <tr>
                                 <td><?= lang(ucfirst($controller_name) . '.payment') ?></td>
                                 <td>
@@ -867,8 +1007,8 @@ helper('url');
                     <?= form_close() ?>
 
                     <div class="payment-action-row">
-                        <div class="btn btn-sm btn-primary" id="cash_complete_button" tabindex="<?= ++$tabindex ?>" title="Add payment and complete sale in 1 click">
-                            <?= AzaIcons::ui('check', 14) ?> Pay &amp; Complete
+                        <div class="btn btn-sm btn-primary" id="cash_complete_button" tabindex="<?= ++$tabindex ?>" title="<?= $isRefund ? 'Record payment and complete the refund' : 'Add payment and complete sale in 1 click' ?>">
+                            <?= AzaIcons::ui('check', 14) ?> <?= $isRefund ? 'Refund &amp; Complete' : 'Pay &amp; Complete' ?>
                         </div>
                         <div class="btn btn-sm btn-default" id="add_payment_button" tabindex="<?= ++$tabindex ?>">
                             <?= AzaIcons::ui('credit-card', 14) ?> <?= esc(lang(ucfirst($controller_name) . '.add_payment')) ?>
@@ -877,7 +1017,7 @@ helper('url');
                 <?php } ?>
 
                 <?php if (count($payments) > 0) { // Only show this part if there is at least one payment entered.?>
-                    <table class="sales_table_100" id="payment_table">
+                    <table class="<?= $isRefund ? 'aza-sales-table aza-refund-payments' : 'sales_table_100' ?>" id="payment_table">
                         <thead>
                             <tr>
                                 <th style="width: 10%;"><?= lang('Common.delete') ?></th>
@@ -972,6 +1112,9 @@ helper('url');
 ?>
     </div>
 </div>
+<?php if ($isRefund): ?>
+    </div>
+<?php endif; ?>
 
 <script type="text/javascript">
     const keyboardShortcuts = <?= json_encode($keyboardShortcuts ?? []) ?>;
@@ -992,7 +1135,7 @@ helper('url');
 
     $(document).ready(function() {
         const redirect = function() {
-            window.location.href = "<?= site_url('sales'); ?>";
+            window.location.href = <?= json_encode(site_url('sales/mode/' . $mode)) ?>;
         };
 
         $("#remove_customer_button").click(function() {

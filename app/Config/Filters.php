@@ -77,7 +77,7 @@ class Filters extends BaseFilters
     public array $globals = [
         'before' => [
             'honeypot',
-            'isLoggedIn' => ['except' => ['login', 'signup', 'migrate', 'register', 'app/login', 'app/register', 'forgot_password', 'reset_password', 'reset_password/*', 'portal', 'portal/*', 'super_admin/login']],
+            'isLoggedIn' => ['except' => ['login', 'signup', 'migrate', 'register', 'app/login', 'app/register', 'forgot_password', 'reset_password', 'reset_password/*', 'portal', 'portal/*', 'super_admin', 'super_admin/*']],
             'csrf'       => ['except' => 'migrate'],
             'invalidchars',
         ],
@@ -112,7 +112,7 @@ class Filters extends BaseFilters
      * @var array<string, array<string, list<string>>>
      */
     public array $filters = [
-        'throttle' => ['before' => ['login', 'login/mfa', 'forgot_password', 'reset_password', 'migrate', 'register', 'app/login', 'app/register']],
+        'throttle' => ['before' => ['login', 'login/mfa', 'signup', 'forgot_password', 'reset_password', 'reset_password/*', 'migrate', 'register', 'app/login', 'app/register', 'portal', 'portal/*', 'super_admin/login']],
     ];
 
     /**
@@ -128,6 +128,20 @@ class Filters extends BaseFilters
         if ($isTesting) {
             // Remove the 'csrf' key from $globals['before'] while preserving array structure
             $this->globals['before'] = array_filter($this->globals['before'], static fn ($key) => $key !== 'csrf', ARRAY_FILTER_USE_KEY);
+        }
+
+        $isProduction = ($_ENV['CI_ENVIRONMENT'] ?? $_SERVER['CI_ENVIRONMENT'] ?? getenv('CI_ENVIRONMENT')) === 'production'
+            || (defined('ENVIRONMENT') && ENVIRONMENT === 'production');
+
+        if ($isProduction) {
+            if (isset($this->globals['before']['isLoggedIn']['except']) && is_array($this->globals['before']['isLoggedIn']['except'])) {
+                $this->globals['before']['isLoggedIn']['except'] = array_values(array_diff(
+                    $this->globals['before']['isLoggedIn']['except'],
+                    ['migrate']
+                ));
+            }
+            $this->globals['before']['csrf'] = ['except' => []];
+            $this->required['after']         = array_values(array_diff($this->required['after'], ['toolbar']));
         }
     }
 }
