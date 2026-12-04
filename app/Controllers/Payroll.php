@@ -615,7 +615,8 @@ class Payroll extends Secure_Controller
         $this->db->transStart();
         $updated = $this->db->table('payroll_runs')
             ->where('payroll_run_id', $runId)
-            ->whereIn('status', ['approved', 'draft'])
+            ->where('organization_id', TenantContext::getOrganizationId())
+            ->where('status', 'approved')
             ->update($data);
         $changed = $updated && $this->db->affectedRows() === 1;
         if ($changed) {
@@ -650,7 +651,16 @@ class Payroll extends Secure_Controller
                 ];
                 $changed = $this->expense->save_value($expenseData);
                 if ($changed) {
-                    (new AccountingPostingService($this->db))->postPayrollRun($runId, (float) $totalNet, $actorId, $periodLabel);
+                    $postingService = new AccountingPostingService($this->db);
+                    $journalId      = $postingService->postPayrollRun($runId, (float) $totalNet, $actorId, $periodLabel);
+                    if ($postingService->isLedgerReady() && $journalId < 0) {
+                        $this->db->transRollback();
+
+                        return $this->response->setJSON([
+                            'success' => false,
+                            'message' => $postingService->getLastError() ?? 'Payroll GL posting failed.',
+                        ]);
+                    }
                 } else {
                     $this->db->transRollback();
 

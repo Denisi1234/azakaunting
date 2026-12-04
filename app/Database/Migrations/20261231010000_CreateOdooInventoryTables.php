@@ -142,6 +142,18 @@ class Migration_CreateOdooInventoryTables extends Migration
                     'constraint' => 255,
                     'null'       => true,
                 ],
+
+
+
+
+
+
+
+
+
+
+
+                
                 'status' => [
                     'type'       => 'VARCHAR',
                     'constraint' => 32,

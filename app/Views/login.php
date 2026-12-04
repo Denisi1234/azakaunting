@@ -15,7 +15,11 @@ use CodeIgniter\HTTP\IncomingRequest;
 use Config\Services;
 
 $request      = Services::request();
-$defaultPhone = ENVIRONMENT === 'development' ? (string) env('LOCAL_DEFAULT_PHONE', '') : '';
+$resetSuccess = session()->getFlashdata('reset_success');
+$signInError = session()->getFlashdata('error');
+$defaultPhone = $submittedPhone ?? session()->getFlashdata('reset_phone')
+    ?? (ENVIRONMENT === 'development' ? (string) env('LOCAL_DEFAULT_PHONE', '') : '');
+$formLayout = $config['login_form'] ?? '';
 ?>
 
 <!doctype html>
@@ -79,16 +83,20 @@ $defaultPhone = ENVIRONMENT === 'development' ? (string) env('LOCAL_DEFAULT_PHON
                     </strong>
                 </div>
 
-                <?php if (session()->getFlashdata('reset_success')): ?>
-                    <div class="alert alert-success mt-3">
-                        <?= esc(session()->getFlashdata('reset_success')) ?>
+                <?php if ($resetSuccess): ?>
+                    <div class="alert alert-success mt-3" role="status">
+                        <?= esc($resetSuccess) ?>
                     </div>
+                <?php endif; ?>
+
+                <?php if (is_string($signInError) && $signInError !== ''): ?>
+                    <div class="alert alert-danger mt-3" role="alert"><?= esc($signInError) ?></div>
                 <?php endif; ?>
 
                 <?php if ($hasErrors): ?>
                     <?php foreach ($validation->getErrors() as $error): ?>
                         <div class="alert alert-danger mt-3">
-                            <?= $error ?>
+                            <?= esc($error) ?>
                         </div>
                     <?php endforeach; ?>
                 <?php endif; ?>
@@ -115,13 +123,13 @@ $defaultPhone = ENVIRONMENT === 'development' ? (string) env('LOCAL_DEFAULT_PHON
                 </div>
 
                 <div id="login-fields" class="w-100<?= $isNewInstall ? ' d-none' : '' ?>">
-                    <?php if (empty($config['login_form']) || 'floating_labels' === ($config['login_form'])): ?>
+                    <?php if ($formLayout !== 'input_groups'): ?>
                         <div class="form-floating mt-3">
                             <input class="form-control" id="input-phone" name="phone_number" type="tel" autocomplete="username" value="<?= esc($defaultPhone, 'attr') ?>" placeholder="<?= lang('Common.phone_number') ?>">
                             <label for="input-phone"><?= lang('Common.phone_number') ?></label>
                         </div>
                         <div class="form-floating mb-3 position-relative">
-                            <input class="form-control" id="input-password" name="password" type="password" placeholder="<?= lang('Login.password') ?>" <?php if (ENVIRONMENT === 'testing') {
+                            <input class="form-control" id="input-password" name="password" type="password" autocomplete="current-password" placeholder="<?= lang('Login.password') ?>" <?php if (ENVIRONMENT === 'testing') {
                                 echo 'value="pointofsale"';
                             } ?>>
                             <label for="input-password"><?= lang('Login.password') ?></label>
@@ -130,7 +138,7 @@ $defaultPhone = ENVIRONMENT === 'development' ? (string) env('LOCAL_DEFAULT_PHON
                                 <svg class="bi bi-eye-slash-fill d-none" fill="currentColor" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M10.79 12.312c.166.166.333.317.492.454l.513.512a10 10 0 0 0 1.364.487l.516.43a10.02 10.02 0 0 0 4.137 1.268c1.616 0 3.09-.416 4.33-1.182l.522-.482a9 9 0 0 0 1.35-.382l.51-.522a6.96 6.96 0 0 0 .688-3.333zM5.21 8.81c-.166-.166-.333-.317-.492-.454l-.513-.512a10 10 0 0 0-1.364-.487l-.516-.43a10.02 10.02 0 0 0-4.137-1.268c-1.616 0-3.09.416-4.33 1.182l-.522.482a9 9 0 0 0-1.35.382l-.51.522a6.96 6.96 0 0 0-.688 3.333zM11.8 7H8a6 6 0 0 0-6 6c0 .882.245 1.707.67 2.395l.508.52a4 4 0 0 1-.95.76l-.512.522a3 3 0 0 1-2.124 1.137l-.51.52A5.5 5.5 0 0 1 8 14.5c.882 0 1.707.245 2.39.67l.52.508a4 4 0 0 1 .76.95l.522.512a3 3 0 0 1 1.137 2.124l.52.51A5.5 5.5 0 0 1 14.5 8c0-.882-.245-1.707-.67-2.395l-.508-.52a4 4 0 0 1 .95-.76l.512.522a3 3 0 0 1 2.124 1.137l.51.52A5.5 5.5 0 0 1 11.8 7z"/></svg>
                             </button>
                         </div>
-                    <?php elseif ('input_groups' === ($config['login_form'])): ?>
+                    <?php else: ?>
                         <div class="input-group mt-3">
                             <span class="input-group-text" id="input-phone-icon">
                                 <svg class="bi bi-person-fill" fill="currentColor" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
@@ -147,7 +155,7 @@ $defaultPhone = ENVIRONMENT === 'development' ? (string) env('LOCAL_DEFAULT_PHON
                                     <path d="M3.5 11.5a3.5 3.5 0 1 1 3.163-5H14L15.5 8 14 9.5l-1-1-1 1-1-1-1 1-1-1-1 1H6.663a3.5 3.5 0 0 1-3.163 2M2.5 9a1 1 0 1 0 0-2 1 1 0 0 1 0 2" />
                                 </svg>
                             </span>
-                            <input class="form-control" name="password" type="password" placeholder="<?= lang('Login.password') ?>" aria-label="<?= lang('Login.password') ?>" aria-describedby="input-password" <?php if (ENVIRONMENT === 'testing') {
+                            <input class="form-control" name="password" type="password" autocomplete="current-password" placeholder="<?= lang('Login.password') ?>" aria-label="<?= lang('Login.password') ?>" aria-describedby="input-password" <?php if (ENVIRONMENT === 'testing') {
                                 echo 'value="pointofsale"';
                             } ?>>
                             <button type="button" class="btn password-toggle" style="border: none; background: transparent; color: var(--bs-secondary-color); padding: 0 8px; z-index: 5;" aria-label="Toggle password visibility" aria-pressed="false">
@@ -207,10 +215,7 @@ $defaultPhone = ENVIRONMENT === 'development' ? (string) env('LOCAL_DEFAULT_PHON
         const APP_STATE = {
             isNewInstall: <?= $isNewInstall ? 'true' : 'false' ?>,
             isLatest: <?= $isLatest ? 'true' : 'false' ?>,
-            csrfToken: '<?= csrf_token() ?>',
-            csrfHash: '<?= csrf_hash() ?>',
             migrateUrl: '<?= site_url('migrate') ?>',
-            loginUrl: '<?= site_url('login') ?>',
             i18n: {
                 welcome: <?= json_encode(lang('Login.welcome', [lang('Common.software_title')])) ?>,
                 initialize: <?= json_encode(lang('Login.initialize')) ?>,
@@ -280,6 +285,7 @@ $defaultPhone = ENVIRONMENT === 'development' ? (string) env('LOCAL_DEFAULT_PHON
             }
 
             function showMigrationError(message) {
+                window.grecaptcha?.reset?.();
                 $progress.addClass('d-none');
                 $success.addClass('d-none');
                 $errorMessage.text(message);
@@ -343,6 +349,7 @@ $defaultPhone = ENVIRONMENT === 'development' ? (string) env('LOCAL_DEFAULT_PHON
                 if (APP_STATE.isNewInstall || !APP_STATE.isLatest) {
                     e.preventDefault();
                     setSubmitLoading(true);
+                    const formData = $form.serialize();
                     showMigrationProgress();
 
                     $.ajax({
@@ -350,12 +357,12 @@ $defaultPhone = ENVIRONMENT === 'development' ? (string) env('LOCAL_DEFAULT_PHON
                         type: 'POST',
                         dataType: 'json',
                         timeout: 3600000,
-                        data: {
-                            [APP_STATE.csrfToken]: APP_STATE.csrfHash,
-                            phone_number: $form.find('[name=phone_number]').val(),
-                            password: $form.find('[name=password]').val(),
-                        },
+                        data: formData,
                         success: function(response) {
+                            if (response.success && response.nextUrl) {
+                                window.location.assign(response.nextUrl);
+                                return;
+                            }
                             setSubmitLoading(false);
                             if (response.success) {
                                 APP_STATE.isNewInstall = false;

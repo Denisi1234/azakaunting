@@ -271,6 +271,545 @@ $paperSizeCss = DocumentTemplateHelper::paperFormats()[$docCfg['paper_format']][
     margin-bottom: 1px;
 }
 
+/* Shared Middle-Section Helpers */
+.aza-document .report-mid-split {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 4px 0 16px;
+}
+
+.aza-document .report-mid-split > tbody > tr > td {
+    border: 0;
+    padding: 0;
+    vertical-align: top;
+    font-size: 12px;
+    line-height: 1.48;
+}
+
+.aza-document .report-mid-party-strong {
+    font-weight: 700;
+    color: var(--doc-ink);
+    font-size: 12.5px;
+    line-height: 1.35;
+}
+
+.aza-document .report-mid-party-sub {
+    color: #374151;
+    font-size: 11.5px;
+    line-height: 1.45;
+    margin-top: 2px;
+}
+
+.aza-document .report-mid-kv-table {
+    border-collapse: collapse;
+    margin-left: auto;
+    margin-top: 4px;
+}
+
+.aza-document .report-mid-kv-table--left {
+    width: 100%;
+    margin-left: 0;
+}
+
+.aza-document .report-mid-kv-table th,
+.aza-document .report-mid-kv-table td {
+    border: 0;
+    padding: 2.5px 0;
+    font-size: 11.5px;
+    line-height: 1.4;
+}
+
+.aza-document .report-mid-kv-table th {
+    font-weight: 600;
+    color: var(--doc-muted);
+    text-align: left;
+    padding-right: 12px;
+    white-space: nowrap;
+}
+
+.aza-document .report-mid-kv-table td {
+    color: var(--doc-ink);
+    font-weight: 600;
+    text-align: right;
+    white-space: nowrap;
+}
+
+/* Middle Section: 2. Bubble — Clean Minimal Split & Airy Meta */
+.aza-doc-layout-bubble .report-mid-bubble-card {
+    background: transparent;
+    border: 0;
+    padding: 4px 0 8px;
+    margin: 4px 0 14px;
+}
+
+.aza-doc-layout-bubble .report-mid-bubble-card .report-mid-split {
+    margin: 0;
+}
+
+.aza-doc-layout-bubble .report-mid-pill-tag {
+    display: block;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--doc-muted);
+    margin-bottom: 4px;
+}
+
+.aza-doc-layout-bubble .report-mid-bubble-card .aza-doc-heading {
+    margin: 0 0 6px;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.aza-doc-layout-bubble .report-mid-bubble-pills {
+    text-align: right;
+}
+
+.aza-doc-layout-bubble .report-mid-meta-chip {
+    display: inline-block;
+    padding: 2px 0;
+    margin: 0 0 0 14px;
+    font-size: 11.5px;
+    color: var(--doc-ink);
+}
+
+.aza-doc-layout-bubble .report-mid-meta-chip strong {
+    color: var(--doc-muted);
+    font-weight: 600;
+}
+
+/* Middle Section: 3. Wave — Clean Split Header & Hairline Meta Row */
+.aza-doc-layout-wave .report-mid-wave-top {
+    margin: 0 0 12px;
+}
+
+.aza-doc-layout-wave .report-mid-wave-title-wrap {
+    padding-left: 0;
+}
+
+.aza-doc-layout-wave .report-mid-wave-title-wrap .aza-doc-heading {
+    margin: 0;
+    font-weight: 700;
+}
+
+.aza-doc-layout-wave .report-mid-wave-sub {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--doc-muted);
+    margin-top: 2px;
+}
+
+.aza-doc-layout-wave .report-mid-wave-band {
+    background: #fff;
+    border: 0;
+    margin: 0 0 16px;
+}
+
+.aza-doc-layout-wave .report-mid-wave-band td {
+    padding: 7px 12px 7px 0;
+}
+
+.aza-doc-layout-wave .report-mid-wave-band .report-meta-val {
+    font-weight: 600;
+    color: var(--doc-ink);
+}
+
+/* Middle Section: 4. Folder — Clean Left Bill-To & Right KV Meta */
+.aza-doc-layout-folder .report-mid-folder {
+    margin: 2px 0 18px;
+}
+
+.aza-doc-layout-folder .report-mid-folder-box {
+    background: transparent;
+    border: 0;
+    padding: 0;
+}
+
+.aza-doc-layout-folder .report-mid-folder-heading {
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    font-size: 19px;
+    font-weight: 700;
+    margin: 0 0 6px;
+}
+
+/* Middle Section: 5. Center — Clean Symmetric Title & Ruled Meta */
+.aza-doc-layout-center .report-mid-center-banner {
+    text-align: center;
+    margin: 6px 0 12px;
+}
+
+.aza-doc-layout-center .report-mid-center-banner .aza-doc-heading {
+    text-align: center;
+    margin: 0;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.aza-doc-layout-center .report-mid-center-rule {
+    width: 48px;
+    height: 1.5px;
+    background: var(--doc-border);
+    margin: 6px auto 0;
+}
+
+.aza-doc-layout-center .report-mid-center-meta {
+    border: 0;
+    background: #fff;
+    margin: 0 0 16px;
+}
+
+.aza-doc-layout-center .report-mid-center-meta td {
+    text-align: center;
+    padding: 7px 10px;
+}
+
+.aza-doc-layout-center .report-mid-center-meta .report-meta-val {
+    font-weight: 600;
+    color: var(--doc-ink);
+}
+
+/* Middle Section: 6. Dual — Clean Asymmetric Split */
+.aza-doc-layout-dual .report-mid-dual {
+    margin: 4px 0 18px;
+}
+
+.aza-doc-layout-dual .report-mid-dual-heading {
+    margin: 0 0 8px;
+    font-weight: 700;
+    font-size: 20px;
+}
+
+.aza-doc-layout-dual .report-mid-dual-accent {
+    width: 40px;
+    height: 1.5px;
+    background: var(--doc-border);
+    margin-bottom: 10px;
+}
+
+.aza-doc-layout-dual .report-mid-dual-panel {
+    background: #fff;
+    border-left: 1px solid var(--doc-border);
+    padding: 2px 0 2px 14px;
+}
+
+/* Middle Section: 7. Lines — Clean Ruled Title & Fine 2-Column Grid */
+.aza-doc-layout-lines .report-mid-lines-title {
+    border: 0;
+    padding: 4px 0;
+    margin: 4px 0 12px;
+    text-align: center;
+}
+
+.aza-doc-layout-lines .report-mid-lines-title .aza-doc-heading {
+    margin: 0;
+    text-align: center;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.aza-doc-layout-lines .report-mid-lines-grid {
+    width: 100%;
+    border-collapse: collapse;
+    border: 0;
+    margin: 0 0 16px;
+}
+
+.aza-doc-layout-lines .report-mid-lines-cell {
+    padding: 4px 12px 4px 0;
+    vertical-align: top;
+    border: 0;
+    background: transparent;
+}
+
+.aza-doc-layout-lines .report-mid-lines-cell--meta {
+    border-left: 1px solid var(--doc-border-soft);
+    padding: 4px 0 4px 14px;
+    background: transparent;
+}
+
+/* Middle Section: 8. Compact — Clean Single-Row Operations Bar */
+.aza-doc-layout-compact .report-mid-compact-bar {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    border: 0;
+    margin: 0 0 12px;
+}
+
+.aza-doc-layout-compact .report-mid-compact-bar td {
+    padding: 6px 0;
+    vertical-align: middle;
+    border: 0;
+}
+
+.aza-doc-layout-compact .report-mid-compact-title .aza-doc-heading {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.aza-doc-layout-compact .report-mid-compact-meta {
+    text-align: right;
+    font-size: 11px;
+    color: var(--doc-ink);
+}
+
+.aza-doc-layout-compact .report-mid-compact-item {
+    display: inline-block;
+    margin-left: 12px;
+    white-space: nowrap;
+}
+
+.aza-doc-layout-compact .report-mid-compact-item strong {
+    color: var(--doc-muted);
+}
+
+/* Clean Per-Template Item Table Typography & Spacing */
+.aza-document .report-lines th.ctr,
+.aza-document .report-lines td.ctr {
+    text-align: center;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.aza-document .report-line-idx {
+    color: var(--doc-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.aza-document .report-line-code {
+    font-size: 11px;
+    color: #4b5563;
+    white-space: nowrap;
+}
+
+.aza-document .report-line-desc {
+    color: #374151;
+    font-size: 11.5px;
+    line-height: 1.45;
+}
+
+.aza-document .report-line-muted {
+    color: var(--doc-muted);
+}
+
+.aza-document .report-line-strong {
+    font-weight: 600;
+    color: var(--doc-ink);
+}
+
+.aza-document .report-compact-inline-desc {
+    color: var(--doc-muted);
+    font-size: 11px;
+    font-weight: 400;
+}
+
+.aza-document .report-lines--bubble th,
+.aza-document .report-lines--bubble td {
+    padding: 10px 8px;
+}
+
+.aza-document .report-lines--lines {
+    border: 1px solid #d1d5db;
+}
+
+.aza-document .report-lines--lines thead th,
+.aza-document .report-lines--lines tbody td {
+    border: 1px solid #d1d5db;
+}
+
+.aza-document .report-lines--compact th,
+.aza-document .report-lines--compact td {
+    padding: 5px 6px;
+    font-size: 11.5px;
+}
+
+.aza-document .report-lines--center thead th {
+    text-transform: uppercase;
+    font-size: 10.5px;
+    letter-spacing: 0.05em;
+}
+
+/* Middle Section & Layout: 9. Jobarn Style — Exact Corporate Form */
+.aza-doc-layout-jobarn .report-letterhead {
+    padding: 24px 32px 14px;
+}
+
+.aza-doc-layout-jobarn .report-header-divider {
+    height: 1px;
+    background: #cbd5e1;
+    margin: 16px 0 0;
+}
+
+.aza-doc-layout-jobarn .report-jobarn-company-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: #1f2937;
+    line-height: 1.45;
+}
+
+.aza-doc-layout-jobarn .report-jobarn-company-meta {
+    font-size: 11.5px;
+    color: #1f2937;
+    line-height: 1.5;
+}
+
+.aza-doc-layout-jobarn .report-jobarn-doc-title {
+    font-size: 26px;
+    font-weight: 700;
+    color: #313366;
+    line-height: 1.15;
+    margin: 0 0 6px;
+    letter-spacing: -0.01em;
+}
+
+.aza-doc-layout-jobarn .report-jobarn-ref {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #111827;
+    line-height: 1.3;
+}
+
+.aza-doc-layout-jobarn .report-mid-jobarn {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0 22px;
+}
+
+.aza-doc-layout-jobarn .report-mid-jobarn td {
+    border: 0;
+    padding: 0;
+    vertical-align: top;
+}
+
+.aza-doc-layout-jobarn .report-mid-jobarn-left {
+    width: 54%;
+    padding-right: 16px;
+}
+
+.aza-doc-layout-jobarn .report-mid-jobarn-right {
+    width: 46%;
+    text-align: right;
+}
+
+.aza-doc-layout-jobarn .report-jobarn-billto-label {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #9ca3af;
+    margin-bottom: 5px;
+}
+
+.aza-doc-layout-jobarn .report-jobarn-party-name {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #111827;
+    line-height: 1.4;
+    margin-bottom: 2px;
+}
+
+.aza-doc-layout-jobarn .report-jobarn-party-details {
+    font-size: 12px;
+    color: #1f2937;
+    line-height: 1.55;
+}
+
+.aza-doc-layout-jobarn .report-jobarn-meta-line {
+    font-size: 12px;
+    color: #1f2937;
+    line-height: 1.65;
+}
+
+.aza-doc-layout-jobarn .report-jobarn-table-wrap {
+    position: relative;
+}
+
+.aza-doc-layout-jobarn .report-jobarn-watermark {
+    position: absolute;
+    left: 50%;
+    top: 56%;
+    transform: translate(-50%, -50%);
+    max-width: 190px;
+    max-height: 150px;
+    width: auto;
+    height: auto;
+    opacity: 0.065;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.aza-doc-layout-jobarn .report-lines--jobarn {
+    position: relative;
+    z-index: 1;
+    border: 1px solid #d1d5db;
+    background: transparent;
+}
+
+.aza-doc-layout-jobarn .report-lines--jobarn thead th {
+    background: #fff !important;
+    color: #9ca3af !important;
+    font-weight: 600 !important;
+    font-size: 12px !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+    border: 1px solid #d1d5db !important;
+    padding: 8px 10px;
+}
+
+.aza-doc-layout-jobarn .report-lines--jobarn tbody td {
+    border: 1px solid #d1d5db !important;
+    background: transparent !important;
+    color: #1f2937;
+    padding: 10px;
+    vertical-align: top;
+}
+
+.aza-doc-layout-jobarn .report-jobarn-idx {
+    color: #374151;
+    font-weight: 500;
+}
+
+.aza-doc-layout-jobarn .report-jobarn-desc {
+    color: #1f2937;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.aza-doc-layout-jobarn .report-totals {
+    border: 0;
+}
+
+.aza-doc-layout-jobarn .report-totals th,
+.aza-doc-layout-jobarn .report-totals td {
+    padding: 4px 0;
+    border: 0;
+}
+
+.aza-doc-layout-jobarn .report-totals tr.report-total-primary th,
+.aza-doc-layout-jobarn .report-totals tr.report-total-primary td {
+    border-top: 1px solid #d1d5db;
+    color: #111827;
+}
+
+.aza-doc-layout-jobarn .report-totals tr.report-grand-total th,
+.aza-doc-layout-jobarn .report-totals tr.report-grand-total td {
+    background: transparent !important;
+    color: #111827 !important;
+    border-top: 1.5px solid #111827;
+    padding: 7px 0 3px;
+}
+
+.aza-document--preview.aza-doc-layout-jobarn .report-jobarn-doc-title {
+    font-size: 20px;
+}
+
+.aza-document--preview.aza-doc-layout-jobarn .report-jobarn-ref {
+    font-size: 11.5px;
+}
+
 /* Base Table Layout + 7 Independent Odoo Table Styles */
 .aza-document .report-lines {
     width: 100%;
@@ -370,20 +909,7 @@ $paperSizeCss = DocumentTemplateHelper::paperFormats()[$docCfg['paper_format']][
 }
 
 .aza-doc-table-boxed .report-totals {
-    border: 1px solid #9ca3af;
-}
-
-.aza-doc-table-boxed .report-totals th,
-.aza-doc-table-boxed .report-totals td {
-    padding: 6px 10px;
-    border-bottom: 1px solid var(--doc-border-soft);
-}
-
-.aza-doc-table-boxed .report-totals tr.report-grand-total th,
-.aza-doc-table-boxed .report-totals tr.report-grand-total td {
-    background: var(--doc-primary) !important;
-    color: #fff !important;
-    border-color: var(--doc-primary);
+    border: 0;
 }
 
 /* 3. Table Style: Bold */
@@ -398,17 +924,6 @@ $paperSizeCss = DocumentTemplateHelper::paperFormats()[$docCfg['paper_format']][
     border-bottom: 1px solid var(--doc-border);
 }
 
-.aza-doc-table-bold .report-totals th,
-.aza-doc-table-bold .report-totals td {
-    border-bottom: 1px solid var(--doc-border);
-}
-
-.aza-doc-table-bold .report-totals tr.report-grand-total th,
-.aza-doc-table-bold .report-totals tr.report-grand-total td {
-    border-top: 2px solid var(--doc-ink);
-    border-bottom: 2px solid var(--doc-ink);
-}
-
 /* 4. Table Style: Striped */
 .aza-doc-table-striped .report-lines thead th {
     border-top: 1px solid var(--doc-primary);
@@ -418,11 +933,6 @@ $paperSizeCss = DocumentTemplateHelper::paperFormats()[$docCfg['paper_format']][
 }
 
 .aza-doc-table-striped .report-lines tbody tr:nth-child(even) td {
-    background: var(--doc-primary-tint) !important;
-}
-
-.aza-doc-table-striped .report-totals tr:nth-child(odd) th,
-.aza-doc-table-striped .report-totals tr:nth-child(odd) td {
     background: var(--doc-primary-tint) !important;
 }
 
@@ -448,23 +958,6 @@ $paperSizeCss = DocumentTemplateHelper::paperFormats()[$docCfg['paper_format']][
     border-bottom: 1px solid var(--doc-border-soft);
 }
 
-.aza-doc-table-bubble .report-totals tr.report-grand-total th,
-.aza-doc-table-bubble .report-totals tr.report-grand-total td {
-    background: var(--doc-primary) !important;
-    color: #fff !important;
-    padding: 7px 10px;
-}
-
-.aza-doc-table-bubble .report-totals tr.report-grand-total th {
-    border-top-left-radius: 6px;
-    border-bottom-left-radius: 6px;
-}
-
-.aza-doc-table-bubble .report-totals tr.report-grand-total td {
-    border-top-right-radius: 6px;
-    border-bottom-right-radius: 6px;
-}
-
 /* 6. Table Style: Column */
 .aza-doc-table-column .report-lines thead th {
     background: var(--doc-secondary) !important;
@@ -475,12 +968,6 @@ $paperSizeCss = DocumentTemplateHelper::paperFormats()[$docCfg['paper_format']][
 
 .aza-doc-table-column .report-lines tbody td {
     border-bottom: 1px solid var(--doc-border-soft);
-}
-
-.aza-doc-table-column .report-totals tr.report-grand-total th,
-.aza-doc-table-column .report-totals tr.report-grand-total td {
-    color: var(--doc-primary);
-    border-top: 2px solid var(--doc-secondary);
 }
 
 /* 7. Table Style: Compact */
@@ -511,58 +998,70 @@ $paperSizeCss = DocumentTemplateHelper::paperFormats()[$docCfg['paper_format']][
 }
 
 .aza-document .report-summary-left {
-    width: 54%;
+    width: 58%;
     padding-right: 18px !important;
 }
 
 .aza-document .report-summary-right {
-    width: 46%;
+    width: 42%;
 }
 
 .aza-document .report-totals {
     width: 100%;
     border-collapse: collapse;
-    margin: 0;
+    margin: 2px 0 0;
+    border: 0;
 }
 
 .aza-document .report-totals th,
 .aza-document .report-totals td {
-    padding: 5px 8px;
-    border-bottom: 1px solid var(--doc-border-soft);
+    padding: 4px 0;
+    border: 0;
     font-size: 12px;
+    line-height: 1.45;
 }
 
 .aza-document .report-totals th {
     text-align: left;
     font-weight: 500;
-    color: var(--doc-ink);
+    color: #4b5563;
+    padding-right: 14px;
 }
 
 .aza-document .report-totals td {
     text-align: right;
+    color: var(--doc-ink);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
 
 .aza-document .report-totals tr.report-total-primary th,
 .aza-document .report-totals tr.report-total-primary td {
-    color: var(--doc-primary);
+    color: var(--doc-ink);
     font-weight: 700;
+    font-size: 12.5px;
     border-top: 1px solid var(--doc-border);
+    padding-top: 7px;
+    padding-bottom: 6px;
 }
 
 .aza-document .report-totals tr.report-paid-row th,
 .aza-document .report-totals tr.report-paid-row td {
-    font-style: italic;
+    font-style: normal;
     color: var(--doc-muted);
+    padding-top: 3px;
+    padding-bottom: 4px;
 }
 
 .aza-document .report-totals tr.report-grand-total th,
 .aza-document .report-totals tr.report-grand-total td {
     font-weight: 700;
-    font-size: 13px;
+    font-size: 13.5px;
+    color: var(--doc-ink);
     border-top: 1.5px solid var(--doc-ink);
     border-bottom: 0;
+    padding-top: 7px;
+    padding-bottom: 4px;
 }
 
 .aza-document .report-payment-comm {
@@ -576,9 +1075,9 @@ $paperSizeCss = DocumentTemplateHelper::paperFormats()[$docCfg['paper_format']][
 }
 
 .aza-document .report-remittance-section {
-    margin-top: 14px;
-    padding-top: 10px;
-    border-top: 1px solid var(--doc-border-soft);
+    margin-top: 16px;
+    padding-top: 0;
+    border-top: 0;
 }
 
 .aza-document .report-remittance-section .report-payment-comm:last-child {
@@ -631,14 +1130,70 @@ $paperSizeCss = DocumentTemplateHelper::paperFormats()[$docCfg['paper_format']][
 
 .aza-document .report-terms {
     margin-top: 12px;
-    padding-top: 8px;
-    border-top: 1px solid var(--doc-border-soft);
+    padding-top: 0;
+    border-top: 0;
     color: #374151;
     font-size: 11px;
     line-height: 1.48;
 }
 
 .aza-document .report-stamp { display: block; margin-left: auto; max-width: 150px !important; max-height: 82px !important; width: auto !important; height: auto !important; object-fit: contain; margin-top: 12px; }
+
+.aza-document .report-auth-stamp {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 22px;
+    page-break-inside: avoid;
+    break-inside: avoid;
+}
+
+.aza-document .report-auth-stamp td {
+    border: 0;
+    padding: 0;
+    vertical-align: top;
+}
+
+.aza-document .report-auth-sig-col {
+    width: 58%;
+    padding-right: 16px !important;
+}
+
+.aza-document .report-auth-sig {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--doc-ink);
+    white-space: nowrap;
+}
+
+.aza-document .report-auth-sig-dots {
+    display: inline-block;
+    width: 145px;
+    margin-left: 6px;
+    border-bottom: 1px dotted #4b5563;
+    vertical-align: baseline;
+}
+
+.aza-document .report-auth-note {
+    margin-top: 7px;
+    font-size: 10.5px;
+    font-style: italic;
+    color: var(--doc-muted);
+}
+
+.aza-document .report-auth-stamp-col {
+    width: 42%;
+    text-align: right;
+}
+
+.aza-document .report-auth-stamp-label {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--doc-ink);
+}
+
+.aza-document .report-auth-stamp .report-stamp {
+    margin-top: 6px;
+}
 
 .aza-document .report-signatures {
     width: 100%;
@@ -667,10 +1222,10 @@ $paperSizeCss = DocumentTemplateHelper::paperFormats()[$docCfg['paper_format']][
     overflow: hidden;
     margin-top: auto;
     padding: 12px 32px 16px;
-    border-top: 1px solid var(--doc-border-soft);
+    border-top: 0;
     text-align: center;
     font-size: 10.5px;
-    color: var(--doc-muted);
+    color: #374151;
     background-size: 100% 100% !important;
     background-repeat: no-repeat !important;
     background-position: bottom center !important;
@@ -882,16 +1437,50 @@ $paperSizeCss = DocumentTemplateHelper::paperFormats()[$docCfg['paper_format']][
     .aza-document .report-summary-split > tbody > tr,
     .aza-document .report-summary-left,
     .aza-document .report-summary-right,
+    .aza-document .report-mid-split,
+    .aza-document .report-mid-split > tbody,
+    .aza-document .report-mid-split > tbody > tr,
+    .aza-document .report-mid-col-left,
+    .aza-document .report-mid-col-right,
+    .aza-document .report-mid-jobarn,
+    .aza-document .report-mid-jobarn > tbody,
+    .aza-document .report-mid-jobarn > tbody > tr,
+    .aza-document .report-mid-jobarn-left,
+    .aza-document .report-mid-jobarn-right,
+    .aza-document .report-mid-lines-grid,
+    .aza-document .report-mid-lines-grid > tbody,
+    .aza-document .report-mid-lines-grid > tbody > tr,
+    .aza-document .report-mid-lines-cell,
+    .aza-document .report-mid-compact-bar,
+    .aza-document .report-mid-compact-bar > tbody,
+    .aza-document .report-mid-compact-bar > tbody > tr,
+    .aza-document .report-mid-compact-title,
+    .aza-document .report-mid-compact-meta,
     .aza-document .report-remittance-table,
     .aza-document .report-remittance-table > tbody,
     .aza-document .report-remittance-table > tbody > tr,
     .aza-document .report-remittance-main,
     .aza-document .report-remittance-qr {
         display: block;
-        width: 100%;
+        width: 100% !important;
         padding-right: 0 !important;
         padding-left: 0 !important;
-        text-align: left;
+        text-align: left !important;
+    }
+
+    .aza-document .report-mid-col-right,
+    .aza-document .report-mid-jobarn-right,
+    .aza-document .report-mid-compact-meta {
+        margin-top: 10px;
+    }
+
+    .aza-document .report-mid-lines-cell--meta {
+        border-left: 0 !important;
+        border-top: 1px solid var(--doc-border);
+    }
+
+    .aza-document .report-mid-kv-table {
+        margin-left: 0;
     }
 
     .aza-document .report-summary-totals .report-summary-left {
@@ -1092,11 +1681,7 @@ $paperSizeCss = DocumentTemplateHelper::paperFormats()[$docCfg['paper_format']][
     .aza-document .aza-doc-heading,
     .aza-document .report-meta-label,
     .aza-document .report-tagline,
-    .aza-document .report-totals tr.report-total-primary th,
-    .aza-document .report-totals tr.report-total-primary td,
-    .aza-doc-table-striped .report-lines thead th,
-    .aza-doc-table-column .report-totals tr.report-grand-total th,
-    .aza-doc-table-column .report-totals tr.report-grand-total td {
+    .aza-doc-table-striped .report-lines thead th {
         color: var(--doc-primary) !important;
     }
 
@@ -1152,11 +1737,7 @@ $paperSizeCss = DocumentTemplateHelper::paperFormats()[$docCfg['paper_format']][
         min-width: 0 !important;
     }
 
-    .aza-doc-table-bubble .report-lines thead th,
-    .aza-doc-table-bubble .report-totals tr.report-grand-total th,
-    .aza-doc-table-bubble .report-totals tr.report-grand-total td,
-    .aza-doc-table-boxed .report-totals tr.report-grand-total th,
-    .aza-doc-table-boxed .report-totals tr.report-grand-total td {
+    .aza-doc-table-bubble .report-lines thead th {
         background-color: var(--doc-primary) !important;
         color: #fff !important;
     }
@@ -1170,9 +1751,7 @@ $paperSizeCss = DocumentTemplateHelper::paperFormats()[$docCfg['paper_format']][
         background-color: #f9fafb !important;
     }
 
-    .aza-doc-table-striped .report-lines tbody tr:nth-child(even) td,
-    .aza-doc-table-striped .report-totals tr:nth-child(odd) th,
-    .aza-doc-table-striped .report-totals tr:nth-child(odd) td {
+    .aza-doc-table-striped .report-lines tbody tr:nth-child(even) td {
         background-color: var(--doc-primary-tint) !important;
     }
 

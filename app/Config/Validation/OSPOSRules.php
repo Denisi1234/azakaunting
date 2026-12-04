@@ -21,7 +21,7 @@ class OSPOSRules
     /**
      * Validates the phone number and password sent to the login view. User is logged in on successful validation.
      *
-     * @param string      $phoneNumber Phone number to check against.
+     * @param mixed       $phoneNumber Phone number to check against.
      * @param string      $fields      Comma separated string of the fields for validation.
      * @param array       $data        Data sent to the view.
      * @param string|null $error       The error sent back to the validation handler on failure.
@@ -30,7 +30,7 @@ class OSPOSRules
      *
      * @noinspection PhpUnused
      */
-    public function login_check(string $phoneNumber, string $fields, array $data, ?string &$error = null): bool
+    public function login_check(mixed $phoneNumber, string $fields, array $data, ?string &$error = null): bool
     {
         $employee      = model(Employee::class);
         $this->request = Services::request();
@@ -43,11 +43,11 @@ class OSPOSRules
             return false;
         }
 
-        $gcaptcha_enabled = array_key_exists('gcaptcha_enable', $this->config) && $this->config['gcaptcha_enable'];
-        if ($gcaptcha_enabled) {
-            $g_recaptcha_response = $this->request->getPost('g-recaptcha-response');
+        $gcaptchaEnabled = array_key_exists('gcaptcha_enable', $this->config) && $this->config['gcaptcha_enable'];
+        if ($gcaptchaEnabled) {
+            $captchaResponse = $this->request->getPost('g-recaptcha-response');
 
-            if (! $this->gcaptcha_check($g_recaptcha_response)) {
+            if (! $this->gcaptcha_check($captchaResponse)) {
                 $error = lang('Login.invalid_gcaptcha');
 
                 return false;
@@ -55,8 +55,10 @@ class OSPOSRules
         }
 
         $password   = $data['password'] ?? null;
-        $tenantCode = trim((string) ($data['tenant_code'] ?? $this->request->getPost('tenant_code') ?? ''));
-        if (! is_string($password) || ! $employee->login($phoneNumber, $password, $tenantCode === '' ? null : $tenantCode, byPhone: true)) {
+        $tenantCode = $data['tenant_code'] ?? '';
+        if (! is_string($phoneNumber) || ! is_string($password) || ! is_string($tenantCode)
+            || ! $employee->login($phoneNumber, $password, $tenantCode, byPhone: true)
+        ) {
             $error = lang('Login.invalid_phone_and_password');
 
             return false;

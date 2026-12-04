@@ -21,16 +21,26 @@ use App\Libraries\EnterpriseDocumentBuilder;
  * @var array       $config
  * @var string|null $company_logo
  */
-$taxLines = [];
+$mergedTaxLines = [];
 
 foreach ($taxes ?? [] as $taxKey => $taxVal) {
     if (is_array($taxVal)) {
         $amt   = (float) ($taxVal['tax_amount'] ?? $taxVal['sale_tax_amount'] ?? 0);
-        $label = (string) ($taxVal['tax_group'] ?? $taxVal['name'] ?? $taxKey);
+        $rate  = (float) ($taxVal['tax_rate'] ?? 0);
+        $label = EnterpriseDocumentBuilder::normalizeTaxLabel(
+            (string) ($taxVal['tax_group'] ?? $taxVal['name'] ?? $taxKey),
+            $rate,
+        );
     } else {
         $amt   = (float) $taxVal;
-        $label = (string) $taxKey;
+        $label = EnterpriseDocumentBuilder::normalizeTaxLabel((string) $taxKey);
     }
+    $mergedTaxLines[$label] = ($mergedTaxLines[$label] ?? 0.0) + $amt;
+}
+
+$taxLines = [];
+
+foreach ($mergedTaxLines as $label => $amt) {
     $taxLines[] = ['label' => $label, 'amount' => $amt];
 }
 

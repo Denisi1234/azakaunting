@@ -9,7 +9,7 @@ $tableStyles  = DocumentTemplateHelper::tableStyles();
 $fonts        = DocumentTemplateHelper::fonts();
 $paperFormats = DocumentTemplateHelper::paperFormats();
 $settings     = config(OSPOS::class)->settings ?? [];
-$primaryOdoo  = ['classic_ledger', 'bubble', 'minimal_monochrome', 'corporate_letterhead', 'center', 'dual', 'lines', 'compact'];
+$primaryOdoo  = ['classic_ledger', 'bubble', 'minimal_monochrome', 'corporate_letterhead', 'center', 'dual', 'lines', 'compact', 'jobarn'];
 
 $sampleInvoiceDoc = [
     'title'           => 'Invoice',
@@ -31,6 +31,7 @@ $sampleInvoiceDoc = [
     'company_email'         => (string) ($settings['email'] ?? ''),
     'company_website'       => (string) ($settings['website'] ?? ''),
     'company_tax_id'        => (string) ($settings['tax_id'] ?? ''),
+    'currency_code'         => strtoupper((string) ($settings['currency_code'] ?? ($settings['currency_symbol'] ?? 'TZS'))),
     'tagline'               => $docCfg['tagline'],
     'footer'                => $docCfg['footer'],
     'party_label'           => 'CUSTOMER',
@@ -348,6 +349,18 @@ $sampleInvoiceDoc = [
                 'isTemplatePreview' => true,
             ], ['saveData' => false]) ?>
         </div>
+
+        <div id="aza-doc-layout-templates" style="display:none;" aria-hidden="true">
+            <?php foreach ($primaryOdoo as $famId) : ?>
+                <template data-layout-template="<?= esc($famId, 'attr') ?>">
+                    <?= view('partial/doc_templates/document', [
+                        'doc'               => $sampleInvoiceDoc,
+                        'documentFamily'    => $famId,
+                        'isTemplatePreview' => true,
+                    ], ['saveData' => false]) ?>
+                </template>
+            <?php endforeach; ?>
+        </div>
     </div>
 </div>
 
@@ -358,7 +371,8 @@ $sampleInvoiceDoc = [
             return;
         }
 
-        const docArticle = studio.querySelector('#aza-doc-live-preview-stage .aza-document');
+        const previewStage = document.getElementById('aza-doc-live-preview-stage');
+        let docArticle = previewStage ? previewStage.querySelector('.aza-document') : null;
         const familyInput = document.getElementById('input_doc_family');
         const tableInput = document.getElementById('input_doc_table_style');
         const fontSelect = document.getElementById('input_doc_font');
@@ -369,6 +383,21 @@ $sampleInvoiceDoc = [
         const qrInput = document.getElementById('input_doc_qr');
         const resetBtn = document.getElementById('btn_reset_doc_colors');
         const summaryLabel = document.getElementById('preview_layout_summary');
+        let currentRenderedFamily = familyInput ? familyInput.value : 'classic_ledger';
+
+        const swapPreviewLayout = (familyKey) => {
+            if (!previewStage || !familyKey || familyKey === currentRenderedFamily) {
+                return;
+            }
+            const tpl = studio.querySelector(`#aza-doc-layout-templates template[data-layout-template="${familyKey}"]`);
+            if (!tpl) {
+                return;
+            }
+            previewStage.innerHTML = '';
+            previewStage.appendChild(tpl.content.cloneNode(true));
+            docArticle = previewStage.querySelector('.aza-document');
+            currentRenderedFamily = familyKey;
+        };
 
         const buildHeaderSvg = (layout, p, s) => {
             if (layout === 'bubble') {
@@ -430,14 +459,21 @@ $sampleInvoiceDoc = [
             const sHex = secondaryInput.value || '#2dc2d2';
             const [r, g, b] = hexToRgbTuple(pHex);
 
+            const familyKey = familyInput ? (familyInput.value || 'classic_ledger') : 'classic_ledger';
+            const [sr, sg, sb] = hexToRgbTuple(sHex);
+
             docArticle.className = docArticle.className
+                .replace(/\baza-document--[a-z0-9_-]+/g, '')
                 .replace(/\baza-doc-layout-[a-z0-9_-]+/g, '')
                 .replace(/\baza-doc-table-[a-z0-9_-]+/g, '')
-                .trim() + ` aza-doc-layout-${odooLayout} aza-doc-table-${tableStyle}`;
+                .trim() + ` aza-document--${familyKey} aza-document--preview aza-doc-layout-${odooLayout} aza-doc-table-${tableStyle}`;
+            docArticle.setAttribute('data-layout', odooLayout);
+            docArticle.setAttribute('data-table-style', tableStyle);
             docArticle.style.setProperty('--doc-primary', pHex);
             docArticle.style.setProperty('--doc-secondary', sHex);
             docArticle.style.setProperty('--doc-primary-soft', `rgba(${r}, ${g}, ${b}, 0.09)`);
             docArticle.style.setProperty('--doc-primary-tint', `rgba(${r}, ${g}, ${b}, 0.045)`);
+            docArticle.style.setProperty('--doc-secondary-soft', `rgba(${sr}, ${sg}, ${sb}, 0.12)`);
 
             const opt = fontSelect.options[fontSelect.selectedIndex];
             if (opt && opt.getAttribute('data-stack')) {
@@ -492,7 +528,9 @@ $sampleInvoiceDoc = [
             btn.addEventListener('click', () => {
                 studio.querySelectorAll('.js-layout-choice').forEach((b) => b.classList.remove('is-active'));
                 btn.classList.add('is-active');
-                familyInput.value = btn.getAttribute('data-family') || 'classic_ledger';
+                const selectedFamily = btn.getAttribute('data-family') || 'classic_ledger';
+                familyInput.value = selectedFamily;
+                swapPreviewLayout(selectedFamily);
                 syncPreview();
             });
         });

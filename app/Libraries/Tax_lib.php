@@ -100,13 +100,13 @@ class Tax_lib
 
                     if (isset($item['tax_rate'])) {
                         $tax_info = [
-                            ['name' => 'VAT:18%', 'percent' => (string) $item['tax_rate']],
+                            ['name' => 'VAT', 'percent' => (string) $item['tax_rate']],
                         ];
                     } elseif ($sale_id === -1) {
                         $tax_info = $this->item_taxes->get_info($item['item_id']);
                         if (empty($tax_info)) {
                             $tax_info = [
-                                ['name' => 'VAT:18%', 'percent' => '18.0'],
+                                ['name' => 'VAT', 'percent' => '18.0'],
                             ];
                         }
                     } else {
@@ -191,6 +191,10 @@ class Tax_lib
      */
     public function update_taxes(array &$taxes, string $tax_type, string $tax_group, string $tax_rate, string $tax_basis, string $item_tax_amount, int $tax_group_sequence, int $rounding_code, int $sale_id, string $name = '', ?int $tax_code_id = null, ?int $jurisdiction_id = null, ?int $tax_category_id = null): void
     {
+        $cleanGroup      = trim((string) preg_replace('/\s*:\s*\d+(?:\.\d+)?%?\s*$/', '', $tax_group));
+        $tax_group       = $cleanGroup !== '' ? $cleanGroup : 'VAT';
+        $cleanName       = trim((string) preg_replace('/\s*:\s*\d+(?:\.\d+)?%?\s*$/', '', $name));
+        $name            = $cleanName !== '' ? $cleanName : $tax_group;
         $tax_group_index = $this->clean('X' . (float) $tax_rate . '% ' . $tax_group);    // TODO: Not sure we should be casting to a float here.  The clean() function takes a string, so it just gets converted back to a string and there's risk of inaccuracies in the value displayed.
 
         if (! array_key_exists($tax_group_index, $taxes)) {

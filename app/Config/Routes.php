@@ -27,12 +27,12 @@ $routes->get('home/logout', 'Home::getLogout');
 $routes->get('home/changePassword/(:num)', 'Home::getChangePassword/$1');
 $routes->post('home/save', 'Home::postSave');
 $routes->post('home/save/(:num)', 'Home::postSave/$1');
-$routes->get('sales/orders', 'Sales::getOrders');
-$routes->get('sales/order/new', 'Sales::getOrder/new');
-$routes->get('sales/order/(:num)', 'Sales::getOrder/$1');
-$routes->post('sales/order/save', 'Sales::postSaveOrder');
-$routes->post('sales/order/confirm/(:num)', 'Sales::postConfirmOrder/$1');
-$routes->post('sales/order/cancel/(:num)', 'Sales::postCancelOrder/$1');
+$routes->get('sales/orders', 'SalesOrders::getOrders');
+$routes->get('sales/order/new', 'SalesOrders::getOrder/new');
+$routes->get('sales/order/(:num)', 'SalesOrders::getOrder/$1');
+$routes->post('sales/order/save', 'SalesOrders::postSaveOrder');
+$routes->post('sales/order/confirm/(:num)', 'SalesOrders::postConfirmOrder/$1');
+$routes->post('sales/order/cancel/(:num)', 'SalesOrders::postCancelOrder/$1');
 $routes->get('accounting', 'Accounting::getIndex');
 $routes->get('accounting/invoices', 'Accounting::getInvoices');
 $routes->post('accounting/invoices/pay/(:num)', 'Accounting::postRegisterInvoicePayment/$1');
@@ -147,8 +147,8 @@ $routes->get('app/login', 'Login::index');
 $routes->post('app/login', 'Login::index');
 $routes->get('forgot_password', 'PasswordReset::getForgot');
 $routes->post('forgot_password', 'PasswordReset::postForgot');
-$routes->get('reset_password/(:segment)', 'PasswordReset::getReset/$1');
-$routes->post('reset_password/(:segment)', 'PasswordReset::postReset/$1');
+$routes->get('reset_password', 'PasswordReset::getReset');
+$routes->post('reset_password', 'PasswordReset::postReset');
 $routes->get('login/mfa', 'Login::getMfa');
 $routes->post('login/mfa', 'Login::postMfa');
 
@@ -353,9 +353,9 @@ $routes->add('reports/graphical_summary_discounts', 'Reports::summary_discounts_
 $routes->add('reports/graphical_(:any)', 'Reports::date_input');
 
 $routes->add('reports/inventory_(:any)/(:any)', 'Reports::Inventory_$1/$2');
-$routes->add('reports/inventory_low', 'Reports::inventory_low');
-$routes->add('reports/inventory_summary', 'Reports::inventory_summary_input');
-$routes->add('reports/inventory_summary/(:any)/(:any)/(:any)', 'Reports::inventory_summary/$1/$2/$3');
+$routes->add('reports/inventory_low', 'InventoryReports::inventory_low');
+$routes->add('reports/inventory_summary', 'InventoryReports::inventory_summary_input');
+$routes->add('reports/inventory_summary/(:any)/(:any)/(:any)', 'InventoryReports::inventory_summary/$1/$2/$3');
 
 $routes->add('reports/detailed_item_sales', 'Reports::dateInputItemSales');
 $routes->add('reports/detailed_item_sales/(:segment)/(:segment)/(:segment)/(:segment)/(:segment)', 'Reports::detailedItemSales/$1/$2/$3/$4/$5');
@@ -442,78 +442,6 @@ $routes->get('sales/manage', 'Sales::getManage');
 $routes->get('sales/priceApprovals', 'Sales::getPriceApprovals');
 $routes->post('sales/priceApproval/(:num)', 'Sales::postPriceApproval/$1');
 $routes->get('sales/receipt/(:num)', 'Sales::getReceipt/$1');
-$routes->match(['get', 'post'], 'sales/removeCustomer', 'Sales::getRemoveCustomer');
-
-$routes->add('no_access/index/(:segment)', 'No_access::index/$1');
-$routes->add('no_access/index/(:segment)/(:segment)', 'No_access::index/$1/$2');
-
-$routes->add('reports/summary_locations/(:segment)/(:segment)/(:segment)/(:segment)/(:segment)', 'Reports::summary_locations/$1/$2/$3/$4');
-$routes->add('reports/summary_(:any)/(:any)/(:any)', 'Reports::Summary_$1/$2/$3/$4');
-$routes->add('reports/summary_expenses_categories', 'Reports::date_input_only');
-$routes->add('reports/summary_payments', 'Reports::date_input_only');
-$routes->add('reports/summary_discounts', 'Reports::summary_discounts_input');
-$routes->add('reports/summary_(:any)', 'Reports::date_input');
-
-$routes->add('reports/graphical_(:any)/(:any)/(:any)', 'Reports::Graphical_$1/$2/$3/$4');
-$routes->add('reports/graphical_summary_expenses_categories', 'Reports::date_input_only');
-$routes->add('reports/graphical_summary_discounts', 'Reports::summary_discounts_input');
-$routes->add('reports/graphical_(:any)', 'Reports::date_input');
-
-$routes->add('reports/inventory_(:any)/(:any)', 'Reports::Inventory_$1/$2');
-$routes->add('reports/inventory_low', 'Reports::inventory_low');
-$routes->add('reports/inventory_summary', 'Reports::inventory_summary_input');
-$routes->add('reports/inventory_summary/(:any)/(:any)/(:any)', 'Reports::inventory_summary/$1/$2/$3');
-
-$routes->add('reports/detailed_item_sales', 'Reports::dateInputItemSales');
-$routes->add('reports/detailed_item_sales/(:segment)/(:segment)/(:segment)/(:segment)/(:segment)', 'Reports::detailedItemSales/$1/$2/$3/$4/$5');
-$routes->add('reports/detailed_(:any)/(:any)/(:any)/(:any)', 'Reports::Detailed_$1/$2/$3/$4');
-$routes->add('reports/detailed_sales', 'Reports::date_input_sales');
-$routes->add('reports/detailed_receivings', 'Reports::date_input_recv');
-
-$routes->add('reports/specific_(:any)/(:any)/(:any)/(:any)', 'Reports::Specific_$1/$2/$3/$4');
-$routes->add('reports/specific_customers', 'Reports::specific_customer_input');
-$routes->add('reports/specific_employees', 'Reports::specific_employee_input');
-$routes->add('reports/specific_discounts', 'Reports::specific_discount_input');
-$routes->add('reports/specific_suppliers', 'Reports::specific_supplier_input');
-
-$routes->match(['get', 'post'], 'sales/deleteItem/(:num)', 'Sales::getDeleteItem/$1');
-$routes->match(['get', 'post'], 'sales/deletePayment/(:any)', 'Sales::getDeletePayment/$1');
-$routes->match(['get', 'post'], 'sales/removeCustomer', 'Sales::getRemoveCustomer');
-
-$routes->add('no_access/index/(:segment)', 'No_access::index/$1');
-$routes->add('no_access/index/(:segment)/(:segment)', 'No_access::index/$1/$2');
-
-$routes->add('reports/summary_locations/(:segment)/(:segment)/(:segment)/(:segment)/(:segment)', 'Reports::summary_locations/$1/$2/$3/$4');
-$routes->add('reports/summary_(:any)/(:any)/(:any)', 'Reports::Summary_$1/$2/$3/$4');
-$routes->add('reports/summary_expenses_categories', 'Reports::date_input_only');
-$routes->add('reports/summary_payments', 'Reports::date_input_only');
-$routes->add('reports/summary_discounts', 'Reports::summary_discounts_input');
-$routes->add('reports/summary_(:any)', 'Reports::date_input');
-
-$routes->add('reports/graphical_(:any)/(:any)/(:any)', 'Reports::Graphical_$1/$2/$3/$4');
-$routes->add('reports/graphical_summary_expenses_categories', 'Reports::date_input_only');
-$routes->add('reports/graphical_summary_discounts', 'Reports::summary_discounts_input');
-$routes->add('reports/graphical_(:any)', 'Reports::date_input');
-
-$routes->add('reports/inventory_(:any)/(:any)', 'Reports::Inventory_$1/$2');
-$routes->add('reports/inventory_low', 'Reports::inventory_low');
-$routes->add('reports/inventory_summary', 'Reports::inventory_summary_input');
-$routes->add('reports/inventory_summary/(:any)/(:any)/(:any)', 'Reports::inventory_summary/$1/$2/$3');
-
-$routes->add('reports/detailed_item_sales', 'Reports::dateInputItemSales');
-$routes->add('reports/detailed_item_sales/(:segment)/(:segment)/(:segment)/(:segment)/(:segment)', 'Reports::detailedItemSales/$1/$2/$3/$4/$5');
-$routes->add('reports/detailed_(:any)/(:any)/(:any)/(:any)', 'Reports::Detailed_$1/$2/$3/$4');
-$routes->add('reports/detailed_sales', 'Reports::date_input_sales');
-$routes->add('reports/detailed_receivings', 'Reports::date_input_recv');
-
-$routes->add('reports/specific_(:any)/(:any)/(:any)/(:any)', 'Reports::Specific_$1/$2/$3/$4');
-$routes->add('reports/specific_customers', 'Reports::specific_customer_input');
-$routes->add('reports/specific_employees', 'Reports::specific_employee_input');
-$routes->add('reports/specific_discounts', 'Reports::specific_discount_input');
-$routes->add('reports/specific_suppliers', 'Reports::specific_supplier_input');
-
-$routes->match(['get', 'post'], 'sales/deleteItem/(:num)', 'Sales::getDeleteItem/$1');
-$routes->match(['get', 'post'], 'sales/deletePayment/(:any)', 'Sales::getDeletePayment/$1');
 $routes->match(['get', 'post'], 'sales/removeCustomer', 'Sales::getRemoveCustomer');
 $routes->get('purchase_orders/view/(:num)', 'PurchaseOrders::getView/$1');
 $routes->get('purchase_orders/edit/(:num)', 'PurchaseOrders::getEdit/$1');
@@ -622,6 +550,8 @@ $routes->post('expenses_categories/save', 'Expenses_categories::postSave');
 $routes->post('expenses_categories/save/(:segment)', 'Expenses_categories::postSave/$1');
 $routes->post('expenses_categories/delete', 'Expenses_categories::postDelete');
 
+$routes->get('items/generateCsvFile', 'ItemImports::getGenerateCsvFile');
+$routes->get('items/csvImport', 'ItemImports::getCsvImport');
 $routes->get('customers', 'Customers::getIndex');
 $routes->get('customers/index', 'Customers::getIndex');
 $routes->get('customers/search', 'Customers::getSearch');
@@ -707,9 +637,9 @@ $routes->add('reports/graphical_summary_discounts', 'Reports::summary_discounts_
 $routes->add('reports/graphical_(:any)', 'Reports::date_input');
 
 $routes->add('reports/inventory_(:any)/(:any)', 'Reports::Inventory_$1/$2');
-$routes->add('reports/inventory_low', 'Reports::inventory_low');
-$routes->add('reports/inventory_summary', 'Reports::inventory_summary_input');
-$routes->add('reports/inventory_summary/(:any)/(:any)/(:any)', 'Reports::inventory_summary/$1/$2/$3');
+$routes->add('reports/inventory_low', 'InventoryReports::inventory_low');
+$routes->add('reports/inventory_summary', 'InventoryReports::inventory_summary_input');
+$routes->add('reports/inventory_summary/(:any)/(:any)/(:any)', 'InventoryReports::inventory_summary/$1/$2/$3');
 
 $routes->add('reports/detailed_item_sales', 'Reports::dateInputItemSales');
 $routes->add('reports/detailed_item_sales/(:segment)/(:segment)/(:segment)/(:segment)/(:segment)', 'Reports::detailedItemSales/$1/$2/$3/$4/$5');

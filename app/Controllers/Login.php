@@ -47,8 +47,10 @@ class Login extends BaseController
             $validation = Services::validation();
 
             $tenantCode = $this->request->getPost('tenant_code') ?? $this->request->getGet('tenant_code');
+            $submittedPhone = $this->request->getPost('phone_number');
             $data = [
                 'tenantCode'      => is_string($tenantCode) ? $tenantCode : '',
+                'submittedPhone'  => is_string($submittedPhone) ? $submittedPhone : null,
                 'hasErrors'       => false,
                 'isNewInstall'    => $currentVersion === 0,
                 'isLatest'        => $latestVersion === $currentVersion,
@@ -63,11 +65,7 @@ class Login extends BaseController
             }
 
             if (! $data['isLatest'] || $data['isNewInstall']) {
-                set_time_limit(3600);
-
-                $migration->setNamespace('App')->latest();
-
-                return redirect()->to('login');
+                return view('login', $data);
             }
 
             $rules    = ['phone_number' => 'required|login_check[data]'];
@@ -78,7 +76,7 @@ class Login extends BaseController
                 ],
             ];
 
-            if (! $this->validate($rules, $messages)) {
+            if (! $this->validateData((array) $this->request->getPost(), $rules, $messages)) {
                 $data['hasErrors'] = ! empty($validation->getErrors());
 
                 return view('login', $data);
@@ -87,6 +85,8 @@ class Login extends BaseController
             if ((int) session()->get('pending_mfa_account_id') > 0) {
                 return redirect()->to('login/mfa');
             }
+
+            session()->setFlashdata('login_success', 'Signed in successfully.');
         }
 
         return redirect()->to('home');
@@ -123,6 +123,7 @@ class Login extends BaseController
         }
 
         model(Employee::class)->completeLoginSession($personId, $orgId, $accountId);
+        session()->setFlashdata('login_success', 'Signed in successfully.');
 
         return redirect()->to('home');
     }
@@ -150,10 +151,10 @@ class Login extends BaseController
                 ],
             ];
 
-            if (! $this->validate($rules, $messages)) {
+            if (! $this->validateData((array) $this->request->getPost(), $rules, $messages)) {
                 return $this->response->setJSON([
                     'success' => false,
-                    'message' => lang('Login.invalid_phone_and_password'),
+                    'message' => Services::validation()->getError('phone_number'),
                 ])->setStatusCode(401);
             }
         }
@@ -165,9 +166,18 @@ class Login extends BaseController
             set_time_limit(3600);
             $migration->setNamespace('App')->latest();
 
+            $nextUrl = null;
+            if ((int) session()->get('pending_mfa_account_id') > 0) {
+                $nextUrl = site_url('login/mfa');
+            } elseif ((int) session()->get('person_id') > 0) {
+                session()->setFlashdata('login_success', 'Signed in successfully.');
+                $nextUrl = site_url('home');
+            }
+
             return $this->response->setJSON([
                 'success' => true,
                 'message' => 'Migration completed successfully',
+                'nextUrl' => $nextUrl,
             ]);
         } catch (Exception $e) {
             log_message('error', 'Migration failed: ' . $e->getMessage());

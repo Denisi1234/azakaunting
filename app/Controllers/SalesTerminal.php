@@ -650,7 +650,7 @@ class SalesTerminal extends Secure_Controller
         if (array_key_exists('offline_total', $payload)) {
             $offlineTotal = $payload['offline_total'];
             if (! is_numeric($offlineTotal) || ! is_finite((float) $offlineTotal)
-                || round((float) $offlineTotal, $currencyDecimals) !== round($total, $currencyDecimals)) {
+                                            || round((float) $offlineTotal, $currencyDecimals) !== round($total, $currencyDecimals)) {
                 return $this->response->setStatusCode(409)->setJSON([
                     'success' => false,
                     'message' => 'The total changed since this offline sale. Review the original receipt and current prices before recording it.',
@@ -658,8 +658,8 @@ class SalesTerminal extends Secure_Controller
             }
         }
 
-        $rawPayments      = is_array($payload['payments'] ?? null) ? $payload['payments'] : [];
-        $parsedPayments   = [];
+        $rawPayments    = is_array($payload['payments'] ?? null) ? $payload['payments'] : [];
+        $parsedPayments = [];
 
         foreach ($rawPayments as $idx => $pEntry) {
             if (! is_array($pEntry)) {
@@ -1171,7 +1171,7 @@ class SalesTerminal extends Secure_Controller
                 if (empty($taxesByItem[$itemId])) {
                     $resolved[$itemId] = [
                         [
-                            'name'             => 'VAT:18%',
+                            'name'             => 'VAT',
                             'percent'          => 18.0,
                             'tax_type'         => $taxType,
                             'cascade_sequence' => 0,

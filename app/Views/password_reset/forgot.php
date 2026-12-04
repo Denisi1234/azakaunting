@@ -34,18 +34,16 @@ use App\Libraries\BrandLogo;
                         <div class="alert alert-danger py-2"><?= esc($error) ?></div>
                     <?php endif; ?>
 
-                    <?php if (! empty($message)) : ?>
-                        <div class="alert alert-success py-2"><?= esc($message) ?></div>
-                    <?php endif; ?>
+                    <p class="text-center">Enter the phone number you use to sign in.</p>
 
                     <?= form_open('forgot_password') ?>
                         <div class="form-floating mt-2 mb-3">
-                            <input class="form-control" id="input-identifier" name="identifier" type="text" placeholder="Email or Username" required>
-                            <label for="input-identifier">Email or Username</label>
+                            <input class="form-control" id="input-phone" name="phone_number" type="tel" autocomplete="tel" placeholder="Phone number" required>
+                            <label for="input-phone">Phone number</label>
                         </div>
 
                         <div class="d-grid">
-                            <button class="btn btn-lg btn-primary" type="submit">Send Reset Link</button>
+                            <button class="btn btn-lg btn-primary" type="submit">Send SMS Code</button>
                         </div>
                     <?= form_close() ?>
 

@@ -422,4 +422,33 @@ final class EnterpriseDocumentBuilderTest extends CIUnitTestCase
         $this->assertStringContainsString('650,000.00', (string) $doc['hero_value']);
         $this->assertStringContainsString('Recorded Net Payslips Total', (string) $doc['totals'][1]['label']);
     }
+
+    public function testFromSaleNormalizesAndMergesDuplicateVatTaxLabels(): void
+    {
+        $doc = EnterpriseDocumentBuilder::fromSale('invoice', [
+            'invoice_number'   => 'INV-2026-00014',
+            'transaction_date' => '2026-12-03',
+            'subtotal'         => 685555.00,
+            'total'            => 808954.90,
+            'cart'             => [
+                ['name' => 'Dell laptop', 'quantity' => 1, 'price' => 680000.00, 'total' => 680000.00],
+                ['name' => 'Dell precision', 'quantity' => 1, 'price' => 5555.00, 'total' => 5555.00],
+            ],
+            'taxes' => [
+                'X18% VAT'     => ['tax_group' => 'VAT', 'tax_rate' => 18, 'sale_tax_amount' => 122400.00],
+                'X18% VAT:18%' => ['tax_group' => 'VAT:18%', 'tax_rate' => 18, 'sale_tax_amount' => 999.90],
+            ],
+            'payments' => [],
+        ], ['company' => 'AZA GROUP', 'currency_code' => 'TZS', 'currency_symbol' => 'TZS']);
+
+        $taxRows = array_values(array_filter(
+            $doc['totals'],
+            static fn (array $row): bool => str_contains($row['label'], 'VAT'),
+        ));
+
+        $this->assertCount(1, $taxRows);
+        $this->assertSame('18% VAT', $taxRows[0]['label']);
+        $this->assertStringContainsString('123,399.90', $taxRows[0]['value']);
+        $this->assertSame('18% VAT', $doc['items'][0]['tax']);
+    }
 }

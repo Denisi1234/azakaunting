@@ -97,7 +97,11 @@ class StockTransfer extends Model
     public function approve(int $transferId, int $employeeId): bool
     {
         $this->db->transStart();
-        $transfer = $this->db->query('SELECT * FROM ' . $this->db->prefixTable('stock_transfers') . ' WHERE transfer_id = ? FOR UPDATE', [$transferId])->getRow();
+        $orgId    = \App\Libraries\TenantContext::getOrganizationId();
+        $hasOrg   = $this->db->fieldExists('organization_id', 'stock_transfers');
+        $sql      = 'SELECT * FROM ' . $this->db->prefixTable('stock_transfers') . ' WHERE transfer_id = ?' . ($hasOrg ? ' AND organization_id = ?' : '') . ' FOR UPDATE';
+        $binds    = $hasOrg ? [$transferId, $orgId] : [$transferId];
+        $transfer = $this->db->query($sql, $binds)->getRow();
         if ($transfer === null || $transfer->status !== 'requested' || (int) $transfer->created_by === $employeeId) {
             $this->db->transRollback();
 
@@ -114,7 +118,11 @@ class StockTransfer extends Model
     public function dispatch(int $transferId, int $employeeId): bool
     {
         $this->db->transStart();
-        $transfer = $this->db->query('SELECT * FROM ' . $this->db->prefixTable('stock_transfers') . ' WHERE transfer_id = ? FOR UPDATE', [$transferId])->getRow();
+        $orgId    = \App\Libraries\TenantContext::getOrganizationId();
+        $hasOrg   = $this->db->fieldExists('organization_id', 'stock_transfers');
+        $sql      = 'SELECT * FROM ' . $this->db->prefixTable('stock_transfers') . ' WHERE transfer_id = ?' . ($hasOrg ? ' AND organization_id = ?' : '') . ' FOR UPDATE';
+        $binds    = $hasOrg ? [$transferId, $orgId] : [$transferId];
+        $transfer = $this->db->query($sql, $binds)->getRow();
         if ($transfer === null || $transfer->status !== 'approved') {
             $this->db->transRollback();
 
@@ -156,7 +164,11 @@ class StockTransfer extends Model
     public function receive(int $transferId, int $employeeId, array $receivedQuantities, bool $finalize, ?string $discrepancy): bool
     {
         $this->db->transStart();
-        $transfer = $this->db->query('SELECT * FROM ' . $this->db->prefixTable('stock_transfers') . ' WHERE transfer_id = ? FOR UPDATE', [$transferId])->getRow();
+        $orgId    = \App\Libraries\TenantContext::getOrganizationId();
+        $hasOrg   = $this->db->fieldExists('organization_id', 'stock_transfers');
+        $sql      = 'SELECT * FROM ' . $this->db->prefixTable('stock_transfers') . ' WHERE transfer_id = ?' . ($hasOrg ? ' AND organization_id = ?' : '') . ' FOR UPDATE';
+        $binds    = $hasOrg ? [$transferId, $orgId] : [$transferId];
+        $transfer = $this->db->query($sql, $binds)->getRow();
         if ($transfer === null || ! in_array($transfer->status, ['in_transit', 'partially_received'], true)) {
             $this->db->transRollback();
 
@@ -221,7 +233,11 @@ class StockTransfer extends Model
             return false;
         }
         $this->db->transStart();
-        $transfer = $this->db->query('SELECT * FROM ' . $this->db->prefixTable('stock_transfers') . ' WHERE transfer_id = ? FOR UPDATE', [$transferId])->getRow();
+        $orgId    = \App\Libraries\TenantContext::getOrganizationId();
+        $hasOrg   = $this->db->fieldExists('organization_id', 'stock_transfers');
+        $sql      = 'SELECT * FROM ' . $this->db->prefixTable('stock_transfers') . ' WHERE transfer_id = ?' . ($hasOrg ? ' AND organization_id = ?' : '') . ' FOR UPDATE';
+        $binds    = $hasOrg ? [$transferId, $orgId] : [$transferId];
+        $transfer = $this->db->query($sql, $binds)->getRow();
         if ($transfer === null || ! in_array($transfer->status, ['requested', 'approved'], true)) {
             $this->db->transRollback();
 

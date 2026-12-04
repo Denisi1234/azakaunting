@@ -192,13 +192,13 @@ class Home extends Secure_Controller
 
     private function querySalesCount(BaseConnection $db, string $prefix, ?string $start = null, ?string $end = null): int
     {
-        $orgId = $this->orgId();
-        $sql   = "SELECT COUNT(*) AS cnt FROM {$prefix}sales WHERE sale_status = 0 AND organization_id = {$orgId}";
-        $binds = [];
+        $sql   = "SELECT COUNT(*) AS cnt FROM {$prefix}sales WHERE sale_status = 0 AND organization_id = ?";
+        $binds = [$this->orgId()];
 
         if ($start !== null && $end !== null) {
             $sql .= ' AND sale_time BETWEEN ? AND ?';
-            $binds = [$start, $end];
+            $binds[] = $start;
+            $binds[] = $end;
         }
 
         $row = $db->query($sql, $binds)->getRowArray();

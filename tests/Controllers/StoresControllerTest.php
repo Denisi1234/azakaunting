@@ -51,7 +51,7 @@ class StoresControllerTest extends CIUnitTestCase
         ]);
         $this->orgBId = (int) $db->insertID();
 
-        $maxSort = (int) ($db->table('stock_locations')->selectMax('sort_order')->get()->getRowArray()['sort_order'] ?? 0);
+        $maxSort = max((int) ($db->table('stock_locations')->selectMax('sort_order')->get()->getRowArray()['sort_order'] ?? 0), 10);
         $db->table('stock_locations')->insert([
             'location_name'   => 'Store A Main',
             'deleted'         => 0,

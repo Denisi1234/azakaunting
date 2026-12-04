@@ -18,6 +18,20 @@ function create_pdf(string $html, string $filename = '', string $paper = 'A4', s
     $dompdf->loadHtml(str_replace(['\n', '\r'], '', $html));
     $dompdf->render();
 
+    $canvas = $dompdf->getCanvas();
+    $font   = $dompdf->getFontMetrics()->getFont('Helvetica', 'normal');
+    $size   = 8.5;
+    $label  = 'Page {PAGE_NUM} / {PAGE_COUNT}';
+    $textW  = $dompdf->getFontMetrics()->getTextWidth('Page 99 / 99', $font, $size);
+    $canvas->page_text(
+        max(24.0, $canvas->get_width() - $textW - 24.0),
+        max(16.0, $canvas->get_height() - 30.0),
+        $label,
+        $font,
+        $size,
+        [0.22, 0.25, 0.32],
+    );
+
     if ($filename !== '') {
         $dompdf->stream($filename . '.pdf');
     } else {    // TODO: Not all paths return a value.

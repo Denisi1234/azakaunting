@@ -70,7 +70,7 @@ class EnterpriseDocumentBuilder
             if (is_array($firstTax)) {
                 $rateVal      = (float) ($firstTax['tax_rate'] ?? 0);
                 $groupName    = trim((string) ($firstTax['tax_group'] ?? ($firstTax['name'] ?? 'Tax')));
-                $defaultTaxLb = $rateVal > 0 ? ($rateVal . '% ' . $groupName) : $groupName;
+                $defaultTaxLb = self::normalizeTaxLabel($groupName, $rateVal);
             }
         }
 
@@ -150,15 +150,24 @@ class EnterpriseDocumentBuilder
                 $docTotals[] = ['label' => 'Discount', 'value' => '-' . self::fmtMoney($discountTot), 'is_grand' => false, 'tone' => null];
             }
 
+            $mergedTaxes = [];
+
             foreach ($taxes as $taxKey => $taxEntry) {
                 if (is_array($taxEntry)) {
-                    $taxLabel  = trim(((float) ($taxEntry['tax_rate'] ?? 0) > 0 ? ((float) $taxEntry['tax_rate'] . '% ') : '') . (string) ($taxEntry['tax_group'] ?? ($taxEntry['name'] ?? 'VAT')));
+                    $rateVal   = (float) ($taxEntry['tax_rate'] ?? 0);
+                    $rawGroup  = (string) ($taxEntry['tax_group'] ?? ($taxEntry['name'] ?? 'VAT'));
+                    $taxLabel  = self::normalizeTaxLabel($rawGroup, $rateVal);
                     $taxAmount = (float) ($taxEntry['sale_tax_amount'] ?? $taxEntry['tax_amount'] ?? $taxEntry['amount'] ?? 0);
                 } else {
-                    $taxLabel  = is_string($taxKey) ? $taxKey : 'VAT';
+                    $taxLabel  = self::normalizeTaxLabel(is_string($taxKey) ? $taxKey : 'VAT', 0.0);
                     $taxAmount = (float) $taxEntry;
                 }
-                $docTotals[] = ['label' => $taxLabel !== '' ? $taxLabel : 'VAT', 'value' => self::fmtMoney($taxAmount), 'is_grand' => false, 'tone' => null];
+                $labelKey               = $taxLabel !== '' ? $taxLabel : 'VAT';
+                $mergedTaxes[$labelKey] = ($mergedTaxes[$labelKey] ?? 0.0) + $taxAmount;
+            }
+
+            foreach ($mergedTaxes as $taxLabel => $taxAmount) {
+                $docTotals[] = ['label' => $taxLabel, 'value' => self::fmtMoney($taxAmount), 'is_grand' => false, 'tone' => null];
             }
             $docTotals[] = ['label' => 'Total', 'value' => self::fmtMoney($total), 'is_primary' => true, 'is_grand' => $isQuote, 'tone' => 'primary'];
 
@@ -3594,6 +3603,43 @@ class EnterpriseDocumentBuilder
         }
 
         return number_format($val, $decimals);
+    }
+
+    public static function normalizeTaxLabel(string $rawGroup, float $rate = 0.0): string
+    {
+        $clean = trim($rawGroup);
+        if (preg_match('/^X(\d+(?:\.\d+)?)%\s+(.+)$/', $clean, $m) === 1) {
+            if ($rate <= 0.0) {
+                $rate = (float) $m[1];
+            }
+            $clean = trim($m[2]);
+        }
+
+        if (preg_match('/\s*:\s*(\d+(?:\.\d+)?)%?\s*$/', $clean, $m) === 1) {
+            if ($rate <= 0.0) {
+                $rate = (float) $m[1];
+            }
+            $clean = trim((string) preg_replace('/\s*:\s*\d+(?:\.\d+)?%?\s*$/', '', $clean));
+        }
+
+        if (preg_match('/^(\d+(?:\.\d+)?)%\s+(.+)$/', $clean, $m) === 1) {
+            if ($rate <= 0.0) {
+                $rate = (float) $m[1];
+            }
+            $clean = trim($m[2]);
+        }
+
+        if ($clean === '') {
+            $clean = 'VAT';
+        }
+
+        if ($rate > 0.0) {
+            $rateStr = rtrim(rtrim(number_format($rate, 2, '.', ''), '0'), '.');
+
+            return $rateStr . '% ' . $clean;
+        }
+
+        return $clean;
     }
 
     private static function fmtDate(string $date): string

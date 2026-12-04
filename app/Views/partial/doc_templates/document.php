@@ -41,6 +41,17 @@ if ($logo === '' && ! empty($doc['logo_data_uri'])) {
     $logo = (string) $doc['logo_data_uri'];
 }
 
+if (! empty($settings['company_stamp']) && class_exists(DocumentLogo::class)) {
+    $stampPath       = FCPATH . 'uploads/' . basename((string) $settings['company_stamp']);
+    $companyStampUrl = base_url('uploads/' . rawurlencode(basename((string) $settings['company_stamp'])));
+    if (empty($doc['stamp_url']) || $doc['stamp_url'] === $companyStampUrl || $doc['stamp_url'] === base_url('uploads/' . $settings['company_stamp'])) {
+        $stamp = DocumentLogo::transparentSource($stampPath) ?? $stamp;
+    }
+}
+if ($stamp === '' && ! empty($doc['stamp_data_uri'])) {
+    $stamp = (string) $doc['stamp_data_uri'];
+}
+
 $isPreview  = ! empty($isTemplatePreview);
 $isDelivery = ! empty($doc['qty_columns']) && $doc['qty_columns'] === 'delivery';
 
@@ -99,6 +110,41 @@ $headerStyle = $resolvedHeader && empty($isPdf) ? ' style="background-image:url(
 $footerStyle = $resolvedFooter && empty($isPdf) ? ' style="background-image:url(\'' . esc($resolvedFooter, 'attr') . '\') !important;"' : '';
 $threeColumn = in_array($odooLayout, ['center', 'compact'], true);
 $logoRight   = in_array($odooLayout, ['bubble', 'lines'], true);
+$isJobarn    = $odooLayout === 'jobarn';
+
+$partyLines        = $partyInfo !== '' ? array_values(array_filter(array_map('trim', preg_split('/\r?\n/', $partyInfo) ?: []), static fn (string $line): bool => $line !== '')) : [];
+$partyName         = $partyLines[0] ?? '';
+$partyDetails      = array_slice($partyLines, 1);
+$currencyCode      = strtoupper(trim((string) ($doc['currency_code'] ?? ($settings['currency_code'] ?? ($settings['currency_symbol'] ?? 'TZS')))));
+$paymentTermsValue = trim((string) ($doc['payment_terms'] ?? ''));
+if ($paymentTermsValue === '' && ! empty($doc['bank_details'])) {
+    if (preg_match('/Payment\s+Terms\s*:\s*([^\r\n]+)/i', (string) $doc['bank_details'], $termMatch) === 1) {
+        $paymentTermsValue = trim($termMatch[1]);
+    }
+}
+$billToLabel = strtoupper($partyLabel) === 'CUSTOMER' ? 'Bill To:' : (ucwords(strtolower($partyLabel)) . ':');
+
+$jobarnMetaRows = [];
+if ($currencyCode !== '' && ! $isDelivery) {
+    $jobarnMetaRows[] = ['label' => 'Currency', 'value' => $currencyCode];
+}
+
+foreach (array_slice($metaRows, 0, 5) as $meta) {
+    $jobarnMetaRows[] = ['label' => (string) $meta['label'], 'value' => (string) $meta['value']];
+}
+if ($paymentTermsValue !== '' && ! $isDelivery) {
+    $hasTermsRow = false;
+
+    foreach ($jobarnMetaRows as $row) {
+        if (strcasecmp($row['label'], 'Payment Terms') === 0) {
+            $hasTermsRow = true;
+            break;
+        }
+    }
+    if (! $hasTermsRow) {
+        $jobarnMetaRows[] = ['label' => 'Payment Terms', 'value' => $paymentTermsValue];
+    }
+}
 ?>
 <article
     <?= ! empty($doc['html_id']) ? 'id="' . esc($doc['html_id'], 'attr') . '" ' : '' ?>
@@ -115,7 +161,51 @@ $logoRight   = in_array($odooLayout, ['bubble', 'lines'], true);
             <img class="report-pdf-header-art" src="<?= esc($resolvedHeader, 'attr') ?>" alt="">
         <?php endif; ?>
 
-        <?php if ($threeColumn): ?>
+        <?php if ($isJobarn): ?>
+            <table class="report-identification report-jobarn-header">
+                <tr>
+                    <td style="width:68%; text-align:left; vertical-align:top; padding-right:16px;">
+                        <table style="border-collapse:collapse;">
+                            <tr>
+                                <?php if ($logo !== ''): ?>
+                                    <td style="width:1%; white-space:nowrap; padding-right:14px; vertical-align:top;">
+                                        <div class="report-logo">
+                                            <img src="<?= esc($logo, 'attr') ?>" alt="<?= esc($companyName, 'attr') ?>">
+                                        </div>
+                                    </td>
+                                <?php endif; ?>
+                                <td style="vertical-align:top;">
+                                    <div class="report-jobarn-company-name"><?= esc($companyName) ?></div>
+                                    <div class="report-jobarn-company-meta">
+                                        <?php if ($companyAddress !== ''): ?>
+                                            <?= nl2br(esc($companyAddress)) ?><br>
+                                        <?php endif; ?>
+                                        <?php if ($companyPhone !== '' && stripos($companyAddress, $companyPhone) === false): ?>
+                                            Phone : <?= esc($companyPhone) ?><br>
+                                        <?php endif; ?>
+                                        <?php if ($companyEmail !== '' && stripos($companyAddress, $companyEmail) === false): ?>
+                                            <?= esc($companyEmail) ?><br>
+                                        <?php endif; ?>
+                                        <?php if ($companyWebsite !== '' && stripos($companyAddress, $companyWebsite) === false): ?>
+                                            <?= esc($companyWebsite) ?><br>
+                                        <?php endif; ?>
+                                        <?php if ($tinDisplay !== '' && stripos($companyAddress, $tin) === false): ?>
+                                            <?= esc($tinDisplay) ?>
+                                        <?php endif; ?>
+                                    </div>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                    <td style="width:32%; text-align:left; vertical-align:top; padding-left:10px;">
+                        <div class="report-jobarn-doc-title"><?= esc($doc['title'] ?? 'Document') ?></div>
+                        <?php if (! empty($doc['number'])): ?>
+                            <div class="report-jobarn-ref">Ref No.: <?= esc($doc['number']) ?></div>
+                        <?php endif; ?>
+                    </td>
+                </tr>
+            </table>
+        <?php elseif ($threeColumn): ?>
             <table class="report-identification">
                 <tr>
                     <td style="width:36%; text-align:left;">
@@ -135,9 +225,16 @@ $logoRight   = in_array($odooLayout, ['bubble', 'lines'], true);
                         <?php endif; ?>
                     </td>
                     <td style="width:36%; text-align:right;">
-                        <?php if ($partyInfo !== ''): ?>
+                        <?php if ($odooLayout === 'compact' && $partyInfo !== ''): ?>
                             <div class="report-address-label"><?= esc($partyLabel) ?></div>
-                            <div><?= nl2br(esc($partyInfo)) ?></div>
+                            <?php if ($partyName !== ''): ?>
+                                <div class="report-mid-party-strong"><?= esc($partyName) ?></div>
+                            <?php endif; ?>
+                            <?php if ($partyDetails !== []): ?>
+                                <div class="report-mid-party-sub"><?= nl2br(esc(implode("\n", $partyDetails))) ?></div>
+                            <?php endif; ?>
+                        <?php else: ?>
+                            &nbsp;
                         <?php endif; ?>
                     </td>
                 </tr>
@@ -183,7 +280,7 @@ $logoRight   = in_array($odooLayout, ['bubble', 'lines'], true);
                         <table style="border-collapse:collapse;">
                             <tr>
                                 <?php if ($logo !== ''): ?>
-                                    <td style="padding-right:14px; vertical-align:middle;">
+                                    <td style="width:1%; white-space:nowrap; padding-right:12px; vertical-align:top;">
                                         <div class="report-logo"><img src="<?= esc($logo, 'attr') ?>" alt="<?= esc($companyName, 'attr') ?>"></div>
                                     </td>
                                 <?php endif; ?>
@@ -203,40 +300,288 @@ $logoRight   = in_array($odooLayout, ['bubble', 'lines'], true);
             </table>
         <?php endif; ?>
 
-        <?php if ($odooLayout === 'light'): ?>
+        <?php if (in_array($odooLayout, ['light', 'jobarn'], true)): ?>
             <div class="report-header-divider"></div>
         <?php endif; ?>
     </header>
 
     <div class="report-content">
-        <?php if (! $threeColumn && $partyInfo !== ''): ?>
-            <table class="report-address-row">
+        <?php if ($isJobarn): ?>
+            <table class="report-mid-jobarn">
                 <tr>
-                    <td style="width:50%;">&nbsp;</td>
-                    <td style="width:50%; text-align:right;">
-                        <div class="report-address-label"><?= esc($partyLabel) ?></div>
-                        <div><?= nl2br(esc($partyInfo)) ?></div>
+                    <td class="report-mid-jobarn-left">
+                        <?php if ($partyInfo !== ''): ?>
+                            <div class="report-jobarn-billto-label"><?= esc($billToLabel) ?></div>
+                            <?php if ($partyName !== ''): ?>
+                                <div class="report-jobarn-party-name"><?= esc($partyName) ?></div>
+                            <?php endif; ?>
+                            <?php if ($partyDetails !== []): ?>
+                                <div class="report-jobarn-party-details"><?= nl2br(esc(implode("\n", $partyDetails))) ?></div>
+                            <?php endif; ?>
+                        <?php endif; ?>
+                    </td>
+                    <td class="report-mid-jobarn-right">
+                        <?php foreach ($jobarnMetaRows as $meta): ?>
+                            <div class="report-jobarn-meta-line">
+                                <?= esc($meta['label']) ?>: <?= esc($meta['value']) ?>
+                            </div>
+                        <?php endforeach; ?>
                     </td>
                 </tr>
             </table>
-        <?php endif; ?>
-
-        <h1 class="aza-doc-heading"><?= esc($docHeading) ?></h1>
-
-        <?php if (! empty($metaRows)): ?>
-            <table class="report-meta">
-                <tr>
-                    <?php foreach (array_slice($metaRows, 0, 5) as $meta): ?>
-                        <td>
-                            <span class="report-meta-label"><?= esc((string) $meta['label']) ?></span>
-                            <span><?= esc((string) $meta['value']) ?></span>
+        <?php elseif ($odooLayout === 'bubble'): ?>
+            <div class="report-mid-bubble-card">
+                <table class="report-mid-split">
+                    <tr>
+                        <td class="report-mid-col-left">
+                            <?php if ($partyInfo !== ''): ?>
+                                <div class="report-mid-pill-tag"><?= esc($partyLabel) ?></div>
+                                <?php if ($partyName !== ''): ?>
+                                    <div class="report-mid-party-strong"><?= esc($partyName) ?></div>
+                                <?php endif; ?>
+                                <?php if ($partyDetails !== []): ?>
+                                    <div class="report-mid-party-sub"><?= nl2br(esc(implode("\n", $partyDetails))) ?></div>
+                                <?php endif; ?>
+                            <?php endif; ?>
                         </td>
-                    <?php endforeach; ?>
+                        <td class="report-mid-col-right" style="text-align:right;">
+                            <h1 class="aza-doc-heading"><?= esc($docHeading) ?></h1>
+                            <?php if (! empty($metaRows)): ?>
+                                <div class="report-mid-bubble-pills">
+                                    <?php foreach (array_slice($metaRows, 0, 5) as $meta): ?>
+                                        <span class="report-mid-meta-chip">
+                                            <strong><?= esc((string) $meta['label']) ?>:</strong> <?= esc((string) $meta['value']) ?>
+                                        </span>
+                                    <?php endforeach; ?>
+                                </div>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        <?php elseif ($odooLayout === 'wave'): ?>
+            <table class="report-mid-split report-mid-wave-top">
+                <tr>
+                    <td class="report-mid-col-left">
+                        <div class="report-mid-wave-title-wrap">
+                            <h1 class="aza-doc-heading"><?= esc($docHeading) ?></h1>
+                            <?php if ($statusRaw !== ''): ?>
+                                <div class="report-mid-wave-sub"><?= esc(ucwords(strtolower($statusRaw))) ?></div>
+                            <?php endif; ?>
+                        </div>
+                    </td>
+                    <td class="report-mid-col-right" style="text-align:right;">
+                        <?php if ($partyInfo !== ''): ?>
+                            <div class="report-address-label"><?= esc($partyLabel) ?></div>
+                            <?php if ($partyName !== ''): ?>
+                                <div class="report-mid-party-strong"><?= esc($partyName) ?></div>
+                            <?php endif; ?>
+                            <?php if ($partyDetails !== []): ?>
+                                <div class="report-mid-party-sub"><?= nl2br(esc(implode("\n", $partyDetails))) ?></div>
+                            <?php endif; ?>
+                        <?php endif; ?>
+                    </td>
                 </tr>
             </table>
+            <?php if (! empty($metaRows)): ?>
+                <table class="report-meta report-mid-wave-band">
+                    <tr>
+                        <?php foreach (array_slice($metaRows, 0, 5) as $meta): ?>
+                            <td>
+                                <span class="report-meta-label"><?= esc((string) $meta['label']) ?></span>
+                                <span class="report-meta-val"><?= esc((string) $meta['value']) ?></span>
+                            </td>
+                        <?php endforeach; ?>
+                    </tr>
+                </table>
+            <?php endif; ?>
+        <?php elseif ($odooLayout === 'folder'): ?>
+            <table class="report-mid-split report-mid-folder">
+                <tr>
+                    <td class="report-mid-col-left" style="width:52%; padding-right:16px;">
+                        <?php if ($partyInfo !== ''): ?>
+                            <div class="report-mid-folder-box">
+                                <div class="report-address-label"><?= esc($partyLabel) ?></div>
+                                <?php if ($partyName !== ''): ?>
+                                    <div class="report-mid-party-strong"><?= esc($partyName) ?></div>
+                                <?php endif; ?>
+                                <?php if ($partyDetails !== []): ?>
+                                    <div class="report-mid-party-sub"><?= nl2br(esc(implode("\n", $partyDetails))) ?></div>
+                                <?php endif; ?>
+                            </div>
+                        <?php endif; ?>
+                    </td>
+                    <td class="report-mid-col-right" style="width:48%; text-align:right;">
+                        <h1 class="aza-doc-heading report-mid-folder-heading"><?= esc($docHeading) ?></h1>
+                        <?php if (! empty($metaRows)): ?>
+                            <table class="report-mid-kv-table">
+                                <?php foreach (array_slice($metaRows, 0, 5) as $meta): ?>
+                                    <tr>
+                                        <th><?= esc((string) $meta['label']) ?></th>
+                                        <td><?= esc((string) $meta['value']) ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </table>
+                        <?php endif; ?>
+                    </td>
+                </tr>
+            </table>
+        <?php elseif ($odooLayout === 'center'): ?>
+            <?php if ($partyInfo !== ''): ?>
+                <div class="report-party-clean" style="margin:6px 0 12px;">
+                    <div class="report-address-label"><?= esc($partyLabel) ?></div>
+                    <?php if ($partyName !== ''): ?>
+                        <div class="report-mid-party-strong"><?= esc($partyName) ?></div>
+                    <?php endif; ?>
+                    <?php if ($partyDetails !== []): ?>
+                        <div class="report-mid-party-sub"><?= nl2br(esc(implode("\n", $partyDetails))) ?></div>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
+            <div class="report-mid-center-banner">
+                <h1 class="aza-doc-heading"><?= esc($docHeading) ?></h1>
+                <div class="report-mid-center-rule"></div>
+            </div>
+            <?php if (! empty($metaRows)): ?>
+                <table class="report-meta report-mid-center-meta">
+                    <tr>
+                        <?php foreach (array_slice($metaRows, 0, 5) as $meta): ?>
+                            <td>
+                                <span class="report-meta-label"><?= esc((string) $meta['label']) ?></span>
+                                <span class="report-meta-val"><?= esc((string) $meta['value']) ?></span>
+                            </td>
+                        <?php endforeach; ?>
+                    </tr>
+                </table>
+            <?php endif; ?>
+        <?php elseif ($odooLayout === 'dual'): ?>
+            <table class="report-mid-split report-mid-dual">
+                <tr>
+                    <td class="report-mid-col-left" style="width:55%; padding-right:18px;">
+                        <h1 class="aza-doc-heading report-mid-dual-heading"><?= esc($docHeading) ?></h1>
+                        <div class="report-mid-dual-accent"></div>
+                        <?php if ($partyInfo !== ''): ?>
+                            <div class="report-mid-dual-party">
+                                <div class="report-address-label"><?= esc($partyLabel) ?></div>
+                                <?php if ($partyName !== ''): ?>
+                                    <div class="report-mid-party-strong"><?= esc($partyName) ?></div>
+                                <?php endif; ?>
+                                <?php if ($partyDetails !== []): ?>
+                                    <div class="report-mid-party-sub"><?= nl2br(esc(implode("\n", $partyDetails))) ?></div>
+                                <?php endif; ?>
+                            </div>
+                        <?php endif; ?>
+                    </td>
+                    <td class="report-mid-col-right" style="width:45%;">
+                        <div class="report-mid-dual-panel">
+                            <div class="report-address-label">Document Details</div>
+                            <table class="report-mid-kv-table report-mid-kv-table--left">
+                                <?php foreach (array_slice($metaRows, 0, 5) as $meta): ?>
+                                    <tr>
+                                        <th><?= esc((string) $meta['label']) ?></th>
+                                        <td><?= esc((string) $meta['value']) ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                                <?php if ($currencyCode !== '' && ! $isDelivery): ?>
+                                    <tr>
+                                        <th>Currency</th>
+                                        <td><?= esc($currencyCode) ?></td>
+                                    </tr>
+                                <?php endif; ?>
+                            </table>
+                        </div>
+                    </td>
+                </tr>
+            </table>
+        <?php elseif ($odooLayout === 'lines'): ?>
+            <div class="report-mid-lines-title">
+                <h1 class="aza-doc-heading"><?= esc($docHeading) ?></h1>
+            </div>
+            <table class="report-mid-lines-grid">
+                <tr>
+                    <td class="report-mid-lines-cell" style="width:54%;">
+                        <?php if ($partyInfo !== ''): ?>
+                            <div class="report-address-label"><?= esc($partyLabel) ?></div>
+                            <?php if ($partyName !== ''): ?>
+                                <div class="report-mid-party-strong"><?= esc($partyName) ?></div>
+                            <?php endif; ?>
+                            <?php if ($partyDetails !== []): ?>
+                                <div class="report-mid-party-sub"><?= nl2br(esc(implode("\n", $partyDetails))) ?></div>
+                            <?php endif; ?>
+                        <?php endif; ?>
+                    </td>
+                    <td class="report-mid-lines-cell report-mid-lines-cell--meta" style="width:46%;">
+                        <div class="report-address-label">Reference &amp; Schedule</div>
+                        <table class="report-mid-kv-table report-mid-kv-table--left">
+                            <?php foreach (array_slice($metaRows, 0, 5) as $meta): ?>
+                                <tr>
+                                    <th><?= esc((string) $meta['label']) ?></th>
+                                    <td><?= esc((string) $meta['value']) ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                            <?php if ($currencyCode !== '' && ! $isDelivery): ?>
+                                <tr>
+                                    <th>Currency</th>
+                                    <td><?= esc($currencyCode) ?></td>
+                                </tr>
+                            <?php endif; ?>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+        <?php elseif ($odooLayout === 'compact'): ?>
+            <table class="report-mid-compact-bar">
+                <tr>
+                    <td class="report-mid-compact-title">
+                        <h1 class="aza-doc-heading"><?= esc($docHeading) ?></h1>
+                    </td>
+                    <td class="report-mid-compact-meta">
+                        <?php foreach (array_slice($metaRows, 0, 5) as $meta): ?>
+                            <span class="report-mid-compact-item">
+                                <strong><?= esc((string) $meta['label']) ?>:</strong> <?= esc((string) $meta['value']) ?>
+                            </span>
+                        <?php endforeach; ?>
+                    </td>
+                </tr>
+            </table>
+        <?php else: ?>
+            <?php if (! $threeColumn && $partyInfo !== ''): ?>
+                <table class="report-address-row">
+                    <tr>
+                        <td style="width:50%;">&nbsp;</td>
+                        <td style="width:50%; text-align:right;">
+                            <div class="report-address-label"><?= esc($partyLabel) ?></div>
+                            <?php if ($partyName !== ''): ?>
+                                <div class="report-mid-party-strong"><?= esc($partyName) ?></div>
+                            <?php endif; ?>
+                            <?php if ($partyDetails !== []): ?>
+                                <div class="report-mid-party-sub"><?= nl2br(esc(implode("\n", $partyDetails))) ?></div>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                </table>
+            <?php endif; ?>
+
+            <h1 class="aza-doc-heading"><?= esc($docHeading) ?></h1>
+
+            <?php if (! empty($metaRows)): ?>
+                <table class="report-meta">
+                    <tr>
+                        <?php foreach (array_slice($metaRows, 0, 5) as $meta): ?>
+                            <td>
+                                <span class="report-meta-label"><?= esc((string) $meta['label']) ?></span>
+                                <span><?= esc((string) $meta['value']) ?></span>
+                            </td>
+                        <?php endforeach; ?>
+                    </tr>
+                </table>
+            <?php endif; ?>
         <?php endif; ?>
 
-        <div class="aza-doc-table-scroll">
+        <div class="aza-doc-table-scroll<?= $isJobarn ? ' report-jobarn-table-wrap' : '' ?>">
+            <?php if ($isJobarn && $logo !== ''): ?>
+                <img class="report-jobarn-watermark" src="<?= esc($logo, 'attr') ?>" alt="" aria-hidden="true">
+            <?php endif; ?>
             <?php require __DIR__ . '/document_lines.php'; ?>
         </div>
 
@@ -336,36 +681,34 @@ $logoRight   = in_array($odooLayout, ['bubble', 'lines'], true);
             <?php endif; ?>
         <?php endforeach; ?>
 
-        <?php if (! empty($doc['signatures']) && is_array($doc['signatures']) && count($doc['signatures']) > 0 && empty($isPreview)): ?>
-            <table class="report-signatures">
+        <?php if (empty($isPreview) || $stamp !== ''): ?>
+            <table class="report-auth-stamp">
                 <tr>
-                    <?php foreach (array_slice($doc['signatures'], 0, 3) as $sig): ?>
-                        <td style="width:<?= floor(100 / min(3, count($doc['signatures']))) ?>%;">
-                            <div class="report-sig-line"><?= esc((string) ($sig['role'] ?? 'Signature')) ?></div>
-                            <?php if (! empty($sig['name'])): ?>
-                                <div><?= esc((string) $sig['name']) ?></div>
-                            <?php endif; ?>
-                            <?php if (! empty($sig['caption'])): ?>
-                                <div style="font-size:10px;"><?= esc((string) $sig['caption']) ?></div>
-                            <?php endif; ?>
-                        </td>
-                    <?php endforeach; ?>
+                    <td class="report-auth-sig-col">
+                        <div class="report-auth-sig">
+                            <span>Signature</span><span class="report-auth-sig-dots"></span>
+                        </div>
+                        <?php if ($paymentComm !== '' && ! $isDelivery): ?>
+                            <div class="report-auth-note">Please quote above document number on all documents.</div>
+                        <?php endif; ?>
+                    </td>
+                    <td class="report-auth-stamp-col">
+                        <div class="report-auth-stamp-label">Stamp</div>
+                        <?php if ($stamp !== '' && empty($doc['amount_only'])): ?>
+                            <img class="report-stamp" src="<?= esc($stamp, 'attr') ?>" alt="Official stamp">
+                        <?php endif; ?>
+                    </td>
                 </tr>
             </table>
         <?php endif; ?>
-
-        <?php if ($stamp !== '' && empty($doc['amount_only'])): ?>
-            <img class="report-stamp" src="<?= esc($stamp, 'attr') ?>" alt="Official stamp">
-        <?php endif; ?>
     </div>
 
-    <footer class="report-footer"<?= $footerStyle ?>>
-        <?php if (! empty($resolvedFooter) && ! empty($isPdf)): ?>
-            <img class="report-pdf-footer-art" src="<?= esc($resolvedFooter, 'attr') ?>" alt="">
-        <?php endif; ?>
-        <span class="report-footer-text"><?= esc($footerText) ?></span>
-        <?php if (in_array($odooLayout, ['folder', 'dual', 'lines', 'compact'], true)): ?>
-            <span class="report-footer-page">Page 1 / 1</span>
-        <?php endif; ?>
-    </footer>
+    <?php if (empty($isPdf)): ?>
+        <footer class="report-footer"<?= $footerStyle ?>>
+            <span class="report-footer-text"><?= esc($footerText) ?></span>
+            <?php if (in_array($odooLayout, ['folder', 'dual', 'lines', 'compact'], true)): ?>
+                <span class="report-footer-page">Page 1 / 1</span>
+            <?php endif; ?>
+        </footer>
+    <?php endif; ?>
 </article>

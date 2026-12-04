@@ -112,7 +112,7 @@ class Filters extends BaseFilters
      * @var array<string, array<string, list<string>>>
      */
     public array $filters = [
-        'throttle' => ['before' => ['login', 'login/mfa', 'migrate', 'register', 'app/login', 'app/register']],
+        'throttle' => ['before' => ['login', 'login/mfa', 'forgot_password', 'reset_password', 'migrate', 'register', 'app/login', 'app/register']],
     ];
 
     /**

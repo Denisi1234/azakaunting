@@ -95,7 +95,7 @@ final class SalesTerminalControllerTest extends CIUnitTestCase
         ]]);
 
         $this->assertSame([[
-            'name'             => 'VAT:18%',
+            'name'             => 'VAT',
             'percent'          => 18.0,
             'tax_type'         => Tax_lib::TAX_TYPE_EXCLUDED,
             'cascade_sequence' => 0,
@@ -113,7 +113,7 @@ final class SalesTerminalControllerTest extends CIUnitTestCase
         ]]);
 
         $this->assertSame([[
-            'name'             => 'VAT:18%',
+            'name'             => 'VAT',
             'percent'          => 18.0,
             'tax_type'         => Tax_lib::TAX_TYPE_INCLUDED,
             'cascade_sequence' => 0,
@@ -254,7 +254,7 @@ final class SalesTerminalControllerTest extends CIUnitTestCase
         $this->assertSame(-200.0, $cart[1]['discounted_total']);
     }
 
-    public function testCalculateCartTotals_UsesConfiguredCurrencyPrecision(): void
+    public function testCalculateCartTotalsUsesConfiguredCurrencyPrecision(): void
     {
         $taxLib = $this->createMock(Tax_lib::class);
         $taxLib->method('get_taxes')->willReturn([[], [], []]);
@@ -271,14 +271,14 @@ final class SalesTerminalControllerTest extends CIUnitTestCase
         }
     }
 
-    public function testFindCheckoutReplay_ReturnsOriginalSaleForEmployee(): void
+    public function testFindCheckoutReplayReturnsOriginalSaleForEmployee(): void
     {
         $sale = $this->createMock(Sale::class);
         $sale->expects($this->once())->method('get_by_client_uuid')->with('retry-reference', 7)->willReturn(42);
         $controller = $this->makeController(['sale' => $sale, 'response' => service('response')]);
 
         $response = $this->invokePrivate($controller, 'findCheckoutReplay', ['retry-reference', 7]);
-        $payload = json_decode($response->getBody(), true);
+        $payload  = json_decode($response->getBody(), true);
 
         $this->assertSame(42, $payload['sale_id']);
         $this->assertTrue($payload['duplicate']);

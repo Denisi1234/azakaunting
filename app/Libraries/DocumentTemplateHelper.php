@@ -140,6 +140,16 @@ class DocumentTemplateHelper
                 'sample_title'  => 'Quotation',
                 'sample_number' => 'QTN/2026/00022',
             ],
+            'jobarn' => [
+                'id'            => 'jobarn',
+                'odoo_key'      => 'jobarn',
+                'name'          => 'Jobarn Style',
+                'subtitle'      => 'Clean corporate header with logo, company details, and right-aligned document title.',
+                'description'   => 'Structured business form with Bill To block, right-aligned dates, and bordered line-item table.',
+                'default_table' => 'boxed',
+                'sample_title'  => 'Quotation',
+                'sample_number' => 'PROF-0374',
+            ],
         ];
     }
 
@@ -347,7 +357,8 @@ class DocumentTemplateHelper
     public static function renderStyleTag(bool $printOnly = false): string
     {
         $mediaAttr = $printOnly ? ' media="print"' : '';
-        $css       = view('partial/doc_templates/layout_styles');
+        $css       = view('partial/doc_templates/layout_styles', [], ['debug' => false, 'saveData' => false]);
+        $css       = trim((string) preg_replace('/<!--.*?-->/s', '', $css));
 
         return "<style{$mediaAttr}>\n{$css}\n</style>";
     }

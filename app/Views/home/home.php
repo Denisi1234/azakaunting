@@ -9,6 +9,7 @@ use App\Libraries\AzaIcons;
 use App\Libraries\NavigationRegistry;
 use Config\Services;
 
+$loginSuccess  = session()->getFlashdata('login_success');
 $nav           = NavigationRegistry::fromContext($user_info, $allowed_modules, Services::request());
 $apps          = $nav['apps'] ?? [];
 $searchEntries = $nav['searchEntries'] ?? [];
@@ -23,6 +24,10 @@ $searchEntries = $nav['searchEntries'] ?? [];
     data-base-url="<?= esc(site_url(), 'attr') ?>"
     data-search-entries="<?= esc(json_encode($searchEntries, JSON_UNESCAPED_SLASHES), 'attr') ?>"
 >
+    <?php if ($loginSuccess): ?>
+        <div class="alert alert-success" role="status"><?= esc($loginSuccess) ?></div>
+    <?php endif; ?>
+
     <div class="aza-launcher-search-wrap">
         <div class="aza-launcher-search-box">
             <span class="aza-launcher-search-icon"><?= AzaIcons::ui('search', 16) ?></span>

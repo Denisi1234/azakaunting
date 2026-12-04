@@ -155,8 +155,8 @@ class Secure_Controller extends BaseController
      */
     public function getConfig($key)
     {
-        if (isset($config[$key])) {
-            return $config[$key];
+        if (isset($this->global_view_data['config'][$key])) {
+            return $this->global_view_data['config'][$key];
         }
     }
 

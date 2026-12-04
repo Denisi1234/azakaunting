@@ -825,7 +825,7 @@ foreach ($categories as $idx => $catName) {
 
     function getDefaultTaxes() {
         return defaultTaxRate > 0
-            ? [{ name: 'VAT:' + defaultTaxRate + '%', percent: defaultTaxRate, tax_type: taxIncluded ? '0' : '1', cascade_sequence: 0 }]
+            ? [{ name: 'VAT', percent: defaultTaxRate, tax_type: taxIncluded ? '0' : '1', cascade_sequence: 0 }]
             : [];
     }
 
