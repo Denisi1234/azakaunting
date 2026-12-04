@@ -16,6 +16,7 @@ use App\Models\Supplier;
 use App\Models\Tax_category;
 use App\Services\AuditLogger;
 use CodeIgniter\Database\BaseConnection;
+use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\DownloadResponse;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -377,11 +378,12 @@ class Items extends Secure_Controller
 
     public function getView(int $item_id = NEW_ENTRY): string    // TODO: Long function. Perhaps we need to refactor out some methods.
     {
-        $item_id ??= NEW_ENTRY;
-
-        if ($item_id === NEW_ENTRY) {
-            $data = [];
+        $item_info = $this->item->get_info($item_id);
+        if ($item_id !== NEW_ENTRY && empty($item_info->item_id)) {
+            throw PageNotFoundException::forPageNotFound();
         }
+
+        $data = [];
 
         $data['allow_temp_item']    = $this->session->get('allow_temp_items'); // allow_temp_items is set in the index function of items.php or sales.php
         $data['item_tax_info']      = $this->item_taxes->get_info($item_id);
@@ -394,8 +396,6 @@ class Items extends Secure_Controller
         foreach ($data['definition_values'] as $definition_id => $definition) {
             unset($data['definition_names'][$definition_id]);
         }
-
-        $item_info = $this->item->get_info($item_id);
 
         $data['allow_temp_item'] = ($data['allow_temp_item'] === 1 && $item_id !== NEW_ENTRY && $item_info->item_type !== ITEM_TEMP) ? 0 : 1;
 
@@ -521,6 +521,10 @@ class Items extends Secure_Controller
      */
     public function getInventory(int $item_id = NEW_ENTRY): string
     {
+        if ($item_id !== NEW_ENTRY && ! $this->item->hasCatalogItem((int) $item_id)) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
         $item_info = $this->item->get_info($item_id);    // TODO: Duplicate code
 
         foreach (get_object_vars($item_info) as $property => $value) {
@@ -548,6 +552,10 @@ class Items extends Secure_Controller
      */
     public function getCountDetails(int $item_id = NEW_ENTRY): string
     {
+        if ($item_id !== NEW_ENTRY && ! $this->item->hasCatalogItem((int) $item_id)) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
         $item_info = $this->item->get_info($item_id);    // TODO: Duplicate code
 
         foreach (get_object_vars($item_info) as $property => $value) {
@@ -636,6 +644,10 @@ class Items extends Secure_Controller
      */
     public function postAttributes(int $item_id = NEW_ENTRY): string
     {
+        if ($item_id !== NEW_ENTRY && ! $this->item->hasCatalogItem((int) $item_id)) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
         $data['item_id']           = $item_id;
         $definition_ids            = json_decode($this->request->getPost('definition_ids'), true);
         $data['definition_values'] = $this->attribute->get_attributes_by_item($item_id) + $this->attribute->get_values_by_definitions($definition_ids);
@@ -775,6 +787,10 @@ class Items extends Secure_Controller
      */
     public function postSave(int $itemId = NEW_ENTRY): ResponseInterface
     {
+        if ($itemId !== NEW_ENTRY && ! $this->item->hasCatalogItem($itemId)) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
         $validationError = $this->validateItemFields($itemId);
 
         if ($validationError !== null) {
@@ -1022,6 +1038,10 @@ class Items extends Secure_Controller
      */
     public function postSaveInventory($item_id = NEW_ENTRY): ResponseInterface
     {
+        if ($item_id !== NEW_ENTRY && ! $this->item->hasCatalogItem((int) $item_id)) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
         $employee_id   = $this->employee->get_logged_in_employee_info()->person_id;
         $cur_item_info = $this->item->get_info($item_id);
         $location_id   = $this->request->getPost('stock_location');
@@ -1076,7 +1096,12 @@ class Items extends Secure_Controller
             return $validationError;
         }
 
-        $itemsToUpdate = $this->request->getPost('item_ids');
+        $itemsToUpdate = (string) $this->request->getPost('item_ids');
+        $itemIds = array_unique(explode(':', $itemsToUpdate));
+        if ($this->item->catalogQuery()->whereIn('item_id', $itemIds)->countAllResults() !== count($itemIds)) {
+            return $this->response->setJSON(['success' => false, 'message' => lang('Items.error_updating_multiple')]);
+        }
+
         $itemData      = Item::filterBulkEditFields($this->request->getPost() ?? []);
 
         // Item data could be empty if tax information is being updated
@@ -1105,24 +1130,43 @@ class Items extends Secure_Controller
 
     public function postDelete(): ResponseInterface
     {
-        $items_to_delete = $this->request->getPost('ids');
+        $requestedIds = $this->request->getPost('ids');
+        $itemIds = [];
+        foreach (is_array($requestedIds) ? $requestedIds : [] as $requestedId) {
+            $itemId = is_scalar($requestedId)
+                ? filter_var($requestedId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
+                : false;
+            if ($itemId === false) {
+                $itemIds = [];
+                break;
+            }
+            $itemIds[$itemId] = $itemId;
+        }
+        $itemIds = array_values($itemIds);
 
-        if ($this->item->delete_list($items_to_delete)) {
-            $message = lang('Items.successful_deleted') . ' ' . count($items_to_delete) . ' ' . lang('Items.one_or_multiple');
+        $success = $itemIds !== [] && $this->item->delete_list($itemIds);
+        if ($success) {
+            $message = lang('Items.successful_deleted') . ' ' . count($itemIds) . ' ' . lang('Items.one_or_multiple');
 
             (new AuditLogger())->log(
                 'item.delete',
                 'item',
-                implode(',', (array) $items_to_delete),
-                $items_to_delete,
+                implode(',', $itemIds),
+                $itemIds,
                 null,
                 session('person_id') ? (int) session('person_id') : null,
             );
-
-            return $this->response->setJSON(['success' => true, 'message' => $message]);
+        } else {
+            $message = lang('Items.cannot_be_deleted');
         }
 
-        return $this->response->setJSON(['success' => false, 'message' => lang('Items.cannot_be_deleted')]);
+        if ($this->request->getPost('return_to_products') === '1') {
+            $this->session->setFlashdata($success ? 'success' : 'error', $message);
+
+            return redirect()->to('inventory/products');
+        }
+
+        return $this->response->setJSON(['success' => $success, 'message' => $message]);
     }
 
     /**

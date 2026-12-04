@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Traits\TenantScopedTrait;
+use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Database\RawSql;
 use CodeIgniter\Database\ResultInterface;
 use CodeIgniter\Model;
@@ -69,12 +70,26 @@ class Item extends Model
         'hsn_code',
     ];
 
+    public function catalogQuery(?string $alias = null): BaseBuilder
+    {
+        // Schema inspection resets the connection's tracked table aliases.
+        $this->hasTenantColumn();
+        $builder = $this->db->table($alias === null ? 'items' : "items AS {$alias}");
+
+        return $this->applyTenantScope($builder, $alias);
+    }
+
+    public function hasCatalogItem(int $itemId): bool
+    {
+        return $this->catalogQuery()->where('item_id', $itemId)->countAllResults() === 1;
+    }
+
     /**
      * Determines if a given item_id is an item
      */
     public function exists(string $item_id, bool $ignore_deleted = false, bool $deleted = false): bool
     {
-        $builder = $this->db->table('items');
+        $builder = $this->catalogQuery();
         $builder->groupStart();
         $builder->where('item_id', $item_id);
         $builder->orWhere('item_number', $item_id);
@@ -98,7 +113,7 @@ class Item extends Model
             return false;
         }
 
-        $builder = $this->db->table('items');
+        $builder = $this->catalogQuery();
         $builder->where('item_number', $item_number);
         $builder->where('deleted !=', 1);
         $builder->where('item_id !=', (int) $item_id);
@@ -582,7 +597,7 @@ class Item extends Model
      */
     public function get_all(int $stock_location_id = NEW_ENTRY, int $rows = 0, int $limit_from = 0, ?int $itemId = null): ResultInterface
     {
-        $builder = $this->db->table('items');
+        $builder = $this->catalogQuery();
 
         if ($stock_location_id > -1) {
             $builder->join('item_quantities', 'item_quantities.item_id = items.item_id');
@@ -590,7 +605,6 @@ class Item extends Model
         }
 
         $builder->where('items.deleted', 0);
-        $this->applyTenantScope($builder, 'items');
         if ($itemId !== null) {
             $builder->where('items.item_id', $itemId);
         }
@@ -610,7 +624,7 @@ class Item extends Model
      */
     public function get_info(int $item_id): object
     {
-        $builder = $this->db->table('items');
+        $builder = $this->catalogQuery();
         $builder->select('items.*');
         $builder->select('GROUP_CONCAT(attribute_value SEPARATOR \'|\') AS attribute_values');
         $builder->select('GROUP_CONCAT(attribute_decimal SEPARATOR \'|\') AS attribute_dvalues');
@@ -656,7 +670,7 @@ class Item extends Model
      */
     public function get_info_by_id_or_number(string $item_id, bool $include_deleted = true): stdClass|string
     {
-        $builder = $this->db->table('items');
+        $builder = $this->catalogQuery();
         $builder->groupStart();
         $builder->where('items.item_number', $item_id);
 
@@ -670,7 +684,6 @@ class Item extends Model
 
         if (! $include_deleted) {
             $builder->where('items.deleted', 0);
-            $this->applyTenantScope($builder, 'items');
         }
 
         // Limit to only 1 so there is a result in case two are returned
@@ -721,7 +734,7 @@ class Item extends Model
 
         $format = $this->db->escape(dateformat_mysql());
 
-        $builder = $this->db->table('items');
+        $builder = $this->catalogQuery();
         $builder->select('items.*');
         $builder->select('MAX(company_name) AS company_name');
         $builder->select('GROUP_CONCAT(DISTINCT CONCAT_WS(\'_\', definition_id, attribute_value) ORDER BY definition_id SEPARATOR \'|\') AS attribute_values');
@@ -749,7 +762,7 @@ class Item extends Model
     {
         $builder = $this->db->table('items');
 
-        if ($item_id < 1 || ! $this->exists($item_id, true)) {
+        if ($item_id < 1) {
             $item_data = $this->withTenantOrganization($item_data);
             if ($builder->insert($item_data)) {
                 $item_data['item_id'] = (int) $this->db->insertID();
@@ -764,12 +777,13 @@ class Item extends Model
 
             return false;
         }
+        if (! $this->hasCatalogItem($item_id)) {
+            return false;
+        }
+
         $item_data['item_id'] = $item_id;
 
-        $builder = $this->db->table('items');
-        $builder->where('item_id', $item_id);
-
-        return $builder->update($item_data);
+        return $this->catalogQuery()->where('item_id', $item_id)->update($item_data);
     }
 
     /**
@@ -834,8 +848,7 @@ class Item extends Model
             return false;
         }
 
-        $builder = $this->db->table('items');
-        $builder->whereIn('item_id', explode(':', $itemIds));
+        $builder = $this->catalogQuery()->whereIn('item_id', explode(':', $itemIds));
 
         return $builder->update($itemData);
     }
@@ -847,24 +860,9 @@ class Item extends Model
      */
     public function delete($item_id = null, bool $purge = false): bool|int|string
     {
-        $this->db->transStart();
+        $itemId = is_scalar($item_id) ? filter_var($item_id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : false;
 
-        // Set to 0 quantities
-        $item_quantity = model(Item_quantity::class);
-        $item_quantity->reset_quantity($item_id);
-
-        $builder = $this->db->table('items');
-        $builder->where('item_id', $item_id);
-        $success = $builder->update(['deleted' => 1]);
-
-        $inventory = model(Inventory::class);
-        $success &= $inventory->reset_quantity($item_id);
-
-        $this->db->transComplete();
-
-        $success &= $this->db->transStatus();
-
-        return $success;
+        return $itemId !== false && $this->delete_list([$itemId]);
     }
 
     /**
@@ -872,7 +870,7 @@ class Item extends Model
      */
     public function undelete(int $item_id): bool
     {
-        $builder = $this->db->table('items');
+        $builder = $this->catalogQuery();
         $builder->where('item_id', $item_id);
 
         return $builder->update(['deleted' => 0]);
@@ -881,30 +879,33 @@ class Item extends Model
     /**
      * Deletes a list of items
      */
-    public function delete_list(array $item_ids): bool
+    public function delete_list(array $itemIds): bool
     {
-        // Run these queries as a transaction, we want to make sure we do all or nothing
-        $this->db->transStart();
-
-        // Set to 0 quantities
-        $item_quantity = model(Item_quantity::class);
-        $item_quantity->reset_quantity_list($item_ids);
-
-        $builder = $this->db->table('items');
-        $builder->whereIn('item_id', $item_ids);
-        $success = $builder->update(['deleted' => 1]);
-
-        $inventory = model(Inventory::class);
-
-        foreach ($item_ids as $item_id) {
-            $success &= $inventory->reset_quantity($item_id);
+        if ($itemIds === [] || ! $this->db->transBegin()) {
+            return false;
         }
 
-        $this->db->transComplete();
+        $builder = $this->catalogQuery();
+        $updated = $builder->whereIn('item_id', $itemIds)->where('deleted', 0)->update(['deleted' => 1]);
 
-        $success &= $this->db->transStatus();
+        if (! $updated || $this->db->affectedRows() !== count($itemIds)
+            || ! model(Item_quantity::class)->reset_quantity_list($itemIds)
+        ) {
+            $this->db->transRollback();
 
-        return $success;
+            return false;
+        }
+
+        $inventory = model(Inventory::class);
+        foreach ($itemIds as $itemId) {
+            if (! $inventory->reset_quantity($itemId)) {
+                $this->db->transRollback();
+
+                return false;
+            }
+        }
+
+        return $this->db->transComplete();
     }
 
     public function get_search_suggestion_format(?string $seed = null): string

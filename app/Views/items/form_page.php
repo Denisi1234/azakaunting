@@ -2,8 +2,16 @@
 <?= view('inventory/_odoo_shell') ?>
 
 <?php
-$isNew     = empty($item_info->item_id) || (int) $item_info->item_id <= 0;
+$isNew = empty($item_info->item_id) || (int) $item_info->item_id <= 0;
+$canDelete = ! $isNew && ! $item_info->deleted;
 $pageTitle = $isNew ? 'New' : (string) ($item_info->name ?: 'Product');
+$actions = '<button type="button" id="oProductSaveBtn" class="btn btn-odoo-primary btn-sm">Save</button>'
+    . '<a href="' . esc(site_url('inventory/products'), 'attr') . '" class="btn btn-odoo-secondary btn-sm">Discard</a>';
+
+if ($canDelete) {
+    $actions .= '<button type="submit" form="oProductDeleteForm" class="btn btn-danger btn-sm">'
+        . esc(lang('Common.delete')) . '</button>';
+}
 ?>
 
 <div class="o-inv-shell aza-fullbleed">
@@ -12,10 +20,22 @@ $pageTitle = $isNew ? 'New' : (string) ($item_info->name ?: 'Product');
         'cpParentLabel'  => 'Products',
         'cpParentUrl'    => site_url('inventory/products'),
         'cpNewUrl'       => $isNew ? null : site_url('items/view/-1'),
-        'cpExtraActions' => '<button type="button" id="oProductSaveBtn" class="btn btn-odoo-primary btn-sm">Save</button><a href="' . esc(site_url('inventory/products'), 'attr') . '" class="btn btn-odoo-secondary btn-sm">Discard</a>',
+        'cpExtraActions' => $actions,
         'cpCount'        => -1,
         'cpShowSearch'   => false,
     ]) ?>
+
+    <?php if ($canDelete): ?>
+        <?= form_open('items/delete', [
+            'id'                  => 'oProductDeleteForm',
+            'onsubmit'            => 'return window.confirm(this.dataset.confirmDelete);',
+            'data-confirm-delete' => lang('Items.confirm_delete') . ' Stock quantities will be reset to zero.',
+        ], [
+            'ids[]'              => (string) $item_info->item_id,
+            'return_to_products' => '1',
+        ]) ?>
+        <?= form_close() ?>
+    <?php endif; ?>
 
     <div class="o-canvas">
         <div class="o-item-form-sheet">

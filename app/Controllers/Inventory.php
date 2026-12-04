@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Models\Item;
 use App\Models\Stock_picking;
 use CodeIgniter\HTTP\RedirectResponse;
 use Config\Database;
@@ -137,7 +138,7 @@ class Inventory extends Secure_Controller
         }
 
         $lines = $pickingId > 0 ? $pickingModel->getLines($pickingId) : [];
-        $items = $db->table('items')
+        $items = model(Item::class)->catalogQuery()
             ->select('item_id, name, item_number')
             ->where('deleted', 0)
             ->orderBy('name', 'ASC')
@@ -213,8 +214,7 @@ class Inventory extends Secure_Controller
 
     public function getPhysicalInventory(): string
     {
-        $db   = Database::connect();
-        $rows = $db->table('items AS i')
+        $rows = model(Item::class)->catalogQuery('i')
             ->select('i.item_id, i.name, i.item_number, i.category, COALESCE(q.quantity, 0) AS on_hand, COALESCE(q.location_id, 1) AS location_id, COALESCE(l.location_name, "WH/Stock") AS location_name')
             ->join('item_quantities AS q', 'q.item_id = i.item_id', 'left')
             ->join('stock_locations AS l', 'l.location_id = q.location_id', 'left')
@@ -236,6 +236,11 @@ class Inventory extends Secure_Controller
         $itemId     = (int) $this->request->getPost('item_id');
         $locationId = (int) ($this->request->getPost('location_id') ?: 1);
         $countedQty = (float) $this->request->getPost('counted_qty');
+
+        if ($itemId <= 0 || ! model(Item::class)->hasCatalogItem($itemId)) {
+            return redirect()->to('inventory/physical_inventory');
+        }
+
         $userId     = (int) $this->session->get('person_id');
 
         $qtyRow = $db->table('item_quantities')
@@ -278,7 +283,7 @@ class Inventory extends Secure_Controller
             $locationId = (int) ($locIds[$idx] ?? 1) ?: 1;
             $countedQty = (float) ($counteds[$idx] ?? 0);
 
-            if ($itemId <= 0) {
+            if ($itemId <= 0 || ! model(Item::class)->hasCatalogItem($itemId)) {
                 continue;
             }
 
@@ -314,9 +319,9 @@ class Inventory extends Secure_Controller
         $db     = Database::connect();
         $scraps = [];
         if ($db->tableExists('stock_scraps')) {
-            $scraps = $db->table('stock_scraps AS s')
+            $scraps = model(Item::class)->catalogQuery('i')
                 ->select('s.*, i.name AS item_name, COALESCE(l.location_name, "WH/Stock") AS location_name')
-                ->join('items AS i', 'i.item_id = s.item_id', 'left')
+                ->join('stock_scraps AS s', 's.item_id = i.item_id')
                 ->join('stock_locations AS l', 'l.location_id = s.location_id', 'left')
                 ->orderBy('s.scrap_id', 'DESC')
                 ->limit(100)
@@ -324,7 +329,7 @@ class Inventory extends Secure_Controller
                 ->getResultArray();
         }
 
-        $items = $db->table('items')
+        $items = model(Item::class)->catalogQuery()
             ->select('item_id, name, item_number')
             ->where('deleted', 0)
             ->orderBy('name', 'ASC')
@@ -355,7 +360,7 @@ class Inventory extends Secure_Controller
         $reason     = trim((string) $this->request->getPost('reason'));
         $userId     = (int) $this->session->get('person_id');
 
-        if ($itemId > 0 && $qty > 0) {
+        if ($itemId > 0 && $qty > 0 && model(Item::class)->hasCatalogItem($itemId)) {
             $count = $db->table('stock_scraps')->countAllResults() + 1;
             $ref   = 'SP/' . str_pad((string) $count, 4, '0', STR_PAD_LEFT);
 
@@ -378,8 +383,7 @@ class Inventory extends Secure_Controller
 
     public function getReplenishment(): string
     {
-        $db   = Database::connect();
-        $rows = $db->table('items AS i')
+        $rows = model(Item::class)->catalogQuery('i')
             ->select('i.item_id, i.name, i.reorder_level, COALESCE(q.quantity, 0) AS on_hand')
             ->join('item_quantities AS q', 'q.item_id = i.item_id', 'left')
             ->where('i.deleted', 0)
@@ -401,7 +405,7 @@ class Inventory extends Secure_Controller
         $qty          = (float) ($this->request->getPost('order_qty') ?: 1);
         $userId       = (int) $this->session->get('person_id');
 
-        if ($itemId > 0 && $qty > 0) {
+        if ($itemId > 0 && $qty > 0 && model(Item::class)->hasCatalogItem($itemId)) {
             $pickingId = (int) $pickingModel->insert([
                 'reference'       => $pickingModel->generateReference('receipts'),
                 'operation_type'  => 'receipts',
@@ -427,34 +431,33 @@ class Inventory extends Secure_Controller
 
     public function getReporting(string $section = 'stock'): string
     {
-        $db         = Database::connect();
         $section    = in_array($section, ['stock', 'moves', 'analysis', 'returns'], true) ? $section : 'stock';
         $category   = (string) ($this->request->getGet('category') ?? '');
         $rows       = [];
         $categories = [];
 
         if ($section === 'moves') {
-            $rows = $db->table('inventory AS inv')
+            $rows = model(Item::class)->catalogQuery('i')
                 ->select('inv.trans_id, inv.trans_date, inv.trans_comment, inv.trans_inventory, i.name AS item_name, COALESCE(l.location_name, "WH/Stock") AS location_name')
-                ->join('items AS i', 'i.item_id = inv.trans_items', 'left')
+                ->join('inventory AS inv', 'inv.trans_items = i.item_id')
                 ->join('stock_locations AS l', 'l.location_id = inv.trans_location', 'left')
                 ->orderBy('inv.trans_id', 'DESC')
                 ->limit(150)
                 ->get()
                 ->getResultArray();
         } elseif ($section === 'analysis') {
-            $rows = $db->table('inventory AS inv')
+            $rows = model(Item::class)->catalogQuery('i')
                 ->select('i.name AS item_name, COUNT(*) AS move_count, SUM(CASE WHEN inv.trans_inventory > 0 THEN inv.trans_inventory ELSE 0 END) AS qty_in, SUM(CASE WHEN inv.trans_inventory < 0 THEN ABS(inv.trans_inventory) ELSE 0 END) AS qty_out, SUM(inv.trans_inventory) AS net_qty')
-                ->join('items AS i', 'i.item_id = inv.trans_items', 'left')
+                ->join('inventory AS inv', 'inv.trans_items = i.item_id')
                 ->groupBy('inv.trans_items, i.name')
                 ->orderBy('i.name', 'ASC')
                 ->limit(150)
                 ->get()
                 ->getResultArray();
         } elseif ($section === 'returns') {
-            $rows = $db->table('inventory AS inv')
+            $rows = model(Item::class)->catalogQuery('i')
                 ->select('inv.trans_id, inv.trans_date, inv.trans_comment, inv.trans_inventory, i.name AS item_name, COALESCE(l.location_name, "WH/Stock") AS location_name')
-                ->join('items AS i', 'i.item_id = inv.trans_items', 'left')
+                ->join('inventory AS inv', 'inv.trans_items = i.item_id')
                 ->join('stock_locations AS l', 'l.location_id = inv.trans_location', 'left')
                 ->like('inv.trans_comment', 'Return', 'both')
                 ->orderBy('inv.trans_id', 'DESC')
@@ -462,7 +465,7 @@ class Inventory extends Secure_Controller
                 ->get()
                 ->getResultArray();
         } else {
-            $categories = $db->table('items')
+            $categories = model(Item::class)->catalogQuery()
                 ->select('category, COUNT(*) AS cnt')
                 ->where('deleted', 0)
                 ->where('category !=', '')
@@ -471,7 +474,7 @@ class Inventory extends Secure_Controller
                 ->get()
                 ->getResultArray();
 
-            $builder = $db->table('items AS i')
+            $builder = model(Item::class)->catalogQuery('i')
                 ->select('i.item_id, i.name, i.item_number, i.category, i.cost_price, COALESCE(q.quantity, 0) AS on_hand, COALESCE(l.location_name, "WH/Stock") AS location_name')
                 ->join('item_quantities AS q', 'q.item_id = i.item_id', 'left')
                 ->join('stock_locations AS l', 'l.location_id = q.location_id', 'left')
@@ -510,7 +513,7 @@ class Inventory extends Secure_Controller
                 ['group' => 'Procurement', 'title' => 'Replenishment Rules', 'description' => 'Monitor low-stock items and create receipt orders.', 'url' => site_url('inventory/replenishment')],
             ];
         } elseif ($section === 'categories') {
-            $rows = $db->table('items')
+            $rows = model(Item::class)->catalogQuery()
                 ->select('category, COUNT(*) AS product_count')
                 ->where('deleted', 0)
                 ->where('category !=', '')
@@ -540,12 +543,11 @@ class Inventory extends Secure_Controller
 
     public function getProducts(): string
     {
-        $db        = Database::connect();
         $viewType  = (string) ($this->request->getGet('view') ?: 'kanban');
         $stockType = $this->request->getGet('stock_type');
         $itemType  = $this->request->getGet('item_type');
 
-        $builder = $db->table('items AS i')
+        $builder = model(Item::class)->catalogQuery('i')
             ->select('i.item_id, i.name, i.item_number, i.category, i.unit_price, i.cost_price, i.pic_filename, i.stock_type, i.item_type, COALESCE(SUM(q.quantity), 0) AS on_hand')
             ->join('item_quantities AS q', 'q.item_id = i.item_id', 'left')
             ->where('i.deleted', 0);

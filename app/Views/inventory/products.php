@@ -23,6 +23,12 @@ $buildUrl = static function (string $view) use ($filterQuery): string {
     ]) ?>
 
     <div class="o-canvas">
+        <?php if ($success = session()->getFlashdata('success')): ?>
+            <div class="alert alert-success" role="status"><?= esc($success) ?></div>
+        <?php endif; ?>
+        <?php if ($error = session()->getFlashdata('error')): ?>
+            <div class="alert alert-danger" role="alert"><?= esc($error) ?></div>
+        <?php endif; ?>
         <?php if (empty($rows)): ?>
             <div class="o-empty-state">
                 <p style="font-size:15px; font-weight:600; color:#212529; margin-bottom:6px;">No <?= esc(strtolower($pageTitle ?? 'products')) ?> found</p>

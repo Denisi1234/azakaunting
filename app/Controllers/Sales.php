@@ -95,8 +95,7 @@ class Sales extends Secure_Controller
         $employeeId  = (int) $this->employee->get_logged_in_employee_info()->person_id;
         $activeShift = model(RegisterShift::class)->getActive($employeeId, $locationId);
 
-        $db         = Database::connect();
-        $categories = $db->table('items')
+        $categories = $this->item->catalogQuery()
             ->select('category')
             ->distinct()
             ->where('deleted', 0)
@@ -139,8 +138,7 @@ class Sales extends Secure_Controller
         $query    = trim((string) $this->request->getGet('q'));
         $category = trim((string) $this->request->getGet('category'));
 
-        $db      = Database::connect();
-        $builder = $db->table('items')
+        $builder = $this->item->catalogQuery()
             ->select('items.item_id, items.name, items.item_number, items.category, items.unit_price, items.pic_filename, COALESCE(item_quantities.quantity, 0) AS stock_quantity')
             ->join('item_quantities', 'item_quantities.item_id = items.item_id AND item_quantities.location_id = ' . $locationId, 'left')
             ->where('items.deleted', 0)

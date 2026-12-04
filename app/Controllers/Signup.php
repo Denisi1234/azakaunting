@@ -4,8 +4,8 @@ namespace App\Controllers;
 
 use App\Libraries\LoginPhone;
 use App\Libraries\SwalaSms;
+use App\Libraries\TenantProvisioningService;
 use App\Models\Employee;
-use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\HTTP\RedirectResponse;
 use Config\Database;
 use InvalidArgumentException;
@@ -77,11 +77,15 @@ class Signup extends BaseController
 
         $db = Database::connect();
         try {
-            $personId = LoginPhone::register(
-                $db,
-                $loginPhone,
-                fn (): int => $this->createAccount($db, $loginPhone, $firstName, $lastName, $companyName, $plan, $password)
-            );
+            $provisioning = new TenantProvisioningService($db);
+            $workspace = LoginPhone::register($db, $loginPhone, fn (): array => $provisioning->registerOrganization([
+                'name'             => $companyName,
+                'admin_first_name' => $firstName,
+                'admin_last_name'  => $lastName,
+                'admin_phone'      => $loginPhone,
+                'admin_username'   => $loginPhone,
+                'admin_password'   => $password,
+            ]));
         } catch (InvalidArgumentException | RuntimeException $exception) {
             session()->setFlashdata('signup_errors', [$exception->getMessage()]);
             session()->setFlashdata('signup_old', $old);
@@ -89,74 +93,15 @@ class Signup extends BaseController
             return redirect()->to('signup?plan=' . urlencode($plan));
         }
 
-        (new SwalaSms())->sendWelcome($loginPhone, $personId, html_entity_decode($firstName, ENT_QUOTES, 'UTF-8'));
+        $personId = (int) $workspace['admin_person_id'];
+        $workspaceUrl = site_url('login') . '?' . http_build_query(['tenant_code' => $workspace['tenant_code']]);
+        (new SwalaSms())->sendWelcome($loginPhone, $personId, html_entity_decode($firstName, ENT_QUOTES, 'UTF-8'), $workspaceUrl);
 
         $session = session();
         $session->regenerate(true);
-        $session->set('person_id', $personId);
+        model(Employee::class)->completeLoginSession($personId, (int) $workspace['organization_id']);
         $session->setFlashdata('success', 'Welcome to Aza Akaunting, ' . $firstName . '. Your account has been created successfully.');
 
         return redirect()->to('home');
-    }
-
-    private function createAccount(
-        BaseConnection $db,
-        string $loginPhone,
-        string $firstName,
-        string $lastName,
-        string $companyName,
-        string $plan,
-        string $password
-    ): int {
-        $db->transStart();
-
-        $db->table('people')->insert([
-            'first_name'   => mb_substr($firstName, 0, 255),
-            'last_name'    => mb_substr($lastName, 0, 255),
-            'phone_number' => $loginPhone,
-            'email'        => '',
-            'address_1'    => '',
-            'address_2'    => '',
-            'city'         => '',
-            'state'        => '',
-            'zip'          => '',
-            'country'      => 'Tanzania',
-            'comments'     => 'Self-signup (' . $plan . ') — ' . $companyName,
-        ]);
-        $personId = (int) $db->insertID();
-
-        $db->table('employees')->insert([
-            'username'      => $loginPhone,
-            'password'      => password_hash($password, PASSWORD_DEFAULT),
-            'person_id'     => $personId,
-            'deleted'       => 0,
-            'hash_version'  => 2,
-            'language'      => 'english',
-            'language_code' => 'en',
-        ]);
-
-        if ($db->tableExists('permissions') && $db->tableExists('grants')) {
-            $permissions = $db->table('permissions')->select('permission_id')->get()->getResultArray();
-            $grantRows   = [];
-
-            foreach ($permissions as $perm) {
-                $grantRows[] = [
-                    'permission_id' => $perm['permission_id'],
-                    'person_id'     => $personId,
-                    'menu_group'    => 'home',
-                ];
-            }
-            if ($grantRows !== []) {
-                $db->table('grants')->insertBatch($grantRows);
-            }
-        }
-
-        $db->transComplete();
-
-        if (! $db->transStatus() || $personId < 1) {
-            throw new RuntimeException('Could not create your account right now. Please try again.');
-        }
-
-        return $personId;
     }
 }
