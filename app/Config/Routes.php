@@ -7,6 +7,11 @@ $routes->setDefaultController('Login');
 
 $routes->get('/', 'Login::index');
 $routes->get('login', 'Login::index');
+$routes->get('pos-manifest.webmanifest', static function () {
+    return service('response')
+        ->setContentType('application/manifest+json')
+        ->setBody(file_get_contents(FCPATH . 'manifest.json'));
+});
 $routes->post('login', 'Login::index');
 
 // System Admin (platform-wide people / login oversight) — www.api.azakaunting.com/admin

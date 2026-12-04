@@ -32,7 +32,7 @@
         "gulp": "gulp"
     },
     "dependencies": {
-        "bootstrap": "^5.3.9",
+        "bootstrap": "^3.4.1",
         "bootstrap-daterangepicker": "^2.1.27",
         "bootstrap-datetime-picker": "2.4.4",
         "bootstrap-notify": "^3.1.3",

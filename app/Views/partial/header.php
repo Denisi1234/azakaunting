@@ -41,7 +41,7 @@ $theme       = empty($config['theme']) ? 'flatly' : esc($config['theme']);
     <meta name="robots" content="noindex, nofollow">
     <link rel="shortcut icon" type="image/x-icon" href="images/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32x32.png">
-    <link rel="manifest" href="manifest.json">
+    <link rel="manifest" href="<?= esc(site_url('pos-manifest.webmanifest'), 'attr') ?>">
     <meta name="theme-color" content="#714b67">
     <link rel="stylesheet" href="resources/bootswatch/<?= "{$theme}" ?>/bootstrap.min.css">
 
@@ -64,7 +64,7 @@ $useDebugAssets        = get_cookie('debug') === 'true'
         <script src="resources/js/jquery-8416e49527.validate.js"></script>
         <script src="resources/js/bootstrap-dialog-27123abb65.js"></script>
         <script src="resources/js/bootstrap-notify-376bc6eb87.js"></script>
-        <script src="resources/js/purify-74ff140709.js"></script>
+        <script src="resources/js/purify-671656fa8f.js"></script>
         <script src="resources/js/manage_tables-25d8aa6efc.js"></script>
         <script src="resources/js/aza-shell-8d7832dac8.js" defer></script>
     <?php elseif ($useDebugAssets) : ?>
@@ -102,7 +102,7 @@ $useDebugAssets        = get_cookie('debug') === 'true'
         <!-- inject:debug:js -->
         <script src="resources/js/jquery-12e87d2f3a.js"></script>
         <script src="resources/js/jquery-ui-c0267985b7.js"></script>
-        <script src="resources/js/bootstrap-30bd2a776d.js"></script>
+        <script src="resources/js/bootstrap-894d79839f.js"></script>
         <script src="resources/js/bootstrap-table-d4bc308c7c.js"></script>
         <script src="resources/js/bootstrap-table-export-9bab513c39.js"></script>
         <script src="resources/js/bootstrap-table-mobile-e5b76c7e5a.js"></script>
@@ -149,7 +149,7 @@ $useDebugAssets        = get_cookie('debug') === 'true'
         <?php } ?>
         <!-- inject:prod:js -->
         <script src="resources/jquery-2c872dbe60.min.js"></script>
-        <script src="resources/opensourcepos-670cc0c0cd.min.js"></script>
+        <script src="resources/opensourcepos-9d7f0441ed.min.js"></script>
         <!-- endinject -->
     <?php endif; ?>
 
