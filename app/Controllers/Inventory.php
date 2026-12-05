@@ -367,10 +367,11 @@ class Inventory extends Secure_Controller
         $db     = Database::connect();
         $scraps = [];
         if ($db->tableExists('stock_scraps')) {
-            $scraps = model(Item::class)->catalogQuery('i')
+            $locationIds = $this->inventoryLocationIds();
+            $scraps      = model(Item::class)->catalogQuery('i')
                 ->select('s.*, i.name AS item_name, COALESCE(l.location_name, "WH/Stock") AS location_name')
                 ->join('stock_scraps AS s', 's.item_id = i.item_id')
-                ->whereIn('s.location_id', $this->inventoryLocationIds())
+                ->whereIn('s.location_id', $locationIds)
                 ->join('stock_locations AS l', 'l.location_id = s.location_id', 'left')
                 ->orderBy('s.scrap_id', 'DESC')
                 ->limit(100)
@@ -432,9 +433,10 @@ class Inventory extends Secure_Controller
 
     public function getReplenishment(): string
     {
-        $rows = model(Item::class)->catalogQuery('i')
+        $quantityJoin = $this->inventoryQuantityJoin();
+        $rows         = model(Item::class)->catalogQuery('i')
             ->select('i.item_id, i.name, i.reorder_level, COALESCE(q.quantity, 0) AS on_hand')
-            ->join('item_quantities AS q', $this->inventoryQuantityJoin(), 'left')
+            ->join('item_quantities AS q', $quantityJoin, 'left')
             ->where('i.deleted', 0)
             ->where('COALESCE(q.quantity, 0) <= i.reorder_level')
             ->orderBy('i.name', 'ASC')
@@ -487,30 +489,33 @@ class Inventory extends Secure_Controller
         $categories = [];
 
         if ($section === 'moves') {
-            $rows = model(Item::class)->catalogQuery('i')
+            $locationIds = $this->inventoryLocationIds();
+            $rows        = model(Item::class)->catalogQuery('i')
                 ->select('inv.trans_id, inv.trans_date, inv.trans_comment, inv.trans_inventory, i.name AS item_name, COALESCE(l.location_name, "WH/Stock") AS location_name')
                 ->join('inventory AS inv', 'inv.trans_items = i.item_id')
-                ->whereIn('inv.trans_location', $this->inventoryLocationIds())
+                ->whereIn('inv.trans_location', $locationIds)
                 ->join('stock_locations AS l', 'l.location_id = inv.trans_location', 'left')
                 ->orderBy('inv.trans_id', 'DESC')
                 ->limit(150)
                 ->get()
                 ->getResultArray();
         } elseif ($section === 'analysis') {
-            $rows = model(Item::class)->catalogQuery('i')
+            $locationIds = $this->inventoryLocationIds();
+            $rows        = model(Item::class)->catalogQuery('i')
                 ->select('i.name AS item_name, COUNT(*) AS move_count, SUM(CASE WHEN inv.trans_inventory > 0 THEN inv.trans_inventory ELSE 0 END) AS qty_in, SUM(CASE WHEN inv.trans_inventory < 0 THEN ABS(inv.trans_inventory) ELSE 0 END) AS qty_out, SUM(inv.trans_inventory) AS net_qty')
                 ->join('inventory AS inv', 'inv.trans_items = i.item_id')
-                ->whereIn('inv.trans_location', $this->inventoryLocationIds())
+                ->whereIn('inv.trans_location', $locationIds)
                 ->groupBy('inv.trans_items, i.name')
                 ->orderBy('i.name', 'ASC')
                 ->limit(150)
                 ->get()
                 ->getResultArray();
         } elseif ($section === 'returns') {
-            $rows = model(Item::class)->catalogQuery('i')
+            $locationIds = $this->inventoryLocationIds();
+            $rows        = model(Item::class)->catalogQuery('i')
                 ->select('inv.trans_id, inv.trans_date, inv.trans_comment, inv.trans_inventory, i.name AS item_name, COALESCE(l.location_name, "WH/Stock") AS location_name')
                 ->join('inventory AS inv', 'inv.trans_items = i.item_id')
-                ->whereIn('inv.trans_location', $this->inventoryLocationIds())
+                ->whereIn('inv.trans_location', $locationIds)
                 ->join('stock_locations AS l', 'l.location_id = inv.trans_location', 'left')
                 ->like('inv.trans_comment', 'Return', 'both')
                 ->orderBy('inv.trans_id', 'DESC')
@@ -527,9 +532,10 @@ class Inventory extends Secure_Controller
                 ->get()
                 ->getResultArray();
 
-            $builder = model(Item::class)->catalogQuery('i')
+            $quantityJoin = $this->inventoryQuantityJoin();
+            $builder      = model(Item::class)->catalogQuery('i')
                 ->select('i.item_id, i.name, i.item_number, i.category, i.cost_price, COALESCE(q.quantity, 0) AS on_hand, COALESCE(l.location_name, "WH/Stock") AS location_name')
-                ->join('item_quantities AS q', $this->inventoryQuantityJoin(), 'left')
+                ->join('item_quantities AS q', $quantityJoin, 'left')
                 ->join('stock_locations AS l', 'l.location_id = q.location_id', 'left')
                 ->where('i.deleted', 0);
 
@@ -595,9 +601,10 @@ class Inventory extends Secure_Controller
         $stockType = $this->request->getGet('stock_type');
         $itemType  = $this->request->getGet('item_type');
 
-        $builder = model(Item::class)->catalogQuery('i')
+        $quantityJoin = $this->inventoryQuantityJoin();
+        $builder      = model(Item::class)->catalogQuery('i')
             ->select('i.item_id, i.name, i.item_number, i.category, i.unit_price, i.cost_price, i.pic_filename, i.stock_type, i.item_type, COALESCE(SUM(q.quantity), 0) AS on_hand')
-            ->join('item_quantities AS q', $this->inventoryQuantityJoin(), 'left')
+            ->join('item_quantities AS q', $quantityJoin, 'left')
             ->where('i.deleted', 0);
 
         $pageTitle   = 'Products';

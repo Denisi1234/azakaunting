@@ -578,7 +578,6 @@ $routes->post('expenses_categories/delete', 'Expenses_categories::postDelete');
 
 $routes->get('items/generateCsvFile', 'ItemImports::getGenerateCsvFile');
 $routes->get('items/csvImport', 'ItemImports::getCsvImport');
-$routes->post('items/delete', 'Items::postDelete');
 $routes->get('customers', 'Customers::getIndex');
 $routes->get('customers/index', 'Customers::getIndex');
 $routes->get('customers/search', 'Customers::getSearch');
