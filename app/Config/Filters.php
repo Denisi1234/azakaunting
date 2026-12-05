@@ -3,6 +3,7 @@
 namespace Config;
 
 use App\Filters\IsLoggedIn;
+use App\Filters\PlatformAccess;
 use App\Filters\Throttle;
 use CodeIgniter\Config\Filters as BaseFilters;
 use CodeIgniter\Filters\Cors;
@@ -37,6 +38,7 @@ class Filters extends BaseFilters
         'pagecache'     => PageCache::class,
         'performance'   => PerformanceMetrics::class,
         'isLoggedIn'    => IsLoggedIn::class,
+        'platform'      => PlatformAccess::class,
         'throttle'      => Throttle::class,
     ];
 
@@ -77,7 +79,7 @@ class Filters extends BaseFilters
     public array $globals = [
         'before' => [
             'honeypot',
-            'isLoggedIn' => ['except' => ['login', 'pos-manifest.webmanifest', 'signup', 'migrate', 'register', 'app/login', 'app/register', 'forgot_password', 'reset_password', 'reset_password/*', 'portal', 'portal/*', 'super_admin', 'super_admin/*']],
+            'isLoggedIn' => ['except' => ['login', 'pos-manifest.webmanifest', 'signup', 'migrate', 'register', 'app/login', 'app/register', 'forgot_password', 'reset_password', 'reset_password/*', 'portal', 'portal/*', 'super_admin', 'super_admin/*', 'admin', 'admin/*']],
             'csrf'       => ['except' => 'migrate'],
             'invalidchars',
         ],
@@ -112,7 +114,7 @@ class Filters extends BaseFilters
      * @var array<string, array<string, list<string>>>
      */
     public array $filters = [
-        'throttle' => ['before' => ['login', 'login/mfa', 'signup', 'forgot_password', 'reset_password', 'reset_password/*', 'migrate', 'register', 'app/login', 'app/register', 'portal', 'portal/*', 'super_admin/login']],
+        'throttle' => ['before' => ['login', 'login/mfa', 'signup', 'forgot_password', 'reset_password', 'reset_password/*', 'migrate', 'register', 'app/login', 'app/register', 'portal', 'portal/*', 'super_admin/login', 'super_admin/delete_tenant_user', 'super_admin/delete_platform_user']],
     ];
 
     /**

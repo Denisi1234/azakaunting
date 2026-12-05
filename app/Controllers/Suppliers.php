@@ -265,9 +265,15 @@ class Suppliers extends Persons
         $ids    = array_values(array_filter(array_map('intval', $ids), static fn (int $id): bool => $id > 0));
 
         if ($ids !== []) {
-            $this->db->table('suppliers')->whereIn('person_id', $ids)->update(['deleted' => 0]);
+            $this->db->table('suppliers')
+                ->whereIn('person_id', $this->supplier->restorablePeople($ids))
+                ->where('deleted', 1)->update(['deleted' => 0]);
+            $restored = $this->db->affectedRows();
 
-            return $this->response->setJSON(['success' => true, 'message' => count($ids) . ' supplier(s) restored.']);
+            return $this->response->setJSON([
+                'success' => $restored > 0,
+                'message' => $restored > 0 ? $restored . ' supplier(s) restored.' : lang('Common.not_authorized'),
+            ]);
         }
 
         return $this->response->setJSON(['success' => false, 'message' => lang('Suppliers.none_selected')]);

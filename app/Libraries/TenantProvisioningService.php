@@ -50,10 +50,19 @@ class TenantProvisioningService
         $name          = trim((string) ($input['name'] ?? ''));
         $adminUsername = trim((string) ($input['admin_username'] ?? 'admin'));
         $adminPassword = (string) ($input['admin_password'] ?? '');
+        $adminPhone    = LoginPhone::normalize((string) ($input['admin_phone'] ?? $input['phone'] ?? ''));
+        $businessPhone = self::normalizeBusinessPhone((string) ($input['phone'] ?? ''));
 
         if ($name === '' || $adminUsername === '' || $adminPassword === '') {
             throw new InvalidArgumentException('Organization name, admin username, and password are required.');
         }
+        if ($adminPhone === null) {
+            throw new InvalidArgumentException('Enter a valid administrator phone number.');
+        }
+        if (trim((string) ($input['phone'] ?? '')) !== '' && $businessPhone === null) {
+            throw new InvalidArgumentException('Enter a valid business phone number.');
+        }
+        $businessPhone ??= $adminPhone;
 
         $tenantCode = $this->resolveUniqueTenantCode((string) ($input['tenant_code'] ?? $name));
         $planCode   = trim((string) ($input['plan_code'] ?? 'trial'));
@@ -86,7 +95,7 @@ class TenantProvisioningService
             'registration_no'         => trim((string) ($input['registration_no'] ?? '')) ?: null,
             'tax_id'                  => trim((string) ($input['tax_id'] ?? '')) ?: null,
             'address'                 => trim((string) ($input['address'] ?? '')) ?: null,
-            'phone'                   => trim((string) ($input['phone'] ?? '')) ?: null,
+            'phone'                   => $businessPhone,
             'email'                   => trim((string) ($input['email'] ?? '')) ?: null,
             'base_currency_code'      => $currencyCode,
             'currency_symbol'         => $currencySymbol,
@@ -125,7 +134,7 @@ class TenantProvisioningService
             'code'              => 'HQ',
             'name'              => $branchName,
             'address'           => trim((string) ($input['address'] ?? '')) ?: null,
-            'phone'             => trim((string) ($input['phone'] ?? '')) ?: null,
+            'phone'             => $businessPhone,
             'timezone'          => $timezone,
             'stock_location_id' => $stockLocationId,
             'is_default'        => 1,
@@ -192,7 +201,7 @@ class TenantProvisioningService
             'first_name'      => trim((string) ($input['admin_first_name'] ?? 'Admin')) ?: 'Admin',
             'last_name'       => trim((string) ($input['admin_last_name'] ?? $name)) ?: $name,
             'email'           => trim((string) ($input['admin_email'] ?? ($input['email'] ?? ''))),
-            'phone_number'    => trim((string) ($input['admin_phone'] ?? $input['phone'] ?? '')),
+            'phone_number'    => $adminPhone,
             'address_1'       => trim((string) ($input['address'] ?? '')),
             'organization_id' => $organizationId,
         ]);
@@ -236,6 +245,19 @@ class TenantProvisioningService
             'admin_person_id'   => $adminPersonId,
             'admin_username'    => $adminUsername,
         ];
+    }
+
+    public static function normalizeBusinessPhone(string $value): ?string
+    {
+        $phone = preg_replace('/[ ().-]/', '', trim($value));
+        if (preg_match('/^0[24][0-9]{8}$/D', $phone)) {
+            return '+255' . substr($phone, 1);
+        }
+        if (preg_match('/^255[24][0-9]{8}$/D', $phone)) {
+            return '+' . $phone;
+        }
+
+        return LoginPhone::normalize($value);
     }
 
     private function resolveUniqueTenantCode(string $raw): string

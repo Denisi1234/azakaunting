@@ -479,11 +479,14 @@ class Customers extends Persons
         $ids    = array_values(array_filter(array_map('intval', $ids), static fn (int $id): bool => $id > 0));
 
         if ($ids !== []) {
-            $this->db->table('customers')->whereIn('person_id', $ids)->update(['deleted' => 0]);
+            $this->db->table('customers')
+                ->whereIn('person_id', $this->customer->restorablePeople($ids))
+                ->where('deleted', 1)->update(['deleted' => 0]);
+            $restored = $this->db->affectedRows();
 
             return $this->response->setJSON([
-                'success' => true,
-                'message' => count($ids) . ' customer(s) restored.',
+                'success' => $restored > 0,
+                'message' => $restored > 0 ? $restored . ' customer(s) restored.' : lang('Common.not_authorized'),
             ]);
         }
 

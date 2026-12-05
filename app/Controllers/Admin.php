@@ -27,7 +27,8 @@ class Admin extends BaseController
 
         $builder = $db->table('people p')
             ->select('p.*, u.account_id, u.username, u.email AS account_email, u.account_type, u.status AS account_status, u.last_login_at, u.created_at AS account_created_at')
-            ->join('user_accounts u', 'u.person_id = p.person_id', 'left');
+            ->join('user_accounts u', 'u.person_id = p.person_id', 'left')
+            ->where('p.account_erased_at', null);
 
         if ($search !== '') {
             $like = "%{$search}%";

@@ -577,11 +577,14 @@ class Employees extends Persons
             }
         }
 
-        $this->db->table('employees')->whereIn('person_id', $employeeIds)->update(['deleted' => 0]);
+        $this->db->table('employees')
+            ->whereIn('person_id', $this->employee->restorablePeople($employeeIds))
+            ->where('deleted', 1)->update(['deleted' => 0]);
+        $restored = $this->db->affectedRows();
 
         return $this->response->setJSON([
-            'success' => true,
-            'message' => count($employeeIds) . ' employee(s) restored.',
+            'success' => $restored > 0,
+            'message' => $restored > 0 ? $restored . ' employee(s) restored.' : lang('Common.not_authorized'),
         ]);
     }
 

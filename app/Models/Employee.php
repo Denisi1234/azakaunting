@@ -165,7 +165,9 @@ class Employee extends Person
      */
     public function save_employee(array &$person_data, array &$employee_data, array &$grants_data, int $employee_id = NEW_ENTRY): bool
     {
-        if ($employee_id !== NEW_ENTRY && $this->getAssignedOrganizationId((int) $employee_id, true) !== TenantContext::getOrganizationId()) {
+        if ($employee_id !== NEW_ENTRY && ($this->getAssignedOrganizationId((int) $employee_id, true) !== TenantContext::getOrganizationId()
+            || ($this->db->fieldExists('account_erased_at', 'people') && $this->db->table('people')
+                ->where('person_id', $employee_id)->where('account_erased_at IS NOT NULL')->countAllResults() > 0))) {
             return false;
         }
 

@@ -2,16 +2,21 @@
 
 namespace App\Controllers;
 
+use App\Libraries\LoginPhone;
+use App\Libraries\PlatformOperator;
+use App\Libraries\TenantAccountErasure;
 use App\Libraries\TenantProvisioningService;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Database;
+use DomainException;
+use InvalidArgumentException;
 use Throwable;
 
 class SuperAdmin extends BaseController
 {
     public function getLogin(): ResponseInterface|string
     {
-        if (session()->get('super_admin_id')) {
+        if (PlatformOperator::current() !== null) {
             return redirect()->to('super_admin');
         }
 
@@ -22,24 +27,14 @@ class SuperAdmin extends BaseController
 
     public function postLogin(): ResponseInterface
     {
-        $email    = trim((string) $this->request->getPost('email', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
+        $email    = trim((string) $this->request->getPost('email'));
         $password = (string) $this->request->getPost('password');
 
         $db = Database::connect();
-        if ($db->table('platform_users')->countAllResults() === 0) {
-            $db->table('platform_users')->insert([
-                'full_name'     => 'Super Admin',
-                'email'         => 'admin',
-                'password_hash' => password_hash('admin', PASSWORD_DEFAULT),
-                'role'          => 'super_admin',
-                'status'        => 'active',
-                'created_at'    => date('Y-m-d H:i:s'),
-            ]);
-        }
 
         $user = $db->table('platform_users')->where('email', $email)->where('status', 'active')->get()->getRowArray();
 
-        if ($user === null || ! password_verify($password, (string) ($user['password_hash'] ?? ''))) {
+        if ($user === null || ! in_array($user['role'], PlatformOperator::ROLES, true) || ! password_verify($password, $user['password_hash'])) {
             session()->setFlashdata('error', 'Invalid platform operator credentials.');
 
             return redirect()->to('super_admin/login');
@@ -49,19 +44,15 @@ class SuperAdmin extends BaseController
             ->where('platform_user_id', $user['platform_user_id'])
             ->update(['last_login_at' => date('Y-m-d H:i:s')]);
 
-        session()->set([
-            'super_admin_id'    => (int) $user['platform_user_id'],
-            'super_admin_name'  => $user['full_name'],
-            'super_admin_email' => $user['email'],
-            'super_admin_role'  => $user['role'],
-        ]);
+        PlatformOperator::startSession($user);
 
-        return redirect()->to('super_admin');
+        return redirect()->to('super_admin')->withCookies();
     }
 
     public function getLogout(): ResponseInterface
     {
-        session()->remove(['super_admin_id', 'super_admin_name', 'super_admin_email', 'super_admin_role']);
+        PlatformOperator::clearSession();
+        session()->regenerate(true);
 
         return redirect()->to('super_admin/login');
     }
@@ -77,8 +68,8 @@ class SuperAdmin extends BaseController
         $newPassword     = (string) $this->request->getPost('new_password');
         $confirmPassword = (string) $this->request->getPost('confirm_password');
 
-        if (strlen($newPassword) < 8) {
-            session()->setFlashdata('error', 'New password must be at least 8 characters.');
+        if (! PlatformOperator::validPassword($newPassword)) {
+            session()->setFlashdata('error', 'New password must have at least 12 characters and at most 72 bytes.');
 
             return redirect()->back();
         }
@@ -98,13 +89,81 @@ class SuperAdmin extends BaseController
             return redirect()->back();
         }
 
-        $db->table('platform_users')
+        $user['password_hash'] = password_hash($newPassword, PASSWORD_DEFAULT);
+        $updated = $db->table('platform_users')
             ->where('platform_user_id', $adminId)
-            ->update(['password_hash' => password_hash($newPassword, PASSWORD_DEFAULT)]);
+            ->update(['password_hash' => $user['password_hash']]);
 
+        if (! $updated) {
+            session()->setFlashdata('error', 'Could not update your password.');
+
+            return redirect()->back();
+        }
+        PlatformOperator::startSession($user);
         session()->setFlashdata('success', 'Super Admin password updated successfully.');
 
         return redirect()->back();
+    }
+
+    public function getInvoicePdf(int $invoiceId): ResponseInterface
+    {
+        if (PlatformOperator::current() === null) {
+            return redirect()->to('super_admin/login');
+        }
+
+        $db  = Database::connect();
+        $inv = $db->table('platform_invoices')->where('invoice_id', $invoiceId)->get()->getRowArray();
+        if ($inv === null) {
+            return $this->response->setStatusCode(404)->setBody('Invoice not found.');
+        }
+
+        $org     = $db->table('organizations')->where('organization_id', (int) $inv['organization_id'])->get()->getRowArray();
+        $orgName = (string) ($org['name'] ?? ('Organization #' . (int) $inv['organization_id']));
+        $amount  = (float) ($inv['amount'] ?? 0);
+        $status  = strtoupper((string) ($inv['status'] ?? 'ISSUED'));
+        $issued  = substr((string) ($inv['issued_at'] ?? date('Y-m-d')), 0, 10);
+        $number  = 'PINV-' . str_pad((string) $invoiceId, 5, '0', STR_PAD_LEFT);
+
+        $doc = [
+            'type'            => 'invoice',
+            'title'           => 'PLATFORM INVOICE',
+            'number'          => $number,
+            'date'            => $issued,
+            'date_label'      => 'Issue Date',
+            'status'          => $status,
+            'status_tone'     => strtolower($status) === 'paid' ? 'success' : 'warning',
+            'company_name'    => 'Business OS Platform',
+            'party_label'     => 'Bill To',
+            'party_name'      => $orgName,
+            'party_details'   => ['Organization ID: #' . (int) $inv['organization_id']],
+            'meta'            => [
+                ['label' => 'Invoice #', 'value' => $number],
+                ['label' => 'Issue Date', 'value' => $issued],
+                ['label' => 'Currency', 'value' => 'USD'],
+            ],
+            'amount_only'     => true,
+            'show_prices'     => true,
+            'items'           => [
+                [
+                    'name'        => 'Platform Subscription & Services',
+                    'description' => 'Billing for ' . $orgName,
+                    'total'       => '$' . number_format($amount, 2),
+                ],
+            ],
+            'totals'          => [
+                ['label' => 'Total', 'value' => '$' . number_format($amount, 2), 'grand' => true],
+                ['label' => 'Amount Due', 'value' => strtolower($status) === 'paid' ? '$0.00' : ('$' . number_format($amount, 2))],
+            ],
+            'notes'           => 'Thank you for using Business OS.',
+        ];
+
+        helper('dompdf');
+        $html = view('partial/doc_templates/pdf_enterprise', ['doc' => $doc]);
+
+        return $this->response
+            ->setHeader('Content-Type', 'application/pdf')
+            ->setHeader('Content-Disposition', 'inline; filename="' . $number . '.pdf"')
+            ->setBody((string) create_pdf($html));
     }
 
     public function getIndex(string $section = 'a1'): ResponseInterface|string
@@ -113,16 +172,25 @@ class SuperAdmin extends BaseController
             return redirect()->to('super_admin/login');
         }
 
-        $allowedSections = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a8', 'a9'];
+        $role = (string) session()->get('super_admin_role');
+        $allowedSections = match ($role) {
+            'super_admin' => ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8', 'a9'],
+            'platform_admin' => ['a1', 'a2', 'a3', 'a4', 'a6', 'a7', 'a8', 'a9'],
+            'billing_officer' => ['a1', 'a6'],
+            'support_officer', 'security_officer' => ['a1', 'a9'],
+            default => [],
+        };
         if (! in_array($section, $allowedSections, true)) {
-            $section = 'a1';
+            return $this->response->setStatusCode(403)->setBody('Your platform role cannot access this section.');
         }
 
         $db            = Database::connect();
         $organizations = $db->table('organizations')->orderBy('organization_id', 'DESC')->get()->getResultArray();
         $plans         = $db->table('subscription_plans')->orderBy('monthly_price', 'ASC')->get()->getResultArray();
         $entitlements  = $db->table('tenant_module_entitlements')->get()->getResultArray();
-        $platformUsers = $db->table('platform_users')->orderBy('platform_user_id', 'DESC')->get()->getResultArray();
+        $platformUsers = $section === 'a5'
+            ? $db->table('platform_users')->select('platform_user_id, full_name, email, role, status')->orderBy('platform_user_id', 'DESC')->get()->getResultArray()
+            : [];
         $invoices      = $db->table('platform_invoices')->orderBy('invoice_id', 'DESC')->get()->getResultArray();
         $incidents     = $db->table('platform_incidents')->orderBy('incident_id', 'DESC')->get()->getResultArray();
         $settingsRows  = $db->table('platform_settings')->get()->getResultArray();
@@ -137,7 +205,7 @@ class SuperAdmin extends BaseController
 
         $selectedTenant = null;
         $tenantId       = (int) $this->request->getGet('tenant_id');
-        if ($tenantId > 0) {
+        if ($section === 'a2' && $tenantId > 0) {
             $tenantRow = $db->table('organizations')->where('organization_id', $tenantId)->get()->getRowArray();
             if ($tenantRow !== null) {
                 $selectedTenant                   = $tenantRow;
@@ -158,8 +226,9 @@ class SuperAdmin extends BaseController
 
         return view('super_admin/index', [
             'active_section'  => $section,
+            'allowed_sections' => $allowedSections,
             'operator_name'   => session()->get('super_admin_name'),
-            'operator_role'   => session()->get('super_admin_role'),
+            'operator_id'     => (int) session()->get('super_admin_id'),
             'total_orgs'      => count($organizations),
             'active_orgs'     => count(array_filter($organizations, static fn (array $o): bool => $o['status'] === 'active')),
             'suspended_orgs'  => count(array_filter($organizations, static fn (array $o): bool => $o['status'] === 'suspended')),
@@ -175,6 +244,7 @@ class SuperAdmin extends BaseController
             'invoices'        => $invoices,
             'incidents'       => $incidents,
             'settings'        => $settings,
+            'tenant_directory' => $section === 'a7' ? $this->tenantDirectory($tenantId) : [],
             'success'         => session()->getFlashdata('success'),
             'error'           => session()->getFlashdata('error'),
         ]);
@@ -186,27 +256,82 @@ class SuperAdmin extends BaseController
             return redirect()->to('super_admin/login');
         }
 
-        $service = new TenantProvisioningService();
-
+        $db = Database::connect();
+        $service = new TenantProvisioningService($db);
         try {
-            $result = $service->registerOrganization([
+            $adminPhone = LoginPhone::normalize((string) $this->request->getPost('admin_phone'));
+            $password = (string) $this->request->getPost('admin_password');
+            if ($adminPhone === null || ! PlatformOperator::validPassword($password)) {
+                throw new InvalidArgumentException('Enter a valid administrator phone and a password of at least 12 characters and at most 72 bytes.');
+            }
+
+            $result = LoginPhone::register($db, $adminPhone, fn (): array => $service->registerOrganization([
                 'name'               => $this->request->getPost('name', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
                 'tenant_code'        => $this->request->getPost('tenant_code', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
                 'industry'           => $this->request->getPost('industry', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
                 'registration_no'    => $this->request->getPost('registration_no', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
                 'tax_id'             => $this->request->getPost('tax_id', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
+                'phone'              => $this->request->getPost('phone'),
                 'plan_id'            => (int) $this->request->getPost('plan_id'),
                 'base_currency_code' => $this->request->getPost('base_currency_code', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?: 'TZS',
                 'timezone'           => $this->request->getPost('timezone', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?: 'UTC',
-                'admin_username'     => $this->request->getPost('admin_username', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?: 'admin',
-                'admin_password'     => (string) ($this->request->getPost('admin_password') ?: 'pointofsale'),
-            ]);
-            session()->setFlashdata('success', 'Tenant provisioned (Code: ' . $result['tenant_code'] . ', Admin: ' . $result['admin_username'] . ').');
-        } catch (Throwable $e) {
-            session()->setFlashdata('error', $e->getMessage());
+                'admin_first_name'   => $this->request->getPost('admin_first_name'),
+                'admin_phone'        => $adminPhone,
+                'admin_username'     => $adminPhone,
+                'admin_password'     => $password,
+            ]));
+            session()->setFlashdata('success', 'Tenant created. Workspace code: ' . $result['tenant_code'] . '.');
+        } catch (InvalidArgumentException $exception) {
+            session()->setFlashdata('error', $exception->getMessage());
+        } catch (Throwable $exception) {
+            log_message('error', 'Platform tenant provisioning failed ({type}).', ['type' => $exception::class]);
+            session()->setFlashdata('error', 'The tenant could not be created.');
         }
 
         return redirect()->to('super_admin/section/a2');
+    }
+
+    public function postUpdateTenantContact(): ResponseInterface
+    {
+        $organizationId = (int) $this->request->getPost('organization_id');
+        $phone = TenantProvisioningService::normalizeBusinessPhone((string) $this->request->getPost('phone'));
+        $db = Database::connect();
+        $organization = $db->table('organizations')->select('organization_id')->where('organization_id', $organizationId)->get()->getRowArray();
+        if ($phone === null || $organization === null) {
+            session()->setFlashdata('error', 'Choose an organization and enter a valid business phone.');
+        } elseif ($db->table('organizations')->where('organization_id', $organizationId)->update(['phone' => $phone, 'updated_at' => date('Y-m-d H:i:s')])) {
+            session()->setFlashdata('success', 'Business phone updated.');
+        } else {
+            session()->setFlashdata('error', 'The business phone could not be updated.');
+        }
+
+        return redirect()->to('super_admin/section/a2?tenant_id=' . $organizationId);
+    }
+
+    public function postDeleteTenantUser(): ResponseInterface
+    {
+        $organizationId = (int) $this->request->getPost('organization_id');
+        $personId = (int) $this->request->getPost('person_id');
+        $returnUrl = 'super_admin/section/a7?tenant_id=' . $organizationId;
+        if (! $this->confirmedDeletion()) {
+            return redirect()->to($returnUrl);
+        }
+
+        try {
+            (new TenantAccountErasure(Database::connect()))->erase($organizationId, $personId);
+            log_message('notice', 'Platform operator {operator} erased an account in organization {organization}.', [
+                'operator' => (int) session()->get('super_admin_id'),
+                'organization' => $organizationId,
+            ]);
+            session()->setFlashdata('success', 'Account deleted and personal profile removed.');
+        } catch (DomainException $exception) {
+            session()->setFlashdata('error', $exception->getMessage());
+        } catch (Throwable $exception) {
+            log_message('error', 'Tenant account deletion failed ({type}).', ['type' => $exception::class]);
+            session()->setFlashdata('error', 'The account could not be deleted. No changes were saved.');
+        }
+
+        return redirect()->to($returnUrl);
     }
 
     public function postUpdateTenantStatus(): ResponseInterface
@@ -343,18 +468,19 @@ class SuperAdmin extends BaseController
         }
 
         $db       = Database::connect();
-        $email    = trim((string) $this->request->getPost('email', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
-        $fullName = trim((string) $this->request->getPost('full_name', FILTER_SANITIZE_FULL_SPECIAL_CHARS));
-        $password = (string) ($this->request->getPost('password') ?: 'admin');
+        $email    = trim((string) $this->request->getPost('email'));
+        $fullName = trim((string) $this->request->getPost('full_name'));
+        $password = (string) $this->request->getPost('password');
         $role     = (string) ($this->request->getPost('role') ?? 'platform_admin');
 
-        if ($email === '' || $fullName === '') {
-            session()->setFlashdata('error', 'Username/email and full name are required.');
+        if ($email === '' || mb_strlen($email) > 150 || $fullName === '' || mb_strlen($fullName) > 150
+            || ! in_array($role, PlatformOperator::ROLES, true) || ! PlatformOperator::validPassword($password)) {
+            session()->setFlashdata('error', 'Enter a username, full name, valid role and a password of at least 12 characters and at most 72 bytes.');
 
             return redirect()->to('super_admin/section/a5');
         }
 
-        $db->table('platform_users')->insert([
+        $created = $db->table('platform_users')->ignore(true)->insert([
             'email'         => $email,
             'full_name'     => $fullName,
             'password_hash' => password_hash($password, PASSWORD_DEFAULT),
@@ -362,9 +488,101 @@ class SuperAdmin extends BaseController
             'status'        => 'active',
             'created_at'    => date('Y-m-d H:i:s'),
         ]);
-        session()->setFlashdata('success', 'Platform user added.');
+        if ($created && $db->affectedRows() === 1) {
+            session()->setFlashdata('success', 'Platform user added.');
+        } else {
+            session()->setFlashdata('error', 'The operator could not be added. Check that the username is available.');
+        }
 
         return redirect()->to('super_admin/section/a5');
+    }
+
+    public function postDeletePlatformUser(): ResponseInterface
+    {
+        $returnUrl = 'super_admin/section/a5';
+        $target = (int) $this->request->getPost('operator_id');
+        $actor = (int) session()->get('super_admin_id');
+        if ($target === $actor || $target <= 0) {
+            session()->setFlashdata('error', 'Choose another platform operator to delete.');
+
+            return redirect()->to($returnUrl);
+        }
+        if (! $this->confirmedDeletion()) {
+            return redirect()->to($returnUrl);
+        }
+
+        $db = Database::connect();
+        $table = $db->protectIdentifiers('platform_users', true);
+        $db->query(
+            "DELETE target FROM {$table} AS target INNER JOIN {$table} AS actor ON actor.platform_user_id = ?
+             WHERE target.platform_user_id = ? AND target.platform_user_id <> actor.platform_user_id
+             AND actor.status = 'active' AND actor.role = 'super_admin'",
+            [$actor, $target]
+        );
+        if ($db->affectedRows() === 1) {
+            log_message('notice', 'Platform operator {operator} removed a platform account.', ['operator' => $actor]);
+            session()->setFlashdata('success', 'Platform operator deleted.');
+        } else {
+            session()->setFlashdata('error', 'The platform operator could not be deleted.');
+        }
+
+        return redirect()->to($returnUrl);
+    }
+
+    private function confirmedDeletion(): bool
+    {
+        $operator = PlatformOperator::current();
+        $password = (string) $this->request->getPost('current_password');
+        if ($operator === null || $this->request->getPost('confirmation') !== 'DELETE' || ! password_verify($password, $operator['password_hash'])) {
+            session()->setFlashdata('error', 'Enter your current platform password and type DELETE to confirm.');
+
+            return false;
+        }
+
+        return true;
+    }
+
+    private function tenantDirectory(int $organizationId): array
+    {
+        $db = Database::connect();
+        $query = trim((string) $this->request->getGet('q'));
+        $page = max(1, min(1000000, (int) $this->request->getGet('page')));
+        $perPage = 25;
+        $builder = $db->table('people')
+            ->select('people.person_id, people.first_name, people.last_name, people.phone_number, people.organization_id, organizations.name, employees.deleted')
+            ->join('organizations', 'organizations.organization_id = people.organization_id')
+            ->join('employees', 'employees.person_id = people.person_id AND employees.organization_id = people.organization_id', 'left')
+            ->join('user_accounts', 'user_accounts.person_id = people.person_id', 'left')
+            ->where('people.account_erased_at', null)
+            ->groupStart()->where('employees.has_login_account', 1)->orWhere('user_accounts.account_id IS NOT NULL')->groupEnd()
+            ->groupBy('people.person_id, people.first_name, people.last_name, people.phone_number, people.organization_id, organizations.name, employees.deleted');
+
+        if ($organizationId > 0) {
+            $builder->where('people.organization_id', $organizationId);
+        }
+        if ($query !== '') {
+            $builder->groupStart()
+                ->like('people.first_name', $query)
+                ->orLike('people.last_name', $query)
+                ->orLike('people.phone_number', $query)
+                ->orLike('organizations.name', $query);
+            $phone = LoginPhone::normalize($query);
+            if ($phone !== null) {
+                $builder->orWhereIn(LoginPhone::phoneColumn($db), LoginPhone::matchingNumbers($phone));
+            }
+            $builder->groupEnd();
+        }
+        $total = $builder->countAllResults(false);
+        $page = min($page, max(1, (int) ceil($total / $perPage)));
+
+        return [
+            'organizationId' => $organizationId,
+            'query'          => $query,
+            'page'           => $page,
+            'pages'          => max(1, (int) ceil($total / $perPage)),
+            'total'          => $total,
+            'people'         => $builder->orderBy('people.person_id', 'DESC')->limit($perPage, ($page - 1) * $perPage)->get()->getResultArray(),
+        ];
     }
 
     public function postSaveSettings(): ResponseInterface

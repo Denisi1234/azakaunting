@@ -48,11 +48,7 @@ class UserSession extends Model
         }
 
         $row = $this->asArray()->where('session_token', $token)->first();
-        if ($row === null) {
-            return true;
-        }
-
-        return $row['revoked_at'] === null;
+        return $row !== null && $row['revoked_at'] === null;
     }
 
     public function revokeSession(int $sessionRowId, int $organizationId): bool

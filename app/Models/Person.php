@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Traits\TenantScopedTrait;
+use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Database\ResultInterface;
 use CodeIgniter\Model;
 use stdClass;
@@ -157,8 +158,22 @@ class Person extends Model
         }
 
         $builder->where('person_id', $person_id);
+        if ($this->db->fieldExists('account_erased_at', 'people')) {
+            $builder->where('account_erased_at', null);
+        }
 
         return $builder->update($person_data);
+    }
+
+    public function restorablePeople(array $personIds): BaseBuilder
+    {
+        $builder = $this->db->table('people')->select('person_id')->whereIn('person_id', $personIds);
+        $this->applyTenantScope($builder, 'people');
+        if ($this->db->fieldExists('account_erased_at', 'people')) {
+            $builder->where('account_erased_at', null);
+        }
+
+        return $builder;
     }
 
     /**
@@ -174,6 +189,9 @@ class Person extends Model
         $suggestions = [];
 
         $builder = $this->db->table('people');
+        if ($this->db->fieldExists('account_erased_at', 'people')) {
+            $builder->where('account_erased_at', null);
+        }
 
         // TODO: If this won't be added back into the code later, we should delete this commented section of code
         // $builder->select('person_id');

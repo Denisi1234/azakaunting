@@ -13,6 +13,19 @@ class IsLoggedIn implements FilterInterface
 {
     public function before(RequestInterface $request, $arguments = null)
     {
+        $path = trim($request->getUri()->getPath(), '/');
+        if (str_starts_with($path, 'index.php/')) {
+            $path = substr($path, strlen('index.php/'));
+        }
+        if (
+            $path === 'super_admin'
+            || str_starts_with($path, 'super_admin/')
+            || $path === 'admin'
+            || str_starts_with($path, 'admin/')
+        ) {
+            return null;
+        }
+
         $employee = model(Employee::class);
 
         $loggedIn = $employee->is_logged_in();
