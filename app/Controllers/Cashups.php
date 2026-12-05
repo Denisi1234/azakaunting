@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Models\Cashup;
 use App\Models\Expense;
 use App\Models\Reports\Summary_payments;
+use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\OSPOS;
 
@@ -17,7 +18,7 @@ class Cashups extends Secure_Controller
 
     public function __construct()
     {
-        parent::__construct('cashups');
+        parent::__construct('cashups', 'reports_sales');
 
         $this->cashup           = model(Cashup::class);
         $this->expense          = model(Expense::class);
@@ -43,14 +44,14 @@ class Cashups extends Secure_Controller
      */
     public function getSearch(): ResponseInterface
     {
-        $search  = $this->request->getGet('search');
+        $search  = (string) $this->request->getGet('search');
         $limit   = $this->request->getGet('limit', FILTER_SANITIZE_NUMBER_INT);
         $offset  = $this->request->getGet('offset', FILTER_SANITIZE_NUMBER_INT);
         $sort    = $this->sanitizeSortColumn(cashup_headers(), $this->request->getGet('sort', FILTER_SANITIZE_FULL_SPECIAL_CHARS), 'cashup_id');
         $order   = $this->request->getGet('order', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
         $filters = [
-            'start_date' => $this->request->getGet('start_date', FILTER_SANITIZE_FULL_SPECIAL_CHARS),    // TODO: Is this the best way to filter dates
-            'end_date'   => $this->request->getGet('end_date', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
+            'start_date' => ($this->request->getGet('start_date', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?? date('Y-m-d')),    // TODO: Is this the best way to filter dates
+            'end_date'   => ($this->request->getGet('end_date', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?? date('Y-m-d')),
             'is_deleted' => false,
         ];
 
@@ -81,6 +82,10 @@ class Cashups extends Secure_Controller
 
     public function getView(int $cashup_id = NEW_ENTRY): string
     {
+        if ($cashup_id !== NEW_ENTRY && ! $this->cashup->exists($cashup_id)) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
         $data = [];
 
         $data['employees'] = [];
@@ -197,6 +202,9 @@ class Cashups extends Secure_Controller
 
     public function getRow(int $row_id): ResponseInterface
     {
+        if (! $this->cashup->exists($row_id)) {
+            return $this->response->setStatusCode(404)->setJSON(['error' => lang('Common.record_not_found')]);
+        }
         $cash_ups_info = $this->cashup->get_info($row_id);
         $data_row      = get_cash_up_data_row($cash_ups_info);
 
@@ -205,18 +213,24 @@ class Cashups extends Secure_Controller
 
     public function postSave(int $cashup_id = NEW_ENTRY): ResponseInterface
     {
-        $open_date           = $this->request->getPost('open_date');
+        $open_date           = (string) $this->request->getPost('open_date');
         $open_date_formatter = date_create_from_format($this->config['dateformat'] . ' ' . $this->config['timeformat'], $open_date);
 
-        $close_date           = $this->request->getPost('close_date');
+        $close_date           = (string) $this->request->getPost('close_date');
         $close_date_formatter = date_create_from_format($this->config['dateformat'] . ' ' . $this->config['timeformat'], $close_date);
 
-        $open_amount_cash     = parse_decimals($this->request->getPost('open_amount_cash'));
-        $transfer_amount_cash = parse_decimals($this->request->getPost('transfer_amount_cash'));
-        $closed_amount_cash   = parse_decimals($this->request->getPost('closed_amount_cash'));
-        $closed_amount_due    = parse_decimals($this->request->getPost('closed_amount_due'));
-        $closed_amount_card   = parse_decimals($this->request->getPost('closed_amount_card'));
-        $closed_amount_check  = parse_decimals($this->request->getPost('closed_amount_check'));
+        $open_amount_cash     = parse_decimals((string) $this->request->getPost('open_amount_cash'));
+        $transfer_amount_cash = parse_decimals((string) $this->request->getPost('transfer_amount_cash'));
+        $closed_amount_cash   = parse_decimals((string) $this->request->getPost('closed_amount_cash'));
+        $closed_amount_due    = parse_decimals((string) $this->request->getPost('closed_amount_due'));
+        $closed_amount_card   = parse_decimals((string) $this->request->getPost('closed_amount_card'));
+        $closed_amount_check  = parse_decimals((string) $this->request->getPost('closed_amount_check'));
+
+        if ($open_date_formatter === false || $close_date_formatter === false || $close_date_formatter < $open_date_formatter
+            || in_array(false, [$open_amount_cash, $transfer_amount_cash, $closed_amount_cash, $closed_amount_due, $closed_amount_card, $closed_amount_check], true)
+        ) {
+            return $this->response->setStatusCode(422)->setJSON(['success' => false, 'message' => lang('Cashups.error_adding_updating')]);
+        }
 
         $logged_in_employee = $this->employee->get_logged_in_employee_info();
 
@@ -251,7 +265,7 @@ class Cashups extends Secure_Controller
 
     public function postDelete(): ResponseInterface
     {
-        $cash_ups_to_delete = $this->request->getPost('ids', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+        $cash_ups_to_delete = array_map('intval', (array) $this->request->getPost('ids'));
 
         if ($this->cashup->delete_list($cash_ups_to_delete)) {
             return $this->response->setJSON(['success' => true, 'message' => lang('Cashups.successful_deleted') . ' ' . count($cash_ups_to_delete) . ' ' . lang('Cashups.one_or_multiple'), 'ids' => $cash_ups_to_delete]);
@@ -267,12 +281,12 @@ class Cashups extends Secure_Controller
      */
     public function postAjax_cashup_total(): ResponseInterface
     {
-        $open_amount_cash     = parse_decimals($this->request->getPost('open_amount_cash'));
-        $transfer_amount_cash = parse_decimals($this->request->getPost('transfer_amount_cash'));
-        $closed_amount_cash   = parse_decimals($this->request->getPost('closed_amount_cash'));
-        $closed_amount_due    = parse_decimals($this->request->getPost('closed_amount_due'));
-        $closed_amount_card   = parse_decimals($this->request->getPost('closed_amount_card'));
-        $closed_amount_check  = parse_decimals($this->request->getPost('closed_amount_check'));
+        $open_amount_cash     = parse_decimals((string) $this->request->getPost('open_amount_cash'));
+        $transfer_amount_cash = parse_decimals((string) $this->request->getPost('transfer_amount_cash'));
+        $closed_amount_cash   = parse_decimals((string) $this->request->getPost('closed_amount_cash'));
+        $closed_amount_due    = parse_decimals((string) $this->request->getPost('closed_amount_due'));
+        $closed_amount_card   = parse_decimals((string) $this->request->getPost('closed_amount_card'));
+        $closed_amount_check  = parse_decimals((string) $this->request->getPost('closed_amount_check'));
 
         $total = $this->_calculate_total($open_amount_cash, $transfer_amount_cash, $closed_amount_due, $closed_amount_cash, $closed_amount_card, $closed_amount_check);    // TODO: hungarian notation
 

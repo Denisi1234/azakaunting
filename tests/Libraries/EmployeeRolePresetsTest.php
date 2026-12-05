@@ -10,7 +10,7 @@ use CodeIgniter\Test\CIUnitTestCase;
  */
 final class EmployeeRolePresetsTest extends CIUnitTestCase
 {
-    public function testBuildPresetsConfiguresCashierWithoutPriceChangeOrDelete(): void
+    public function testBuildPresets_RestrictsCashierToFrontOfHousePermissions(): void
     {
         $modules        = $this->sampleModules();
         $subpermissions = $this->sampleSubpermissions();
@@ -18,7 +18,7 @@ final class EmployeeRolePresetsTest extends CIUnitTestCase
         $presets = EmployeeRolePresets::buildPresets($modules, $subpermissions, true);
         $cashier = $presets['cashier'];
 
-        $this->assertSame(['home', 'sales', 'customers', 'cashups'], $cashier['modules']);
+        $this->assertSame(['home', 'sales', 'customers'], $cashier['modules']);
         $this->assertContains('sales_stock', $cashier['subpermissions']);
         $this->assertNotContains('sales_change_price', $cashier['subpermissions']);
         $this->assertNotContains('sales_delete', $cashier['subpermissions']);

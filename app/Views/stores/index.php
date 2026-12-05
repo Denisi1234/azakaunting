@@ -53,9 +53,9 @@
 <div class="panel panel-default">
     <div class="panel-body">
         <div id="stores_toolbar">
-            <button type="button" id="btn_new_store" class="btn btn-info btn-sm">
-                <span class="glyphicon glyphicon-plus">&nbsp;</span>New Store
-            </button>
+            <a href="<?= site_url('register') ?>" class="btn btn-info btn-sm">
+                <span class="glyphicon glyphicon-plus">&nbsp;</span>Register a Store
+            </a>
         </div>
 
         <table id="stores_table"
@@ -111,11 +111,7 @@
 
 <script>
 (function() {
-    const urls = {
-        save:       <?= json_encode(site_url('stores/save')) ?>,
-        switchBase: <?= json_encode(site_url('stores/switch')) ?>,
-        delBase:    <?= json_encode(site_url('stores/delete')) ?>
-    };
+    const saveUrl = <?= json_encode(site_url('stores/save')) ?>;
     const csrfName = <?= json_encode(csrf_token()) ?>;
     const csrfHash = <?= json_encode(csrf_hash()) ?>;
     let storeRows  = <?= json_encode($stores) ?>;
@@ -135,22 +131,11 @@
 
     function formatRows(rows) {
         return rows.map(r => {
-            const statusHtml = r.is_active
-                ? '<span class="label label-primary">Active Store</span>'
-                : '<span class="label label-default">Isolated</span>';
-
-            const switchBtn = r.is_active
-                ? ''
-                : '<button type="button" class="btn btn-primary btn-xs" data-switch="' + r.organization_id + '" title="Switch to this store"><span class="glyphicon glyphicon-transfer"></span> Switch</button> ';
-            const editBtn = '<button type="button" class="btn btn-default btn-xs" data-edit="' + r.organization_id + '" title="Rename"><span class="glyphicon glyphicon-edit"></span></button> ';
-            const delBtn  = r.is_active
-                ? ''
-                : '<button type="button" class="btn btn-danger btn-xs" data-del="' + r.organization_id + '" title="Archive"><span class="glyphicon glyphicon-trash"></span></button>';
-
+            const editButton = '<button type="button" class="btn btn-default btn-xs" data-edit="' + r.organization_id + '" title="Rename"><span class="glyphicon glyphicon-edit"></span></button>';
             return Object.assign({}, r, {
                 name_html: '<strong>' + esc(r.name) + '</strong>',
-                status_html: statusHtml,
-                actions_html: switchBtn + editBtn + delBtn
+                status_html: '<span class="label label-primary">Active Store</span>',
+                actions_html: editButton
             });
         });
     }
@@ -186,21 +171,13 @@
     $(document).ready(function() {
         $('#stores_table').bootstrapTable({ data: formatRows(storeRows) });
 
-        $('#btn_new_store').on('click', function() {
-            $('#store_modal_title').text('New Store');
-            $('#store_org_id').val('-1');
-            $('#store_name').val('');
-            $('#store_modal').modal('show');
-            setTimeout(() => $('#store_name').focus(), 250);
-        });
-
         $('#btn_save_store').on('click', function() {
             const name = $('#store_name').val().trim();
             if (!name) {
                 $('#store_name').focus();
                 return;
             }
-            postJson(urls.save, {
+            postJson(saveUrl, {
                 organization_id: Number($('#store_org_id').val()),
                 name: name
             }).then(data => {
@@ -220,29 +197,6 @@
             $('#store_modal').modal('show');
         });
 
-        $('#stores_table').on('click', '[data-switch]', function() {
-            const id = Number($(this).attr('data-switch'));
-            postJson(urls.switchBase + '/' + id, {})
-                .then(data => {
-                    try {
-                        localStorage.removeItem('azakaunting_st_basket_v1');
-                        localStorage.removeItem('azakaunting_st_held_v1');
-                    } catch (e) {}
-                    window.location.href = <?= json_encode(site_url('stores')) ?> + '?org=' + encodeURIComponent(id) + '&t=' + Date.now();
-                })
-                .catch(err => showFeedback('danger', err.message));
-        });
-
-        $('#stores_table').on('click', '[data-del]', function() {
-            const id = Number($(this).attr('data-del'));
-            if (!confirm('Archive this store?')) return;
-            postJson(urls.delBase + '/' + id, {})
-                .then(data => {
-                    refreshTable(data.rows);
-                    showFeedback('info', data.message);
-                })
-                .catch(err => showFeedback('danger', err.message));
-        });
     });
 })();
 </script>

@@ -97,6 +97,10 @@ class Giftcards extends Secure_Controller
 
     public function postSave(int $giftcard_id = NEW_ENTRY): ResponseInterface
     {
+        if (! $this->employee->has_grant('reports_sales', (int) $this->session->get('person_id'))) {
+            return $this->response->setStatusCode(403)->setJSON(['success' => false, 'message' => lang('Sales.not_authorized')]);
+        }
+
         $giftcard_number = $this->request->getPost('giftcard_number', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
 
         if ($giftcard_id === NEW_ENTRY && trim($giftcard_number) === '') {
@@ -153,6 +157,10 @@ class Giftcards extends Secure_Controller
 
     public function postDelete(): ResponseInterface
     {
+        if (! $this->employee->has_grant('reports_sales', (int) $this->session->get('person_id'))) {
+            return $this->response->setStatusCode(403)->setJSON(['success' => false, 'message' => lang('Sales.not_authorized')]);
+        }
+
         $giftcards_to_delete = $this->request->getPost('ids', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
 
         if ($this->giftcard->delete_list($giftcards_to_delete)) {

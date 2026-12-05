@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Libraries\TenantContext;
+use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Database\ResultInterface;
 use CodeIgniter\Model;
 
@@ -18,26 +20,40 @@ class StockTransfer extends Model
             return -1;
         }
 
+        $locations = model(Stock_location::class)->get_allowed_locations('receivings');
+        if (! isset($locations[$sourceLocationId], $locations[$destinationLocationId])) {
+            return -1;
+        }
+
+        $catalog = model(Item::class);
         $items = [];
 
         foreach ($cart as $cartItem) {
             $itemId   = (int) ($cartItem['item_id'] ?? 0);
             $quantity = (float) ($cartItem['quantity'] ?? 0);
-            if ($itemId < 1 || ! is_finite($quantity) || $quantity <= 0 || $quantity > 1.0e14) {
+            if (! $catalog->hasCatalogItem($itemId) || ! is_finite($quantity) || $quantity <= 0 || $quantity > 1.0e14) {
                 return -1;
             }
             $items[$itemId] = ($items[$itemId] ?? 0.0) + $quantity;
         }
 
         $this->db->transStart();
-        $this->db->table('stock_transfers')->insert([
+        $transfer = [
             'source_location_id'      => $sourceLocationId,
             'destination_location_id' => $destinationLocationId,
             'created_by'              => $employeeId,
             'status'                  => 'requested',
             'comment'                 => $comment,
             'created_at'              => date('Y-m-d H:i:s'),
-        ]);
+        ];
+        if ($this->db->fieldExists('organization_id', 'stock_transfers')) {
+            $transfer['organization_id'] = TenantContext::getOrganizationId();
+        }
+        if (! $this->db->table('stock_transfers')->insert($transfer)) {
+            $this->db->transRollback();
+
+            return -1;
+        }
         $transferId = (int) $this->db->insertID();
         $this->db->table('stock_transfers')->where('transfer_id', $transferId)
             ->update(['transfer_number' => 'TR-' . str_pad((string) $transferId, 8, '0', STR_PAD_LEFT)]);
@@ -58,6 +74,8 @@ class StockTransfer extends Model
 
     public function getAll(array $locationIds): ResultInterface
     {
+        $workspaceLocations = array_keys(model(Stock_location::class)->get_allowed_locations('receivings'));
+        $locationIds = array_values(array_intersect($locationIds, $workspaceLocations));
         $builder = $this->db->table('stock_transfers AS transfers')
             ->select('transfers.*, source.location_name AS source_name, destination.location_name AS destination_name, creator.first_name AS creator_first_name, creator.last_name AS creator_last_name, approver.first_name AS approver_first_name, approver.last_name AS approver_last_name, dispatcher.first_name AS dispatcher_first_name, dispatcher.last_name AS dispatcher_last_name, receiver.first_name AS receiver_first_name, receiver.last_name AS receiver_last_name, canceller.first_name AS canceller_first_name, canceller.last_name AS canceller_last_name')
             ->join('stock_locations AS source', 'source.location_id = transfers.source_location_id')
@@ -76,16 +94,21 @@ class StockTransfer extends Model
                 ->orWhereIn('transfers.destination_location_id', $locationIds)->groupEnd();
         }
 
-        return $builder->get();
+        return $this->scopeTransfer($builder, 'transfers')->get();
     }
 
     public function getTransfer(int $transferId): ?object
     {
-        return $this->db->table('stock_transfers')->where('transfer_id', $transferId)->get()->getRow();
+        return $this->scopeTransfer($this->db->table('stock_transfers'), 'stock_transfers')
+            ->where('transfer_id', $transferId)->get()->getRow();
     }
 
     public function getItems(int $transferId): array
     {
+        if ($this->getTransfer($transferId) === null) {
+            return [];
+        }
+
         return $this->db->table('stock_transfer_items AS transfer_items')
             ->select('transfer_items.*, items.name, items.item_number')
             ->join('items', 'items.item_id = transfer_items.item_id')
@@ -94,14 +117,37 @@ class StockTransfer extends Model
             ->get()->getResultArray();
     }
 
+    private function scopeTransfer(BaseBuilder $builder, string $alias): BaseBuilder
+    {
+        $organizationId = TenantContext::getOrganizationId();
+        if ($this->db->fieldExists('organization_id', 'stock_transfers')) {
+            $builder->where($alias . '.organization_id', $organizationId);
+        }
+        if ($this->db->fieldExists('organization_id', 'stock_locations')) {
+            foreach (['source_location_id', 'destination_location_id'] as $column) {
+                $builder->whereIn($alias . '.' . $column, $this->db->table('stock_locations')
+                    ->select('location_id')->where('organization_id', $organizationId));
+            }
+        }
+
+        return $builder;
+    }
+
+    private function lockTransfer(int $transferId): ?object
+    {
+        $builder = $this->scopeTransfer($this->db->table('stock_transfers'), 'stock_transfers')
+            ->where('transfer_id', $transferId);
+        if ($this->db->DBDriver === 'MySQLi') {
+            return $this->db->query($builder->getCompiledSelect() . ' FOR UPDATE')->getRow();
+        }
+
+        return $builder->get()->getRow();
+    }
+
     public function approve(int $transferId, int $employeeId): bool
     {
         $this->db->transStart();
-        $orgId    = \App\Libraries\TenantContext::getOrganizationId();
-        $hasOrg   = $this->db->fieldExists('organization_id', 'stock_transfers');
-        $sql      = 'SELECT * FROM ' . $this->db->prefixTable('stock_transfers') . ' WHERE transfer_id = ?' . ($hasOrg ? ' AND organization_id = ?' : '') . ' FOR UPDATE';
-        $binds    = $hasOrg ? [$transferId, $orgId] : [$transferId];
-        $transfer = $this->db->query($sql, $binds)->getRow();
+        $transfer = $this->lockTransfer($transferId);
         if ($transfer === null || $transfer->status !== 'requested' || (int) $transfer->created_by === $employeeId) {
             $this->db->transRollback();
 
@@ -118,11 +164,7 @@ class StockTransfer extends Model
     public function dispatch(int $transferId, int $employeeId): bool
     {
         $this->db->transStart();
-        $orgId    = \App\Libraries\TenantContext::getOrganizationId();
-        $hasOrg   = $this->db->fieldExists('organization_id', 'stock_transfers');
-        $sql      = 'SELECT * FROM ' . $this->db->prefixTable('stock_transfers') . ' WHERE transfer_id = ?' . ($hasOrg ? ' AND organization_id = ?' : '') . ' FOR UPDATE';
-        $binds    = $hasOrg ? [$transferId, $orgId] : [$transferId];
-        $transfer = $this->db->query($sql, $binds)->getRow();
+        $transfer = $this->lockTransfer($transferId);
         if ($transfer === null || $transfer->status !== 'approved') {
             $this->db->transRollback();
 
@@ -164,11 +206,7 @@ class StockTransfer extends Model
     public function receive(int $transferId, int $employeeId, array $receivedQuantities, bool $finalize, ?string $discrepancy): bool
     {
         $this->db->transStart();
-        $orgId    = \App\Libraries\TenantContext::getOrganizationId();
-        $hasOrg   = $this->db->fieldExists('organization_id', 'stock_transfers');
-        $sql      = 'SELECT * FROM ' . $this->db->prefixTable('stock_transfers') . ' WHERE transfer_id = ?' . ($hasOrg ? ' AND organization_id = ?' : '') . ' FOR UPDATE';
-        $binds    = $hasOrg ? [$transferId, $orgId] : [$transferId];
-        $transfer = $this->db->query($sql, $binds)->getRow();
+        $transfer = $this->lockTransfer($transferId);
         if ($transfer === null || ! in_array($transfer->status, ['in_transit', 'partially_received'], true)) {
             $this->db->transRollback();
 
@@ -233,11 +271,7 @@ class StockTransfer extends Model
             return false;
         }
         $this->db->transStart();
-        $orgId    = \App\Libraries\TenantContext::getOrganizationId();
-        $hasOrg   = $this->db->fieldExists('organization_id', 'stock_transfers');
-        $sql      = 'SELECT * FROM ' . $this->db->prefixTable('stock_transfers') . ' WHERE transfer_id = ?' . ($hasOrg ? ' AND organization_id = ?' : '') . ' FOR UPDATE';
-        $binds    = $hasOrg ? [$transferId, $orgId] : [$transferId];
-        $transfer = $this->db->query($sql, $binds)->getRow();
+        $transfer = $this->lockTransfer($transferId);
         if ($transfer === null || ! in_array($transfer->status, ['requested', 'approved'], true)) {
             $this->db->transRollback();
 

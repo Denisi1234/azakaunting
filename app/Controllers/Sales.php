@@ -28,6 +28,8 @@ use App\Models\Stock_location;
 use App\Models\Tokens\Token_customer;
 use App\Models\Tokens\Token_invoice_count;
 use App\Models\Tokens\Token_invoice_sequence;
+use CodeIgniter\Exceptions\PageNotFoundException;
+use CodeIgniter\HTTP\Exceptions\RedirectException;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Database;
 use Config\OSPOS;
@@ -83,12 +85,8 @@ class Sales extends Secure_Controller
     {
         $this->session->set('allow_temp_items', 1);
 
-        $locations  = $this->stock_location->get_allowed_locations('sales');
-        $locationId = (int) $this->sale_lib->get_sale_location();
-        if ($locationId <= 0) {
-            $locationId = $locations !== [] ? (int) array_key_first($locations) : 1;
-            $this->sale_lib->set_sale_location($locationId);
-        }
+        $locationId = $this->requireSaleLocation();
+        $locations = $this->stock_location->get_allowed_locations('sales');
 
         $locationName = $locations[$locationId] ?? '';
 
@@ -129,11 +127,7 @@ class Sales extends Secure_Controller
 
     public function getQuickProducts(): ResponseInterface
     {
-        $locationId = (int) $this->sale_lib->get_sale_location();
-        if ($locationId <= 0) {
-            $locations  = $this->stock_location->get_allowed_locations('sales');
-            $locationId = $locations !== [] ? (int) array_key_first($locations) : 1;
-        }
+        $locationId = $this->requireSaleLocation();
 
         $query    = trim((string) $this->request->getGet('q'));
         $category = trim((string) $this->request->getGet('category'));
@@ -193,9 +187,7 @@ class Sales extends Secure_Controller
 
         $items       = $payload['items'] ?? [];
         $paymentType = trim((string) ($payload['payment_type'] ?? lang('Sales.cash')));
-        $tendered    = isset($payload['amount_tendered']) && $payload['amount_tendered'] !== ''
-            ? (float) $payload['amount_tendered']
-            : null;
+        $tendered    = $payload['amount_tendered'] ?? null;
 
         if (! is_array($items) || $items === []) {
             return $this->response->setStatusCode(422)->setJSON([
@@ -204,12 +196,13 @@ class Sales extends Secure_Controller
             ]);
         }
 
-        $locationId = (int) $this->sale_lib->get_sale_location();
-        if ($locationId <= 0) {
-            $locations  = $this->stock_location->get_allowed_locations('sales');
-            $locationId = $locations !== [] ? (int) array_key_first($locations) : 1;
-            $this->sale_lib->set_sale_location($locationId);
+        if ($paymentType === lang('Sales.due') || ! isset(get_payment_options()[$paymentType])
+            || ($tendered !== null && $tendered !== '' && (! is_numeric($tendered) || ! is_finite((float) $tendered)))
+        ) {
+            return $this->response->setStatusCode(422)->setJSON(['success' => false, 'message' => lang('Sales.transaction_failed')]);
         }
+
+        $locationId = $this->requireSaleLocation();
 
         $employeeId  = (int) $this->employee->get_logged_in_employee_info()->person_id;
         $activeShift = model(RegisterShift::class)->getActive($employeeId, $locationId);
@@ -246,8 +239,12 @@ class Sales extends Secure_Controller
         $totals     = $this->sale_lib->get_totals($taxDetails[0]);
         $total      = (float) $totals['total'];
 
-        $paymentAmount = ($tendered !== null && $tendered >= $total) ? $tendered : $total;
-        $changeAmount  = max(0.0, round($paymentAmount - $total, 2));
+        $precision = (int) ($this->config['currency_decimals'] ?? 2);
+        $paymentAmount = $tendered === null || $tendered === '' ? $total : round((float) $tendered, $precision);
+        $changeAmount = round($paymentAmount - $total, $precision);
+        if ($changeAmount < 0 || ($changeAmount > 0 && $paymentType !== lang('Sales.cash'))) {
+            return $this->response->setStatusCode(422)->setJSON(['success' => false, 'message' => lang('Sales.amount_due_not_covered')]);
+        }
 
         $payments = [
             $paymentType => [
@@ -272,11 +269,15 @@ class Sales extends Secure_Controller
             $payments,
             0,
             $taxDetails,
+            requireAvailableStock: true,
         );
 
         if ($saleIdNum === NEW_ENTRY || $saleIdNum < 0) {
             $this->sale_lib->clear_all();
 
+            if ($saleIdNum === INSUFFICIENT_STOCK) {
+                return $this->response->setStatusCode(409)->setJSON(['success' => false, 'message' => lang('Sales.item_insufficient_of_stock')]);
+            }
             return $this->response->setStatusCode(500)->setJSON([
                 'success' => false,
                 'message' => lang('Sales.transaction_failed'),
@@ -293,6 +294,11 @@ class Sales extends Secure_Controller
             'change'      => $changeAmount,
             'receipt_url' => site_url('sales/receipt/' . $saleIdNum),
         ]);
+    }
+
+    private function canProcessReturns(): bool
+    {
+        return $this->employee->has_grant('sales_delete', (int) $this->session->get('person_id'));
     }
 
     public function getPriceApprovals(): ResponseInterface|string
@@ -516,6 +522,10 @@ class Sales extends Secure_Controller
      */
     public function postRecordInvoicePayment(int $saleId): ResponseInterface
     {
+        if (! $this->sale->exists((int) $saleId)) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
         $personId = (int) $this->session->get('person_id');
         if (! $this->employee->has_grant('reports_sales', $personId)) {
             return redirect()->to('no_access/sales/reports_sales');
@@ -646,6 +656,14 @@ class Sales extends Secure_Controller
 
     public function getReturnSale(int $saleId): ResponseInterface
     {
+        if (! $this->canProcessReturns()) {
+            return redirect()->to('no_access/index/sales/sales_delete');
+        }
+
+        if (! $this->sale->exists((int) $saleId)) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
         if ($saleId > 0) {
             $this->sale_lib->clear_all();
             $this->sale_lib->set_mode('return');
@@ -658,6 +676,10 @@ class Sales extends Secure_Controller
 
     public function getMode(string $mode = 'sale'): ResponseInterface|string
     {
+        if ($mode === 'return' && ! $this->canProcessReturns()) {
+            return redirect()->to('no_access/index/sales/sales_delete');
+        }
+
         $saleTypeMap = [
             'sale'            => SALE_TYPE_POS,
             'sale_invoice'    => SALE_TYPE_INVOICE,
@@ -679,6 +701,12 @@ class Sales extends Secure_Controller
     public function postChangeMode(): ResponseInterface|string
     {
         $mode = $this->request->getPost('mode', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+        if (! in_array($mode, ['sale', 'sale_quote', 'sale_work_order', 'sale_invoice', 'return'], true)) {
+            return $this->response->setStatusCode(422)->setJSON(['success' => false, 'message' => lang('Sales.transaction_failed')]);
+        }
+        if ($mode === 'return' && ! $this->canProcessReturns()) {
+            return $this->response->setStatusCode(403)->setJSON(['success' => false, 'message' => lang('Sales.not_authorized')]);
+        }
         $this->sale_lib->set_mode($mode);
 
         if ($mode === 'sale') {
@@ -1294,8 +1322,12 @@ class Sales extends Secure_Controller
      * @throws ReflectionException
      * @noinspection PhpUnused
      */
-    public function postComplete(): string    // TODO: this function is huge.  Probably should be refactored.
+    public function postComplete(): ResponseInterface|string
     {
+        if ($this->sale_lib->is_return_mode() && ! $this->canProcessReturns()) {
+            return redirect()->to('no_access/index/sales/sales_delete');
+        }
+
         $perfStart    = microtime(true);
         $requestToken = trim((string) ($this->request->getPost('sale_request_token') ?? ''));
         $lastToken    = (string) ($this->session->get('last_completed_sale_token') ?? '');
@@ -1653,6 +1685,13 @@ class Sales extends Secure_Controller
 
             return $this->reload($data);
         }
+        if ($data['sale_id_num'] === INSUFFICIENT_STOCK || $data['sale_id_num'] === INSUFFICIENT_DRAWER_CASH) {
+            $data['error'] = $data['sale_id_num'] === INSUFFICIENT_STOCK
+                ? lang('Sales.item_insufficient_of_stock')
+                : 'The drawer has insufficient cash for this refund.';
+
+            return $this->reload($data);
+        }
         if ($data['sale_id_num'] === NEW_ENTRY) {
             $data['error_message'] = lang('Sales.transaction_failed');
 
@@ -1721,8 +1760,6 @@ class Sales extends Secure_Controller
             $message = lang($result ? 'Sales.' . $type . '_sent' : 'Sales.' . $type . '_unsent') . ' ' . $to;
         }
 
-        $this->sale_lib->clear_all();
-
         return $this->response->setJSON(['success' => $result, 'message' => $message, 'id' => $saleId]);
     }
 
@@ -1749,8 +1786,6 @@ class Sales extends Secure_Controller
         $doc      = EnterpriseDocumentBuilder::fromSale($type, $saleData, $this->config);
         $html     = view('partial/doc_templates/pdf_enterprise', ['doc' => $doc]);
         $filename = preg_replace('/[^A-Za-z0-9._-]/', '_', (string) (($doc['number'] ?? '') ?: ($type . '-' . $saleId))) . '.pdf';
-
-        $this->sale_lib->clear_all();
 
         return $this->response
             ->setHeader('Content-Type', 'application/pdf')
@@ -1790,8 +1825,6 @@ class Sales extends Secure_Controller
 
             $message = lang($result ? 'Sales.receipt_sent' : 'Sales.receipt_unsent') . ' ' . $to;
         }
-
-        $this->sale_lib->clear_all();
 
         return $this->response->setJSON(['success' => $result, 'message' => $message, 'id' => $saleId]);
     }
@@ -1858,8 +1891,41 @@ class Sales extends Secure_Controller
         return $customer_info;
     }
 
-    private function _load_sale_data($sale_id): array    // TODO: Hungarian notation
+    private function requireSaleLocation(): int
     {
+        $locationId = (int) $this->sale_lib->get_sale_location();
+        if ($locationId > 0 && $this->stock_location->is_allowed_location($locationId, 'sales')) {
+            return $locationId;
+        }
+
+        $locationId = $this->stock_location->getDefaultLocationId('sales');
+        if ($locationId === null) {
+            throw new RedirectException('no_access/sales/sales');
+        }
+
+        $this->sale_lib->set_sale_location($locationId);
+
+        return $locationId;
+    }
+
+    private function _load_sale_data(int $saleId): array
+    {
+        $sessionData = $this->session->get();
+        try {
+            return $this->buildSaleDocumentData($saleId);
+        } finally {
+            $changed = $this->session->get();
+            $this->session->remove(array_keys(array_diff_key($changed, $sessionData)));
+            $this->session->set($sessionData);
+        }
+    }
+
+    private function buildSaleDocumentData(int $sale_id): array    // TODO: Hungarian notation
+    {
+        if (! $this->sale->exists((int) $sale_id)) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
         $this->sale_lib->clear_all();
         $cash_rounding         = $this->sale_lib->reset_cash_rounding();
         $data['cash_rounding'] = $cash_rounding;
@@ -2124,15 +2190,16 @@ class Sales extends Secure_Controller
      */
     public function getReceipt(int $saleId): ResponseInterface|string
     {
-        $personId = $this->session->get('person_id');
+        $personId = (int) $this->session->get('person_id');
 
-        if (! $this->employee->has_grant('reports_sales', $personId)) {
-            return redirect()->to('no_access/sales/reports_sales');
+        if (! $this->employee->has_grant('reports_sales', $personId)
+            && ! $this->sale->canPrintOwnReceipt($saleId, $personId, array_keys($this->stock_location->get_allowed_locations('sales')))
+        ) {
+            return redirect()->to('no_access/index/sales/reports_sales');
         }
 
+        $this->response->setHeader('Cache-Control', 'no-store, private');
         $data = $this->_load_sale_data($saleId);
-        $this->sale_lib->clear_all();
-
         return view('sales/receipt', $data);
     }
 
@@ -2161,8 +2228,6 @@ class Sales extends Secure_Controller
             $this->sale->update($saleId, ['invoice_number' => $generatedNumber]);
             $data['invoice_number'] = $generatedNumber;
         }
-        $this->sale_lib->clear_all();
-
         return view('sales/' . $data['invoice_view'], $data);
     }
 
@@ -2178,8 +2243,6 @@ class Sales extends Secure_Controller
         if (empty($data['quote_number'])) {
             $data['quote_number'] = 'QTN-' . str_pad((string) $saleId, 5, '0', STR_PAD_LEFT);
         }
-        $this->sale_lib->clear_all();
-
         return view('sales/quote', $data);
     }
 
@@ -2192,6 +2255,10 @@ class Sales extends Secure_Controller
      */
     public function getDeliveryNote(int $saleId): ResponseInterface|string
     {
+        if (! $this->sale->exists((int) $saleId)) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
         $personId = $this->session->get('person_id');
 
         if (! $this->employee->has_grant('reports_sales', $personId)) {
@@ -2208,8 +2275,6 @@ class Sales extends Secure_Controller
             $this->sale->update($saleId, ['delivery_note_number' => $generatedNumber]);
             $data['delivery_note_number'] = $generatedNumber;
         }
-        $this->sale_lib->clear_all();
-
         return view('sales/delivery_note', $data);
     }
 
@@ -2346,6 +2411,10 @@ class Sales extends Secure_Controller
      */
     public function postSave(int $saleId = NEW_ENTRY): ResponseInterface
     {
+        if (! $this->sale->exists($saleId)) {
+            return $this->response->setStatusCode(404)->setJSON(['success' => false, 'message' => lang('Common.record_not_found')]);
+        }
+
         $personId = $this->session->get('person_id');
 
         if (! $this->employee->has_grant('reports_sales', $personId)) {
@@ -2864,6 +2933,21 @@ class Sales extends Secure_Controller
             return redirect()->back()->withInput();
         }
 
+        if ($saleId > 0 && ! $this->sale->exists($saleId)) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        if ($customerId > 0 && ! $this->customer->exists($customerId)) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        $productIds = array_unique(array_column($cleanLines, 'item_id'));
+        if ($productIds !== [] && $this->item->catalogQuery()->whereIn('item_id', $productIds)
+            ->where('deleted', 0)->countAllResults() !== count($productIds)
+        ) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
         $locationId = $cleanLines !== [] ? $this->stock_location->getDefaultLocationId('sales') : null;
         if ($cleanLines !== [] && $locationId === null) {
             $this->session->setFlashdata('error', 'A sales stock location must be assigned to your account before saving product lines.');
@@ -2926,6 +3010,10 @@ class Sales extends Secure_Controller
 
     public function postConfirmOrder(int $saleId): ResponseInterface
     {
+        if (! $this->sale->exists((int) $saleId)) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
         $orgId   = TenantContext::getOrganizationId();
         $db      = Database::connect();
         $builder = $db->table('sales')->where('sale_id', $saleId);
@@ -2946,6 +3034,10 @@ class Sales extends Secure_Controller
 
     public function postCancelOrder(int $saleId): ResponseInterface
     {
+        if (! $this->sale->exists((int) $saleId)) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
         $orgId   = TenantContext::getOrganizationId();
         $db      = Database::connect();
         $builder = $db->table('sales')->where('sale_id', $saleId);

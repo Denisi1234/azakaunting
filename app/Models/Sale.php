@@ -56,6 +56,7 @@ class Sale extends Model
      */
     public function get_info(int $sale_id): ResultInterface
     {
+        $this->hasTenantColumn();
         $config = config(OSPOS::class)->settings;
         $this->create_temp_table(['sale_id' => $sale_id]);
 
@@ -108,6 +109,7 @@ class Sale extends Model
             'LEFT OUTER',
         );
 
+        $this->applyTenantScope($builder, 'sales');
         $builder->where('sales.sale_id', $sale_id);
 
         $builder->groupBy('sales.sale_id, payments.reference_code');
@@ -472,9 +474,24 @@ class Sale extends Model
     public function exists(int $sale_id): bool
     {
         $builder = $this->db->table('sales');
+        $this->applyTenantScope($builder, 'sales');
         $builder->where('sale_id', $sale_id);
 
         return $builder->get()->getNumRows() === 1;    // TODO: ===
+    }
+
+    public function canPrintOwnReceipt(int $saleId, int $employeeId, array $locationIds): bool
+    {
+        if ($locationIds === []) {
+            return false;
+        }
+
+        $builder = $this->db->table('sales');
+        $this->applyTenantScope($builder);
+        $builder->where('sale_id', $saleId)->where('employee_id', $employeeId)->where('sale_status', COMPLETED);
+        $builder->whereIn('sale_id', $this->db->table('sales_items')->select('sale_id')->whereIn('item_location', $locationIds));
+
+        return $builder->countAllResults() === 1;
     }
 
     /**
@@ -514,24 +531,42 @@ class Sale extends Model
      */
     public function update($sale_id = null, $sale_data = null): bool
     {
+        if (! is_numeric($sale_id) || ! $this->exists((int) $sale_id)) {
+            return false;
+        }
+        $paymentIds = [];
+        foreach ($sale_data['payments'] ?? [] as $payment) {
+            $paymentId = (int) $payment['payment_id'];
+            if ($paymentId !== NEW_ENTRY) {
+                $paymentIds[$paymentId] = $paymentId;
+            }
+        }
+        if ($paymentIds !== [] && $this->db->table('sales_payments')->where('sale_id', $sale_id)
+            ->whereIn('payment_id', $paymentIds)->countAllResults() !== count($paymentIds)
+        ) {
+            return false;
+        }
+
+        $this->db->transStart();
+        if (! empty($sale_data['payments']) && ! $this->lockOpenShiftForAdjustment((int) $sale_id)) {
+            $this->db->transRollback();
+
+            return false;
+        }
+
         $builder = $this->db->table('sales');
+        $this->applyTenantScope($builder);
         $builder->where('sale_id', $sale_id);
         $update_data = $sale_data;
-        unset($update_data['payments']);
-        $success = $builder->update($update_data);
+        unset($update_data['payments'], $update_data['organization_id']);
+        $success = $update_data === [] || $builder->update($update_data);
 
-        // Touch payment only if update sale is successful and there is a payments object otherwise the result would be to delete all the payments associated to the sale
-        $insertedPayments = [];
         if ($success && ! empty($sale_data['payments'])) {
-            // Run these queries as a transaction, we want to make sure we do all or nothing
-
-            $this->db->transStart();
-
             $builder = $this->db->table('sales_payments');
 
             // Add new payments
             foreach ($sale_data['payments'] as $payment) {
-                $payment_id      = $payment['payment_id'];
+                $payment_id      = (int) $payment['payment_id'];
                 $payment_type    = $payment['payment_type'];
                 $payment_amount  = $payment['payment_amount'];
                 $cash_refund     = $payment['cash_refund'];
@@ -550,14 +585,6 @@ class Sale extends Model
                         'reference_code'  => (string) ($payment['reference_code'] ?? ''),
                     ];
                     $success = $builder->insert($sales_payments_data);
-                    if ($success) {
-                        $insertedPayments[] = [
-                            'payment_id'     => (int) $this->db->insertID(),
-                            'payment_type'   => (string) $payment_type,
-                            'payment_amount' => round((float) $payment_amount - (float) $cash_refund, 4),
-                            'employee_id'    => (int) $employee_id,
-                        ];
-                    }
                 } elseif ($payment_id !== NEW_ENTRY) {
                     if ($payment_amount !== 0) {
                         // Update existing payment transactions (payment_type only)
@@ -568,20 +595,26 @@ class Sale extends Model
                             'cash_adjustment' => $cash_adjustment,
                         ];
 
-                        $builder->where('payment_id', $payment_id);
+                        $builder->where('sale_id', $sale_id)->where('payment_id', $payment_id);
                         $success = $builder->update($sales_payments_data);
                     } else {
                         // Remove existing payment transactions with a payment amount of zero
-                        $success = $builder->delete(['payment_id' => $payment_id]);
+                        $success = $builder->delete(['sale_id' => $sale_id, 'payment_id' => $payment_id]);
                     }
                 }
+                if (! $success) {
+                    break;
+                }
             }
-
-            $this->db->transComplete();
-            $success &= $this->db->transStatus();
         }
 
-        return $success;
+        if (! $success) {
+            $this->db->transRollback();
+
+            return false;
+        }
+
+        return $this->db->transComplete();
     }
 
     /**
@@ -619,8 +652,18 @@ class Sale extends Model
 
         $itemQuantity = model(Item_quantity::class);
 
-        if (count($items) === 0) {    // TODO: ===
+        if ($items === [] || ($saleId !== null && $saleId !== NEW_ENTRY && ! $this->exists($saleId))) {
             return -1;    // TODO: Replace -1 with a constant
+        }
+
+        if ($saleStatusInt === COMPLETED) {
+            foreach ($items as $line) {
+                $quantity = (float) ($line['quantity'] ?? 0);
+                if ($saleType === SALE_TYPE_RETURN ? $quantity >= 0 : $quantity < 0) {
+                    return NEW_ENTRY;
+                }
+            }
+            $requireAvailableStock = true;
         }
 
         $salesData = [
@@ -668,19 +711,31 @@ class Sale extends Model
 
         $this->db->transStart();
 
-        if ($requireAvailableStock && isset($salesData['register_shift_id'])) {
+        if (isset($salesData['register_shift_id'])) {
             $shiftTable = $this->db->prefixTable('register_shifts');
             $lockSuffix = $this->db->DBDriver === 'MySQLi' ? ' FOR UPDATE' : '';
             $openShift = $this->db->query(
-                "SELECT register_shift_id FROM {$shiftTable}
+                "SELECT location_id FROM {$shiftTable}
                  WHERE register_shift_id = ? AND employee_id = ? AND active_key IS NOT NULL" . $lockSuffix,
                 [$salesData['register_shift_id'], $employeeId],
             )->getRow();
 
-            if ($openShift === null) {
+            $itemLocations = array_unique(array_map('intval', array_column($items, 'item_location')));
+            if ($openShift === null || $itemLocations !== [(int) $openShift->location_id]) {
                 $this->db->transRollback();
 
                 return NEW_ENTRY;
+            }
+            $netCash = 0.0;
+            foreach ($payments ?? [] as $payment) {
+                if (($payment['payment_type'] ?? '') === lang('Sales.cash')) {
+                    $netCash += (float) $payment['payment_amount'] - (float) ($payment['cash_refund'] ?? 0);
+                }
+            }
+            if ($netCash < 0 && -round($netCash, 2) > round(model(RegisterShift::class)->getExpectedCash((int) $salesData['register_shift_id']), 2)) {
+                $this->db->transRollback();
+
+                return INSUFFICIENT_DRAWER_CASH;
             }
         }
 
@@ -942,6 +997,12 @@ class Sale extends Model
      */
     public function delete_list(array $sale_ids, int $employee_id, bool $update_inventory = true): bool
     {
+        foreach ($sale_ids as $saleId) {
+            if (! $this->exists((int) $saleId)) {
+                return false;
+            }
+        }
+
         $result = true;
 
         foreach ($sale_ids as $sale_id) {
@@ -956,6 +1017,12 @@ class Sale extends Model
      */
     public function restore_list(array $sale_ids, int $employee_id, bool $update_inventory = true): bool    // TODO: $employee_id and $update_inventory are never used in the function.
     {
+        foreach ($sale_ids as $saleId) {
+            if (! $this->exists((int) $saleId)) {
+                return false;
+            }
+        }
+
         foreach ($sale_ids as $sale_id) {
             $this->update_sale_status($sale_id, SUSPENDED);
         }
@@ -975,9 +1042,19 @@ class Sale extends Model
      */
     public function delete($sale_id = null, bool $purge = false, bool $update_inventory = true, $employee_id = null): bool
     {
+        if (! is_numeric($sale_id) || ! $this->exists((int) $sale_id)) {
+            return false;
+        }
+
         // Start a transaction to assure data integrity
 
         $this->db->transStart();
+
+        if (! $this->lockOpenShiftForAdjustment((int) $sale_id)) {
+            $this->db->transRollback();
+
+            return false;
+        }
 
         $sale_status = $this->getSaleStatus($sale_id);
 
@@ -1018,6 +1095,26 @@ class Sale extends Model
         $this->db->transComplete();
 
         return $this->db->transStatus();
+    }
+
+    private function lockOpenShiftForAdjustment(int $saleId): bool
+    {
+        if (! $this->db->fieldExists('register_shift_id', 'sales')) {
+            return true;
+        }
+
+        $shiftId = $this->db->table('sales')->select('register_shift_id')
+            ->where('sale_id', $saleId)->get()->getRow()->register_shift_id ?? null;
+        if ($shiftId === null) {
+            return true;
+        }
+
+        $builder = $this->db->table('register_shifts')->select('active_key')
+            ->where('register_shift_id', $shiftId);
+        $lock = $this->db->DBDriver === 'MySQLi' ? ' FOR UPDATE' : '';
+        $shift = $this->db->query($builder->getCompiledSelect() . $lock)->getRow();
+
+        return ($shift->active_key ?? null) !== null;
     }
 
     /**
@@ -1429,7 +1526,12 @@ class Sale extends Model
 
     public function update_sale_status(int $sale_id, int $sale_status): void
     {
+        if (! $this->exists($sale_id)) {
+            return;
+        }
+
         $builder = $this->db->table('sales');
+        $this->applyTenantScope($builder);
 
         $builder->where('sale_id', $sale_id);
         $builder->update(['sale_status' => $sale_status]);
@@ -1547,6 +1649,10 @@ class Sale extends Model
      */
     public function delete_suspended_sale(int $saleId): bool
     {
+        if (! $this->exists($saleId)) {
+            return false;
+        }
+
         // Run these queries as a transaction, we want to make sure we do all or nothing
 
         $this->db->transStart();
@@ -1574,6 +1680,10 @@ class Sale extends Model
     {
         if ($saleId === null || $saleId === NEW_ENTRY) {
             return true;
+        }
+
+        if (! $this->exists($saleId)) {
+            return false;
         }
 
         $this->db->transStart();

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Libraries\TenantContext;
+use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Database\ResultInterface;
 use CodeIgniter\Model;
 use Config\OSPOS;
@@ -41,7 +43,7 @@ class Cashup extends Model
      */
     public function exists(int $cashup_id): bool
     {
-        $builder = $this->db->table('cash_up');
+        $builder = $this->workspaceCashups();
         $builder->where('cashup_id', $cashup_id);
 
         return $builder->get()->getNumRows() === 1;    // TODO: ===
@@ -52,7 +54,7 @@ class Cashup extends Model
      */
     public function get_employee(int $cashup_id): object    // TODO: This function is never called and if it were called, would not yield proper results.  There is no employee_id field in the cash_up table.
     {
-        $builder = $this->db->table('cash_up');
+        $builder = $this->workspaceCashups();
         $builder->where('cashup_id', $cashup_id);
 
         $employee = model(Employee::class);
@@ -62,8 +64,8 @@ class Cashup extends Model
 
     public function get_multiple_info(string $cashup_ids): ResultInterface
     {
-        $builder = $this->db->table('cash_up');
-        $builder->whereIn('cashup_id', $cashup_ids);
+        $builder = $this->workspaceCashups();
+        $builder->whereIn('cashup_id', array_map('intval', explode(',', $cashup_ids)));
         $builder->orderBy('cashup_id', 'asc');
 
         return $builder->get();
@@ -100,7 +102,7 @@ class Cashup extends Model
         }
 
         $config  = config(OSPOS::class)->settings;
-        $builder = $this->db->table('cash_up AS cash_up');
+        $builder = $this->workspaceCashups();
 
         // get_found_rows case
         if ($count_only) {
@@ -170,7 +172,7 @@ class Cashup extends Model
      */
     public function get_info(int $cashup_id): object
     {
-        $builder = $this->db->table('cash_up AS cash_up');
+        $builder = $this->workspaceCashups();
         $builder->select('
             cash_up.cashup_id AS cashup_id,
             cash_up.open_date AS open_date,
@@ -233,7 +235,7 @@ class Cashup extends Model
      */
     public function save_value(array &$cash_up_data, $cashup_id = NEW_ENTRY): bool
     {
-        if (! $cashup_id === NEW_ENTRY || ! $this->exists($cashup_id)) {
+        if ((int) $cashup_id === NEW_ENTRY) {
             $builder = $this->db->table('cash_up');
             if ($builder->insert($cash_up_data)) {
                 $cash_up_data['cashup_id'] = $this->db->insertID();
@@ -244,41 +246,49 @@ class Cashup extends Model
             return false;
         }
 
-        $builder = $this->db->table('cash_up');
-        $builder->where('cashup_id', $cashup_id);
+        unset($cash_up_data['open_employee_id']);
+        $builder = $this->workspaceCashups()->where('cashup_id', $cashup_id)->where('reviewed_by', null);
+        if ($builder->countAllResults(false) !== 1) {
+            return false;
+        }
 
         return $builder->update($cash_up_data);
     }
 
-    /**
-     * Deletes a list of cashups
-     */
-    public function delete_list(array $cashup_ids): bool
+    public function delete_list(array $cashupIds): bool
     {
-        // Run these queries as a transaction, we want to make sure we do all or nothing
-        $this->db->transStart();
-        $builder = $this->db->table('cash_up');
-        $builder->whereIn('cashup_id', $cashup_ids);
-        $success = $builder->update(['deleted' => 1]);
-        $this->db->transComplete();
+        $cashupIds = array_values(array_unique($cashupIds));
+        if ($cashupIds === []) {
+            return false;
+        }
 
-        return $success;
+        $builder = $this->workspaceCashups()->whereIn('cashup_id', $cashupIds)->where('reviewed_by', null);
+        if ($builder->countAllResults(false) !== count($cashupIds)) {
+            return false;
+        }
+
+        return $builder->update(['deleted' => 1]);
     }
 
     public function markReviewed(int $cashupId, int $reviewerId): bool
     {
-        $cashup = $this->asArray()->find($cashupId);
-        if ($cashup === null || ! empty($cashup['reviewed_by'])) {
-            return false;
+        $updated = $this->workspaceCashups()->where('cashup_id', $cashupId)
+            ->where('deleted', 0)->where('reviewed_by', null)
+            ->where('open_employee_id !=', $reviewerId)->where('close_employee_id !=', $reviewerId)
+            ->update(['reviewed_by' => $reviewerId, 'reviewed_at' => date('Y-m-d H:i:s')]);
+
+        return $updated && $this->db->affectedRows() === 1;
+    }
+
+    private function workspaceCashups(): BaseBuilder
+    {
+        $builder = $this->db->table('cash_up');
+        if ($this->db->fieldExists('organization_id', 'employees')) {
+            $organizationId = TenantContext::getOrganizationId();
+            $builder->whereIn('cash_up.open_employee_id', $this->db->table('employees')
+                ->select('person_id')->where('organization_id', $organizationId));
         }
 
-        if ((int) ($cashup['close_employee_id'] ?? 0) === $reviewerId) {
-            return false;
-        }
-
-        return $this->update($cashupId, [
-            'reviewed_by' => $reviewerId,
-            'reviewed_at' => date('Y-m-d H:i:s'),
-        ]);
+        return $builder;
     }
 }

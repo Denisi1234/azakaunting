@@ -43,6 +43,7 @@ class Stock_location extends Model
     {
         $builder = $this->db->table('stock_locations');
         $builder->where('location_id', $location_id);
+        $this->applyTenantScope($builder);
 
         return $builder->get()->getNumRows() >= 1;
     }
@@ -104,8 +105,9 @@ class Stock_location extends Model
         $builder->like('permissions.permission_id', $module_id, 'after');
         $builder->where('stock_locations.location_id', $location_id);
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder, 'stock_locations');
 
-        return $builder->get()->getNumRows() === 1;    // TODO: ===
+        return $builder->countAllResults() > 0;
     }
 
     public function getDefaultLocationId(string $moduleId = 'items'): ?int
@@ -116,6 +118,7 @@ class Stock_location extends Model
         $builder->where('person_id', $this->session->get('person_id'));
         $builder->like('permissions.permission_id', $moduleId, 'after');
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder, 'stock_locations');
         $builder->orderBy('stock_locations.is_default', 'DESC');
         $builder->orderBy('stock_locations.sort_order', 'ASC');
         $builder->limit(1);
@@ -130,83 +133,54 @@ class Stock_location extends Model
      */
     public function setDefaultLocation(int $locationId): bool
     {
-        $exists = $this->db->table('stock_locations')
-            ->where('location_id', $locationId)
-            ->where('deleted', 0)
-            ->countAllResults();
-
-        if ($exists === 0) {
+        $location = $this->applyTenantScope($this->db->table('stock_locations'))
+            ->where('location_id', $locationId)->where('deleted', 0);
+        if ($location->countAllResults(false) !== 1) {
             return false;
         }
 
         $this->db->transStart();
+        $this->applyTenantScope($this->db->table('stock_locations'))->update(['is_default' => 0]);
+        $location->update(['is_default' => 1]);
 
-        $builder = $this->db->table('stock_locations');
-        $builder->update(['is_default' => 0]);
-
-        $builder = $this->db->table('stock_locations');
-        $builder->where('location_id', $locationId);
-        $builder->update(['is_default' => 1]);
-
-        $this->db->transComplete();
-
-        return $this->db->transStatus();
+        return $this->db->transComplete();
     }
 
-    /**
-     * Saves sort order of locations.
-     * A rotation can still collide against the unique sort_order index mid-batch, so
-     * values are shifted to a temp range first, then to final. The temp offset only
-     * needs to clear count($orderedLocationIds), since active sort_order values are
-     * always kept as a dense 0..N-1 range (deleted rows are NULL, not part of it).
-     */
     public function saveSortOrder(array $orderedLocationIds): bool
     {
-        if (empty($orderedLocationIds)) {
+        if ($orderedLocationIds === []) {
             return true;
         }
 
-        $table      = $this->db->prefixTable('stock_locations');
-        $tempOffset = count($orderedLocationIds);
-
         $this->db->transStart();
+        $builder = $this->applyTenantScope($this->db->table('stock_locations'))
+            ->select('sort_order')->where('deleted', 0)
+            ->whereIn('location_id', $orderedLocationIds)->orderBy('sort_order', 'ASC');
+        $positions = array_column($builder->get()->getResultArray(), 'sort_order');
+        if (count($positions) !== count($orderedLocationIds)) {
+            $this->db->transRollback();
 
-        $this->runSortOrderCaseUpdate($table, $orderedLocationIds, $tempOffset);
-        $this->runSortOrderCaseUpdate($table, $orderedLocationIds, 0);
-
-        $this->db->transComplete();
-
-        return $this->db->transStatus();
-    }
-
-    private function runSortOrderCaseUpdate(string $table, array $orderedLocationIds, int $offset): void
-    {
-        $caseSql  = 'CASE location_id';
-        $bindings = [];
-
-        foreach ($orderedLocationIds as $index => $locationId) {
-            $caseSql .= ' WHEN ? THEN ?';
-            $bindings[] = $locationId;
-            $bindings[] = $index + $offset;
+            return false;
         }
 
-        $caseSql .= ' END';
+        // The unique position index is shared by all stores.
+        $this->applyTenantScope($this->db->table('stock_locations'))->whereIn('location_id', $orderedLocationIds)
+            ->update(['sort_order' => null]);
+        foreach ($orderedLocationIds as $index => $locationId) {
+            $this->applyTenantScope($this->db->table('stock_locations'))->where('location_id', $locationId)
+                ->update(['sort_order' => $positions[$index]]);
+        }
 
-        $placeholders = implode(',', array_fill(0, count($orderedLocationIds), '?'));
-        $bindings     = array_merge($bindings, $orderedLocationIds);
-
-        $this->db->query(
-            "UPDATE {$table} SET sort_order = {$caseSql} WHERE location_id IN ({$placeholders})",
-            $bindings,
-        );
+        return $this->db->transComplete();
     }
 
     public function getLocationName(int $location_id): string
     {
         $builder = $this->db->table('stock_locations');
         $builder->where('location_id', $location_id);
+        $this->applyTenantScope($builder);
 
-        return $builder->get()->getRow()->location_name;
+        return $builder->get()->getRow()->location_name ?? '';
     }
 
     public function saveValue(array &$locationData, int $locationId): bool
@@ -215,22 +189,26 @@ class Stock_location extends Model
 
         $locationDataToSave = ['location_name' => $locationName, 'deleted' => 0];
 
-        if (! $this->exists($locationId)) {
+        if ($locationId === NEW_ENTRY) {
             $table = $this->db->prefixTable('stock_locations');
 
             $this->db->transStart();
 
-            $row                              = $this->db->query("SELECT COUNT(*) AS count FROM {$table} WHERE deleted = 0 FOR UPDATE")->getRow();
-            $locationDataToSave['sort_order'] = (int) $row->count;
+            $row                              = $this->db->query("SELECT COALESCE(MAX(sort_order), -1) + 1 AS next_position FROM {$table} FOR UPDATE")->getRow();
+            $locationDataToSave['sort_order'] = (int) $row->next_position;
 
             $builder = $this->db->table('stock_locations');
-            $builder->insert($locationDataToSave);
+            if (! $builder->insert($this->withTenantOrganization($locationDataToSave))) {
+                $this->db->transRollback();
+
+                return false;
+            }
             $locationId                  = $this->db->insertID();
             $locationData['location_id'] = $locationId;
 
-            $this->_insert_new_permission('items', $locationId, $locationName);    // TODO: need to refactor out the hungarian notation.
-            $this->_insert_new_permission('sales', $locationId, $locationName);
-            $this->_insert_new_permission('receivings', $locationId, $locationName);
+            $this->_insert_new_permission('items', $locationId);    // TODO: need to refactor out the hungarian notation.
+            $this->_insert_new_permission('sales', $locationId);
+            $this->_insert_new_permission('receivings', $locationId);
 
             // Insert quantities for existing items
             $item    = model(Item::class);
@@ -251,27 +229,20 @@ class Stock_location extends Model
             return $this->db->transStatus();
         }
 
-        $originalLocationName = $this->getLocationName($locationId);
-
-        if ($originalLocationName !== $locationName) {
-            $builder = $this->db->table('permissions');
-            $builder->delete(['location_id' => $locationId]);
-
-            $this->_insert_new_permission('items', $locationId, $locationName);
-            $this->_insert_new_permission('sales', $locationId, $locationName);
-            $this->_insert_new_permission('receivings', $locationId, $locationName);
+        if (! $this->exists($locationId)) {
+            return false;
         }
 
-        $builder = $this->db->table('stock_locations');
+        $builder = $this->applyTenantScope($this->db->table('stock_locations'));
         $builder->where('location_id', $locationId);
 
         return $builder->update($locationDataToSave);
     }
 
-    private function _insert_new_permission(string $module, int $location_id, string $location_name): void    // TODO: refactor out hungarian notation
+    private function _insert_new_permission(string $module, int $location_id): void    // TODO: refactor out hungarian notation
     {
         // Insert new permission for stock location
-        $permission_id   = $module . '_' . str_replace(' ', '_', $location_name);    // TODO: String interpolation
+        $permission_id   = $module . '_location_' . $location_id;
         $permission_data = ['permission_id' => $permission_id, 'module_id' => $module, 'location_id' => $location_id];
 
         $builder = $this->db->table('permissions');
@@ -302,32 +273,13 @@ class Stock_location extends Model
      */
     public function delete($locationId = null, bool $purge = false): bool
     {
-        $table = $this->db->prefixTable('stock_locations');
+        if (! is_numeric($locationId) || ! $this->exists((int) $locationId)) {
+            return false;
+        }
 
         $this->db->transStart();
-
-        // Deleted rows don't occupy a sort position, so sort_order is cleared rather than
-        // pushed to some new high value. The remaining active rows are then compacted back
-        // to a dense 0..N-1 range so saveValue()'s COUNT(*)-based next sort_order can't
-        // collide with a surviving row left behind by a gap.
-        $builder = $this->db->table('stock_locations');
-        $builder->where('location_id', $locationId);
-        $builder->update(['deleted' => 1, 'sort_order' => null]);
-
-        $remainingIds = array_column(
-            $this->db->table('stock_locations')
-                ->select('location_id')
-                ->where('deleted', 0)
-                ->orderBy('sort_order', 'ASC')
-                ->get()
-                ->getResultArray(),
-            'location_id',
-        );
-
-        if (! empty($remainingIds)) {
-            $this->runSortOrderCaseUpdate($table, $remainingIds, count($remainingIds) + 1);
-            $this->runSortOrderCaseUpdate($table, $remainingIds, 0);
-        }
+        $this->applyTenantScope($this->db->table('stock_locations'))->where('location_id', $locationId)
+            ->update(['deleted' => 1, 'sort_order' => null]);
 
         $builder = $this->db->table('permissions');
         $builder->delete(['location_id' => $locationId]);

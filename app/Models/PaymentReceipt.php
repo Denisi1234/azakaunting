@@ -3,6 +3,9 @@
 namespace App\Models;
 
 use App\Libraries\AccountingPostingService;
+use App\Libraries\TenantContext;
+use App\Models\Traits\TenantScopedTrait;
+use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Model;
 use Config\OSPOS;
 
@@ -11,6 +14,8 @@ use Config\OSPOS;
  */
 class PaymentReceipt extends Model
 {
+    use TenantScopedTrait;
+
     protected $table            = 'payment_receipts';
     protected $primaryKey       = 'receipt_id';
     protected $useAutoIncrement = true;
@@ -48,7 +53,7 @@ class PaymentReceipt extends Model
      */
     public function get_info(int $receipt_id): ?object
     {
-        $builder = $this->db->table('payment_receipts');
+        $builder = $this->workspaceReceipts();
         $builder->select(
             'payment_receipts.*, '
             . 'customer.first_name AS customer_first_name, customer.last_name AS customer_last_name, '
@@ -80,7 +85,7 @@ class PaymentReceipt extends Model
         $config   = config(OSPOS::class)->settings;
         $decimals = totals_decimals();
 
-        $builder = $this->db->table('payment_receipts AS pr');
+        $builder = $this->workspaceReceipts('pr');
         $builder->select('pr.receipt_id, pr.receipt_number, pr.customer_id, pr.payment_date, pr.payment_amount, pr.payment_method, pr.status, pr.invoice_reference');
         $builder->join('people AS customer', 'pr.customer_id = customer.person_id', 'LEFT');
 
@@ -111,6 +116,10 @@ class PaymentReceipt extends Model
      */
     public function save_value(array $receipt_data): int
     {
+        if (! model(Customer::class)->exists((int) ($receipt_data['customer_id'] ?? 0))) {
+            return -1;
+        }
+
         $isUpdate = isset($receipt_data['receipt_id']) && (int) $receipt_data['receipt_id'] > 0;
         $now      = date('Y-m-d H:i:s');
 
@@ -125,8 +134,12 @@ class PaymentReceipt extends Model
 
         if ($isUpdate) {
             $receiptId = (int) $receipt_data['receipt_id'];
-            $existing  = $builder->where('receipt_id', $receiptId)->get()->getRowArray();
-            $builder->where('receipt_id', $receiptId)->update($receipt_data);
+            $existing = $this->workspaceReceipts()->where('receipt_id', $receiptId)->get()->getRowArray();
+            if ($existing === null || ! $this->workspaceReceipts()->where('receipt_id', $receiptId)->update($receipt_data)) {
+                $this->db->transRollback();
+
+                return -1;
+            }
             $receiptNumber = (string) ($receipt_data['receipt_number'] ?? $existing['receipt_number'] ?? ('RC-' . $receiptId));
         } else {
             unset($receipt_data['receipt_id']);
@@ -154,6 +167,7 @@ class PaymentReceipt extends Model
                 (string) $receipt_data['payment_date'],
                 (int) ($receipt_data['received_by'] ?? 1),
                 $receiptNumber,
+                (int) $receipt_data['customer_id'],
             );
         }
 
@@ -182,13 +196,18 @@ class PaymentReceipt extends Model
         string $paymentDate,
         int $receivedBy,
         string $receiptNumber,
+        int $customerId,
     ): ?int {
         $invoiceReference = trim($invoiceReference);
         if ($invoiceReference === '' || $paymentAmount <= 0) {
             return null;
         }
 
-        $sale = $this->db->table('sales')
+        $sales = $this->db->table('sales')->where('customer_id', $customerId);
+        if ($this->hasTenantColumn('sales')) {
+            $sales->where('organization_id', TenantContext::getOrganizationId());
+        }
+        $sale = $sales
             ->where('invoice_number', $invoiceReference)
             ->where('sale_status', COMPLETED)
             ->orderBy('sale_id', 'DESC')
@@ -247,7 +266,8 @@ class PaymentReceipt extends Model
             'SUM(CASE WHEN status = ? AND DATE(created_at) = ? THEN payment_amount ELSE 0 END) AS today_refunds,' .
             'SUM(CASE WHEN status != ? AND DATE(created_at) = ? THEN payment_amount ELSE 0 END) AS today_collections_excluding_refunds,' .
             'SUM(CASE WHEN DATE(payment_date) = ? AND status != ? AND status != ? THEN payment_amount ELSE 0 END) AS today_unallocated,' .
-            'SUM(CASE WHEN status = ? AND DATE(created_at) = ? THEN payment_amount ELSE 0 END) AS today_refunded_amount';
+            'SUM(CASE WHEN status = ? AND DATE(created_at) = ? THEN payment_amount ELSE 0 END) AS today_refunded_amount'
+            . ' FROM (' . $this->workspaceReceipts()->where('deleted', 0)->getCompiledSelect() . ') AS receipt_totals';
 
         $result = $this->db->query($sql, [
             $today, $currentMonth, $currentMonth,
@@ -273,7 +293,7 @@ class PaymentReceipt extends Model
         $config   = config(OSPOS::class)->settings;
         $decimals = totals_decimals();
 
-        $builder = $this->db->table('payment_receipts AS pr');
+        $builder = $this->workspaceReceipts('pr');
         $builder->select('pr.receipt_id, pr.receipt_number, pr.customer_id, pr.payment_date, pr.payment_amount, pr.payment_method, pr.status, pr.invoice_reference, pr.transaction_reference, TRIM(CONCAT(COALESCE(customer.first_name, ""), " ", COALESCE(customer.last_name, ""))) AS customer_name', false);
         $builder->join('people AS customer', 'pr.customer_id = customer.person_id', 'LEFT');
         $builder->where('pr.deleted', 0);
@@ -302,7 +322,7 @@ class PaymentReceipt extends Model
      */
     public function get_receipts_by_date(string $date): array
     {
-        $builder = $this->db->table('payment_receipts');
+        $builder = $this->workspaceReceipts();
         $builder->where('DATE(payment_date)', $date);
         $builder->orderBy('payment_date', 'DESC');
 
@@ -314,10 +334,13 @@ class PaymentReceipt extends Model
      */
     public function get_receipt_actions(int $receiptId): array
     {
-        $builder = $this->db->table('payment_receipts');
+        $builder = $this->workspaceReceipts();
         $builder->where('receipt_id', $receiptId);
 
         $receipt = $builder->get()->getRow();
+        if ($receipt === null) {
+            return [];
+        }
 
         $actions = ['view', 'print', 'download_pdf', 'email', 'allocate_payment'];
 
@@ -328,5 +351,20 @@ class PaymentReceipt extends Model
         }
 
         return $actions;
+    }
+
+    private function workspaceReceipts(string $alias = 'payment_receipts'): BaseBuilder
+    {
+        $builder = $this->db->table($alias === 'payment_receipts' ? 'payment_receipts' : "payment_receipts AS {$alias}");
+        if ($this->hasTenantColumn('employees')) {
+            $builder->whereIn($alias . '.created_by', $this->db->table('employees')
+                ->select('person_id')->where('organization_id', TenantContext::getOrganizationId()));
+        }
+        if ($this->hasTenantColumn('customers')) {
+            $builder->whereIn($alias . '.customer_id', $this->db->table('customers')
+                ->select('person_id')->where('organization_id', TenantContext::getOrganizationId()));
+        }
+
+        return $builder;
     }
 }

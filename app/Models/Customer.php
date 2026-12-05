@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Libraries\TenantContext;
 use CodeIgniter\Database\ResultInterface;
 use Config\OSPOS;
 use DateTimeImmutable;
@@ -41,6 +42,7 @@ class Customer extends Person
     {
         $builder = $this->db->table('customers');
         $builder->join('people', 'people.person_id = customers.person_id');
+        $this->applyTenantScope($builder, 'customers');
         $builder->where('customers.person_id', $person_id);
 
         return $builder->get()->getNumRows() === 1;
@@ -188,6 +190,10 @@ class Customer extends Person
 
     public function getOutstandingSales(int $customerId): array
     {
+        if (! $this->exists($customerId)) {
+            return [];
+        }
+
         $settings  = config(OSPOS::class)->settings;
         $decimals  = totals_decimals();
         $itemPrice = 'CASE WHEN sales_items.discount_type = ' . PERCENT
@@ -214,6 +220,9 @@ class Customer extends Person
             ->groupBy('sale_id')
             ->getCompiledSelect() . ') AS payments', 'payments.sale_id = ' . $salesTable . '.sale_id', 'left');
         $builder->where($salesTable . '.customer_id', $customerId);
+        if ($this->hasTenantColumn('sales')) {
+            $builder->where($salesTable . '.organization_id', TenantContext::getOrganizationId());
+        }
         $builder->where($salesTable . '.sale_status', COMPLETED);
         $builder->whereIn($salesTable . '.sale_type', [SALE_TYPE_POS, SALE_TYPE_INVOICE]);
         $builder->having('balance >', 0);

@@ -2,7 +2,6 @@
 
 namespace App\Controllers;
 
-use App\Libraries\Sale_lib;
 use App\Libraries\TenantContext;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Database;
@@ -10,13 +9,9 @@ use Throwable;
 
 class Stores extends Secure_Controller
 {
-    private Sale_lib $saleLib;
-
     public function __construct()
     {
         parent::__construct('config');
-
-        $this->saleLib = new Sale_lib();
     }
 
     public function getIndex(): string
@@ -75,167 +70,53 @@ class Stores extends Secure_Controller
             ]);
         }
 
-        if ($orgId > 0) {
-            $db->table('organizations')
-                ->where('organization_id', $orgId)
-                ->update([
-                    'name'       => $name,
-                    'updated_at' => date('Y-m-d H:i:s'),
-                ]);
-
-            return $this->response->setJSON([
-                'success' => true,
-                'message' => "Store \"{$name}\" updated.",
-                'rows'    => $this->loadStoresWithStats(),
-            ]);
+        if ($orgId !== TenantContext::getOrganizationId()) {
+            return $this->storeAccessDenied();
         }
 
-        $insertData = [
+        if (! $db->table('organizations')->where('organization_id', $orgId)->update([
             'name'       => $name,
-            'status'     => 'active',
-            'created_at' => date('Y-m-d H:i:s'),
             'updated_at' => date('Y-m-d H:i:s'),
-        ];
-        if ($db->fieldExists('base_currency_code', 'organizations')) {
-            $insertData['base_currency_code'] = 'TZS';
-        }
-        if ($db->fieldExists('currency_symbol', 'organizations')) {
-            $insertData['currency_symbol'] = 'TZS';
-        }
-
-        $db->table('organizations')->insert($insertData);
-        $newOrgId = (int) $db->insertID();
-
-        // Create a dedicated default stock location for this isolated store
-        if ($newOrgId > 0 && $db->tableExists('stock_locations')) {
-            $locData = [
-                'location_name' => $name,
-                'deleted'       => 0,
-            ];
-            if ($db->fieldExists('organization_id', 'stock_locations')) {
-                $locData['organization_id'] = $newOrgId;
-            }
-            if ($db->fieldExists('is_default', 'stock_locations')) {
-                $locData['is_default'] = 1;
-            }
-            if ($db->fieldExists('sort_order', 'stock_locations')) {
-                $maxSort               = (int) ($db->table('stock_locations')->selectMax('sort_order')->get()->getRowArray()['sort_order'] ?? 0);
-                $locData['sort_order'] = $maxSort + 1;
-            }
-            $db->table('stock_locations')->insert($locData);
-            $newLocId = (int) $db->insertID();
-
-            // Grant current employee access to the new store's location for items, sales, receivings
-            if ($newLocId > 0) {
-                $empId = (int) $this->session->get('person_id');
-                $clean = preg_replace('/\s+/', '_', $name) ?? 'store';
-
-                foreach (['items', 'sales', 'receivings'] as $mod) {
-                    $permId = $mod . '_' . $clean . '_' . $newLocId;
-
-                    try {
-                        $db->table('permissions')->ignore(true)->insert([
-                            'permission_id' => $permId,
-                            'module_id'     => $mod,
-                            'location_id'   => $newLocId,
-                        ]);
-                        if ($empId > 0) {
-                            $db->table('grants')->ignore(true)->insert([
-                                'permission_id' => $permId,
-                                'person_id'     => $empId,
-                                'menu_group'    => 'home',
-                            ]);
-                        }
-                    } catch (Throwable) {
-                    }
-                }
-            }
+        ])) {
+            return $this->response->setStatusCode(422)->setJSON(['success' => false, 'message' => 'Could not update this store.']);
         }
 
         return $this->response->setJSON([
             'success' => true,
-            'message' => "Isolated store \"{$name}\" created.",
+            'message' => "Store \"{$name}\" updated.",
             'rows'    => $this->loadStoresWithStats(),
         ]);
     }
 
     public function postSwitch(int $orgId): ResponseInterface
     {
-        $db  = Database::connect();
-        $org = $db->table('organizations')
-            ->where('organization_id', $orgId)
-            ->get()
-            ->getRowArray();
-
-        if ($org === null) {
-            return $this->response->setStatusCode(404)->setJSON([
-                'success' => false,
-                'message' => 'Store not found.',
-            ]);
-        }
-
-        // Switch tenant organization in session — isolates all modules immediately
-        $this->session->set('organization_id', $orgId);
-        TenantContext::setOrganizationId($orgId);
-
-        // Clear active POS & Sales Terminal baskets so no items leak across stores
-        $this->saleLib->clear_all();
-        $this->session->remove('sales_terminal_basket');
-        $this->session->remove('sales_terminal_held');
-
-        // Point active stock location to this store's location if present
-        if ($db->tableExists('stock_locations') && $db->fieldExists('organization_id', 'stock_locations')) {
-            $loc = $db->table('stock_locations')
-                ->where('organization_id', $orgId)
-                ->where('deleted', 0)
-                ->orderBy('location_id', 'ASC')
-                ->get()
-                ->getRowArray();
-            if ($loc !== null) {
-                $locId = (int) $loc['location_id'];
-                $this->saleLib->set_sale_location($locId);
-                $this->session->set('active_store_id', $locId);
-            }
+        if ($orgId !== TenantContext::getOrganizationId()) {
+            return $this->storeAccessDenied();
         }
 
         return $this->response->setJSON([
             'success' => true,
-            'message' => 'Switched to "' . $org['name'] . '". All data is now isolated to this store.',
-            'reload'  => true,
+            'message' => 'This store is already active.',
         ]);
     }
 
     public function postDelete(int $orgId = 0): ResponseInterface
     {
-        $db     = Database::connect();
-        $active = TenantContext::getOrganizationId();
-
-        if ($orgId === $active) {
-            return $this->response->setStatusCode(422)->setJSON([
-                'success' => false,
-                'message' => 'Cannot delete the currently active store. Switch to another store first.',
-            ]);
+        if ($orgId !== TenantContext::getOrganizationId()) {
+            return $this->storeAccessDenied();
         }
 
-        $total = $db->table('organizations')->where('status', 'active')->countAllResults();
-        if ($total <= 1) {
-            return $this->response->setStatusCode(422)->setJSON([
-                'success' => false,
-                'message' => 'You must keep at least one active store.',
-            ]);
-        }
+        return $this->response->setStatusCode(422)->setJSON([
+            'success' => false,
+            'message' => 'The signed-in store cannot be archived from its own workspace.',
+        ]);
+    }
 
-        $db->table('organizations')
-            ->where('organization_id', $orgId)
-            ->update([
-                'status'     => 'suspended',
-                'updated_at' => date('Y-m-d H:i:s'),
-            ]);
-
-        return $this->response->setJSON([
-            'success' => true,
-            'message' => 'Store archived.',
-            'rows'    => $this->loadStoresWithStats(),
+    private function storeAccessDenied(): ResponseInterface
+    {
+        return $this->response->setStatusCode(403)->setJSON([
+            'success' => false,
+            'message' => 'Sign in separately to access another store.',
         ]);
     }
 
@@ -246,6 +127,7 @@ class Stores extends Secure_Controller
 
         try {
             $orgs = $db->table('organizations')
+                ->where('organization_id', $activeId)
                 ->whereIn('status', ['active', 'trial'])
                 ->orderBy('organization_id', 'ASC')
                 ->get()
@@ -257,7 +139,7 @@ class Stores extends Secure_Controller
         $itemCounts = [];
 
         try {
-            foreach ($db->table('items')->select('organization_id, COUNT(*) AS cnt')->where('deleted', 0)->groupBy('organization_id')->get()->getResultArray() as $r) {
+            foreach ($db->table('items')->select('organization_id, COUNT(*) AS cnt')->where('organization_id', $activeId)->where('deleted', 0)->groupBy('organization_id')->get()->getResultArray() as $r) {
                 $itemCounts[(int) $r['organization_id']] = (int) $r['cnt'];
             }
         } catch (Throwable) {
@@ -266,7 +148,7 @@ class Stores extends Secure_Controller
         $saleCounts = [];
 
         try {
-            foreach ($db->table('sales')->select('organization_id, COUNT(*) AS cnt')->groupBy('organization_id')->get()->getResultArray() as $r) {
+            foreach ($db->table('sales')->select('organization_id, COUNT(*) AS cnt')->where('organization_id', $activeId)->groupBy('organization_id')->get()->getResultArray() as $r) {
                 $saleCounts[(int) $r['organization_id']] = (int) $r['cnt'];
             }
         } catch (Throwable) {

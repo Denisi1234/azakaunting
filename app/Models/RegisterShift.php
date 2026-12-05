@@ -71,7 +71,7 @@ class RegisterShift extends Model
 
     public function openShift(int $employeeId, int $locationId, float $openingCash, ?string $note, ?int $witnessId = null): false|int
     {
-        if ($witnessId !== null && $witnessId === $employeeId) {
+        if (! $this->isValidCashAmount($openingCash) || ! $this->isValidWitness($witnessId, $employeeId)) {
             return false;
         }
 
@@ -88,46 +88,44 @@ class RegisterShift extends Model
             return false;
         }
 
-        $this->insert([
+        $shiftId = $this->insert([
             'employee_id'        => $employeeId,
             'location_id'        => $locationId,
             'opened_at'          => date('Y-m-d H:i:s'),
             'opening_cash'       => $openingCash,
-            'opening_note'       => $note,
+            'opening_note'       => $note === null ? null : mb_substr(trim($note), 0, 255),
             'opening_witness_id' => $witnessId,
             'active_key'         => $activeKey,
         ]);
-        $shiftId = (int) $this->getInsertID();
-        $this->db->transComplete();
-
-        return $this->db->transStatus() ? $shiftId : false;
+        return $this->db->transComplete() && $shiftId !== false ? (int) $shiftId : false;
     }
 
     public function closeShift(int $shiftId, int $employeeId, float $closingCash, ?string $note, ?int $witnessId = null): bool
     {
-        if ($witnessId !== null && $witnessId === $employeeId) {
+        if (! $this->isValidCashAmount($closingCash) || ! $this->isValidWitness($witnessId, $employeeId)) {
             return false;
         }
 
         $this->db->transBegin();
-        $table       = $this->db->prefixTable('register_shifts');
-        $lockedShift = $this->db->query(
-            "SELECT register_shift_id FROM {$table} WHERE register_shift_id = ? AND active_key IS NOT NULL FOR UPDATE",
-            [$shiftId],
-        )->getRow();
-
-        if ($lockedShift === null) {
+        if (! $this->lockActiveShift($shiftId, $employeeId)) {
             $this->db->transRollback();
 
             return false;
         }
 
-        $expectedCash = $this->getExpectedCash($shiftId);
-        $variance     = $closingCash - $expectedCash;
-        $hasVariance  = abs(round($variance, 2)) > 0.0;
+        $expectedCash = round($this->getExpectedCash($shiftId), 2);
+        $variance     = round(round($closingCash, 2) - $expectedCash, 2);
+        $hasVariance  = $variance !== 0.0;
+        $note         = $note === null ? null : mb_substr(trim($note), 0, 255);
+        if ($hasVariance && ($note === null || $note === '')) {
+            $this->db->transRollback();
+
+            return false;
+        }
         $now          = date('Y-m-d H:i:s');
         $this->db->table('register_shifts')
             ->where('register_shift_id', $shiftId)
+            ->where('employee_id', $employeeId)
             ->where('active_key IS NOT NULL', null, false)
             ->update([
                 'closed_at'                => $now,
@@ -138,31 +136,35 @@ class RegisterShift extends Model
                 'closing_note'             => $note,
                 'closing_witness_id'       => $witnessId,
                 'variance_approval_status' => $hasVariance ? 'pending' : 'approved',
-                'variance_approved_by'     => $hasVariance ? null : $employeeId,
-                'variance_approved_at'     => $hasVariance ? null : $now,
+                'variance_approved_by'     => null,
+                'variance_approved_at'     => null,
                 'active_key'               => null,
             ]);
-        $this->db->transComplete();
-
-        return $this->db->transStatus();
+        return $this->db->transComplete();
     }
 
-    public function approveVariance(int $shiftId, int $approverId): bool
+    public function approveVariance(int $shiftId, int $approverId, array $allowedLocationIds): bool
     {
-        $shift = $this->asArray()->find($shiftId);
-        if ($shift === null || $shift['active_key'] !== null || ($shift['variance_approval_status'] ?? 'pending') === 'approved') {
+        if ($allowedLocationIds === []) {
             return false;
         }
 
-        if ((int) $shift['employee_id'] === $approverId || (int) $shift['closed_by'] === $approverId) {
-            return false;
-        }
+        $updated = $this->db->table('register_shifts')
+            ->where('register_shift_id', $shiftId)
+            ->whereIn('location_id', $allowedLocationIds)
+            ->where('active_key', null)
+            ->where('closed_at !=', null)
+            ->where('variance_approval_status', 'pending')
+            ->where('cash_variance !=', 0)
+            ->where('employee_id !=', $approverId)
+            ->where('closed_by !=', $approverId)
+            ->update([
+                'variance_approval_status' => 'approved',
+                'variance_approved_by'     => $approverId,
+                'variance_approved_at'     => date('Y-m-d H:i:s'),
+            ]);
 
-        return $this->update($shiftId, [
-            'variance_approval_status' => 'approved',
-            'variance_approved_by'     => $approverId,
-            'variance_approved_at'     => date('Y-m-d H:i:s'),
-        ]);
+        return $updated && $this->db->affectedRows() === 1;
     }
 
     public function addMovement(int $shiftId, int $employeeId, string $type, float $amount, string $reason, string $category = 'regular', ?string $referenceNo = null): bool
@@ -175,29 +177,53 @@ class RegisterShift extends Model
             $type = 'out';
         }
 
-        if (! in_array($type, ['in', 'out'], true) || $amount <= 0 || trim($reason) === '') {
+        $amount = round($amount, 2);
+        $reason = trim($reason);
+        if (! in_array($type, ['in', 'out'], true) || ! $this->isValidCashAmount($amount) || $amount === 0.0 || $reason === '') {
             return false;
         }
 
-        $active = $this->db->table('register_shifts')
-            ->where('register_shift_id', $shiftId)
-            ->where('active_key IS NOT NULL', null, false)
-            ->countAllResults();
-
-        if ($active !== 1) {
+        $this->db->transStart();
+        if (! $this->lockActiveShift($shiftId, $employeeId)
+            || ($type === 'out' && $amount > round($this->getExpectedCash($shiftId), 2))
+        ) {
+            $this->db->transRollback();
             return false;
         }
 
-        return $this->db->table('register_shift_movements')->insert([
+        $this->db->table('register_shift_movements')->insert([
             'register_shift_id' => $shiftId,
             'employee_id'       => $employeeId,
             'movement_type'     => $type,
             'movement_category' => $category,
-            'reference_no'      => $referenceNo !== null && trim($referenceNo) !== '' ? trim($referenceNo) : null,
+            'reference_no'      => $referenceNo === null ? null : (mb_substr(trim($referenceNo), 0, 64) ?: null),
             'amount'            => $amount,
-            'reason'            => trim($reason),
+            'reason'            => mb_substr($reason, 0, 255),
             'created_at'        => date('Y-m-d H:i:s'),
         ]);
+
+        return $this->db->transComplete();
+    }
+
+    private function lockActiveShift(int $shiftId, int $employeeId): bool
+    {
+        $builder = $this->db->table('register_shifts')->select('register_shift_id')
+            ->where('register_shift_id', $shiftId)
+            ->where('employee_id', $employeeId)
+            ->where('active_key !=', null);
+        $lock = $this->db->DBDriver === 'MySQLi' ? ' FOR UPDATE' : '';
+
+        return $this->db->query($builder->getCompiledSelect() . $lock)->getRow() !== null;
+    }
+
+    private function isValidCashAmount(float $amount): bool
+    {
+        return is_finite($amount) && $amount >= 0 && $amount < 1.0e13;
+    }
+
+    private function isValidWitness(?int $witnessId, int $employeeId): bool
+    {
+        return $witnessId === null || ($witnessId !== $employeeId && model(Employee::class)->exists($witnessId));
     }
 
     public function getMovements(int $shiftId): array

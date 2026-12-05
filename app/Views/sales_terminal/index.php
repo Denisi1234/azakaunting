@@ -190,7 +190,7 @@ foreach ($categories as $idx => $catName) {
                         <button type="button" class="aza-pos-key" data-k="4">4</button>
                         <button type="button" class="aza-pos-key" data-k="5">5</button>
                         <button type="button" class="aza-pos-key" data-k="6">6</button>
-                        <button type="button" class="aza-pos-key is-mode" data-mode="disc">%</button>
+            <button type="button" class="aza-pos-key is-mode" data-mode="disc"<?= $can_change_price ? '' : ' disabled' ?>>%</button>
 
                         <button type="button" class="aza-pos-key" data-k="7">7</button>
                         <button type="button" class="aza-pos-key" data-k="8">8</button>
@@ -538,8 +538,8 @@ foreach ($categories as $idx => $catName) {
                 <div style="display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; align-items: center;">
                     <button type="button" id="st_modal_hold_btn" class="aza-pos-cta-secondary">Hold Order</button>
                     <div style="display: inline-flex; align-items: center; gap: 4px;">
-                        <input type="number" min="0" max="100" step="1" id="st_global_disc_input" class="form-control input-sm" style="width: 80px;" placeholder="Disc %">
-                        <button type="button" id="st_global_disc_btn" class="aza-pos-cta-secondary" style="height: 30px; padding: 0 10px; font-size: 12px;">Apply % to All</button>
+                        <input type="number" min="0" max="100" step="1" id="st_global_disc_input" class="form-control input-sm" style="width: 80px;" placeholder="Disc %"<?= $can_change_price ? '' : ' disabled' ?>>
+                        <button type="button" id="st_global_disc_btn" class="aza-pos-cta-secondary" style="height: 30px; padding: 0 10px; font-size: 12px;"<?= $can_change_price ? '' : ' disabled' ?>>Apply % to All</button>
                     </div>
                     <button type="button" id="st_clear_btn" class="btn btn-danger btn-sm">Clear Order</button>
                 </div>
@@ -583,6 +583,8 @@ foreach ($categories as $idx => $catName) {
     const csrfName        = <?= json_encode(csrf_token()) ?>;
     let csrfHash          = <?= json_encode(csrf_hash()) ?>;
     const canChangePrice  = <?= json_encode($can_change_price) ?>;
+    const canRefund       = <?= json_encode($can_refund) ?>;
+    const referencePaymentTypes = <?= json_encode($reference_payment_types) ?>;
     const currencySym     = <?= json_encode($currency_symbol) ?>;
     const currencySide    = <?= json_encode($currency_side) ?>;
     const decimals        = <?= (int) $decimals ?>;
@@ -609,10 +611,9 @@ foreach ($categories as $idx => $catName) {
     const LS_TABS_KEY     = 'azakaunting_st_tabs_v3_' + employeeId;
     const LS_BASKET_KEY   = 'azakaunting_st_basket_v2_' + employeeId;
     const LS_HELD_KEY     = 'azakaunting_st_held_v2_' + employeeId;
-    const LS_CATALOG_KEY  = 'azakaunting_st_catalog_v1';
+    const LS_CATALOG_KEY  = 'azakaunting_st_catalog_v2_' + employeeId + '_' + stockLocationId;
     const QUEUE_DB_NAME   = 'azakaunting_pos';
     const QUEUE_STORE     = 'pending_sales';
-    const PAGE_CACHE_NAME = 'azakaunting-pos-v1-pages';
 
     let catalogProducts     = <?= json_encode($initial_products ?? []) ?>;
     let syncing             = false;
@@ -1168,6 +1169,9 @@ foreach ($categories as $idx => $catName) {
                 const isActive = activeLine && p.id === activeLine.id;
                 return '<div class="aza-pos-payment-row' + (isActive ? ' is-active' : '') + '" data-pay-line-id="' + esc(p.id) + '">' +
                     '<strong>' + esc(p.payment_type) + '</strong>' +
+                    (referencePaymentTypes.includes(p.payment_type)
+                        ? '<input type="text" class="form-control input-sm" data-payment-reference="' + esc(p.id) + '" maxlength="40" aria-label="Payment reference" placeholder="Payment reference" value="' + esc(p.reference_code || '') + '">'
+                        : '') +
                     '<div style="display: flex; align-items: center; gap: 10px;">' +
                         '<strong>' + esc(formatMoney(p.payment_amount)) + '</strong>' +
                         '<button type="button" class="aza-pos-payment-row-del" data-pay-line-del="' + esc(p.id) + '" aria-label="Remove payment">&times;</button>' +
@@ -1291,7 +1295,7 @@ foreach ($categories as $idx => $catName) {
             }
             line.quantity = Math.round(qty * 1000) / 1000;
         }
-        if (patch.discount !== undefined) {
+        if (patch.discount !== undefined && canChangePrice) {
             line.discount = Math.max(0, Math.min(100, Number(patch.discount)));
         }
         if (patch.unit_price !== undefined && canChangePrice && Number(patch.unit_price) >= 0) {
@@ -1302,7 +1306,7 @@ foreach ($categories as $idx => $catName) {
 
     function handleRegisterKeypad(key, action, modeSwitch) {
         if (modeSwitch) {
-            if (modeSwitch === 'price' && !canChangePrice) return;
+        if ((modeSwitch === 'price' || modeSwitch === 'disc') && !canChangePrice) return;
             keypadMode = modeSwitch;
             keypadBuffer = '';
             document.querySelectorAll('#st_register_numpad [data-mode]').forEach(b => {
@@ -1452,7 +1456,7 @@ foreach ($categories as $idx => $catName) {
                 '<td class="text-right"><strong>' + esc(formatMoney(o.total)) + '</strong></td>' +
                 '<td class="text-right" style="white-space: nowrap;">' +
                     '<a href="' + esc(o.receipt_url) + '" target="_blank" class="btn btn-default btn-xs">Receipt</a> ' +
-                    '<button type="button" class="btn btn-default btn-xs" data-refund-sale="' + o.sale_id + '">Refund</button>' +
+                (canRefund && o.refundable && Number(o.total) > 0 ? '<button type="button" class="btn btn-default btn-xs" data-refund-sale="' + o.sale_id + '">Refund</button>' : '') +
                     (o.invoice_url ? ' <a href="' + esc(o.invoice_url) + '" target="_blank" class="btn btn-default btn-xs">Invoice</a>' : '') +
                 '</td>' +
             '</tr>'
@@ -1657,7 +1661,7 @@ foreach ($categories as $idx => $catName) {
     }
 
     function belongsToCurrentUser(entry) {
-        return typeof entry.employee_id === 'undefined' || Number(entry.employee_id) === employeeId;
+        return Number(entry.employee_id ?? entry.payload?.employee_id) === employeeId;
     }
 
     function setOfflineBar(kind, text, showSync) {
@@ -1679,18 +1683,15 @@ foreach ($categories as $idx => $catName) {
         const mine = entries.filter(belongsToCurrentUser);
         pendingForMe = mine.filter(e => e.status !== 'failed').length;
         const failed = mine.filter(e => e.status === 'failed').length;
-        const others = entries.filter(e => !belongsToCurrentUser(e)).length;
         const failedEntry = mine.find(entry => entry.status === 'failed');
         const failedText = failedEntry ? ', ' + failed + ' need attention. ' + (failedEntry.local_code || failedEntry.id) + ': ' + (failedEntry.error || 'Sync failed.') : '';
-        const othersText = others > 0 ? ' · ' + others + ' sale(s) for another employee' : '';
 
         if (!navigator.onLine) {
-            setOfflineBar('warning', 'Offline — ' + (pendingForMe > 0 ? pendingForMe + ' sale(s) pending sync' : 'sales will be saved locally') + failedText + othersText);
+            setOfflineBar('warning', 'Offline — ' + (pendingForMe > 0 ? pendingForMe + ' sale(s) pending sync' : 'sales will be saved locally') + failedText);
             return;
         }
-        if (pendingForMe > 0) { setOfflineBar('info', pendingForMe + ' offline sale(s) pending sync' + failedText + othersText); return; }
-        if (failed > 0) { setOfflineBar('danger', (failedEntry.local_code || failedEntry.id) + ': ' + (failedEntry.error || 'Sync failed.') + ' (' + failed + ' need attention). Tap Sync now to retry.' + othersText); return; }
-        if (others > 0) { setOfflineBar('info', others + ' offline sale(s) belong to another employee.', false); return; }
+        if (pendingForMe > 0) { setOfflineBar('info', pendingForMe + ' offline sale(s) pending sync' + failedText); return; }
+        if (failed > 0) { setOfflineBar('danger', (failedEntry.local_code || failedEntry.id) + ': ' + (failedEntry.error || 'Sync failed.') + ' (' + failed + ' need attention). Tap Sync now to retry.'); return; }
         setOfflineBar('info', '');
     }
 
@@ -1779,10 +1780,18 @@ foreach ($categories as $idx => $catName) {
 
         const total = Number(state.total || 0);
         const paymentLines = tab.payments.length > 0
-            ? tab.payments.map(p => ({ payment_type: p.payment_type, payment_amount: Number(p.payment_amount || 0) }))
+            ? tab.payments.map(p => ({
+                payment_type: p.payment_type,
+                payment_amount: Number(p.payment_amount || 0),
+                reference_code: String(p.reference_code || '').trim()
+            }))
             : [{ payment_type: defaultPayment, payment_amount: total }];
 
         const received = paymentLines.reduce((acc, p) => acc + Number(p.payment_amount || 0), 0);
+        if (paymentLines.some(p => p.payment_amount !== 0 && referencePaymentTypes.includes(p.payment_type) && !p.reference_code)) {
+            showFeedback('danger', 'Enter the payment reference before completing this transaction.', 5000);
+            return;
+        }
         const change = total >= 0 ? Math.max(0, roundHalfUp(received - total, decimals)) : 0;
 
         tab.checkoutReference ||= newUuid();
@@ -2034,7 +2043,18 @@ foreach ($categories as $idx => $catName) {
         updatePaymentScreenUI();
     });
 
+    payLinesListEl.addEventListener('input', (e) => {
+        const id = e.target.getAttribute('data-payment-reference');
+        if (!id) return;
+        const payment = activeTab().payments.find(p => p.id === id);
+        if (payment) {
+            payment.reference_code = e.target.value;
+            persistLocal();
+        }
+    });
+
     payLinesListEl.addEventListener('click', (e) => {
+        if (e.target.hasAttribute('data-payment-reference')) return;
         const delBtn = e.target.closest('[data-pay-line-del]');
         if (delBtn) {
             const id = delBtn.getAttribute('data-pay-line-del');
@@ -2219,6 +2239,7 @@ foreach ($categories as $idx => $catName) {
 
     // Global Discount
     document.getElementById('st_global_disc_btn').addEventListener('click', () => {
+        if (!canChangePrice) return;
         const disc = Math.max(0, Math.min(100, Number(document.getElementById('st_global_disc_input').value || 0)));
         const tab = activeTab();
         tab.basket.forEach(l => { l.discount = disc; });
@@ -2373,10 +2394,8 @@ foreach ($categories as $idx => $catName) {
             localStorage.removeItem(LS_TABS_KEY);
             localStorage.removeItem(LS_BASKET_KEY);
             localStorage.removeItem(LS_HELD_KEY);
+            localStorage.removeItem(LS_CATALOG_KEY);
         } catch (e) {}
-        if ('caches' in window) {
-            caches.delete(PAGE_CACHE_NAME).catch(() => {});
-        }
     }
 
     document.addEventListener('click', (event) => {

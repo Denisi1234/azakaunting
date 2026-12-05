@@ -337,6 +337,7 @@ class Expense extends Model
 
         // get payment summary
         $builder = $this->db->table('expenses');
+        $this->applyTenantScope($builder);
         $builder->select('payment_type, COUNT(amount) AS count, SUM(amount) AS amount');
         $builder->where('deleted', $filters['is_deleted']);
 

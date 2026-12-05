@@ -211,6 +211,10 @@ class Employees extends Persons
 
     public function getRow(int $rowId): ResponseInterface
     {
+        if (! $this->employee->exists($rowId)) {
+            return $this->response->setStatusCode(404)->setJSON(['error' => lang('Common.record_not_found')]);
+        }
+
         $isAdmin = $this->employee->isAdmin($this->session->get('person_id'));
 
         return $this->response->setJSON(get_employee_data_row($this->employee->get_info($rowId), $isAdmin));
@@ -565,6 +569,12 @@ class Employees extends Persons
 
         if ($employeeIds === []) {
             return $this->response->setJSON(['success' => false, 'message' => lang('Employees.none_selected')]);
+        }
+
+        foreach ($employeeIds as $employeeId) {
+            if (! $this->employee->canModifyEmployee($employeeId, (int) $this->session->get('person_id'))) {
+                return $this->response->setStatusCode(403)->setJSON(['success' => false, 'message' => lang('Common.not_authorized')]);
+            }
         }
 
         $this->db->table('employees')->whereIn('person_id', $employeeIds)->update(['deleted' => 0]);

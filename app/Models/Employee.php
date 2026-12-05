@@ -60,6 +60,7 @@ class Employee extends Person
         $builder = $this->db->table('employees');
         $builder->join('people', 'people.person_id = employees.person_id');
         $builder->where('employees.person_id', $person_id);
+        $this->applyTenantScope($builder, 'employees');
 
         return $builder->get()->getNumRows() === 1;    // TODO: ===
     }
@@ -125,6 +126,7 @@ class Employee extends Person
     {
         $builder = $this->db->table('employees');
         $builder->join('people', 'people.person_id = employees.person_id');
+        $this->applyTenantScope($builder, 'employees');
         $builder->where('employees.person_id', $person_id);
         $query = $builder->get();
 
@@ -150,6 +152,7 @@ class Employee extends Person
     public function get_multiple_info(array $person_ids): ResultInterface
     {
         $builder = $this->db->table('employees');
+        $this->applyTenantScope($builder, 'employees');
         $builder->join('people', 'people.person_id = employees.person_id');
         $builder->whereIn('employees.person_id', $person_ids);
         $builder->orderBy('last_name', 'asc');
@@ -162,6 +165,10 @@ class Employee extends Person
      */
     public function save_employee(array &$person_data, array &$employee_data, array &$grants_data, int $employee_id = NEW_ENTRY): bool
     {
+        if ($employee_id !== NEW_ENTRY && $this->getAssignedOrganizationId((int) $employee_id, true) !== TenantContext::getOrganizationId()) {
+            return false;
+        }
+
         $success               = true;
         $isNewEmployee         = ($employee_id === NEW_ENTRY || ! $this->exists($employee_id));
         $grantChangeDisallowed = filter_var(getenv('DISALLOW_GRANT_CHANGE'), FILTER_VALIDATE_BOOLEAN);
@@ -224,6 +231,10 @@ class Employee extends Person
      */
     public function delete($employee_id = null, bool $purge = false): bool
     {
+        if ($this->getAssignedOrganizationId((int) $employee_id, true) !== TenantContext::getOrganizationId()) {
+            return false;
+        }
+
         $success = false;
 
         // Don't let employees delete themselves
@@ -253,6 +264,12 @@ class Employee extends Person
      */
     public function delete_list(array $person_ids): bool
     {
+        foreach ($person_ids as $personId) {
+            if ($this->getAssignedOrganizationId((int) $personId, true) !== TenantContext::getOrganizationId()) {
+                return false;
+            }
+        }
+
         $success = false;
 
         // Don't let employees delete themselves
@@ -501,6 +518,11 @@ class Employee extends Person
 
     public function completeLoginSession(int $personId, int $orgId, ?int $accountId = null): void
     {
+        $previousEmployeeId = (int) $this->session->get('person_id');
+        if ($previousEmployeeId > 0 && ($previousEmployeeId !== $personId || (int) $this->session->get('organization_id') !== $orgId)) {
+            $this->session->remove(array_keys($this->session->get()));
+        }
+
         $sessionToken = '';
         if ($this->db->tableExists('user_sessions')) {
             $request      = Services::request();
@@ -543,6 +565,19 @@ class Employee extends Person
     public function is_logged_in(): bool
     {
         return (int) $this->session->get('person_id') > 0;
+    }
+
+    public function getAssignedOrganizationId(int $personId, bool $includeDeleted = false): ?int
+    {
+        $builder = $this->db->table('employees')
+            ->select($this->hasTenantColumn() ? 'organization_id' : 'person_id')
+            ->where('person_id', $personId);
+        if (! $includeDeleted) {
+            $builder->where('deleted', 0);
+        }
+        $row = $builder->get()->getRowArray();
+
+        return $row === null ? null : (int) ($row['organization_id'] ?? 1);
     }
 
     /**
@@ -725,6 +760,10 @@ class Employee extends Person
      */
     public function canModifyEmployee(int $target_person_id, int $current_person_id): bool
     {
+        if ($this->getAssignedOrganizationId($target_person_id, true) !== TenantContext::getOrganizationId()) {
+            return false;
+        }
+
         if ($target_person_id === $current_person_id) {
             return ! $this->isAdmin($target_person_id) || $this->isAdmin($current_person_id);
         }

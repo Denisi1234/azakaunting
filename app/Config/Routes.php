@@ -238,7 +238,6 @@ $routes->post('projects/updateStatus', 'Projects::postUpdateStatus');
 $routes->get('stores', 'Stores::getIndex');
 $routes->get('stores/list', 'Stores::getList');
 $routes->post('stores/save', 'Stores::postSave');
-$routes->post('stores/setDefault/(:num)', 'Stores::postSetDefault/$1');
 $routes->post('stores/switch/(:num)', 'Stores::postSwitch/$1');
 $routes->post('stores/delete/(:num)', 'Stores::postDelete/$1');
 

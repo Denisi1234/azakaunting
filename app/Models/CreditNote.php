@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Libraries\AccountingPostingService;
+use App\Libraries\TenantContext;
 use CodeIgniter\HTTP\Files\UploadedFile;
 use CodeIgniter\Model;
 use Config\OSPOS;
@@ -36,12 +37,20 @@ class CreditNote extends Model
 
     public function getInfo(int $creditNoteId): ?object
     {
+        $hasOrganization = $this->db->fieldExists('organization_id', 'customers');
+        $hasSaleOrganization = $this->db->fieldExists('organization_id', 'sales');
         $builder = $this->db->table('credit_notes AS cn');
         $builder->select('cn.*, CONCAT(cp.first_name, " ", cp.last_name) AS customer_name, c.company_name, cp.email, cp.phone_number, s.invoice_number, s.sale_time, sl.location_name', false);
         $builder->join('customers AS c', 'c.person_id = cn.customer_id');
         $builder->join('people AS cp', 'cp.person_id = c.person_id');
         $builder->join('sales AS s', 's.sale_id = cn.sale_id', 'left');
         $builder->join('stock_locations AS sl', 'sl.location_id = cn.restock_location_id', 'left');
+        if ($hasOrganization) {
+            $builder->where('c.organization_id', TenantContext::getOrganizationId());
+        }
+        if ($hasSaleOrganization) {
+            $builder->groupStart()->where('cn.sale_id', null)->orWhere('s.organization_id', TenantContext::getOrganizationId())->groupEnd();
+        }
         $builder->where('cn.credit_note_id', $creditNoteId);
         $builder->where('cn.deleted', 0);
 
@@ -52,11 +61,19 @@ class CreditNote extends Model
 
     public function getAll(array $filters = []): array
     {
+        $hasOrganization = $this->db->fieldExists('organization_id', 'customers');
+        $hasSaleOrganization = $this->db->fieldExists('organization_id', 'sales');
         $builder = $this->db->table('credit_notes AS cn');
         $builder->select('cn.*, CONCAT(cp.first_name, " ", cp.last_name) AS customer_name, c.company_name, s.invoice_number', false);
         $builder->join('customers AS c', 'c.person_id = cn.customer_id');
         $builder->join('people AS cp', 'cp.person_id = c.person_id');
         $builder->join('sales AS s', 's.sale_id = cn.sale_id', 'left');
+        if ($hasOrganization) {
+            $builder->where('c.organization_id', TenantContext::getOrganizationId());
+        }
+        if ($hasSaleOrganization) {
+            $builder->groupStart()->where('cn.sale_id', null)->orWhere('s.organization_id', TenantContext::getOrganizationId())->groupEnd();
+        }
         $builder->where('cn.deleted', 0);
 
         if (! empty($filters['status'])) {
@@ -167,10 +184,14 @@ class CreditNote extends Model
 
     public function getInvoiceForCredit(int $saleId): ?object
     {
+        $hasOrganization = $this->db->fieldExists('organization_id', 'sales');
         $builder = $this->db->table('sales AS sales');
         $builder->select('sales.sale_id, sales.sale_time, sales.customer_id, sales.invoice_number, sales.sale_type, sales.employee_id, sales.comment, cp.first_name, cp.last_name, cp.email, cp.phone_number, cp.address_1, cp.address_2, cp.city, cp.state, cp.zip, cp.country, c.company_name', false);
         $builder->join('people AS cp', 'cp.person_id = sales.customer_id');
         $builder->join('customers AS c', 'c.person_id = sales.customer_id');
+        if ($hasOrganization) {
+            $builder->where('sales.organization_id', TenantContext::getOrganizationId());
+        }
         $builder->where('sales.sale_id', $saleId);
         $builder->where('sales.deleted', 0);
         $builder->where('sales.sale_status', COMPLETED);
@@ -182,10 +203,14 @@ class CreditNote extends Model
 
     public function getEligibleSales(): array
     {
+        $hasOrganization = $this->db->fieldExists('organization_id', 'sales');
         $builder = $this->db->table('sales AS s');
         $builder->select('s.sale_id, s.sale_time, s.invoice_number, s.customer_id, CONCAT(cp.first_name, " ", cp.last_name) AS customer_name, c.company_name', false);
         $builder->join('people AS cp', 'cp.person_id = s.customer_id');
         $builder->join('customers AS c', 'c.person_id = s.customer_id');
+        if ($hasOrganization) {
+            $builder->where('s.organization_id', TenantContext::getOrganizationId());
+        }
         $builder->where('s.deleted', 0);
         $builder->where('s.sale_status', COMPLETED);
         $builder->where('s.customer_id IS NOT NULL');
@@ -198,6 +223,10 @@ class CreditNote extends Model
 
     public function getSaleLines(int $saleId, ?int $excludeCreditNoteId = null): array
     {
+        if (! model(Sale::class)->exists($saleId)) {
+            return [];
+        }
+
         $taxSubquery = $this->db->table('sales_items_taxes AS sit')
             ->select('sit.sale_id, sit.item_id, sit.line, SUM(sit.item_tax_amount) AS tax_amount', false)
             ->where('sit.sale_id', $saleId)
@@ -809,12 +838,16 @@ class CreditNote extends Model
 
     public function getCustomerInvoices(int $customerId): array
     {
+        if (! model(Customer::class)->exists($customerId)) {
+            return [];
+        }
+
         return model(Customer::class)->getOutstandingSales($customerId);
     }
 
     public function getOutstandingAmount(int $saleId, int $customerId): float
     {
-        foreach (model(Customer::class)->getOutstandingSales($customerId) as $sale) {
+        foreach ($this->getCustomerInvoices($customerId) as $sale) {
             if ((int) $sale['sale_id'] === $saleId) {
                 return round((float) $sale['balance'], 4);
             }
@@ -839,8 +872,19 @@ class CreditNote extends Model
 
     public function getDashboardMetrics(): array
     {
-        $table    = $this->db->prefixTable('credit_notes');
-        $rows     = $this->db->query('SELECT status, COUNT(*) AS note_count, COALESCE(SUM(total), 0) AS total, COALESCE(SUM(GREATEST(total - applied_amount - refunded_amount, 0)), 0) AS outstanding FROM ' . $table . ' WHERE deleted = 0 GROUP BY status')->getResultArray();
+        $builder = $this->db->table('credit_notes AS n')
+            ->select('n.status, COUNT(*) AS note_count, COALESCE(SUM(n.total), 0) AS total', false)
+            ->select('COALESCE(SUM(GREATEST(n.total - n.applied_amount - n.refunded_amount, 0)), 0) AS outstanding', false)
+            ->where('n.deleted', 0)->groupBy('n.status');
+        $organizationId = TenantContext::getOrganizationId();
+        if ($this->db->fieldExists('organization_id', 'customers')) {
+            $builder->whereIn('n.customer_id', $this->db->table('customers')->select('person_id')->where('organization_id', $organizationId));
+        }
+        if ($this->db->fieldExists('organization_id', 'sales')) {
+            $builder->groupStart()->where('n.sale_id', null)
+                ->orWhereIn('n.sale_id', $this->db->table('sales')->select('sale_id')->where('organization_id', $organizationId))->groupEnd();
+        }
+        $rows = $builder->get()->getResultArray();
         $statuses = [
             self::STATUS_DRAFT,
             self::STATUS_PENDING_APPROVAL,
@@ -919,11 +963,21 @@ class CreditNote extends Model
     private function lockNote(int $creditNoteId): ?object
     {
         $sql = 'SELECT * FROM ' . $this->db->prefixTable('credit_notes') . ' WHERE credit_note_id = ? AND deleted = 0';
+        $params = [$creditNoteId];
+        foreach (['sales' => 'sale_id', 'customers' => 'customer_id'] as $table => $column) {
+            if ($this->db->fieldExists('organization_id', $table)) {
+                $key = $table === 'customers' ? 'person_id' : $column;
+                $ownership = $column . ' IN (SELECT ' . $key . ' FROM '
+                    . $this->db->prefixTable($table) . ' WHERE organization_id = ?)';
+                $sql .= $table === 'sales' ? ' AND (sale_id IS NULL OR ' . $ownership . ')' : ' AND ' . $ownership;
+                $params[] = TenantContext::getOrganizationId();
+            }
+        }
         if ($this->db->DBDriver === 'MySQLi') {
             $sql .= ' FOR UPDATE';
         }
 
-        return $this->db->query($sql, [$creditNoteId])->getRow();
+        return $this->db->query($sql, $params)->getRow();
     }
 
     private function lineTaxAmount(array $rawItem, array $saleLine, float $quantity): false|float
@@ -985,11 +1039,7 @@ class CreditNote extends Model
 
     private function locationExists(int $locationId): bool
     {
-        $builder = $this->db->table('stock_locations');
-        $builder->where('location_id', $locationId);
-        $builder->where('deleted', 0);
-
-        return $builder->countAllResults() === 1;
+        return model(Stock_location::class)->is_allowed_location($locationId);
     }
 
     private function limitText(?string $text, int $limit): string

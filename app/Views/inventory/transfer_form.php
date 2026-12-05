@@ -12,6 +12,9 @@ $status = strtolower((string) ($picking['status'] ?? 'draft'));
 ?>
 
 <div class="o-inv-shell aza-fullbleed">
+    <?php if ($error = session()->getFlashdata('error')): ?>
+        <div class="alert alert-danger" role="alert"><?= esc($error) ?></div>
+    <?php endif; ?>
     <form method="post" action="<?= site_url('inventory/transfer_save') ?>">
         <?= csrf_field() ?>
         <input type="hidden" name="picking_id" value="<?= (int) $picking['picking_id'] ?>">
@@ -32,7 +35,11 @@ $status = strtolower((string) ($picking['status'] ?? 'draft'));
                     <button type="submit" name="workflow_action" value="mark_todo" class="btn btn-odoo-primary btn-sm">Mark as To Do</button>
                 <?php endif; ?>
                 <?php if (in_array($status, ['draft', 'ready'], true)): ?>
-                    <button type="submit" name="workflow_action" value="validate" class="btn <?= $status === 'ready' ? 'btn-odoo-primary' : 'btn-odoo-secondary' ?> btn-sm">Validate</button>
+                    <?php if ($opType === 'internal'): ?>
+                        <a href="<?= site_url('stock_transfers') ?>" class="btn btn-odoo-primary btn-sm">Stock Transfers</a>
+                    <?php else: ?>
+                        <button type="submit" name="workflow_action" value="validate" class="btn <?= $status === 'ready' ? 'btn-odoo-primary' : 'btn-odoo-secondary' ?> btn-sm">Validate</button>
+                    <?php endif; ?>
                     <button type="submit" name="workflow_action" value="cancel" class="btn btn-odoo-secondary btn-sm">Cancel</button>
                 <?php endif; ?>
                 <button type="submit" name="workflow_action" value="save" class="btn btn-odoo-secondary btn-sm">Save</button>

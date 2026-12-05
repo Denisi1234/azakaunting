@@ -8,6 +8,7 @@ use App\Models\Employee;
 use App\Models\Stock_location;
 use App\Models\Supplier;
 use CodeIgniter\Database\BaseConnection;
+use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\Exceptions\RedirectException;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Database;
@@ -111,6 +112,10 @@ class DeliveryNotes extends Secure_Controller
                 'items'                => [],
             ];
 
+        if ($deliveryNote === null) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
         return view('delivery_notes/form', [
             'deliveryNote' => $deliveryNote,
             'customers'    => $this->customer->get_all(),
@@ -210,6 +215,10 @@ class DeliveryNotes extends Secure_Controller
     {
         $preparerId = $this->session->get('person_id');
 
+        if (! $this->deliveryNote->existsInWorkspace($deliveryNoteId)) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
         $builder = $this->db->table('delivery_notes');
         $builder->where('delivery_note_id', $deliveryNoteId);
         $builder->set('status', 'being_prepared');
@@ -230,6 +239,10 @@ class DeliveryNotes extends Secure_Controller
     public function postPrepareForDispatch(int $deliveryNoteId): ResponseInterface
     {
         $preparerId = $this->session->get('person_id');
+
+        if (! $this->deliveryNote->existsInWorkspace($deliveryNoteId)) {
+            throw PageNotFoundException::forPageNotFound();
+        }
 
         $builder = $this->db->table('delivery_notes');
         $builder->where('delivery_note_id', $deliveryNoteId);

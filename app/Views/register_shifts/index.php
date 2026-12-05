@@ -26,10 +26,12 @@ use App\Libraries\AzaIcons;
                 <?= AzaIcons::ui('layout-grid', 15) ?>
                 <span>Dashboard</span>
             </a>
-            <a class="aza-pos-cta-secondary" href="<?= site_url('sales/manage') ?>">
-                <?= AzaIcons::ui('list', 15) ?>
-                <span>Orders</span>
-            </a>
+            <?php if ($can_review_all): ?>
+                <a class="aza-pos-cta-secondary" href="<?= site_url('sales/manage') ?>">
+                    <?= AzaIcons::ui('list', 15) ?>
+                    <span>Orders</span>
+                </a>
+            <?php endif; ?>
             <a class="aza-pos-cta-primary" href="<?= site_url('sales_terminal') ?>">
                 <span>Sales Terminal</span>
             </a>
@@ -193,9 +195,32 @@ use App\Libraries\AzaIcons;
                 </div>
                 <div class="table-responsive">
                     <table class="table table-hover" style="margin-bottom: 0; font-size: 13px;">
-                        <thead><tr><th><?= lang('Sales.shift_time') ?></th><?php if ($can_review_all) : ?><th><?= lang('Sales.shift_employee') ?></th><?php endif; ?><th><?= lang('Sales.stock_location') ?></th><th class="text-right"><?= lang('Sales.shift_opening_cash') ?></th><th class="text-right"><?= lang('Sales.shift_expected_cash') ?></th><th class="text-right"><?= lang('Sales.shift_counted_cash') ?></th><th class="text-right"><?= lang('Sales.shift_variance') ?></th></tr></thead>
+                            <thead><tr><th><?= lang('Sales.shift_time') ?></th><?php if ($can_review_all) : ?><th><?= lang('Sales.shift_employee') ?></th><?php endif; ?><th><?= lang('Sales.stock_location') ?></th><th class="text-right"><?= lang('Sales.shift_opening_cash') ?></th><th class="text-right"><?= lang('Sales.shift_expected_cash') ?></th><th class="text-right"><?= lang('Sales.shift_counted_cash') ?></th><th class="text-right"><?= lang('Sales.shift_variance') ?></th><th>Review</th></tr></thead>
                         <tbody><?php foreach ($history as $pastShift) : ?>
-                            <tr><td><?= esc($pastShift->opened_at) ?></td><?php if ($can_review_all) : ?><td><?= esc($pastShift->first_name . ' ' . $pastShift->last_name) ?></td><?php endif; ?><td><?= esc($pastShift->location_name) ?></td><td class="text-right"><?= esc(to_currency($pastShift->opening_cash)) ?></td><td class="text-right"><?= esc(to_currency($pastShift->expected_cash)) ?></td><td class="text-right"><?= esc(to_currency($pastShift->closing_cash)) ?></td><td class="text-right"><strong><?= esc(to_currency($pastShift->cash_variance)) ?></strong></td></tr>
+                            <tr>
+                                <td><?= esc($pastShift->opened_at) ?></td>
+                                <?php if ($can_review_all) : ?><td><?= esc($pastShift->first_name . ' ' . $pastShift->last_name) ?></td><?php endif; ?>
+                                <td><?= esc($pastShift->location_name) ?></td>
+                                <td class="text-right"><?= esc(to_currency($pastShift->opening_cash)) ?></td>
+                                <td class="text-right"><?= esc(to_currency($pastShift->expected_cash)) ?></td>
+                                <td class="text-right"><?= esc(to_currency($pastShift->closing_cash)) ?></td>
+                                <td class="text-right"><strong><?= esc(to_currency($pastShift->cash_variance)) ?></strong></td>
+                                <td>
+                                    <?php if ((float) $pastShift->cash_variance !== 0.0): ?>
+                                        <?= $pastShift->variance_approval_status === 'approved' ? 'Approved' : 'Pending review' ?>
+                                        <?php if (! empty($pastShift->closing_note)): ?>
+                                            <div class="text-muted small"><?= esc($pastShift->closing_note) ?></div>
+                                        <?php endif; ?>
+                                        <?php if ($can_review_all && $pastShift->variance_approval_status === 'pending'
+                                            && (int) $pastShift->employee_id !== $employee_id && (int) $pastShift->closed_by !== $employee_id): ?>
+                                            <?= form_open('register_shifts/approve_variance') ?>
+                                            <input type="hidden" name="register_shift_id" value="<?= (int) $pastShift->register_shift_id ?>">
+                                            <button type="submit" class="btn btn-default btn-xs"><?= esc(lang('Sales.price_approval_approve')) ?></button>
+                                            <?= form_close() ?>
+                                        <?php endif; ?>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
                         <?php endforeach; ?></tbody>
                     </table>
                 </div>

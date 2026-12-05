@@ -4,13 +4,18 @@ namespace Tests\Controllers;
 
 use App\Controllers\SalesTerminal;
 use App\Libraries\Tax_lib;
+use App\Models\Employee;
 use App\Models\Item;
 use App\Models\Item_taxes;
 use App\Models\Sale;
 use App\Models\Stock_location;
 use App\Models\Tax;
+use CodeIgniter\Config\Factories;
+use CodeIgniter\Database\ResultInterface;
+use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\Session\Session;
 use CodeIgniter\Test\CIUnitTestCase;
+use Config\OSPOS;
 use ReflectionClass;
 
 /**
@@ -157,7 +162,7 @@ final class SalesTerminalControllerTest extends CIUnitTestCase
         ]);
 
         $session = $this->createMock(Session::class);
-        $session->method('get')->with('active_store_id')->willReturn(2);
+        $session->method('get')->willReturnMap([['sales_location', 2]]);
 
         $controller = $this->makeController([
             'stockLocation' => $stockLocation,
@@ -283,6 +288,70 @@ final class SalesTerminalControllerTest extends CIUnitTestCase
         $this->assertSame(42, $payload['sale_id']);
         $this->assertTrue($payload['duplicate']);
         $this->assertStringEndsWith('/sales/receipt/42', $payload['receipt_url']);
+    }
+
+    public function testPostCheckout_RejectsRefundForCashier(): void
+    {
+        $controller = $this->makeCheckoutController(['item_id' => 42, 'quantity' => -1]);
+
+        $this->assertSame(403, $controller->postCheckout()->getStatusCode());
+    }
+
+    public function testPostCheckout_RejectsCashierDiscountAtCheckout(): void
+    {
+        $product = [
+            'item_id' => 42, 'item_number' => 'SKU42', 'name' => 'Test product',
+            'unit_price' => 5000, 'quantity' => 3, 'stock_type' => '0', 'item_type' => ITEM,
+        ];
+        $result = $this->createMock(ResultInterface::class);
+        $result->method('getRowArray')->willReturn($product);
+        $items = $this->createMock(Item::class);
+        $items->method('get_all')->willReturn($result);
+        $controller = $this->makeCheckoutController(['item_id' => 42, 'quantity' => 1, 'discount' => 100], ['item' => $items]);
+
+        $this->assertSame(403, $controller->postCheckout()->getStatusCode());
+    }
+
+    public function testParseCheckoutPayments_RequiresConfiguredMethodAndPaymentReference(): void
+    {
+        $config = new OSPOS();
+        $config->settings = ['country_codes' => 'TZ', 'payment_options_order' => 'cashdebitcredit', 'custom_payment_methods' => '["Mobile Money"]'];
+        Factories::injectMock('config', OSPOS::class, $config);
+        helper('locale');
+        $controller = $this->makeController(['config' => ['currency_decimals' => 2]]);
+
+        foreach ([lang('Sales.due'), 'Unconfigured tender', 'Mobile Money', lang('Sales.bank_transfer')] as $type) {
+            $this->assertNull($this->invokePrivate($controller, 'parseCheckoutPayments', [[[
+                'payment_type' => $type, 'payment_amount' => 1000,
+            ]], false, 1000.0]));
+        }
+
+        $this->assertNull($this->invokePrivate($controller, 'parseCheckoutPayments', [[[
+            'payment_type' => lang('Sales.cash'), 'payment_amount' => -1000,
+        ]], false, 1000.0]));
+        $payments = $this->invokePrivate($controller, 'parseCheckoutPayments', [[
+            ['payment_type' => 'Mobile Money', 'payment_amount' => 800, 'reference_code' => 'ABC-456'],
+            ['payment_type' => lang('Sales.cash'), 'payment_amount' => 200],
+        ], false, 1000.0]);
+        $this->assertSame('ABC-456', $payments[0]['reference_code']);
+        $this->assertSame(200.0, $payments[1]['payment_amount']);
+    }
+
+    private function makeCheckoutController(array $line, array $overrides = []): SalesTerminal
+    {
+        $employee = $this->createMock(Employee::class);
+        $employee->method('get_logged_in_employee_info')->willReturn((object) ['person_id' => 7]);
+        $request = $this->createMock(IncomingRequest::class);
+        $request->method('getJSON')->willReturn(['location_id' => 2, 'items' => [$line]]);
+        $locations = $this->createMock(Stock_location::class);
+        $locations->method('get_allowed_locations')->with('sales')->willReturn([2 => 'Main Store']);
+
+        return $this->makeController($overrides + [
+            'employee' => $employee,
+            'request' => $request,
+            'response' => service('response'),
+            'stockLocation' => $locations,
+        ]);
     }
 
     private function makeController(array $overrides = []): SalesTerminal

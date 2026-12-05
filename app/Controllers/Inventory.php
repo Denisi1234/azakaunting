@@ -3,7 +3,10 @@
 namespace App\Controllers;
 
 use App\Models\Item;
+use App\Models\Stock_location;
 use App\Models\Stock_picking;
+use CodeIgniter\Database\RawSql;
+use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\RedirectResponse;
 use Config\Database;
 
@@ -26,7 +29,7 @@ class Inventory extends Secure_Controller
         ];
 
         if ($db->tableExists('stock_pickings')) {
-            $rows = $db->table('stock_pickings')
+            $rows = model(Stock_picking::class)->workspaceQuery()
                 ->select('operation_type, status, scheduled_date')
                 ->whereIn('status', ['draft', 'ready'])
                 ->get()
@@ -97,7 +100,7 @@ class Inventory extends Secure_Controller
 
         $rows = [];
         if ($db->tableExists('stock_pickings')) {
-            $rows = $db->table('stock_pickings')
+            $rows = model(Stock_picking::class)->workspaceQuery()
                 ->orderBy('is_urgent', 'DESC')
                 ->orderBy('picking_id', 'DESC')
                 ->where('operation_type', $type)
@@ -117,18 +120,21 @@ class Inventory extends Secure_Controller
 
     public function getTransfer(int $pickingId = 0): string
     {
-        $db           = Database::connect();
         $pickingModel = model(Stock_picking::class);
         $type         = (string) ($this->request->getGet('type') ?: 'receipts');
-        $picking      = $pickingId > 0 ? $pickingModel->find($pickingId) : null;
+        $picking      = $pickingId > 0 ? $pickingModel->findInWorkspace($pickingId) : null;
 
-        if (! $picking) {
+        if ($pickingId > 0 && $picking === null) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        if ($picking === null) {
             $picking = [
                 'picking_id'      => 0,
                 'reference'       => 'New',
                 'operation_type'  => in_array($type, ['receipts', 'deliveries', 'internal'], true) ? $type : 'receipts',
                 'partner_name'    => '',
-                'location_id'     => 1,
+                'location_id'     => model(Stock_location::class)->getDefaultLocationId() ?? 0,
                 'scheduled_date'  => date('Y-m-d\TH:i'),
                 'source_document' => '',
                 'is_urgent'       => 0,
@@ -146,10 +152,7 @@ class Inventory extends Secure_Controller
             ->get()
             ->getResultArray();
 
-        $locations = $db->table('stock_locations')
-            ->where('deleted', 0)
-            ->get()
-            ->getResultArray();
+        $locations = model(Stock_location::class)->getUndeletedAll()->getResultArray();
 
         return view('inventory/transfer_form', [
             'picking'   => $picking,
@@ -161,30 +164,32 @@ class Inventory extends Secure_Controller
 
     public function postTransferSave(): RedirectResponse
     {
+        $db = Database::connect();
         $pickingModel = model(Stock_picking::class);
         $pickingId    = (int) $this->request->getPost('picking_id');
         $opType       = (string) ($this->request->getPost('operation_type') ?: 'receipts');
         $action       = (string) ($this->request->getPost('workflow_action') ?: 'save');
         $userId       = (int) $this->session->get('person_id');
 
+        $locationId = (int) $this->request->getPost('location_id');
+        if (! model(Stock_location::class)->is_allowed_location($locationId)) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+        if (! in_array($opType, ['receipts', 'deliveries', 'internal'], true)
+            || ! in_array($action, ['save', 'mark_todo', 'validate', 'cancel'], true)
+        ) {
+            return redirect()->to('inventory/operations/receipts');
+        }
+
         $data = [
             'operation_type'  => $opType,
             'partner_name'    => trim((string) $this->request->getPost('partner_name')),
-            'location_id'     => (int) ($this->request->getPost('location_id') ?: 1),
+            'location_id'     => $locationId,
             'scheduled_date'  => str_replace('T', ' ', (string) ($this->request->getPost('scheduled_date') ?: date('Y-m-d H:i:s'))),
             'source_document' => trim((string) $this->request->getPost('source_document')),
             'is_urgent'       => $this->request->getPost('is_urgent') ? 1 : 0,
             'note'            => trim((string) $this->request->getPost('note')),
         ];
-
-        if ($pickingId > 0) {
-            $pickingModel->update($pickingId, $data);
-        } else {
-            $data['reference']  = $pickingModel->generateReference($opType);
-            $data['status']     = 'draft';
-            $data['created_by'] = $userId;
-            $pickingId          = (int) $pickingModel->insert($data, true);
-        }
 
         $itemIds = (array) $this->request->getPost('line_item_id');
         $demands = (array) $this->request->getPost('line_demand_qty');
@@ -193,31 +198,66 @@ class Inventory extends Secure_Controller
         $lines = [];
 
         foreach ($itemIds as $idx => $itemId) {
+            if ((int) $itemId <= 0) {
+                continue;
+            }
+            if (! model(Item::class)->hasCatalogItem((int) $itemId)) {
+                throw PageNotFoundException::forPageNotFound();
+            }
             $lines[] = [
                 'item_id'    => (int) $itemId,
                 'demand_qty' => (float) ($demands[$idx] ?? 0),
                 'done_qty'   => (float) ($dones[$idx] ?? 0),
             ];
         }
-        $pickingModel->replaceLines($pickingId, $lines);
+        $originalId = $pickingId;
+        $db->transStart();
+        if ($pickingId > 0) {
+            $current = $pickingModel->findInWorkspace($pickingId, forUpdate: true);
+            if ($current === null || ! in_array($current['status'], ['draft', 'ready'], true)) {
+                $db->transRollback();
 
-        if ($action === 'mark_todo') {
-            $pickingModel->update($pickingId, ['status' => 'ready']);
-        } elseif ($action === 'validate') {
-            $pickingModel->validatePicking($pickingId, $userId);
-        } elseif ($action === 'cancel') {
-            $pickingModel->update($pickingId, ['status' => 'cancelled']);
+                throw PageNotFoundException::forPageNotFound();
+            }
+            $saved = $pickingModel->update($pickingId, $data);
+        } else {
+            $data['reference'] = $pickingModel->generateReference($opType);
+            $data['status'] = 'draft';
+            $data['created_by'] = $userId;
+            $pickingId = (int) $pickingModel->insert($data, true);
+            $saved = $pickingId > 0;
+        }
+        $saved = $saved && $pickingModel->replaceLines($pickingId, $lines);
+        if ($saved) {
+            $saved = match ($action) {
+                'mark_todo' => $pickingModel->update($pickingId, ['status' => 'ready']),
+                'validate' => $lines !== [] && $pickingModel->validatePicking($pickingId, $userId),
+                'cancel' => $pickingModel->update($pickingId, ['status' => 'cancelled']),
+                default => true,
+            };
+        }
+        if (! $saved) {
+            $db->transRollback();
+        }
+        if (! $saved || ! $db->transComplete()) {
+            $this->session->setFlashdata('error', $opType === 'internal' && $action === 'validate'
+                ? 'Use Stock Transfers to post an internal stock movement.'
+                : 'Could not save this stock operation. Check the location, quantities and available stock.');
+
+            return redirect()->to("inventory/transfer/{$originalId}?type={$opType}");
         }
 
-        return redirect()->to(site_url("inventory/transfer/{$pickingId}"));
+        return redirect()->to("inventory/transfer/{$pickingId}");
     }
 
     public function getPhysicalInventory(): string
     {
+        $locationIds = $this->inventoryLocationIds();
         $rows = model(Item::class)->catalogQuery('i')
-            ->select('i.item_id, i.name, i.item_number, i.category, COALESCE(q.quantity, 0) AS on_hand, COALESCE(q.location_id, 1) AS location_id, COALESCE(l.location_name, "WH/Stock") AS location_name')
-            ->join('item_quantities AS q', 'q.item_id = i.item_id', 'left')
-            ->join('stock_locations AS l', 'l.location_id = q.location_id', 'left')
+            ->select('i.item_id, i.name, i.item_number, i.category, q.quantity AS on_hand, q.location_id, l.location_name')
+            ->join('item_quantities AS q', 'q.item_id = i.item_id')
+            ->join('stock_locations AS l', 'l.location_id = q.location_id')
+            ->whereIn('q.location_id', $locationIds)
             ->where('i.deleted', 0)
             ->orderBy('i.name', 'ASC')
             ->limit(200)
@@ -234,10 +274,12 @@ class Inventory extends Secure_Controller
         $db         = Database::connect();
         $picking    = model(Stock_picking::class);
         $itemId     = (int) $this->request->getPost('item_id');
-        $locationId = (int) ($this->request->getPost('location_id') ?: 1);
+        $locationId = (int) $this->request->getPost('location_id');
         $countedQty = (float) $this->request->getPost('counted_qty');
 
-        if ($itemId <= 0 || ! model(Item::class)->hasCatalogItem($itemId)) {
+        if ($itemId <= 0 || ! model(Item::class)->hasCatalogItem($itemId)
+            || ! model(Stock_location::class)->is_allowed_location($locationId)
+        ) {
             return redirect()->to('inventory/physical_inventory');
         }
 
@@ -253,7 +295,9 @@ class Inventory extends Secure_Controller
         $diff        = $countedQty - $theoretical;
 
         if ($itemId > 0 && abs($diff) > 0.0001) {
-            $picking->applyStockDelta($itemId, $locationId, $diff, $userId, 'Physical Inventory Adjustment');
+            if (! $picking->applyStockDelta($itemId, $locationId, $diff, $userId, 'Physical Inventory Adjustment')) {
+                return redirect()->to('inventory/physical_inventory');
+            }
             $db->table('stock_adjustments')->insert([
                 'item_id'         => $itemId,
                 'location_id'     => $locationId,
@@ -280,10 +324,12 @@ class Inventory extends Secure_Controller
 
         foreach ($itemIds as $idx => $rawItemId) {
             $itemId     = (int) $rawItemId;
-            $locationId = (int) ($locIds[$idx] ?? 1) ?: 1;
+            $locationId = (int) ($locIds[$idx] ?? 0);
             $countedQty = (float) ($counteds[$idx] ?? 0);
 
-            if ($itemId <= 0 || ! model(Item::class)->hasCatalogItem($itemId)) {
+            if ($itemId <= 0 || ! model(Item::class)->hasCatalogItem($itemId)
+                || ! model(Stock_location::class)->is_allowed_location($locationId)
+            ) {
                 continue;
             }
 
@@ -297,7 +343,9 @@ class Inventory extends Secure_Controller
             $diff        = $countedQty - $theoretical;
 
             if (abs($diff) > 0.0001) {
-                $picking->applyStockDelta($itemId, $locationId, $diff, $userId, 'Physical Inventory Adjustment');
+                if (! $picking->applyStockDelta($itemId, $locationId, $diff, $userId, 'Physical Inventory Adjustment')) {
+                    continue;
+                }
                 $db->table('stock_adjustments')->insert([
                     'item_id'         => $itemId,
                     'location_id'     => $locationId,
@@ -322,6 +370,7 @@ class Inventory extends Secure_Controller
             $scraps = model(Item::class)->catalogQuery('i')
                 ->select('s.*, i.name AS item_name, COALESCE(l.location_name, "WH/Stock") AS location_name')
                 ->join('stock_scraps AS s', 's.item_id = i.item_id')
+                ->whereIn('s.location_id', $this->inventoryLocationIds())
                 ->join('stock_locations AS l', 'l.location_id = s.location_id', 'left')
                 ->orderBy('s.scrap_id', 'DESC')
                 ->limit(100)
@@ -337,11 +386,7 @@ class Inventory extends Secure_Controller
             ->get()
             ->getResultArray();
 
-        $locations = $db->table('stock_locations')
-            ->where('deleted', 0)
-            ->orderBy('location_id', 'ASC')
-            ->get()
-            ->getResultArray();
+        $locations = model(Stock_location::class)->getUndeletedAll()->getResultArray();
 
         return view('inventory/scrap', [
             'scraps'    => $scraps,
@@ -355,16 +400,17 @@ class Inventory extends Secure_Controller
         $db         = Database::connect();
         $picking    = model(Stock_picking::class);
         $itemId     = (int) $this->request->getPost('item_id');
-        $locationId = (int) ($this->request->getPost('location_id') ?: 1);
+        $locationId = (int) $this->request->getPost('location_id');
         $qty        = (float) ($this->request->getPost('quantity') ?: 1);
         $reason     = trim((string) $this->request->getPost('reason'));
         $userId     = (int) $this->session->get('person_id');
 
-        if ($itemId > 0 && $qty > 0 && model(Item::class)->hasCatalogItem($itemId)) {
+        if ($itemId > 0 && $qty > 0 && model(Stock_location::class)->is_allowed_location($locationId)) {
+            $db->transStart();
             $count = $db->table('stock_scraps')->countAllResults() + 1;
             $ref   = 'SP/' . str_pad((string) $count, 4, '0', STR_PAD_LEFT);
 
-            $db->table('stock_scraps')->insert([
+            $saved = $db->table('stock_scraps')->insert([
                 'reference'   => $ref,
                 'item_id'     => $itemId,
                 'location_id' => $locationId,
@@ -374,8 +420,11 @@ class Inventory extends Secure_Controller
                 'created_by'  => $userId,
                 'created_at'  => date('Y-m-d H:i:s'),
             ]);
-
-            $picking->applyStockDelta($itemId, $locationId, -$qty, $userId, "Scrap {$ref}: {$reason}");
+            if ($saved && $picking->applyStockDelta($itemId, $locationId, -$qty, $userId, $ref . ' - ' . $reason)) {
+                $db->transComplete();
+            } else {
+                $db->transRollback();
+            }
         }
 
         return redirect()->to(site_url('inventory/scrap'));
@@ -385,7 +434,7 @@ class Inventory extends Secure_Controller
     {
         $rows = model(Item::class)->catalogQuery('i')
             ->select('i.item_id, i.name, i.reorder_level, COALESCE(q.quantity, 0) AS on_hand')
-            ->join('item_quantities AS q', 'q.item_id = i.item_id', 'left')
+            ->join('item_quantities AS q', $this->inventoryQuantityJoin(), 'left')
             ->where('i.deleted', 0)
             ->where('COALESCE(q.quantity, 0) <= i.reorder_level')
             ->orderBy('i.name', 'ASC')
@@ -405,12 +454,13 @@ class Inventory extends Secure_Controller
         $qty          = (float) ($this->request->getPost('order_qty') ?: 1);
         $userId       = (int) $this->session->get('person_id');
 
-        if ($itemId > 0 && $qty > 0 && model(Item::class)->hasCatalogItem($itemId)) {
+        $locationId = model(Stock_location::class)->getDefaultLocationId();
+        if ($locationId !== null && $itemId > 0 && $qty > 0 && model(Item::class)->hasCatalogItem($itemId)) {
             $pickingId = (int) $pickingModel->insert([
                 'reference'       => $pickingModel->generateReference('receipts'),
                 'operation_type'  => 'receipts',
                 'partner_name'    => 'Replenishment',
-                'location_id'     => 1,
+                'location_id'     => $locationId,
                 'scheduled_date'  => date('Y-m-d H:i:s'),
                 'source_document' => 'Replenishment',
                 'status'          => 'draft',
@@ -440,6 +490,7 @@ class Inventory extends Secure_Controller
             $rows = model(Item::class)->catalogQuery('i')
                 ->select('inv.trans_id, inv.trans_date, inv.trans_comment, inv.trans_inventory, i.name AS item_name, COALESCE(l.location_name, "WH/Stock") AS location_name')
                 ->join('inventory AS inv', 'inv.trans_items = i.item_id')
+                ->whereIn('inv.trans_location', $this->inventoryLocationIds())
                 ->join('stock_locations AS l', 'l.location_id = inv.trans_location', 'left')
                 ->orderBy('inv.trans_id', 'DESC')
                 ->limit(150)
@@ -449,6 +500,7 @@ class Inventory extends Secure_Controller
             $rows = model(Item::class)->catalogQuery('i')
                 ->select('i.name AS item_name, COUNT(*) AS move_count, SUM(CASE WHEN inv.trans_inventory > 0 THEN inv.trans_inventory ELSE 0 END) AS qty_in, SUM(CASE WHEN inv.trans_inventory < 0 THEN ABS(inv.trans_inventory) ELSE 0 END) AS qty_out, SUM(inv.trans_inventory) AS net_qty')
                 ->join('inventory AS inv', 'inv.trans_items = i.item_id')
+                ->whereIn('inv.trans_location', $this->inventoryLocationIds())
                 ->groupBy('inv.trans_items, i.name')
                 ->orderBy('i.name', 'ASC')
                 ->limit(150)
@@ -458,6 +510,7 @@ class Inventory extends Secure_Controller
             $rows = model(Item::class)->catalogQuery('i')
                 ->select('inv.trans_id, inv.trans_date, inv.trans_comment, inv.trans_inventory, i.name AS item_name, COALESCE(l.location_name, "WH/Stock") AS location_name')
                 ->join('inventory AS inv', 'inv.trans_items = i.item_id')
+                ->whereIn('inv.trans_location', $this->inventoryLocationIds())
                 ->join('stock_locations AS l', 'l.location_id = inv.trans_location', 'left')
                 ->like('inv.trans_comment', 'Return', 'both')
                 ->orderBy('inv.trans_id', 'DESC')
@@ -476,7 +529,7 @@ class Inventory extends Secure_Controller
 
             $builder = model(Item::class)->catalogQuery('i')
                 ->select('i.item_id, i.name, i.item_number, i.category, i.cost_price, COALESCE(q.quantity, 0) AS on_hand, COALESCE(l.location_name, "WH/Stock") AS location_name')
-                ->join('item_quantities AS q', 'q.item_id = i.item_id', 'left')
+                ->join('item_quantities AS q', $this->inventoryQuantityJoin(), 'left')
                 ->join('stock_locations AS l', 'l.location_id = q.location_id', 'left')
                 ->where('i.deleted', 0);
 
@@ -501,7 +554,6 @@ class Inventory extends Secure_Controller
 
     public function getConfiguration(string $section = 'warehouses'): string
     {
-        $db      = Database::connect();
         $section = in_array($section, ['warehouses', 'operation_types', 'categories', 'settings'], true) ? $section : 'warehouses';
         $rows    = [];
 
@@ -528,11 +580,7 @@ class Inventory extends Secure_Controller
                 ['name' => 'Internal Transfers', 'code' => 'WH/INT/', 'type' => 'Internal', 'url' => site_url('inventory/operations/internal')],
             ];
         } else {
-            $rows = $db->table('stock_locations')
-                ->where('deleted', 0)
-                ->orderBy('location_id', 'ASC')
-                ->get()
-                ->getResultArray();
+            $rows = model(Stock_location::class)->getUndeletedAll()->getResultArray();
         }
 
         return view('inventory/config', [
@@ -549,7 +597,7 @@ class Inventory extends Secure_Controller
 
         $builder = model(Item::class)->catalogQuery('i')
             ->select('i.item_id, i.name, i.item_number, i.category, i.unit_price, i.cost_price, i.pic_filename, i.stock_type, i.item_type, COALESCE(SUM(q.quantity), 0) AS on_hand')
-            ->join('item_quantities AS q', 'q.item_id = i.item_id', 'left')
+            ->join('item_quantities AS q', $this->inventoryQuantityJoin(), 'left')
             ->where('i.deleted', 0);
 
         $pageTitle   = 'Products';
@@ -584,5 +632,18 @@ class Inventory extends Secure_Controller
             'filterQuery' => $filterQuery,
             'rows'        => $rows,
         ]);
+    }
+    private function inventoryLocationIds(): array
+    {
+        $locations = array_keys(model(Stock_location::class)->get_allowed_locations('items'));
+
+        return $locations === [] ? [0] : array_map('intval', $locations);
+    }
+
+    private function inventoryQuantityJoin(): RawSql
+    {
+        $locationIds = implode(',', $this->inventoryLocationIds());
+
+        return new RawSql("q.item_id = i.item_id AND q.location_id IN ({$locationIds})");
     }
 }

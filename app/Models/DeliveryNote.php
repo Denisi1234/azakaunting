@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Libraries\TenantContext;
+use App\Models\Traits\TenantScopedTrait;
+use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Model;
 use Config\OSPOS;
 use Exception;
@@ -11,6 +14,8 @@ use Exception;
  */
 class DeliveryNote extends Model
 {
+    use TenantScopedTrait;
+
     protected $table            = 'delivery_notes';
     protected $primaryKey       = 'delivery_note_id';
     protected $useAutoIncrement = true;
@@ -65,29 +70,32 @@ class DeliveryNote extends Model
      */
     public function get_info(int $deliveryNoteId): ?object
     {
-        $builder = $this->db->table('delivery_notes');
-        $builder->join('people AS customer', 'delivery_notes.customer_id = customer.person_id', 'LEFT');
-        $builder->join('people AS supplier', 'delivery_notes.supplier_id = supplier.person_id', 'LEFT');
-        $builder->join('people AS salesOrder', 'delivery_notes.sales_order_id = salesOrder.person_id', 'LEFT');
-        $builder->join('people AS invoice', 'delivery_notes.invoice_id = invoice.person_id', 'LEFT');
-        $builder->join('people AS quotation', 'delivery_notes.quotation_id = quotation.person_id', 'LEFT');
-        $builder->join('people AS warehouse', 'delivery_notes.warehouse_id = warehouse.person_id', 'LEFT');
-        $builder->join('people AS deliveryPerson', 'delivery_notes.delivery_person_id = deliveryPerson.person_id', 'LEFT');
-        $builder->join('people AS createdBy', 'delivery_notes.created_by = createdBy.person_id', 'LEFT');
+        $builder = $this->workspaceNotes();
+        $builder->select('delivery_notes.*');
+        $builder->select('customer.first_name AS customer_first_name, customer.last_name AS customer_last_name');
+        $builder->join('people AS customer', 'delivery_notes.customer_id = customer.person_id', 'left');
+        $builder->select('supplier.first_name AS supplier_first_name, supplier.last_name AS supplier_last_name');
+        $builder->join('people AS supplier', 'delivery_notes.supplier_id = supplier.person_id', 'left');
+        $builder->select('deliveryPerson.first_name AS deliveryPerson_first_name, deliveryPerson.last_name AS deliveryPerson_last_name');
+        $builder->join('people AS deliveryPerson', 'delivery_notes.delivery_person_id = deliveryPerson.person_id', 'left');
+        $builder->select('createdBy.first_name AS createdBy_first_name, createdBy.last_name AS createdBy_last_name');
+        $builder->join('people AS createdBy', 'delivery_notes.created_by = createdBy.person_id', 'left');
+        $builder->select('warehouse.location_name AS warehouse_name');
+        $builder->join('stock_locations AS warehouse', 'delivery_notes.warehouse_id = warehouse.location_id', 'left');
         $builder->where('delivery_notes.delivery_note_id', $deliveryNoteId);
 
         $result = $builder->get()->getRow();
-
-        if ($result) {
-            $result->customer_name        = $result->customer->first_name && $result->customer->last_name ? $result->customer->first_name . ' ' . $result->customer->last_name : '';
-            $result->supplier_name        = $result->supplier->first_name && $result->supplier->last_name ? $result->supplier->first_name . ' ' . $result->supplier->last_name : '';
-            $result->sales_order_number   = $result->salesOrder->sale_id ?? $result->original_sales_order_number;
-            $result->invoice_number       = $result->invoice->invoice_number ?? $result->original_invoice_number;
-            $result->quotation_number     = $result->quotation->quote_number ?? $result->original_quotation_number;
-            $result->warehouse_name       = $result->warehouse->location_name ?? '';
-            $result->delivery_person_name = $result->deliveryPerson->first_name && $result->deliveryPerson->last_name ? $result->deliveryPerson->first_name . ' ' . $result->deliveryPerson->last_name : '';
-            $result->created_by_name      = $result->createdBy->first_name && $result->createdBy->last_name ? $result->createdBy->first_name . ' ' . $result->createdBy->last_name : '';
+        if ($result === null) {
+            return null;
         }
+
+        $result->customer_name = trim(($result->customer_first_name ?? '') . ' ' . ($result->customer_last_name ?? ''));
+        $result->supplier_name = trim(($result->supplier_first_name ?? '') . ' ' . ($result->supplier_last_name ?? ''));
+        $result->delivery_person_name = trim(($result->deliveryPerson_first_name ?? '') . ' ' . ($result->deliveryPerson_last_name ?? ''));
+        $result->created_by_name = trim(($result->createdBy_first_name ?? '') . ' ' . ($result->createdBy_last_name ?? ''));
+        $result->sales_order_number = $result->original_sales_order_number;
+        $result->invoice_number = $result->original_invoice_number;
+        $result->quotation_number = $result->original_quotation_number;
 
         return $result;
     }
@@ -121,7 +129,7 @@ class DeliveryNote extends Model
         while ($attempts < $maxAttempts) {
             $deliveryNoteNumber = $this->get_next_delivery_note_number($year);
 
-            $builder = $this->db->table('delivery_notes');
+            $builder = $this->workspaceNotes();
             $builder->where('delivery_note_number', $deliveryNoteNumber);
 
             if ($builder->get()->getNumRows() === 0) {
@@ -139,7 +147,17 @@ class DeliveryNote extends Model
      */
     public function save_value(array $deliveryNoteData): int
     {
-        $config = config(OSPOS::class)->settings;
+        $customerId = (int) ($deliveryNoteData['customer_id'] ?? 0);
+        if ($customerId > 0 && ! model(Customer::class)->exists($customerId)) {
+            return -1;
+        }
+        $warehouseId = (int) ($deliveryNoteData['warehouse_id'] ?? 0);
+        $deliveryPersonId = (int) ($deliveryNoteData['delivery_person_id'] ?? 0);
+        if (($warehouseId > 0 && ! model(Stock_location::class)->is_allowed_location($warehouseId, 'sales'))
+            || ($deliveryPersonId > 0 && ! model(Employee::class)->exists($deliveryPersonId))
+        ) {
+            return -1;
+        }
 
         $this->db->transStart();
 
@@ -151,31 +169,39 @@ class DeliveryNote extends Model
             $deliveryNoteData['remaining_quantity'] = $deliveryNoteData['ordered_quantity'] - $deliveryNoteData['delivered_quantity'];
         }
 
-        $builder = $this->db->table('delivery_notes');
+        $builder = $this->workspaceNotes();
 
         if (isset($deliveryNoteData['delivery_note_id']) && $deliveryNoteData['delivery_note_id'] !== NEW_ENTRY) {
-            $builder->where('delivery_note_id', $deliveryNoteData['delivery_note_id']);
-            $builder->update($deliveryNoteData);
+            $noteId = (int) $deliveryNoteData['delivery_note_id'];
+            if (! $this->existsInWorkspace($noteId)) {
+                $this->db->transRollback();
+
+                return -1;
+            }
+            unset($deliveryNoteData['created_by'], $deliveryNoteData['created_at'], $deliveryNoteData['delivery_note_id']);
+            $builder->where('delivery_note_id', $noteId)->update($deliveryNoteData);
         } else {
             if (! isset($deliveryNoteData['delivery_note_number'])) {
                 $deliveryNoteData['delivery_note_number'] = $this->generate_unique_delivery_note_number();
             }
-            $success = $builder->insert($deliveryNoteData);
+            unset($deliveryNoteData['delivery_note_id']);
+            $success = $this->db->table('delivery_notes')->insert($deliveryNoteData);
             if ($success === false) {
                 $this->db->transRollback();
 
                 return -1;
             }
+            $noteId = (int) $this->db->insertID();
         }
 
         // Update inventory if delivery note is being dispatched
         if (isset($deliveryNoteData['status']) && $deliveryNoteData['status'] === 'dispatched') {
-            $this->update_inventory($deliveryNoteData['delivery_note_id'], $deliveryNoteData);
+            $this->update_inventory($noteId, $deliveryNoteData);
         }
 
         $this->db->transComplete();
 
-        return $this->db->transStatus() ? ($deliveryNoteData['delivery_note_id'] ?? $this->db->insertID()) : -1;
+        return $this->db->transStatus() ? $noteId : -1;
     }
 
     /**
@@ -204,7 +230,7 @@ class DeliveryNote extends Model
         $config   = config(OSPOS::class)->settings;
         $decimals = totals_decimals();
 
-        $builder = $this->db->table('delivery_notes AS dn');
+        $builder = $this->workspaceNotes('dn');
         $builder->select('dn.delivery_note_id, dn.delivery_note_number, dn.customer_id, dn.supplier_id, dn.original_sales_order_number, dn.original_invoice_number, dn.original_quotation_number, dn.delivery_date, dn.delivered_quantity, dn.remaining_quantity, dn.status, dn.delivery_person_id');
         $builder->join('people AS customer', 'dn.customer_id = customer.person_id', 'LEFT');
         $builder->join('people AS supplier', 'dn.supplier_id = supplier.person_id', 'LEFT');
@@ -237,10 +263,13 @@ class DeliveryNote extends Model
      */
     public function get_delivery_note_actions(int $deliveryNoteId): array
     {
-        $builder = $this->db->table('delivery_notes');
+        $builder = $this->workspaceNotes();
         $builder->where('delivery_note_id', $deliveryNoteId);
 
         $deliveryNote = $builder->get()->getRow();
+        if ($deliveryNote === null) {
+            return [];
+        }
 
         $actions = ['view', 'print', 'download_pdf', 'email', 'edit'];
 
@@ -272,9 +301,13 @@ class DeliveryNote extends Model
      */
     public function dispatch_delivery_note(int $deliveryNoteId, int $dispatchPersonId): bool
     {
+        if (! $this->existsInWorkspace($deliveryNoteId)) {
+            return false;
+        }
+
         $this->db->transStart();
 
-        $builder = $this->db->table('delivery_notes');
+        $builder = $this->workspaceNotes();
         $builder->where('delivery_note_id', $deliveryNoteId);
         $builder->set('status', 'dispatched');
         $builder->set('updated_by', $dispatchPersonId);
@@ -284,7 +317,8 @@ class DeliveryNote extends Model
 
         if ($success) {
             // Update inventory
-            $this->update_inventory($deliveryNoteId, $builder->get()->getRow());
+            $note = $this->workspaceNotes()->where('delivery_note_id', $deliveryNoteId)->get()->getRowArray();
+            $this->update_inventory($deliveryNoteId, $note ?? []);
         }
 
         $this->db->transComplete();
@@ -297,12 +331,14 @@ class DeliveryNote extends Model
      */
     public function confirm_delivery(int $deliveryNoteId, int $receiverId, string $confirmation, ?string $rejectionReason = null): bool
     {
+        if (! $this->existsInWorkspace($deliveryNoteId)) {
+            return false;
+        }
+
         $this->db->transStart();
 
-        $builder = $this->db->table('delivery_notes');
+        $builder = $this->workspaceNotes();
         $builder->where('delivery_note_id', $deliveryNoteId);
-
-        $deliveryNote = $builder->get()->getRow();
 
         if ($rejectionReason) {
             // Delivery rejected
@@ -331,9 +367,13 @@ class DeliveryNote extends Model
      */
     public function settle_delivery_note(int $deliveryNoteId, int $settlerId): bool
     {
+        if (! $this->existsInWorkspace($deliveryNoteId)) {
+            return false;
+        }
+
         $this->db->transStart();
 
-        $builder = $this->db->table('delivery_notes');
+        $builder = $this->workspaceNotes();
         $builder->where('delivery_note_id', $deliveryNoteId);
         $builder->set('status', 'settled');
         $builder->set('updated_by', $settlerId);
@@ -351,9 +391,13 @@ class DeliveryNote extends Model
      */
     public function record_return(int $deliveryNoteId, int $returnPersonId, string $reason): bool
     {
+        if (! $this->existsInWorkspace($deliveryNoteId)) {
+            return false;
+        }
+
         $this->db->transStart();
 
-        $builder = $this->db->table('delivery_notes');
+        $builder = $this->workspaceNotes();
         $builder->where('delivery_note_id', $deliveryNoteId);
         $builder->set('status', 'returned');
         $builder->set('delivery_rejection_reason', $reason);
@@ -387,7 +431,7 @@ class DeliveryNote extends Model
         $config   = config(OSPOS::class)->settings;
         $decimals = totals_decimals();
 
-        $builder = $this->db->table('delivery_notes AS dn');
+        $builder = $this->workspaceNotes('dn');
         $builder->select('dn.delivery_note_id, dn.delivery_note_number, dn.customer_id, dn.supplier_id, dn.original_sales_order_number, dn.original_invoice_number, dn.original_quotation_number, dn.delivery_date, dn.delivered_quantity, dn.remaining_quantity, dn.status');
         $builder->join('people AS customer', 'dn.customer_id = customer.person_id', 'LEFT');
         $builder->join('people AS supplier', 'dn.supplier_id = supplier.person_id', 'LEFT');
@@ -434,7 +478,8 @@ class DeliveryNote extends Model
             'SUM(CASE WHEN status = "delivered" AND DATE(delivery_date) = ? THEN 1 ELSE 0 END) AS today_delivered,' .
             'SUM(CASE WHEN status = "partially_delivered" AND DATE(delivery_date) = ? THEN 1 ELSE 0 END) AS today_partially_delivered,' .
             'SUM(CASE WHEN status = "failed" OR status = "returned" AND DATE(delivery_date) = ? THEN 1 ELSE 0 END) AS today_failed_returned,' .
-            'COUNT(*) AS total_delivery_notes';
+            'COUNT(*) AS total_delivery_notes'
+            . ' FROM (' . $this->workspaceNotes()->where('deleted', 0)->getCompiledSelect() . ') AS note_totals';
 
         $result = $this->db->query($sql, [
             $today, $currentMonth, $currentMonth, $today,
@@ -442,5 +487,26 @@ class DeliveryNote extends Model
         ])->getRow();
 
         return (array) $result;
+    }
+    public function existsInWorkspace(int $noteId): bool
+    {
+        return $this->workspaceNotes()->where('delivery_note_id', $noteId)->countAllResults() === 1;
+    }
+
+    private function workspaceNotes(string $alias = 'delivery_notes'): BaseBuilder
+    {
+        $builder = $this->db->table($alias === 'delivery_notes' ? 'delivery_notes' : "delivery_notes AS {$alias}");
+        $organizationId = TenantContext::getOrganizationId();
+        if ($this->hasTenantColumn('employees')) {
+            $builder->whereIn($alias . '.created_by', $this->db->table('employees')
+                ->select('person_id')->where('organization_id', $organizationId));
+        }
+        if ($this->hasTenantColumn('customers')) {
+            $builder->groupStart()->where($alias . '.customer_id', null)->orWhere($alias . '.customer_id', 0)
+                ->orWhereIn($alias . '.customer_id', $this->db->table('customers')
+                    ->select('person_id')->where('organization_id', $organizationId))->groupEnd();
+        }
+
+        return $builder;
     }
 }

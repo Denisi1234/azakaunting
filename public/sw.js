@@ -1,6 +1,5 @@
-const CACHE_VERSION = 'azakaunting-pos-v1';
+const CACHE_VERSION = 'azakaunting-pos-v2';
 const STATIC_CACHE = CACHE_VERSION + '-static';
-const PAGE_CACHE = CACHE_VERSION + '-pages';
 
 self.addEventListener('install', (event) => {
     event.waitUntil(self.skipWaiting());
@@ -15,15 +14,15 @@ self.addEventListener('activate', (event) => {
 });
 
 function isStaticAsset(url) {
-    if (/\/(resources|css|js|fonts|images|assets|uploads)\//.test(url.pathname)) {
+    if (/\/uploads\//.test(url.pathname)) {
+        return false;
+    }
+
+    if (/\/(resources|css|js|fonts|images|assets)\//.test(url.pathname)) {
         return true;
     }
 
     return /\.(css|js|mjs|png|jpe?g|gif|svg|ico|webp|woff2?|ttf|eot)$/i.test(url.pathname);
-}
-
-function isTerminalPage(url) {
-    return /\/sales_terminal\/?$/.test(url.pathname);
 }
 
 async function cachePut(cacheName, request, response) {
@@ -35,29 +34,11 @@ async function cachePut(cacheName, request, response) {
     await cache.put(request, response.clone());
 }
 
-async function handleNavigation(request, url) {
-    const terminal = isTerminalPage(url);
-
+async function handleNavigation(request) {
     try {
-        const response = await fetch(request);
-        if (terminal && !response.redirected) {
-            await cachePut(PAGE_CACHE, request, response);
-        }
-        return response;
+        return await fetch(request);
     } catch (error) {
-        const cached = await caches.match(request);
-        if (cached) {
-            return cached;
-        }
-
-        if (terminal) {
-            const fallback = await caches.match(new URL('sales_terminal', self.registration.scope).href);
-            if (fallback) {
-                return fallback;
-            }
-        }
-
-        return new Response('Offline and no cached page is available.', {
+        return new Response('Offline. Reconnect to open the workspace.', {
             status: 503,
             headers: { 'Content-Type': 'text/plain; charset=utf-8' },
         });
@@ -87,7 +68,7 @@ self.addEventListener('fetch', (event) => {
     }
 
     if (request.mode === 'navigate') {
-        event.respondWith(handleNavigation(request, url));
+        event.respondWith(handleNavigation(request));
         return;
     }
 

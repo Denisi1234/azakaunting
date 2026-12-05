@@ -22,7 +22,6 @@ class EmployeeRolePresets
         'sales',
         'customers',
         'giftcards',
-        'cashups',
         'timeclocks',
     ];
     private const STOREKEEPER_MODULES = [
@@ -82,7 +81,7 @@ class EmployeeRolePresets
                 'code'        => 'cashier',
                 'label'       => 'Cashier',
                 'badge'       => 'POS & Front Desk',
-                'description' => 'POS sales terminal, register shifts, customers, gift cards, cashups, and clock in/out.',
+                'description' => 'POS sales terminal, register shifts, customers, gift card redemption, and clock in/out.',
                 'modules'     => array_values(array_intersect($availableModuleIds, self::CASHIER_MODULES)),
                 'sub_mode'    => 'locations_only',
             ],

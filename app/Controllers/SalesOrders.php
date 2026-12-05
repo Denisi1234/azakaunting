@@ -4,8 +4,12 @@ namespace App\Controllers;
 
 use App\Libraries\SalesWorkspaceService;
 use App\Libraries\TenantContext;
+use App\Models\Customer;
+use App\Models\Item;
+use App\Models\Sale;
 use App\Models\Stock_location;
 use CodeIgniter\Database\BaseConnection;
+use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Database;
 use Config\OSPOS;
@@ -17,7 +21,7 @@ class SalesOrders extends Secure_Controller
 
     public function __construct()
     {
-        parent::__construct('sales');
+        parent::__construct('sales', 'reports_sales');
 
         $this->session       = session();
         $this->config        = config(OSPOS::class)->settings;
@@ -148,6 +152,21 @@ class SalesOrders extends Secure_Controller
             return redirect()->back()->withInput();
         }
 
+        if ($saleId > 0 && ! model(Sale::class)->exists($saleId)) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        if ($customerId > 0 && ! model(Customer::class)->exists($customerId)) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
+        $productIds = array_unique(array_column($cleanLines, 'item_id'));
+        if ($productIds !== [] && model(Item::class)->catalogQuery()->whereIn('item_id', $productIds)
+            ->where('deleted', 0)->countAllResults() !== count($productIds)
+        ) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
         $locationId = $cleanLines !== [] ? $this->stockLocation->getDefaultLocationId('sales') : null;
         if ($cleanLines !== [] && $locationId === null) {
             $this->session->setFlashdata('error', 'A sales stock location must be assigned to your account before saving product lines.');
@@ -210,6 +229,10 @@ class SalesOrders extends Secure_Controller
 
     public function postConfirmOrder(int $saleId): ResponseInterface
     {
+        if (! model(Sale::class)->exists((int) $saleId)) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
         $orgId   = TenantContext::getOrganizationId();
         $db      = Database::connect();
         $builder = $db->table('sales')->where('sale_id', $saleId);
@@ -230,6 +253,10 @@ class SalesOrders extends Secure_Controller
 
     public function postCancelOrder(int $saleId): ResponseInterface
     {
+        if (! model(Sale::class)->exists((int) $saleId)) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
         $orgId   = TenantContext::getOrganizationId();
         $db      = Database::connect();
         $builder = $db->table('sales')->where('sale_id', $saleId);

@@ -3,6 +3,9 @@
 namespace App\Models;
 
 use App\Libraries\AccountingPostingService;
+use App\Libraries\TenantContext;
+use App\Models\Traits\TenantScopedTrait;
+use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Model;
 use Config\OSPOS;
 use Exception;
@@ -12,6 +15,8 @@ use Exception;
  */
 class DebitNote extends Model
 {
+    use TenantScopedTrait;
+
     protected $table            = 'debit_notes';
     protected $primaryKey       = 'debit_note_id';
     protected $useAutoIncrement = true;
@@ -54,21 +59,27 @@ class DebitNote extends Model
      */
     public function get_info(int $debitNoteId): ?object
     {
-        $builder = $this->db->table('debit_notes');
-        $builder->join('people AS customer', 'debit_notes.customer_id = customer.person_id', 'LEFT');
-        $builder->join('people AS supplier', 'debit_notes.supplier_id = supplier.person_id', 'LEFT');
-        $builder->join('people AS approver', 'debit_notes.approver_id = approver.person_id', 'LEFT');
-        $builder->join('people AS createdBy', 'debit_notes.created_by = createdBy.person_id', 'LEFT');
+        $builder = $this->workspaceNotes();
+        $builder->select('debit_notes.*');
+        $builder->select('customer.first_name AS customer_first_name, customer.last_name AS customer_last_name');
+        $builder->join('people AS customer', 'debit_notes.customer_id = customer.person_id', 'left');
+        $builder->select('supplier.first_name AS supplier_first_name, supplier.last_name AS supplier_last_name');
+        $builder->join('people AS supplier', 'debit_notes.supplier_id = supplier.person_id', 'left');
+        $builder->select('approver.first_name AS approver_first_name, approver.last_name AS approver_last_name');
+        $builder->join('people AS approver', 'debit_notes.approver_id = approver.person_id', 'left');
+        $builder->select('createdBy.first_name AS createdBy_first_name, createdBy.last_name AS createdBy_last_name');
+        $builder->join('people AS createdBy', 'debit_notes.created_by = createdBy.person_id', 'left');
         $builder->where('debit_notes.debit_note_id', $debitNoteId);
 
         $result = $builder->get()->getRow();
-
-        if ($result) {
-            $result->customer_name   = $result->customer->first_name && $result->customer->last_name ? $result->customer->first_name . ' ' . $result->customer->last_name : '';
-            $result->supplier_name   = $result->supplier->first_name && $result->supplier->last_name ? $result->supplier->first_name . ' ' . $result->supplier->last_name : '';
-            $result->approver_name   = $result->approver->first_name && $result->approver->last_name ? $result->approver->first_name . ' ' . $result->approver->last_name : '';
-            $result->created_by_name = $result->createdBy->first_name && $result->createdBy->last_name ? $result->createdBy->first_name . ' ' . $result->createdBy->last_name : '';
+        if ($result === null) {
+            return null;
         }
+
+        $result->customer_name = trim(($result->customer_first_name ?? '') . ' ' . ($result->customer_last_name ?? ''));
+        $result->supplier_name = trim(($result->supplier_first_name ?? '') . ' ' . ($result->supplier_last_name ?? ''));
+        $result->approver_name = trim(($result->approver_first_name ?? '') . ' ' . ($result->approver_last_name ?? ''));
+        $result->created_by_name = trim(($result->createdBy_first_name ?? '') . ' ' . ($result->createdBy_last_name ?? ''));
 
         return $result;
     }
@@ -102,7 +113,7 @@ class DebitNote extends Model
         while ($attempts < $maxAttempts) {
             $debitNoteNumber = $this->get_next_debit_note_number($year);
 
-            $builder = $this->db->table('debit_notes');
+            $builder = $this->workspaceNotes();
             $builder->where('debit_note_number', $debitNoteNumber);
 
             if ($builder->get()->getNumRows() === 0) {
@@ -120,7 +131,14 @@ class DebitNote extends Model
      */
     public function save_value(array $debitNoteData): int
     {
-        $config = config(OSPOS::class)->settings;
+        $customerId = (int) ($debitNoteData['customer_id'] ?? 0);
+        if ($customerId > 0 && ! model(Customer::class)->exists($customerId)) {
+            return -1;
+        }
+        $invoiceId = (int) ($debitNoteData['original_invoice_id'] ?? 0);
+        if ($invoiceId > 0 && ! model(Sale::class)->exists($invoiceId)) {
+            return -1;
+        }
 
         $this->db->transStart();
 
@@ -137,26 +155,34 @@ class DebitNote extends Model
             // Tax is already set
         }
 
-        $builder = $this->db->table('debit_notes');
+        $builder = $this->workspaceNotes();
 
         if (isset($debitNoteData['debit_note_id']) && $debitNoteData['debit_note_id'] !== NEW_ENTRY) {
-            $builder->where('debit_note_id', $debitNoteData['debit_note_id']);
-            $builder->update($debitNoteData);
+            $noteId = (int) $debitNoteData['debit_note_id'];
+            if (! $this->existsInWorkspace($noteId)) {
+                $this->db->transRollback();
+
+                return -1;
+            }
+            unset($debitNoteData['created_by'], $debitNoteData['created_at'], $debitNoteData['debit_note_id']);
+            $builder->where('debit_note_id', $noteId)->update($debitNoteData);
         } else {
             if (! isset($debitNoteData['debit_note_number'])) {
                 $debitNoteData['debit_note_number'] = $this->generate_unique_debit_note_number();
             }
-            $success = $builder->insert($debitNoteData);
+            unset($debitNoteData['debit_note_id']);
+            $success = $this->db->table('debit_notes')->insert($debitNoteData);
             if ($success === false) {
                 $this->db->transRollback();
 
                 return -1;
             }
+            $noteId = (int) $this->db->insertID();
         }
 
         $this->db->transComplete();
 
-        return $this->db->transStatus() ? ($debitNoteData['debit_note_id'] ?? $this->db->insertID()) : -1;
+        return $this->db->transStatus() ? $noteId : -1;
     }
 
     /**
@@ -167,7 +193,7 @@ class DebitNote extends Model
         $config   = config(OSPOS::class)->settings;
         $decimals = totals_decimals();
 
-        $builder = $this->db->table('debit_notes AS dn');
+        $builder = $this->workspaceNotes('dn');
         $builder->select('dn.debit_note_id, dn.debit_note_number, dn.customer_id, dn.supplier_id, dn.original_invoice_number, dn.debit_note_date, dn.additional_charge, dn.tax_amount, dn.status, dn.reason_code');
         $builder->join('people AS customer', 'dn.customer_id = customer.person_id', 'LEFT');
         $builder->join('people AS supplier', 'dn.supplier_id = supplier.person_id', 'LEFT');
@@ -200,10 +226,13 @@ class DebitNote extends Model
      */
     public function get_debit_note_actions(int $debitNoteId): array
     {
-        $builder = $this->db->table('debit_notes');
+        $builder = $this->workspaceNotes();
         $builder->where('debit_note_id', $debitNoteId);
 
         $debitNote = $builder->get()->getRow();
+        if ($debitNote === null) {
+            return [];
+        }
 
         $actions = ['view', 'print', 'download_pdf', 'email', 'edit'];
 
@@ -225,9 +254,13 @@ class DebitNote extends Model
      */
     public function approve_debit_note(int $debitNoteId, int $approverId, string $approvalDetails): bool
     {
+        if (! $this->existsInWorkspace($debitNoteId)) {
+            return false;
+        }
+
         $this->db->transStart();
 
-        $builder = $this->db->table('debit_notes');
+        $builder = $this->workspaceNotes();
         $builder->where('debit_note_id', $debitNoteId);
         $builder->set('status', 'pending_approval');
         $builder->set('approver_id', $approverId);
@@ -248,9 +281,13 @@ class DebitNote extends Model
      */
     public function issue_debit_note(int $debitNoteId, int $issuerId): bool
     {
+        if (! $this->existsInWorkspace($debitNoteId)) {
+            return false;
+        }
+
         $this->db->transStart();
 
-        $builder = $this->db->table('debit_notes');
+        $builder = $this->workspaceNotes();
         $builder->where('debit_note_id', $debitNoteId);
         $builder->set('status', 'issued');
         $builder->set('updated_by', $issuerId);
@@ -273,9 +310,13 @@ class DebitNote extends Model
      */
     public function settle_debit_note(int $debitNoteId, int $settlerId): bool
     {
+        if (! $this->existsInWorkspace($debitNoteId)) {
+            return false;
+        }
+
         $this->db->transStart();
 
-        $builder = $this->db->table('debit_notes');
+        $builder = $this->workspaceNotes();
         $builder->where('debit_note_id', $debitNoteId);
         $builder->set('status', 'settled');
         $builder->set('updated_by', $settlerId);
@@ -293,9 +334,13 @@ class DebitNote extends Model
      */
     public function cancel_debit_note(int $debitNoteId, int $cancelerId, string $reason): bool
     {
+        if (! $this->existsInWorkspace($debitNoteId)) {
+            return false;
+        }
+
         $this->db->transStart();
 
-        $builder = $this->db->table('debit_notes');
+        $builder = $this->workspaceNotes();
         $builder->where('debit_note_id', $debitNoteId);
         $builder->set('status', 'cancelled');
         $builder->set('updated_by', $cancelerId);
@@ -317,7 +362,7 @@ class DebitNote extends Model
         $config   = config(OSPOS::class)->settings;
         $decimals = totals_decimals();
 
-        $builder = $this->db->table('debit_notes AS dn');
+        $builder = $this->workspaceNotes('dn');
         $builder->select('dn.debit_note_id, dn.debit_note_number, dn.customer_id, dn.supplier_id, dn.original_invoice_number, dn.debit_note_date, dn.additional_charge, dn.tax_amount, dn.status, dn.reason_code');
         $builder->join('people AS customer', 'dn.customer_id = customer.person_id', 'LEFT');
         $builder->join('people AS supplier', 'dn.supplier_id = supplier.person_id', 'LEFT');
@@ -336,5 +381,26 @@ class DebitNote extends Model
         $builder->orderBy('dn.debit_note_id', 'DESC');
 
         return $builder->get()->getResultArray();
+    }
+    public function existsInWorkspace(int $noteId): bool
+    {
+        return $this->workspaceNotes()->where('debit_note_id', $noteId)->countAllResults() === 1;
+    }
+
+    private function workspaceNotes(string $alias = 'debit_notes'): BaseBuilder
+    {
+        $builder = $this->db->table($alias === 'debit_notes' ? 'debit_notes' : "debit_notes AS {$alias}");
+        $organizationId = TenantContext::getOrganizationId();
+        if ($this->hasTenantColumn('employees')) {
+            $builder->whereIn($alias . '.created_by', $this->db->table('employees')
+                ->select('person_id')->where('organization_id', $organizationId));
+        }
+        if ($this->hasTenantColumn('customers')) {
+            $builder->groupStart()->where($alias . '.customer_id', null)->orWhere($alias . '.customer_id', 0)
+                ->orWhereIn($alias . '.customer_id', $this->db->table('customers')
+                    ->select('person_id')->where('organization_id', $organizationId))->groupEnd();
+        }
+
+        return $builder;
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Models\Reports;
 
+use App\Libraries\TenantContext;
 use Config\OSPOS;
 
 class Summary_payments extends Summary_report
@@ -46,6 +47,10 @@ class Summary_payments extends Summary_report
             $where .= 'sale_time BETWEEN ' . $this->db->escape(rawurldecode($inputs['start_date'])) . ' AND ' . $this->db->escape(rawurldecode($inputs['end_date']));
         }
 
+        $organizationId = $this->db->fieldExists('organization_id', 'sales') ? TenantContext::getOrganizationId() : null;
+        if ($organizationId !== null) {
+            $where .= ' AND sales.organization_id = ' . $this->db->escape($organizationId);
+        }
         $this->create_summary_payments_temp_tables($where);
 
         $select = '\'' . lang('Reports.trans_sales') . '\' AS trans_group, ';
@@ -59,11 +64,14 @@ class Summary_payments extends Summary_report
         $select .= 'IFNULL(SUM(sumpay_payments.total_cash_refund),0) AS trans_refunded, ';
         $select .= 'SUM(CASE WHEN sumpay_items.trans_amount - IFNULL(sumpay_payments.total_payments,0) > 0 THEN sumpay_items.trans_amount - IFNULL(sumpay_payments.total_payments,0) ELSE 0 END) as trans_due ';
 
-        $builder = $this->db->table('ospos_sales AS sales');
+        $builder = $this->db->table('sales AS sales');
         $builder->select($select);
         $builder->join('sumpay_items_temp AS sumpay_items', 'sales.sale_id = sumpay_items.sale_id', 'left outer');
         $builder->join('sumpay_payments_temp AS sumpay_payments', 'sales.sale_id = sumpay_payments.sale_id', 'left outer');
         $builder->where('sales.sale_status', COMPLETED);
+        if ($organizationId !== null) {
+            $builder->where('sales.organization_id', $organizationId);
+        }
         $this->_where($inputs, $builder);
 
         $builder->groupBy('trans_type');
@@ -91,6 +99,9 @@ class Summary_payments extends Summary_report
         $builder->select($select);
         $builder->join('sales_payments AS sales_payments', 'sales.sale_id = sales_payments.sale_id', 'left outer');
         $builder->where('sales.sale_status', COMPLETED);
+        if ($organizationId !== null) {
+            $builder->where('sales.organization_id', $organizationId);
+        }
         $this->_where($inputs, $builder);
 
         $builder->groupBy('sales_payments.payment_type');
@@ -102,7 +113,7 @@ class Summary_payments extends Summary_report
         $gift_card_amount = 0;
 
         foreach ($payments as $key => $payment) {
-            if (str_contains($payment['trans_type'], lang('Sales.giftcard'))) {
+            if (str_contains((string) $payment['trans_type'], lang('Sales.giftcard'))) {
                 $gift_card_count += $payment['trans_sales'];
                 $gift_card_amount += $payment['trans_amount'];
 

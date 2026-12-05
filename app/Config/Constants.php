@@ -88,7 +88,8 @@ const DELETED                       = 1;
 const INSUFFICIENT_GIFTCARD_BALANCE = -2;
 const INSUFFICIENT_REWARD_POINTS    = -3;
 const CREDIT_LIMIT_EXCEEDED         = -4;
-const INSUFFICIENT_STOCK            = -4;
+const INSUFFICIENT_STOCK            = -5;
+const INSUFFICIENT_DRAWER_CASH      = -6;
 
 /** Attribute Related Constants. */
 const GROUP                  = 'GROUP';

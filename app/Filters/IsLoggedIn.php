@@ -2,6 +2,7 @@
 
 namespace App\Filters;
 
+use App\Libraries\TenantContext;
 use App\Models\Employee;
 use CodeIgniter\Filters\FilterInterface;
 use CodeIgniter\HTTP\Exceptions\RedirectException;
@@ -14,7 +15,13 @@ class IsLoggedIn implements FilterInterface
     {
         $employee = model(Employee::class);
 
-        if (! $employee->is_logged_in()) {
+        $loggedIn = $employee->is_logged_in();
+        if ($loggedIn && $employee->getAssignedOrganizationId((int) session('person_id')) !== TenantContext::getOrganizationId()) {
+            $employee->logout();
+            $loggedIn = false;
+        }
+
+        if (! $loggedIn) {
             if ($request->isAJAX()) {
                 return service('response')
                     ->setStatusCode(401)
