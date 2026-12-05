@@ -43,7 +43,7 @@ $searchEntries = $nav['searchEntries'] ?? [];
                 <?= AzaIcons::ui('x', 13) ?>
             </button>
         </div>
-        <div class="aza-launcher-results" id="aza-launcher-results" role="listbox" aria-label="Matching menus"></div>
+        <div class="aza-launcher-results" id="aza-launcher-results" role="group" aria-label="Matching menus"></div>
     </div>
 
     <div class="aza-launcher-grid">

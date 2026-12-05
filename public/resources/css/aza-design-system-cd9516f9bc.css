@@ -1,0 +1,2473 @@
+/* ==========================================================================
+   Aza Akaunting — Responsive ERP Design System
+   Clean-room, modular, mobile-first enterprise layout & component tokens
+   ========================================================================== */
+
+:root {
+    --aza-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+    /* Neutral Surfaces */
+    --aza-canvas: #f8f9fa;
+    --aza-surface: #ffffff;
+    --aza-surface-subtle: #f3f4f6;
+    --aza-surface-hover: #f1f3f5;
+    --aza-border: #e5e7eb;
+    --aza-border-strong: #d1d5db;
+
+    /* Ink / Typography */
+    --aza-ink: #111827;
+    --aza-ink-secondary: #374151;
+    --aza-ink-muted: #6b7280;
+
+    /* Primary & Interactive Accents (centralized for easy re-theming) */
+    --aza-primary: #714b67;
+    --aza-primary-hover: #5d3c54;
+    --aza-primary-soft: #f3ecf1;
+    --aza-primary-border: #cbb4c5;
+
+    --aza-accent: #017e84;
+    --aza-accent-hover: #01666b;
+    --aza-accent-soft: #e6f4f5;
+    --aza-accent-selected: #d7eff1;
+    --aza-accent-border: #76bfc3;
+
+    /* Semantic Status Tokens */
+    --aza-success-bg: #dcfce7;
+    --aza-success-ink: #15803d;
+    --aza-info-bg: #e6f4f5;
+    --aza-info-ink: #017e84;
+    --aza-warning-bg: #fef3c7;
+    --aza-warning-ink: #b45309;
+    --aza-danger-bg: #fee2e2;
+    --aza-danger-ink: #b91c1c;
+    --aza-danger-solid: #dc2626;
+    --aza-online: #22c55e;
+
+    /* Geometry & Elevation */
+    --aza-radius-sm: 4px;
+    --aza-radius: 6px;
+    --aza-radius-lg: 10px;
+    --aza-radius-sheet: 16px;
+    --aza-radius-pill: 9999px;
+    --aza-shadow-tile: 0 2px 6px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --aza-shadow-tile-hover: 0 8px 18px rgba(15, 23, 42, 0.09), 0 2px 4px rgba(15, 23, 42, 0.05);
+    --aza-shadow-dropdown: 0 10px 26px -6px rgba(15, 23, 42, 0.12), 0 4px 10px -4px rgba(15, 23, 42, 0.06);
+    --aza-shadow-drawer: 0 20px 45px rgba(15, 23, 42, 0.18);
+
+    /* Shell Dimensions */
+    --aza-topbar-h: 46px;
+    --aza-cp-h: 50px;
+}
+
+/* ==========================================================================
+   1. Base Reset & Global Shell Flow
+   ========================================================================== */
+
+html {
+    height: 100%;
+    overflow-x: clip;
+    overflow-y: auto;
+    -webkit-text-size-adjust: 100%;
+}
+
+body.aza-body {
+    min-height: 100%;
+    height: auto !important;
+    margin: 0;
+    padding: 0;
+    overflow-x: clip !important;
+    overflow-y: visible !important;
+    background-color: var(--aza-canvas);
+    color: var(--aza-ink);
+    font-family: var(--aza-font);
+    font-size: 13.5px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+body.aza-body a {
+    color: var(--aza-accent);
+}
+
+body.aza-body a:hover,
+body.aza-body a:focus {
+    color: var(--aza-accent-hover);
+}
+
+body.aza-body .wrapper {
+    min-height: 100dvh;
+    height: auto !important;
+    max-height: none !important;
+    display: flex;
+    flex-direction: column;
+    background: var(--aza-canvas);
+    overflow: visible !important;
+    font-size: 13.5px;
+}
+
+body.aza-body .ospos-layout.aza-shell {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+}
+
+body.aza-body .ospos-main.aza-main {
+    flex: 1 0 auto;
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: calc(100dvh - var(--aza-topbar-h));
+    height: auto !important;
+    max-height: none !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: var(--aza-canvas);
+}
+
+body.aza-body .ospos-main.aza-main > .container.aza-workspace {
+    flex: 1 0 auto;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* Inner page padding helper for standard views (list/tables can go edge-to-edge) */
+body.aza-body:not(.aza-is-launcher) .aza-workspace > :not(.aza-control-panel):not(.aza-fullbleed):not(#table_holder):not(.aza-accounting-shell):not(.aza-dash-wrap) {
+    margin-left: 16px;
+    margin-right: 16px;
+}
+
+body.aza-body:not(.aza-is-launcher) .aza-workspace > #title_bar,
+body.aza-body:not(.aza-is-launcher) .aza-workspace > #toolbar,
+body.aza-body:not(.aza-is-launcher) .aza-workspace > .aza-control-panel,
+body.aza-body:not(.aza-is-launcher) .aza-workspace > #table_holder,
+body.aza-body:not(.aza-is-launcher) .aza-workspace > .bootstrap-table,
+body.aza-body:not(.aza-is-launcher) .aza-workspace > .aza-page-pad {
+    margin-left: 0;
+    margin-right: 0;
+}
+
+body.aza-body:not(.aza-is-launcher) .aza-workspace > .row {
+    margin-left: 8px;
+    margin-right: 8px;
+}
+
+body.aza-body:not(.aza-is-launcher) .aza-workspace > form,
+body.aza-body:not(.aza-is-launcher) .aza-workspace > .panel,
+body.aza-body:not(.aza-is-launcher) .aza-workspace > .tab-content,
+body.aza-body:not(.aza-is-launcher) .aza-workspace > .alert,
+body.aza-body:not(.aza-is-launcher) .aza-workspace > #st_workspace {
+    margin-top: 12px;
+}
+
+html.aza-drawer-open,
+html.aza-sheet-open,
+body.aza-body.aza-drawer-open,
+body.aza-body.aza-sheet-open {
+    overflow: hidden !important;
+    height: 100% !important;
+    max-height: 100dvh !important;
+    touch-action: none;
+    scrollbar-width: none;
+}
+
+html.aza-drawer-open::-webkit-scrollbar,
+html.aza-sheet-open::-webkit-scrollbar,
+body.aza-body.aza-drawer-open::-webkit-scrollbar,
+body.aza-body.aza-sheet-open::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+}
+
+/* Global Navigation Progress Bar */
+#ospos-nav-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 2.5px;
+    z-index: 4000;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+
+#ospos-nav-progress.is-active {
+    opacity: 1;
+}
+
+#ospos-nav-progress .ospos-nav-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--aza-primary), var(--aza-accent));
+    transition: width 0.25s ease;
+}
+
+#ospos-nav-progress.is-active .ospos-nav-progress-bar {
+    width: 78%;
+    transition: width 3.2s cubic-bezier(0.1, 0.7, 0.2, 1);
+}
+
+#ospos-nav-progress.is-finishing .ospos-nav-progress-bar {
+    width: 100%;
+    transition: width 0.15s ease;
+}
+
+#ospos-loading-indicator {
+    display: none;
+}
+
+/* ==========================================================================
+   2. Single-Tier Clean White TopBar (Odoo 19 Chrome)
+   ========================================================================== */
+
+.aza-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 1035;
+    height: var(--aza-topbar-h);
+    background: var(--aza-surface);
+    border-bottom: 1px solid var(--aza-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    gap: 8px;
+}
+
+/* On App Launcher home screen, TopBar blends seamlessly into dotted canvas */
+body.aza-is-launcher .aza-topbar {
+    background: transparent;
+    border-bottom-color: transparent;
+}
+
+/* When a Control Panel sits immediately beneath TopBar, fuse them borderless */
+body.aza-has-control-panel .aza-topbar {
+    border-bottom-color: transparent;
+}
+
+.aza-topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.aza-topbar-right {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+/* Mobile-only TopBar controls */
+.aza-mobile-icon-btn {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--aza-radius);
+    background: transparent;
+    color: var(--aza-ink-secondary);
+    cursor: pointer;
+    flex-shrink: 0;
+    text-decoration: none !important;
+    transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.aza-mobile-icon-btn:hover,
+.aza-mobile-icon-btn:focus {
+    background: var(--aza-surface-subtle);
+    color: var(--aza-ink);
+    outline: none;
+}
+
+.aza-mobile-icon-btn:focus-visible {
+    outline: 2px solid var(--aza-accent);
+    outline-offset: -2px;
+}
+
+.aza-mobile-view-title {
+    display: none;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--aza-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+    line-height: 1.25;
+}
+
+/* Desktop App Brand Switcher (Clicking returns to App Launcher) */
+.aza-app-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    padding: 0 8px 0 4px;
+    border-radius: var(--aza-radius);
+    color: var(--aza-ink) !important;
+    text-decoration: none !important;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    flex-shrink: 0;
+    transition: background-color 0.12s ease;
+}
+
+.aza-app-brand:hover,
+.aza-app-brand:focus {
+    background: var(--aza-surface-subtle);
+    color: var(--aza-ink) !important;
+}
+
+.aza-app-brand-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+}
+
+.aza-app-brand-icon .aza-app-svg {
+    width: 22px;
+    height: 22px;
+    display: block;
+}
+
+.aza-app-brand-logo {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+    border-radius: 5px;
+    display: block;
+}
+
+/* Desktop Flat Horizontal App Menus */
+.aza-top-nav {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    list-style: none;
+    margin: 0 0 0 6px;
+    padding: 0;
+    min-width: 0;
+}
+
+.aza-top-nav-item {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.aza-top-nav-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 32px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--aza-radius);
+    background: transparent;
+    color: var(--aza-ink-secondary) !important;
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1;
+    text-decoration: none !important;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.aza-top-nav-trigger:hover,
+.aza-top-nav-trigger:focus,
+.aza-top-nav-item.is-open > .aza-top-nav-trigger {
+    background: var(--aza-surface-subtle);
+    color: var(--aza-ink) !important;
+    outline: none;
+}
+
+.aza-top-nav-item.is-active > .aza-top-nav-trigger {
+    color: var(--aza-ink) !important;
+    font-weight: 600;
+    background: var(--aza-surface-subtle);
+}
+
+.aza-top-dropdown {
+    display: none;
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    min-width: 215px;
+    max-height: 70vh;
+    overflow-y: auto;
+    background: var(--aza-surface);
+    border: 1px solid var(--aza-border);
+    border-radius: 8px;
+    box-shadow: var(--aza-shadow-dropdown);
+    padding: 6px;
+    z-index: 1060;
+    list-style: none;
+    margin: 0;
+}
+
+.aza-top-nav-item.is-open > .aza-top-dropdown {
+    display: block;
+}
+
+.aza-top-dropdown li a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 10px;
+    border-radius: 5px;
+    color: var(--aza-ink-secondary) !important;
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none !important;
+    white-space: nowrap;
+    transition: background-color 0.1s ease, color 0.1s ease;
+}
+
+.aza-top-dropdown li a:hover,
+.aza-top-dropdown li a:focus {
+    background: var(--aza-surface-subtle);
+    color: var(--aza-ink) !important;
+}
+
+.aza-top-dropdown li.is-active a {
+    background: var(--aza-accent-soft);
+    color: var(--aza-accent) !important;
+    font-weight: 600;
+}
+
+/* TopBar Right Utility Cluster */
+.aza-util-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--aza-radius);
+    background: transparent;
+    color: var(--aza-ink-secondary);
+    cursor: pointer;
+    text-decoration: none !important;
+    transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.aza-util-btn:hover,
+.aza-util-btn:focus {
+    background: var(--aza-surface-subtle);
+    color: var(--aza-ink);
+    outline: none;
+}
+
+.aza-util-badge {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: var(--aza-radius-pill);
+    background: #dc2626;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+    border: 1.5px solid var(--aza-surface);
+}
+
+.aza-company-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 32px;
+    max-width: 170px;
+    padding: 0 8px;
+    border-radius: var(--aza-radius);
+    color: var(--aza-ink-secondary) !important;
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.aza-company-chip:hover {
+    background: var(--aza-surface-subtle);
+    color: var(--aza-ink) !important;
+}
+
+.aza-avatar-trigger {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: #d97706;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+    letter-spacing: 0.02em;
+    transition: opacity 0.12s ease, transform 0.1s ease;
+}
+
+.aza-avatar-trigger:hover {
+    opacity: 0.92;
+}
+
+.aza-avatar-status {
+    position: absolute;
+    bottom: -2px;
+    right: -2px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--aza-online);
+    border: 1.5px solid var(--aza-surface);
+}
+
+.aza-user-menu-wrap {
+    position: relative;
+}
+
+.aza-user-dropdown {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    width: 240px;
+    background: var(--aza-surface);
+    border: 1px solid var(--aza-border);
+    border-radius: 8px;
+    box-shadow: var(--aza-shadow-dropdown);
+    padding: 6px;
+    z-index: 1065;
+}
+
+.aza-user-menu-wrap.is-open > .aza-user-dropdown {
+    display: block;
+}
+
+.aza-user-dropdown-head {
+    padding: 8px 10px 10px;
+    border-bottom: 1px solid var(--aza-border);
+    margin-bottom: 4px;
+}
+
+.aza-user-dropdown-name {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--aza-ink);
+    display: block;
+}
+
+.aza-user-dropdown-company {
+    font-size: 12px;
+    color: var(--aza-ink-muted);
+    display: block;
+    margin-top: 2px;
+}
+
+.aza-user-dropdown a {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 10px;
+    border-radius: 5px;
+    color: var(--aza-ink-secondary) !important;
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none !important;
+}
+
+.aza-user-dropdown a:hover {
+    background: var(--aza-surface-subtle);
+    color: var(--aza-ink) !important;
+}
+
+.aza-user-dropdown a.aza-logout-item {
+    color: var(--aza-danger-ink) !important;
+}
+
+.aza-user-dropdown a.aza-logout-item:hover {
+    background: var(--aza-danger-bg);
+}
+
+/* ==========================================================================
+   3. Dual Light Slide-Over Mobile Drawers (Left App Tree + Right Account)
+   ========================================================================== */
+
+.aza-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1080;
+    background: rgba(15, 23, 42, 0.42);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+.aza-backdrop.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.aza-drawer {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    width: min(84vw, 320px);
+    height: 100dvh;
+    background: var(--aza-surface);
+    z-index: 1090;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--aza-shadow-drawer);
+    visibility: hidden;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.22s ease;
+}
+
+.aza-drawer-left {
+    left: 0;
+    transform: translateX(-102%);
+    border-right: 1px solid var(--aza-border);
+}
+
+.aza-drawer-right {
+    right: 0;
+    transform: translateX(102%);
+    border-left: 1px solid var(--aza-border);
+}
+
+.aza-drawer.is-open {
+    transform: translateX(0);
+    visibility: visible;
+}
+
+.aza-drawer-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--aza-border);
+    flex-shrink: 0;
+    gap: 8px;
+}
+
+.aza-all-apps-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 38px;
+    padding: 0 14px;
+    border-radius: var(--aza-radius);
+    background: var(--aza-primary);
+    color: #ffffff !important;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none !important;
+    transition: background-color 0.12s ease;
+}
+
+.aza-all-apps-btn:hover,
+.aza-all-apps-btn:focus {
+    background: var(--aza-primary-hover);
+    color: #ffffff !important;
+}
+
+.aza-drawer-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border: 0;
+    border-radius: var(--aza-radius);
+    background: transparent;
+    color: var(--aza-ink-secondary);
+    cursor: pointer;
+}
+
+.aza-drawer-close:hover {
+    background: var(--aza-surface-subtle);
+    color: var(--aza-ink);
+}
+
+.aza-drawer-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 10px 0 max(16px, env(safe-area-inset-bottom));
+}
+
+.aza-drawer-app-hero {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px 14px;
+    border-bottom: 1px solid var(--aza-border);
+    margin-bottom: 6px;
+}
+
+.aza-drawer-app-hero .aza-app-svg {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+}
+
+.aza-drawer-app-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--aza-ink);
+    letter-spacing: -0.01em;
+}
+
+.aza-drawer-list {
+    list-style: none;
+    margin: 0;
+    padding: 0 8px;
+}
+
+.aza-drawer-group-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--aza-ink);
+    padding: 14px 10px 4px;
+    margin-top: 6px;
+    border-top: 1px solid var(--aza-border);
+}
+
+.aza-drawer-list > li:first-child > .aza-drawer-group-title {
+    border-top: 0;
+    margin-top: 0;
+}
+
+.aza-drawer-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: var(--aza-radius);
+    color: var(--aza-ink-secondary) !important;
+    font-size: 14.5px;
+    font-weight: 500;
+    text-decoration: none !important;
+    transition: background-color 0.1s ease, color 0.1s ease;
+}
+
+.aza-drawer-link.is-child {
+    padding-left: 24px;
+    font-size: 14px;
+}
+
+.aza-drawer-link:hover,
+.aza-drawer-link:focus {
+    background: var(--aza-surface-subtle);
+    color: var(--aza-ink) !important;
+}
+
+.aza-drawer-link.is-active {
+    background: var(--aza-accent-soft);
+    color: var(--aza-accent) !important;
+    font-weight: 600;
+}
+
+.aza-drawer-link.is-danger {
+    color: var(--aza-danger-ink) !important;
+}
+
+.aza-drawer-profile {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--aza-border);
+    margin-bottom: 8px;
+}
+
+.aza-drawer-profile-avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 8px;
+    background: #d97706;
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.aza-drawer-profile-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--aza-ink);
+    display: block;
+}
+
+.aza-drawer-profile-meta {
+    font-size: 12.5px;
+    color: var(--aza-ink-muted);
+    display: block;
+    margin-top: 2px;
+}
+
+/* ==========================================================================
+   4. Shared Native-Style Mobile Bottom Sheet
+   ========================================================================== */
+
+.aza-sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1095;
+    background: var(--aza-surface);
+    border-radius: var(--aza-radius-sheet) var(--aza-radius-sheet) 0 0;
+    box-shadow: 0 -10px 35px rgba(15, 23, 42, 0.18);
+    max-height: 82dvh;
+    display: flex;
+    flex-direction: column;
+    transform: translateY(104%);
+    visibility: hidden;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.22s ease;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+.aza-sheet.is-open {
+    transform: translateY(0);
+    visibility: visible;
+}
+
+.aza-sheet-handle {
+    width: 38px;
+    height: 4px;
+    border-radius: var(--aza-radius-pill);
+    background: var(--aza-border-strong);
+    margin: 10px auto 6px;
+    flex-shrink: 0;
+}
+
+.aza-sheet-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 16px 10px;
+    border-bottom: 1px solid var(--aza-border);
+}
+
+.aza-sheet-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--aza-ink);
+    margin: 0;
+}
+
+.aza-sheet-content {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 12px 16px;
+}
+
+.aza-sheet-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.aza-sheet-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 82px;
+    padding: 12px;
+    border: 1px solid var(--aza-border);
+    border-radius: 10px;
+    background: var(--aza-surface);
+    color: var(--aza-ink-secondary);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.aza-sheet-tile.is-active {
+    background: var(--aza-accent-soft);
+    border-color: var(--aza-accent);
+    color: var(--aza-accent);
+}
+
+.aza-sheet-action-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.aza-sheet-action-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: var(--aza-radius);
+    background: transparent;
+    color: var(--aza-ink);
+    font-size: 14.5px;
+    font-weight: 500;
+    text-align: left;
+    text-decoration: none !important;
+    cursor: pointer;
+}
+
+.aza-sheet-action-item:hover,
+.aza-sheet-action-item:active {
+    background: var(--aza-surface-subtle);
+}
+
+/* ==========================================================================
+   5. Home App Launcher Grid (6-Col Desktop / 4-Col Mobile)
+   ========================================================================== */
+
+body.aza-is-launcher .aza-main,
+body.aza-is-launcher .wrapper {
+    background-color: var(--aza-canvas);
+    background-image: radial-gradient(rgba(148, 163, 184, 0.34) 1px, transparent 1px);
+    background-size: 20px 20px;
+}
+
+.aza-launcher {
+    width: 100%;
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 28px 24px 48px;
+}
+
+.aza-launcher-search-wrap {
+    max-width: 440px;
+    margin: 0 auto 30px;
+    position: relative;
+}
+
+.aza-launcher-search-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 14px;
+    background: var(--aza-surface);
+    border: 1px solid var(--aza-border);
+    border-radius: var(--aza-radius-pill);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.aza-launcher-search-box:focus-within {
+    border-color: var(--aza-accent);
+    box-shadow: 0 0 0 3px rgba(1, 126, 132, 0.12);
+}
+
+.aza-launcher-search-icon {
+    color: var(--aza-ink-muted);
+    display: inline-flex;
+    flex-shrink: 0;
+}
+
+.aza-launcher-search-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--aza-ink);
+    font-size: 14px;
+    outline: none;
+}
+
+.aza-launcher-search-input::placeholder {
+    color: var(--aza-ink-muted);
+}
+
+.aza-launcher-search-clear {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--aza-surface-subtle);
+    color: var(--aza-ink-muted);
+    cursor: pointer;
+    padding: 0;
+}
+
+.aza-launcher-search-clear.is-visible {
+    display: inline-flex;
+}
+
+.aza-launcher-results {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    background: var(--aza-surface);
+    border: 1px solid var(--aza-border);
+    border-radius: 10px;
+    box-shadow: var(--aza-shadow-dropdown);
+    max-height: 320px;
+    overflow-y: auto;
+    padding: 6px;
+    z-index: 40;
+}
+
+.aza-launcher-results.is-open {
+    display: block;
+}
+
+.aza-launcher-result-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 6px;
+    color: var(--aza-ink) !important;
+    text-decoration: none !important;
+    font-size: 13.5px;
+    font-weight: 500;
+}
+
+.aza-launcher-result-item:hover,
+.aza-launcher-result-item.is-selected {
+    background: var(--aza-accent-soft);
+    color: var(--aza-accent) !important;
+}
+
+.aza-launcher-result-app {
+    font-size: 11.5px;
+    color: var(--aza-ink-muted);
+    font-weight: 500;
+}
+
+.aza-launcher-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 28px 20px;
+    justify-items: center;
+}
+
+.aza-app-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    max-width: 110px;
+    text-decoration: none !important;
+    color: var(--aza-ink) !important;
+    outline: none;
+}
+
+.aza-app-tile-box {
+    width: 72px;
+    height: 72px;
+    border-radius: var(--aza-radius-lg);
+    background: var(--aza-surface);
+    border: 1px solid rgba(17, 24, 39, 0.06);
+    box-shadow: var(--aza-shadow-tile);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+}
+
+.aza-app-tile:hover .aza-app-tile-box,
+.aza-app-tile:focus-visible .aza-app-tile-box {
+    transform: translateY(-2px);
+    box-shadow: var(--aza-shadow-tile-hover);
+    border-color: rgba(113, 75, 103, 0.25);
+}
+
+.aza-app-tile:active .aza-app-tile-box {
+    transform: scale(0.96);
+}
+
+.aza-app-tile-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--aza-ink);
+    text-align: center;
+    line-height: 1.25;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.aza-launcher-empty {
+    text-align: center;
+    color: var(--aza-ink-muted);
+    padding: 36px 16px;
+    font-size: 14px;
+}
+
+/* ==========================================================================
+   6. Standardized 3-Slot Control Panel & Auto-Upgraded Legacy Toolbars
+   ========================================================================== */
+
+.aza-control-panel {
+    background: var(--aza-surface);
+    border-bottom: 1px solid var(--aza-border);
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: var(--aza-cp-h);
+    flex-wrap: wrap;
+}
+
+.aza-cp-left,
+.aza-cp-center,
+.aza-cp-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.aza-cp-left {
+    flex: 1 1 220px;
+}
+
+.aza-cp-center {
+    flex: 1 1 360px;
+    justify-content: center;
+}
+
+.aza-cp-right {
+    flex: 0 1 auto;
+    justify-content: flex-end;
+}
+
+.aza-cp-title {
+    font-size: 15.5px;
+    font-weight: 600;
+    color: var(--aza-ink);
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.aza-cp-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 8px;
+    border: 1px solid var(--aza-border-strong);
+    border-radius: var(--aza-radius);
+    background: var(--aza-surface);
+    color: var(--aza-ink-secondary);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    gap: 5px;
+    transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.aza-cp-icon-btn:hover {
+    background: var(--aza-surface-subtle);
+    color: var(--aza-ink);
+}
+
+.aza-cp-icon-btn.is-active {
+    background: var(--aza-accent-soft);
+    border-color: var(--aza-accent);
+    color: var(--aza-accent);
+}
+
+.aza-view-switcher {
+    display: inline-flex;
+    align-items: center;
+    background: var(--aza-surface);
+    border: 1px solid var(--aza-border-strong);
+    border-radius: var(--aza-radius);
+    padding: 2px;
+    gap: 2px;
+}
+
+.aza-view-switcher button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 28px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--aza-ink-muted);
+    cursor: pointer;
+    padding: 0;
+}
+
+.aza-view-switcher button.is-active {
+    background: var(--aza-surface-subtle);
+    color: var(--aza-ink);
+}
+
+.aza-selection-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: var(--aza-radius);
+    background: var(--aza-accent-soft);
+    border: 1px solid var(--aza-accent-border);
+    color: var(--aza-accent);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.aza-selection-pill-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--aza-accent);
+    cursor: pointer;
+    padding: 0;
+}
+
+.aza-selection-pill-clear:hover {
+    background: rgba(1, 126, 132, 0.12);
+}
+
+/* Auto-upgrade legacy #title_bar + #toolbar + .fixed-table-toolbar into calm white Control Panel */
+body.aza-body #title_bar {
+    background: var(--aza-surface);
+    border-bottom: 1px solid var(--aza-border);
+    padding: 8px 16px;
+    margin: 0 !important;
+    min-height: 48px;
+    height: auto !important;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+body.aza-body #title_bar .pull-right,
+body.aza-body #title_bar .pull-left {
+    float: none !important;
+    margin: 0 !important;
+}
+
+body.aza-body #title_bar .aza-title-heading {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--aza-ink);
+    margin-right: auto;
+    order: -1;
+}
+
+body.aza-body #table_holder {
+    background: var(--aza-surface);
+    padding: 0;
+}
+
+body.aza-body .fixed-table-toolbar {
+    background: var(--aza-surface);
+    border-bottom: 1px solid var(--aza-border);
+    padding: 8px 16px;
+    margin: 0 !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+}
+
+body.aza-body .fixed-table-toolbar .bs-bars,
+body.aza-body .fixed-table-toolbar .search,
+body.aza-body .fixed-table-toolbar .columns {
+    float: none !important;
+    margin: 0 !important;
+}
+
+body.aza-body .fixed-table-toolbar .bs-bars {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    flex: 1 1 auto;
+}
+
+body.aza-body .fixed-table-toolbar .search {
+    flex: 1 1 260px;
+    max-width: 440px;
+}
+
+body.aza-body .fixed-table-toolbar .search input.form-control {
+    height: 34px !important;
+    border-radius: var(--aza-radius-pill) !important;
+    border: 1px solid var(--aza-border-strong) !important;
+    padding: 0 14px !important;
+    font-size: 13.5px !important;
+    box-shadow: none !important;
+    background: var(--aza-surface) !important;
+    color: var(--aza-ink) !important;
+}
+
+body.aza-body .fixed-table-toolbar .search input.form-control:focus {
+    border-color: var(--aza-accent) !important;
+    box-shadow: 0 0 0 3px rgba(1, 126, 132, 0.12) !important;
+}
+
+body.aza-body #toolbar .form-inline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+body.aza-body #toolbar .pull-left {
+    float: none !important;
+}
+
+/* ==========================================================================
+   7. Calm Enterprise Normalization (Buttons, Tables, Panels, Tabs, Forms, Modals)
+   ========================================================================== */
+
+/* Buttons */
+body.aza-body .btn {
+    border-radius: var(--aza-radius) !important;
+    font-family: var(--aza-font);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.35;
+    padding: 6px 12px;
+    box-shadow: none !important;
+    transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+body.aza-body .btn-sm {
+    padding: 6px 12px;
+    font-size: 13px;
+}
+
+body.aza-body .btn-xs {
+    padding: 3px 8px;
+    font-size: 12px;
+}
+
+body.aza-body .btn-primary,
+body.aza-body .btn-info {
+    background-color: var(--aza-primary) !important;
+    border-color: var(--aza-primary) !important;
+    color: #ffffff !important;
+}
+
+body.aza-body .btn-primary:hover,
+body.aza-body .btn-primary:focus,
+body.aza-body .btn-info:hover,
+body.aza-body .btn-info:focus {
+    background-color: var(--aza-primary-hover) !important;
+    border-color: var(--aza-primary-hover) !important;
+    color: #ffffff !important;
+}
+
+body.aza-body .btn-default {
+    background-color: var(--aza-surface) !important;
+    border-color: var(--aza-border-strong) !important;
+    color: var(--aza-ink-secondary) !important;
+}
+
+body.aza-body .btn-default:hover,
+body.aza-body .btn-default:focus {
+    background-color: var(--aza-surface-subtle) !important;
+    border-color: #9ca3af !important;
+    color: var(--aza-ink) !important;
+}
+
+body.aza-body .btn-success {
+    background-color: var(--aza-accent) !important;
+    border-color: var(--aza-accent) !important;
+    color: #ffffff !important;
+}
+
+body.aza-body .btn-success:hover,
+body.aza-body .btn-success:focus {
+    background-color: var(--aza-accent-hover) !important;
+    border-color: var(--aza-accent-hover) !important;
+}
+
+body.aza-body .btn-warning {
+    background-color: var(--aza-warning-bg) !important;
+    border-color: #f5d08a !important;
+    color: var(--aza-warning-ink) !important;
+}
+
+body.aza-body .btn-warning:hover,
+body.aza-body .btn-warning:focus {
+    background-color: #fde68a !important;
+    border-color: #f59e0b !important;
+    color: #92400e !important;
+}
+
+body.aza-body .btn-danger {
+    background-color: var(--aza-danger-solid) !important;
+    border-color: var(--aza-danger-solid) !important;
+    color: #ffffff !important;
+}
+
+body.aza-body .btn-danger:hover,
+body.aza-body .btn-danger:focus {
+    background-color: #b91c1c !important;
+    border-color: #b91c1c !important;
+}
+
+/* Dense Edge-to-Edge ERP Tables */
+body.aza-body .fixed-table-container {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: var(--aza-surface);
+}
+
+body.aza-body .table {
+    margin-bottom: 0;
+    background: var(--aza-surface);
+    color: var(--aza-ink);
+    font-size: 13.5px;
+    border-collapse: collapse;
+}
+
+body.aza-body .table-bordered,
+body.aza-body .table-bordered > thead > tr > th,
+body.aza-body .table-bordered > tbody > tr > td,
+body.aza-body .table-bordered > tfoot > tr > td {
+    border-left: 0 !important;
+    border-right: 0 !important;
+    border-color: var(--aza-border) !important;
+}
+
+body.aza-body .table > thead > tr > th {
+    background: var(--aza-canvas) !important;
+    color: var(--aza-ink-secondary) !important;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 9px 12px !important;
+    border-top: 0 !important;
+    border-bottom: 1px solid var(--aza-border) !important;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+body.aza-body .table > tbody > tr > td {
+    padding: 9px 12px !important;
+    border-top: 0 !important;
+    border-bottom: 1px solid var(--aza-border) !important;
+    vertical-align: middle;
+    font-variant-numeric: tabular-nums;
+}
+
+body.aza-body .table-striped > tbody > tr:nth-of-type(odd) {
+    background-color: var(--aza-surface) !important;
+}
+
+body.aza-body .table > tbody > tr:hover > td {
+    background-color: #f9fafb !important;
+}
+
+body.aza-body .table > tbody > tr.selected > td {
+    background-color: var(--aza-accent-selected) !important;
+}
+
+body.aza-body .table > tbody > tr.success > td,
+body.aza-body .table > tbody > tr > td.success {
+    background-color: #f0fdf4 !important;
+    color: var(--aza-success-ink) !important;
+    font-weight: 600;
+}
+
+body.aza-body .table > tbody > tr.info > td,
+body.aza-body .table > tbody > tr > td.info {
+    background-color: var(--aza-accent-soft) !important;
+    color: var(--aza-ink) !important;
+    font-weight: 600;
+}
+
+body.aza-body .fixed-table-pagination {
+    background: var(--aza-surface);
+    padding: 10px 16px;
+    border-top: 1px solid var(--aza-border);
+    font-size: 12.5px;
+    color: var(--aza-ink-muted);
+}
+
+body.aza-body .pagination > li > a,
+body.aza-body .pagination > li > span {
+    border: 1px solid var(--aza-border-strong) !important;
+    color: var(--aza-ink-secondary) !important;
+    background: var(--aza-surface) !important;
+    border-radius: var(--aza-radius-sm) !important;
+    margin: 0 2px;
+    padding: 5px 10px;
+}
+
+body.aza-body .pagination > .active > a,
+body.aza-body .pagination > .active > span {
+    background: var(--aza-primary) !important;
+    border-color: var(--aza-primary) !important;
+    color: #ffffff !important;
+}
+
+/* Calm Paper Sheets & Panels */
+body.aza-body .panel,
+.aza-sheet-card {
+    background: var(--aza-surface);
+    border: 1px solid var(--aza-border) !important;
+    border-radius: var(--aza-radius) !important;
+    box-shadow: none !important;
+    margin-bottom: 16px;
+}
+
+body.aza-body .panel > .panel-heading {
+    background: var(--aza-surface) !important;
+    color: var(--aza-ink) !important;
+    border-bottom: 1px solid var(--aza-border) !important;
+    padding: 12px 16px !important;
+    border-radius: var(--aza-radius) var(--aza-radius) 0 0 !important;
+}
+
+body.aza-body .panel-primary > .panel-heading,
+body.aza-body .panel-info > .panel-heading,
+body.aza-body .panel-success > .panel-heading {
+    background: var(--aza-surface) !important;
+    color: var(--aza-ink) !important;
+    border-top: 2.5px solid var(--aza-primary) !important;
+}
+
+body.aza-body .panel-heading .panel-title,
+body.aza-body .panel-heading h3,
+body.aza-body .panel-heading h4 {
+    color: var(--aza-ink) !important;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+body.aza-body .panel-body {
+    padding: 16px;
+}
+
+/* Odoo-Style Top-Accented Notebook Tabs */
+body.aza-body .nav-tabs {
+    border-bottom: 1px solid var(--aza-border);
+    margin-bottom: 14px;
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+body.aza-body .nav-tabs > li {
+    float: none;
+    flex: 0 0 auto;
+    margin-bottom: -1px;
+}
+
+body.aza-body .nav-tabs > li > a {
+    border: 1px solid transparent;
+    border-radius: var(--aza-radius-sm) var(--aza-radius-sm) 0 0;
+    color: var(--aza-ink-secondary);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 8px 14px;
+    background: var(--aza-canvas);
+    margin-right: 2px;
+    white-space: nowrap;
+}
+
+body.aza-body .nav-tabs > li > a:hover {
+    background: var(--aza-surface-subtle);
+    color: var(--aza-ink);
+    border-color: var(--aza-border);
+}
+
+body.aza-body .nav-tabs > li.active > a,
+body.aza-body .nav-tabs > li.active > a:hover,
+body.aza-body .nav-tabs > li.active > a:focus {
+    background: var(--aza-surface) !important;
+    color: var(--aza-primary) !important;
+    font-weight: 600;
+    border: 1px solid var(--aza-border) !important;
+    border-top: 2px solid var(--aza-primary) !important;
+    border-bottom-color: var(--aza-surface) !important;
+}
+
+/* Inputs, Selects & Pills */
+body.aza-body .form-control {
+    border: 1px solid var(--aza-border-strong);
+    border-radius: var(--aza-radius);
+    box-shadow: none !important;
+    color: var(--aza-ink);
+    font-size: 13.5px;
+    height: 34px;
+    padding: 5px 10px;
+}
+
+body.aza-body textarea.form-control {
+    height: auto;
+}
+
+body.aza-body .form-control:focus {
+    border-color: var(--aza-accent) !important;
+    box-shadow: 0 0 0 3px rgba(1, 126, 132, 0.12) !important;
+}
+
+body.aza-body .label,
+body.aza-body .badge,
+body.aza-body .aza-pill {
+    display: inline-flex;
+    align-items: center;
+    border-radius: var(--aza-radius-pill);
+    font-weight: 600;
+    font-size: 11.5px;
+    line-height: 1.3;
+    padding: 3px 9px;
+    white-space: nowrap;
+}
+
+body.aza-body .label-info,
+body.aza-body .aza-pill.is-info,
+body.aza-body .aza-pill.is-primary {
+    background: var(--aza-info-bg);
+    color: var(--aza-info-ink);
+}
+
+body.aza-body .label-success,
+body.aza-body .aza-pill.is-success {
+    background: var(--aza-success-bg);
+    color: var(--aza-success-ink);
+}
+
+body.aza-body .label-warning,
+body.aza-body .aza-pill.is-warning {
+    background: var(--aza-warning-bg);
+    color: var(--aza-warning-ink);
+}
+
+body.aza-body .label-danger,
+body.aza-body .aza-pill.is-danger {
+    background: var(--aza-danger-bg);
+    color: var(--aza-danger-ink);
+}
+
+body.aza-body .label-default,
+body.aza-body .aza-pill.is-neutral,
+body.aza-body .aza-pill.is-muted {
+    background: var(--aza-surface-subtle);
+    color: var(--aza-ink-secondary);
+}
+
+/* Calm Modals (Bootstrap 3 & bootstrap3-dialog) */
+body.aza-body .modal-content {
+    border: 1px solid var(--aza-border) !important;
+    border-radius: 10px !important;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22) !important;
+    overflow: hidden;
+}
+
+body.aza-body .modal-header,
+body.aza-body .bootstrap-dialog.type-primary .modal-header,
+body.aza-body .bootstrap-dialog.type-info .modal-header,
+body.aza-body .bootstrap-dialog.type-default .modal-header {
+    background: var(--aza-surface) !important;
+    color: var(--aza-ink) !important;
+    border-bottom: 1px solid var(--aza-border) !important;
+    padding: 14px 18px !important;
+}
+
+body.aza-body .bootstrap-dialog .bootstrap-dialog-title,
+body.aza-body .modal-title {
+    color: var(--aza-ink) !important;
+    font-size: 15.5px !important;
+    font-weight: 600 !important;
+}
+
+body.aza-body .modal-header .close,
+body.aza-body .bootstrap-dialog .bootstrap-dialog-close-button .close {
+    color: var(--aza-ink-muted) !important;
+    opacity: 0.9 !important;
+    text-shadow: none !important;
+}
+
+body.aza-body .modal-footer {
+    background: var(--aza-canvas) !important;
+    border-top: 1px solid var(--aza-border) !important;
+    padding: 12px 18px !important;
+}
+
+/* Alerts */
+body.aza-body .alert {
+    border-radius: var(--aza-radius);
+    font-size: 13.5px;
+    padding: 10px 14px;
+    border-width: 1px;
+}
+
+body.aza-body .alert-success {
+    background: var(--aza-success-bg);
+    border-color: #bbf7d0;
+    color: var(--aza-success-ink);
+}
+
+body.aza-body .alert-danger {
+    background: var(--aza-danger-bg);
+    border-color: #fecaca;
+    color: var(--aza-danger-ink);
+}
+
+body.aza-body .alert-warning {
+    background: var(--aza-warning-bg);
+    border-color: #fde68a;
+    color: var(--aza-warning-ink);
+}
+
+body.aza-body .alert-info {
+    background: var(--aza-info-bg);
+    border-color: var(--aza-accent-border);
+    color: var(--aza-info-ink);
+}
+
+/* ==========================================================================
+   8. Calm Dashboard Overview (/home/dashboard — No AI Gradients!)
+   ========================================================================== */
+
+.aza-dash-wrap {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 18px 20px 32px;
+}
+
+.aza-dash-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+}
+
+.aza-dash-kpi {
+    background: var(--aza-surface);
+    border: 1px solid var(--aza-border);
+    border-left: 3px solid var(--aza-primary);
+    border-radius: var(--aza-radius);
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.aza-dash-kpi[data-tone="accent"] {
+    border-left-color: var(--aza-accent);
+}
+
+.aza-dash-kpi[data-tone="amber"] {
+    border-left-color: #d97706;
+}
+
+.aza-dash-kpi[data-tone="emerald"] {
+    border-left-color: #15803d;
+}
+
+.aza-dash-kpi-label {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--aza-ink-muted);
+}
+
+.aza-dash-kpi-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--aza-ink);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+}
+
+.aza-dash-kpi-trend {
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 2px;
+}
+
+.aza-dash-kpi-trend.is-up {
+    color: var(--aza-success-ink);
+}
+
+.aza-dash-kpi-trend.is-down {
+    color: var(--aza-danger-ink);
+}
+
+.aza-dash-kpi-trend span {
+    color: var(--aza-ink-muted);
+    font-weight: 400;
+}
+
+.aza-dash-panel {
+    background: var(--aza-surface);
+    border: 1px solid var(--aza-border);
+    border-radius: var(--aza-radius);
+    padding: 16px 18px;
+}
+
+.aza-dash-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+}
+
+.aza-dash-panel-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--aza-ink);
+}
+
+.aza-dash-chart {
+    height: 280px;
+}
+
+.aza-dash-chart .ct-series-a .ct-bar {
+    stroke: #e2e8f0;
+    stroke-width: 11px;
+    stroke-linecap: round;
+}
+
+.aza-dash-chart .ct-series-b .ct-bar {
+    stroke: var(--aza-primary);
+    stroke-width: 11px;
+    stroke-linecap: round;
+}
+
+.aza-dash-chart .ct-series-c .ct-bar {
+    stroke: var(--aza-accent);
+    stroke-width: 11px;
+    stroke-linecap: round;
+}
+
+.aza-dash-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    margin-top: 10px;
+    font-size: 12.5px;
+    color: var(--aza-ink-muted);
+}
+
+.aza-dash-legend i {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 6px;
+    vertical-align: middle;
+}
+
+/* ==========================================================================
+   9. Accounting Paper-Sheet Shell
+   ========================================================================== */
+
+.aza-accounting-shell {
+    padding: 0;
+}
+
+.aza-accounting-body {
+    padding: 16px;
+}
+
+/* ==========================================================================
+   10. Footer (Subtle & Non-Intrusive)
+   ========================================================================== */
+
+body.aza-body #footer {
+    margin-top: auto;
+    padding: 0 !important;
+    background: transparent;
+}
+
+body.aza-body #footer .aza-footer-bar {
+    padding: 12px 16px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--aza-ink-muted);
+    border-top: 1px solid var(--aza-border);
+    background: var(--aza-surface);
+}
+
+body.aza-is-launcher #footer .aza-footer-bar {
+    background: transparent;
+    border-top-color: transparent;
+}
+
+body.aza-body #footer .aza-footer-bar a {
+    color: var(--aza-ink-secondary);
+    text-decoration: none;
+}
+
+body.aza-body #footer .aza-footer-bar a:hover {
+    color: var(--aza-accent);
+    text-decoration: underline;
+}
+
+/* ==========================================================================
+   11. Mobile Auto-Card Data View & Responsive Breakpoints
+   ========================================================================== */
+
+.aza-mobile-cp-bar {
+    display: none;
+}
+
+@media (max-width: 1024px) {
+    .aza-launcher-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    .aza-dash-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 991px) {
+    :root {
+        --aza-topbar-h: 48px;
+    }
+
+    .aza-topbar {
+        padding: 0 8px;
+    }
+
+    .aza-mobile-icon-btn,
+    .aza-mobile-view-title {
+        display: inline-flex;
+    }
+
+    .aza-mobile-view-title {
+        display: block;
+    }
+
+    .aza-app-brand,
+    .aza-top-nav,
+    .aza-company-chip,
+    .aza-user-dropdown {
+        display: none !important;
+    }
+
+    body.aza-is-launcher .aza-topbar {
+        padding: 0 12px;
+    }
+
+    body.aza-is-launcher .aza-app-brand {
+        display: inline-flex !important;
+        padding-left: 0;
+    }
+
+    body.aza-is-launcher .aza-mobile-view-title {
+        display: none !important;
+    }
+
+    .aza-util-btn {
+        width: 38px;
+        height: 38px;
+    }
+
+    .aza-avatar-trigger {
+        width: 32px;
+        height: 32px;
+    }
+}
+
+@media (max-width: 767px) {
+    body.aza-body {
+        font-size: 14.5px;
+    }
+
+    /* Home App Launcher: 4-Column iOS/Android Grid */
+    .aza-launcher {
+        padding: 16px 12px 36px;
+    }
+
+    .aza-launcher-search-wrap {
+        margin-bottom: 20px;
+    }
+
+    .aza-launcher-search-box {
+        height: 44px;
+    }
+
+    .aza-launcher-search-input {
+        font-size: 16px;
+    }
+
+    .aza-launcher-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 18px 8px;
+    }
+
+    .aza-app-tile-box {
+        width: 66px;
+        height: 66px;
+        border-radius: 12px;
+    }
+
+    .aza-app-tile-box .aza-app-svg {
+        width: 40px;
+        height: 40px;
+    }
+
+    .aza-app-tile-label {
+        font-size: 12px;
+        max-width: 78px;
+    }
+
+    /* Control Panel Mobile Touch Row (40px targets) */
+    .aza-control-panel {
+        padding: 8px 12px;
+        gap: 8px;
+    }
+
+    .aza-cp-title {
+        display: none;
+    }
+
+    .aza-cp-left {
+        flex: 0 0 auto;
+    }
+
+    .aza-cp-center {
+        order: 3;
+        flex: 1 0 100%;
+    }
+
+    .aza-cp-right {
+        margin-left: auto;
+    }
+
+    .aza-cp-icon-btn {
+        min-width: 40px;
+        height: 40px;
+    }
+
+    /* Auto-upgraded Mobile Control Panel for legacy Bootstrap Table pages */
+    body.aza-body #title_bar {
+        padding: 8px 12px;
+        gap: 8px;
+    }
+
+    body.aza-body #title_bar .aza-title-heading {
+        display: none;
+    }
+
+    body.aza-body #title_bar .btn {
+        min-height: 40px;
+        font-size: 14px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .aza-mobile-cp-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 8px 12px;
+        background: var(--aza-surface);
+        border-bottom: 1px solid var(--aza-border);
+    }
+
+    .aza-mobile-cp-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    .aza-mobile-cp-right {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+        margin-left: auto;
+    }
+
+    .aza-mobile-cp-left > .btn {
+        min-height: 40px;
+        white-space: normal;
+    }
+
+    body.aza-body .fixed-table-toolbar {
+        padding: 8px 12px;
+    }
+
+    body.aza-body .fixed-table-toolbar.is-mobile-search-hidden .search {
+        display: none !important;
+    }
+
+    body.aza-body .fixed-table-toolbar.is-mobile-filters-hidden .bs-bars {
+        display: none !important;
+    }
+
+    body.aza-body .fixed-table-toolbar .search {
+        flex: 1 0 100%;
+        max-width: 100%;
+    }
+
+    body.aza-body .fixed-table-toolbar .search input.form-control {
+        height: 42px !important;
+        font-size: 16px !important;
+    }
+
+    body.aza-body .fixed-table-toolbar .columns {
+        display: none !important;
+    }
+
+    /* Full-Bleed Edge-to-Edge Bootstrap Table Card View on Mobile */
+    body.aza-body .bootstrap-table .table > tbody > tr > td > .card-views {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 2px 0;
+    }
+
+    body.aza-body .bootstrap-table .table > tbody > tr {
+        background: var(--aza-surface) !important;
+    }
+
+    body.aza-body .bootstrap-table .table > tbody > tr > td {
+        padding: 12px 14px !important;
+    }
+
+    body.aza-body .bootstrap-table .card-view {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        line-height: 1.4;
+    }
+
+    body.aza-body .bootstrap-table .card-view .card-view-title,
+    body.aza-body .bootstrap-table .card-view .title {
+        font-size: 12.5px;
+        font-weight: 500;
+        color: var(--aza-ink-muted);
+        min-width: 0 !important;
+        flex: 0 1 42%;
+    }
+
+    body.aza-body .bootstrap-table .card-view .card-view-value,
+    body.aza-body .bootstrap-table .card-view .value {
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--aza-ink);
+        text-align: right;
+        flex: 1 1 58%;
+        overflow-wrap: anywhere;
+    }
+
+    body.aza-body .bootstrap-table .card-view:first-child .card-view-value,
+    body.aza-body .bootstrap-table .card-view:first-child .value {
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+    /* Explicit Mobile List View (when user toggles from Cards -> List) */
+    body.aza-body.aza-list-mode-mobile .table .bs-checkbox {
+        display: none !important;
+    }
+
+    body.aza-body .fixed-table-body,
+    body.aza-body .table-responsive,
+    body.aza-body .panel-body {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    body.aza-body .fixed-table-pagination {
+        display: flex !important;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+    }
+
+    body.aza-body .fixed-table-pagination .pagination-detail,
+    body.aza-body .fixed-table-pagination div.pagination {
+        float: none !important;
+        margin: 0 !important;
+    }
+
+    body.aza-body .pagination > li > a,
+    body.aza-body .pagination > li > span {
+        min-width: 38px;
+        min-height: 38px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+    }
+
+    /* Mobile Full-Bleed Dashboard & Accounting Cards */
+    .aza-dash-wrap {
+        padding: 12px 0 24px;
+    }
+
+    .aza-dash-kpis {
+        grid-template-columns: 1fr;
+        gap: 0;
+        margin-bottom: 12px;
+        border-top: 1px solid var(--aza-border);
+    }
+
+    .aza-dash-kpi {
+        border-radius: 0;
+        border-left-width: 4px;
+        border-right: 0;
+        border-top: 0;
+    }
+
+    .aza-dash-panel {
+        border-radius: 0;
+        border-left: 0;
+        border-right: 0;
+        padding: 14px;
+    }
+
+    .aza-dash-chart {
+        height: 210px;
+    }
+
+    .aza-accounting-body {
+        padding: 10px 0;
+    }
+
+    .aza-accounting-body > .row {
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+    }
+
+    .aza-accounting-body > .row > [class*="col-"] {
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+    }
+
+    body.aza-body:not(.aza-is-launcher) .aza-workspace > :not(.aza-control-panel):not(.aza-fullbleed):not(#table_holder):not(.aza-accounting-shell):not(.aza-dash-wrap) {
+        margin-left: 10px;
+        margin-right: 10px;
+    }
+
+    body.aza-body .panel {
+        border-radius: 0 !important;
+        border-left: 0 !important;
+        border-right: 0 !important;
+    }
+
+    body.aza-body .panel > .panel-heading {
+        border-radius: 0 !important;
+    }
+
+    /* Mobile Modals & Notched Outlined Field Cards */
+    body.aza-body .modal-dialog {
+        width: calc(100vw - 12px) !important;
+        max-width: calc(100vw - 12px) !important;
+        margin: 6px auto !important;
+    }
+
+    body.aza-body .modal-body {
+        max-height: calc(100dvh - 140px) !important;
+        overflow-y: auto !important;
+        padding: 14px !important;
+    }
+
+    body.aza-body .modal-body .form-horizontal .form-group {
+        margin: 0 0 12px 0 !important;
+        padding: 6px 12px 8px !important;
+        border: 1px solid var(--aza-border-strong);
+        border-radius: var(--aza-radius);
+        background: var(--aza-surface);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    body.aza-body .modal-body .form-horizontal .form-group > [class*="col-"] {
+        width: 100% !important;
+        float: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+
+    body.aza-body .modal-body .form-horizontal .control-label {
+        text-align: left !important;
+        font-size: 12px !important;
+        font-weight: 600 !important;
+        color: var(--aza-ink-muted) !important;
+        padding: 0 !important;
+        margin-bottom: 2px !important;
+    }
+
+    body.aza-body .modal-body .form-horizontal .form-control {
+        border: 0 !important;
+        padding: 2px 0 !important;
+        height: 34px !important;
+        font-size: 16px !important;
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+
+    body.aza-body .modal-body .form-horizontal textarea.form-control {
+        height: auto !important;
+        min-height: 70px;
+    }
+
+    body.aza-body .modal-body .form-horizontal .form-group:focus-within {
+        border-color: var(--aza-accent);
+        box-shadow: 0 0 0 2px rgba(1, 126, 132, 0.12);
+    }
+
+    body.aza-body .modal-footer {
+        display: flex !important;
+        gap: 8px;
+        padding: 10px 14px !important;
+    }
+
+    body.aza-body .modal-footer .btn {
+        flex: 1 1 auto;
+        min-height: 44px;
+        font-size: 15px;
+    }
+
+    /* Prevent iOS zoom on all mobile inputs */
+    body.aza-body input.form-control,
+    body.aza-body select.form-control,
+    body.aza-body textarea.form-control {
+        font-size: 16px !important;
+        min-height: 40px;
+    }
+
+    /* POS Register stack */
+    body.aza-body #register_wrapper,
+    body.aza-body #overall_sale {
+        float: none !important;
+        width: 100% !important;
+        margin-left: 0 !important;
+    }
+}
+
+@media (max-width: 374px) {
+    .aza-app-tile-box {
+        width: 58px;
+        height: 58px;
+    }
+
+    .aza-app-tile-box .aza-app-svg {
+        width: 34px;
+        height: 34px;
+    }
+}
+
+/* ==========================================================================
+   12. Print Styles & Reduced Motion
+   ========================================================================== */
+
+@media print {
+    html,
+    body.aza-body,
+    body.aza-body .wrapper,
+    body.aza-body .aza-shell,
+    body.aza-body .aza-main {
+        background: #ffffff !important;
+        height: auto !important;
+        overflow: visible !important;
+    }
+
+    .aza-topbar,
+    .aza-drawer,
+    .aza-backdrop,
+    .aza-sheet,
+    .aza-control-panel,
+    .aza-mobile-cp-bar,
+    #title_bar,
+    #toolbar,
+    .fixed-table-toolbar,
+    .fixed-table-pagination,
+    #footer,
+    #ospos-nav-progress,
+    .print_hide {
+        display: none !important;
+    }
+
+    body.aza-body .panel {
+        border: 0 !important;
+    }
+
+    a[href]:after {
+        content: "" !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .aza-drawer,
+    .aza-sheet,
+    .aza-backdrop,
+    .aza-app-tile-box,
+    #ospos-nav-progress .ospos-nav-progress-bar {
+        transition: none !important;
+    }
+}

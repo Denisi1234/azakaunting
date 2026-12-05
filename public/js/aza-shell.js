@@ -2,7 +2,6 @@
     'use strict';
 
     const DESKTOP_BP = 992;
-    const MOBILE_BP = 768;
 
     const svgIcon = (name, size = 18) => {
         const paths = {
@@ -19,6 +18,9 @@
 
     const initShell = () => {
         const body = document.body;
+        const desktop = window.matchMedia(`(min-width: ${DESKTOP_BP}px)`);
+        const topbar = document.querySelector('.aza-topbar');
+        const workspace = document.querySelector('.aza-shell');
         const backdrop = document.getElementById('aza-backdrop');
         const leftDrawer = document.getElementById('aza-drawer-left');
         const rightDrawer = document.getElementById('aza-drawer-right');
@@ -32,15 +34,24 @@
         let activeSurface = null;
         let lastFocused = null;
 
-        const closeTopNavDropdowns = () => {
+        const closeNotifications = () => document.querySelector('#notifications_dropdown.open > button')?.click();
+
+        const closeTopNavDropdowns = (restoreFocus = false) => {
+            const focused = document.activeElement;
             document.querySelectorAll('.aza-top-nav-item.is-open').forEach((item) => {
-                item.classList.remove('is-open');
                 const btn = item.querySelector('.aza-top-nav-trigger');
+                if (restoreFocus && item.contains(focused)) {
+                    btn?.focus();
+                }
+                item.classList.remove('is-open');
                 if (btn) {
                     btn.setAttribute('aria-expanded', 'false');
                 }
             });
             if (userWrap) {
+                if (restoreFocus && userWrap.classList.contains('is-open') && userWrap.contains(focused)) {
+                    userTrigger?.focus();
+                }
                 userWrap.classList.remove('is-open');
                 if (userTrigger) {
                     userTrigger.setAttribute('aria-expanded', 'false');
@@ -49,32 +60,46 @@
         };
 
         const closeAllOverlays = (restoreFocus = false) => {
-            if (leftDrawer) {
-                leftDrawer.classList.remove('is-open');
-                leftDrawer.setAttribute('aria-hidden', 'true');
+            if (!activeSurface) {
+                return;
             }
-            if (rightDrawer) {
-                rightDrawer.classList.remove('is-open');
-                rightDrawer.setAttribute('aria-hidden', 'true');
+            const surface = activeSurface;
+            const trigger = lastFocused;
+            activeSurface = null;
+            lastFocused = null;
+            topbar?.removeAttribute('inert');
+            workspace?.removeAttribute('inert');
+            const fallback = surface === leftDrawer ? topbar?.querySelector('.aza-app-brand') : null;
+            if (restoreFocus) {
+                const target = trigger?.getClientRects().length ? trigger : fallback;
+                target?.focus();
             }
-            if (sheetEl) {
-                sheetEl.classList.remove('is-open');
-                sheetEl.setAttribute('aria-hidden', 'true');
+            if (surface.contains(document.activeElement)) {
+                document.activeElement.blur();
             }
-            if (backdrop) {
-                backdrop.classList.remove('is-open');
-            }
-            if (leftToggle) {
-                leftToggle.setAttribute('aria-expanded', 'false');
-            }
+            surface.setAttribute('inert', '');
+            surface.setAttribute('aria-hidden', 'true');
+            surface.classList.remove('is-open');
+            backdrop?.classList.remove('is-open');
+            leftToggle?.setAttribute('aria-expanded', 'false');
+            userTrigger?.setAttribute('aria-expanded', 'false');
             document.documentElement.classList.remove('aza-drawer-open', 'aza-sheet-open');
             body.classList.remove('aza-drawer-open', 'aza-sheet-open');
-            activeSurface = null;
+        };
 
-            if (restoreFocus && lastFocused && typeof lastFocused.focus === 'function') {
-                lastFocused.focus();
-                lastFocused = null;
-            }
+        const showOverlay = (surface, scrollLockClass, trigger) => {
+            closeNotifications();
+            activeSurface = surface;
+            surface.removeAttribute('inert');
+            surface.setAttribute('aria-hidden', 'false');
+            surface.classList.add('is-open');
+            backdrop?.classList.add('is-open');
+            document.documentElement.classList.add(scrollLockClass);
+            body.classList.add(scrollLockClass);
+            trigger?.setAttribute('aria-expanded', 'true');
+            surface.querySelector('.aza-drawer-close')?.focus();
+            topbar?.setAttribute('inert', '');
+            workspace?.setAttribute('inert', '');
         };
 
         const openDrawer = (drawer, triggerBtn) => {
@@ -84,30 +109,17 @@
             closeTopNavDropdowns();
             closeAllOverlays(false);
             lastFocused = triggerBtn || document.activeElement;
-            drawer.classList.add('is-open');
-            drawer.setAttribute('aria-hidden', 'false');
-            if (backdrop) {
-                backdrop.classList.add('is-open');
-            }
-            document.documentElement.classList.add('aza-drawer-open');
-            body.classList.add('aza-drawer-open');
-            if (triggerBtn) {
-                triggerBtn.setAttribute('aria-expanded', 'true');
-            }
-            activeSurface = drawer;
-            const closeBtn = drawer.querySelector('.aza-drawer-close');
-            if (closeBtn) {
-                closeBtn.focus();
-            }
+            showOverlay(drawer, 'aza-drawer-open', triggerBtn);
         };
 
         const openSheet = (title, buildContent) => {
             if (!sheetEl || !sheetTitleEl || !sheetContentEl) {
                 return;
             }
+            const opener = lastFocused || document.activeElement;
             closeTopNavDropdowns();
             closeAllOverlays(false);
-            lastFocused = document.activeElement;
+            lastFocused = opener;
             sheetTitleEl.textContent = title || '';
             sheetContentEl.innerHTML = '';
             if (typeof buildContent === 'function') {
@@ -115,18 +127,7 @@
             } else if (buildContent instanceof Node) {
                 sheetContentEl.appendChild(buildContent);
             }
-            sheetEl.classList.add('is-open');
-            sheetEl.setAttribute('aria-hidden', 'false');
-            if (backdrop) {
-                backdrop.classList.add('is-open');
-            }
-            document.documentElement.classList.add('aza-sheet-open');
-            body.classList.add('aza-sheet-open');
-            activeSurface = sheetEl;
-            const closeBtn = sheetEl.querySelector('.aza-drawer-close');
-            if (closeBtn) {
-                closeBtn.focus();
-            }
+            showOverlay(sheetEl, 'aza-sheet-open');
         };
 
         window.AzaSheet = {
@@ -145,6 +146,7 @@
                 e.preventDefault();
                 e.stopPropagation();
                 const wasOpen = item.classList.contains('is-open');
+                closeNotifications();
                 closeTopNavDropdowns();
                 if (!wasOpen) {
                     item.classList.add('is-open');
@@ -152,7 +154,7 @@
                 }
             });
             item.addEventListener('mouseenter', () => {
-                if (window.innerWidth < DESKTOP_BP) {
+                if (!desktop.matches) {
                     return;
                 }
                 const anyOpen = navDropdownItems.some((other) => other.classList.contains('is-open'));
@@ -182,7 +184,7 @@
             userTrigger.addEventListener('click', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                if (window.innerWidth < DESKTOP_BP) {
+                if (!desktop.matches) {
                     if (rightDrawer && rightDrawer.classList.contains('is-open')) {
                         closeAllOverlays(true);
                     } else {
@@ -192,6 +194,7 @@
                 }
                 if (userWrap) {
                     const wasOpen = userWrap.classList.contains('is-open');
+                    closeNotifications();
                     closeTopNavDropdowns();
                     if (!wasOpen) {
                         userWrap.classList.add('is-open');
@@ -225,21 +228,46 @@
             }
         });
 
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
+        topbar?.addEventListener('focusout', (e) => {
+            const menu = e.target.closest('.aza-top-nav-item.is-open, .aza-user-menu-wrap.is-open');
+            if (menu && e.relatedTarget && !menu.contains(e.relatedTarget)) {
                 closeTopNavDropdowns();
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !e.defaultPrevented) {
                 if (activeSurface) {
                     e.preventDefault();
                     closeAllOverlays(true);
+                } else {
+                    closeTopNavDropdowns(true);
+                }
+            }
+            if (e.key === 'Tab' && activeSurface) {
+                const focusable = Array.from(activeSurface.querySelectorAll('a[href], button, input, select, textarea, [tabindex]'))
+                    .filter((el) => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length);
+                const first = focusable[0];
+                const last = focusable.at(-1);
+                if (e.shiftKey && first && document.activeElement === first) {
+                    e.preventDefault();
+                    last.focus();
+                } else if (!e.shiftKey && last && document.activeElement === last) {
+                    e.preventDefault();
+                    first.focus();
                 }
             }
         });
 
-        window.addEventListener('resize', () => {
-            if (window.innerWidth >= DESKTOP_BP && activeSurface && activeSurface !== sheetEl) {
-                closeAllOverlays(false);
+        const syncNavigationMode = () => {
+            if (activeSurface && activeSurface !== sheetEl) {
+                closeAllOverlays(true);
             }
-        });
+            closeTopNavDropdowns();
+            userTrigger?.setAttribute('aria-controls', desktop.matches ? 'aza-user-dropdown' : 'aza-drawer-right');
+        };
+        syncNavigationMode();
+        desktop.addEventListener('change', syncNavigationMode);
 
         // Seamless header fusion when page starts with Control Panel or #title_bar
         if (document.querySelector('.aza-control-panel, .aza-bi-cp, .aza-bi-mobile-header, .aza-sales-cp, .aza-acc-cp, #title_bar')) {
@@ -256,6 +284,7 @@
     const initLauncherSearch = () => {
         const launcher = document.getElementById('aza-launcher');
         const input = document.getElementById('aza-launcher-search');
+        const searchWrap = input?.closest('.aza-launcher-search-wrap');
         const clearBtn = document.getElementById('aza-launcher-search-clear');
         const resultsBox = document.getElementById('aza-launcher-results');
         const emptyState = document.getElementById('aza-launcher-empty');
@@ -355,6 +384,12 @@
         }
 
         input.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && input.value) {
+                e.preventDefault();
+                input.value = '';
+                renderSearch();
+                return;
+            }
             if (!resultsBox || !resultsBox.classList.contains('is-open')) {
                 return;
             }
@@ -366,42 +401,53 @@
                 e.preventDefault();
                 selectedIndex = (selectedIndex + 1) % items.length;
                 items.forEach((el, i) => el.classList.toggle('is-selected', i === selectedIndex));
+                items[selectedIndex].scrollIntoView({ block: 'nearest' });
             } else if (e.key === 'ArrowUp') {
                 e.preventDefault();
                 selectedIndex = (selectedIndex - 1 + items.length) % items.length;
                 items.forEach((el, i) => el.classList.toggle('is-selected', i === selectedIndex));
+                items[selectedIndex].scrollIntoView({ block: 'nearest' });
             } else if (e.key === 'Enter') {
                 e.preventDefault();
                 const active = items[selectedIndex] || items[0];
                 if (active) {
                     window.location.href = active.href;
                 }
-            } else if (e.key === 'Escape') {
-                input.value = '';
-                renderSearch();
             }
         });
 
         // Type-anywhere on desktop launcher immediately filters apps
         document.addEventListener('keydown', (e) => {
-            if (window.innerWidth < DESKTOP_BP) {
+            if (window.innerWidth < DESKTOP_BP || e.defaultPrevented || e.isComposing || document.querySelector('.aza-drawer.is-open, .aza-sheet.is-open, .modal.in')) {
                 return;
             }
             if (e.ctrlKey || e.metaKey || e.altKey) {
                 return;
             }
-            const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
-            if (tag === 'input' || tag === 'textarea' || tag === 'select') {
+            if (document.activeElement?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) {
                 return;
             }
             if (e.key.length === 1 && /\S/.test(e.key)) {
+                e.preventDefault();
                 input.focus();
+                input.value += e.key;
+                renderSearch();
             }
         });
 
+        input.addEventListener('focus', () => {
+            if (resultsBox?.childElementCount) {
+                resultsBox.classList.add('is-open');
+            }
+        });
+        searchWrap?.addEventListener('focusout', (event) => {
+            if (!searchWrap.contains(event.relatedTarget)) {
+                resultsBox?.classList.remove('is-open');
+            }
+        });
         document.addEventListener('click', (e) => {
-            if (resultsBox && !e.target.closest('.aza-launcher-search-wrap')) {
-                resultsBox.classList.remove('is-open');
+            if (!searchWrap?.contains(e.target)) {
+                resultsBox?.classList.remove('is-open');
             }
         });
     };
@@ -447,7 +493,8 @@
             leftSlot.appendChild(selectionBadge);
 
             // Detect filter controls inside #toolbar
-            const hasFilters = Boolean(toolbar.querySelector('.bs-bars select, .bs-bars input[type="text"], .bs-bars input[type="date"], .bs-bars #daterangepicker'));
+            const filters = toolbar.querySelector('.bs-bars');
+            const hasFilters = Boolean(filters?.querySelector('select, input[type="text"], input[type="date"], #daterangepicker'));
             const hasSearch = Boolean(toolbar.querySelector('.search input'));
 
             toolbar.classList.add('is-mobile-search-hidden');
@@ -457,23 +504,36 @@
 
             // Secondary Actions (⋮) -> opens Bottom Sheet with secondary #title_bar buttons + export
             const titleButtons = titleBar ? Array.from(titleBar.querySelectorAll('a.btn, button.btn')) : [];
-            const primaryBtn = titleButtons.find((btn) => btn.classList.contains('btn-info') || btn.classList.contains('btn-primary')) || titleButtons[0];
+            const primaryBtn = titleButtons.find((btn) => btn.matches('.btn-info, .btn-primary'));
             const secondaryButtons = titleButtons.filter((btn) => btn !== primaryBtn);
+            const isDisabled = (action) => action.matches(':disabled, .disabled, [aria-disabled="true"]')
+                || Boolean(action.closest('.export')?.querySelector('button:disabled'));
 
-            if (primaryBtn && titleBar) {
+            if (primaryBtn) {
                 const cloneCta = document.createElement('button');
                 cloneCta.type = 'button';
                 cloneCta.className = 'btn btn-primary btn-sm';
-                cloneCta.style.minHeight = '40px';
-                cloneCta.textContent = (primaryBtn.textContent || 'New').trim();
-                cloneCta.addEventListener('click', () => primaryBtn.click());
+                const syncPrimary = () => {
+                    cloneCta.textContent = primaryBtn.textContent.trim() || primaryBtn.title;
+                    cloneCta.disabled = isDisabled(primaryBtn);
+                    cloneCta.hidden = primaryBtn.hidden;
+                };
+                syncPrimary();
+                new MutationObserver(syncPrimary).observe(primaryBtn, { attributes: true, childList: true, subtree: true, characterData: true });
+                cloneCta.addEventListener('click', () => {
+                    if (!isDisabled(primaryBtn)) {
+                        primaryBtn.click();
+                    }
+                });
                 leftSlot.insertBefore(cloneCta, selectionBadge);
+            }
 
-                // Hide legacy duplicate #title_bar on mobile once promoted to mobile CP bar
+            if (titleButtons.length > 0) {
                 titleBar.classList.add('hidden-xs');
             }
 
-            if (secondaryButtons.length > 0) {
+            const getExportActions = () => Array.from(toolbar.querySelectorAll('.export [data-type], .export[data-type] > button'));
+            if (secondaryButtons.length > 0 || getExportActions().length > 0) {
                 const actionsBtn = document.createElement('button');
                 actionsBtn.type = 'button';
                 actionsBtn.className = 'aza-cp-icon-btn';
@@ -483,14 +543,20 @@
                     window.AzaSheet.open('Actions', (container) => {
                         const list = document.createElement('div');
                         list.className = 'aza-sheet-action-list';
-                        secondaryButtons.forEach((origBtn) => {
+                        const actions = [...secondaryButtons, ...getExportActions()];
+                        actions.filter((action) => !action.hidden).forEach((action) => {
                             const item = document.createElement('button');
                             item.type = 'button';
                             item.className = 'aza-sheet-action-item';
-                            item.textContent = (origBtn.textContent || origBtn.getAttribute('title') || 'Action').trim();
+                            const label = action.textContent.trim() || action.title;
+                            item.textContent = action.matches('.export [data-type]') ? 'Export ' + label : label;
+                            item.disabled = isDisabled(action);
                             item.addEventListener('click', () => {
+                                if (isDisabled(action)) {
+                                    return;
+                                }
                                 window.AzaSheet.close();
-                                origBtn.click();
+                                action.click();
                             });
                             list.appendChild(item);
                         });
@@ -500,15 +566,21 @@
                 rightSlot.appendChild(actionsBtn);
             }
 
+            let setFiltersExpanded;
             if (hasFilters) {
                 const filterBtn = document.createElement('button');
                 filterBtn.type = 'button';
                 filterBtn.className = 'aza-cp-icon-btn';
                 filterBtn.setAttribute('aria-label', 'Toggle filters');
+                filterBtn.setAttribute('aria-expanded', 'false');
                 filterBtn.innerHTML = svgIcon('filter', 17);
+                setFiltersExpanded = (expanded) => {
+                    toolbar.classList.toggle('is-mobile-filters-hidden', !expanded);
+                    filterBtn.classList.toggle('is-active', expanded);
+                    filterBtn.setAttribute('aria-expanded', String(expanded));
+                };
                 filterBtn.addEventListener('click', () => {
-                    const isHidden = toolbar.classList.toggle('is-mobile-filters-hidden');
-                    filterBtn.classList.toggle('is-active', !isHidden);
+                    setFiltersExpanded(toolbar.classList.contains('is-mobile-filters-hidden'));
                 });
                 rightSlot.appendChild(filterBtn);
             }
@@ -557,10 +629,12 @@
                 searchBtn.type = 'button';
                 searchBtn.className = 'aza-cp-icon-btn';
                 searchBtn.setAttribute('aria-label', 'Toggle search');
+                searchBtn.setAttribute('aria-expanded', 'false');
                 searchBtn.innerHTML = svgIcon('search', 18);
                 searchBtn.addEventListener('click', () => {
                     const isHidden = toolbar.classList.toggle('is-mobile-search-hidden');
                     searchBtn.classList.toggle('is-active', !isHidden);
+                    searchBtn.setAttribute('aria-expanded', String(!isHidden));
                     if (!isHidden) {
                         const searchInput = toolbar.querySelector('.search input');
                         if (searchInput) {
@@ -604,7 +678,7 @@
                     };
                     buildPill(selectionBadge);
                     buildPill(desktopSelectionBar);
-                    toolbar.classList.remove('is-mobile-filters-hidden');
+                    setFiltersExpanded?.(true);
                 } else {
                     selectionBadge.style.display = 'none';
                     desktopSelectionBar.style.display = 'none';
@@ -617,8 +691,9 @@
             });
         };
 
-        if (window.innerWidth < MOBILE_BP || tableHolder.querySelector('.fixed-table-toolbar')) {
-            window.setTimeout(attachMobileControlBar, 120);
+        if (tableHolder.querySelector('.fixed-table-toolbar')) {
+            attachMobileControlBar();
+            return;
         }
         const observer = new MutationObserver(() => {
             if (tableHolder.querySelector('.fixed-table-toolbar')) {

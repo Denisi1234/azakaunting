@@ -85,7 +85,6 @@ use App\Libraries\AzaIcons;
 <div class="aza-sales-shell aza-fullbleed">
     <div id="title_bar" class="aza-sales-cp print_hide">
         <div class="aza-sales-cp-left">
-            <a href="<?= site_url('sales_terminal') ?>" class="btn btn-primary btn-sm">Sales Terminal</a>
             <div class="aza-sales-breadcrumb aza-sales-d-only">
                 <a href="<?= site_url('sales/orders?view=orders') ?>" class="aza-sales-breadcrumb-parent">Orders</a>
                 <span class="aza-sales-breadcrumb-curr"><?= esc(lang('Sales.takings')) ?></span>

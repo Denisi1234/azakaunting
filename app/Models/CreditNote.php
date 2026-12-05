@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Libraries\AccountingPostingService;
+use App\Libraries\PosRefund;
 use App\Libraries\TenantContext;
 use CodeIgniter\HTTP\Files\UploadedFile;
 use CodeIgniter\Model;
@@ -184,6 +185,10 @@ class CreditNote extends Model
 
     public function getInvoiceForCredit(int $saleId): ?object
     {
+        if ((new PosRefund($this->db))->hasCompletedRefund($saleId)) {
+            return null;
+        }
+
         $hasOrganization = $this->db->fieldExists('organization_id', 'sales');
         $builder = $this->db->table('sales AS sales');
         $builder->select('sales.sale_id, sales.sale_time, sales.customer_id, sales.invoice_number, sales.sale_type, sales.employee_id, sales.comment, cp.first_name, cp.last_name, cp.email, cp.phone_number, cp.address_1, cp.address_2, cp.city, cp.state, cp.zip, cp.country, c.company_name', false);
@@ -412,6 +417,12 @@ class CreditNote extends Model
 
         $isNew = $creditNoteId === null;
         $this->db->transBegin();
+        $refunds = new PosRefund($this->db);
+        if ($refunds->findReceipt($saleId, lock: true) === null || $refunds->hasCompletedRefund($saleId)) {
+            $this->db->transRollback();
+
+            return $this->fail('invalid_invoice');
+        }
 
         if ($isNew) {
             $note += [

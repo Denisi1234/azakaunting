@@ -245,7 +245,10 @@ foreach ($categories as $idx => $catName) {
         <div class="aza-pos-pay-view" id="st_pay_view">
             <div class="aza-pos-pay-left">
                 <div class="aza-pos-pay-scroll">
-                    <div class="aza-pos-pay-methods" id="st_payment_methods">
+                    <?php if (! $electronic_payments_ready): ?>
+                    <p class="small text-muted">Electronic checkout is available after this store connects Pesapal.</p>
+                <?php endif; ?>
+                <div class="aza-pos-pay-methods" id="st_payment_methods">
                         <?php foreach ($payment_options as $payKey => $payLabel) : ?>
                             <?php
                             $lower = strtolower((string) $payLabel);
@@ -396,6 +399,13 @@ foreach ($categories as $idx => $catName) {
             <div class="aza-pos-orders-card">
                 <div style="padding: 12px 16px; border-bottom: 1px solid var(--aza-border); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
                     <strong style="font-size: 14px;">Recent Orders</strong>
+                    <?php if ($can_refund): ?>
+                        <form id="st_refund_lookup" class="form-inline">
+                            <label for="st_refund_receipt" class="sr-only">Original receipt number</label>
+                            <input id="st_refund_receipt" type="text" class="form-control input-sm" placeholder="Scan or enter receipt" required>
+                            <button type="submit" class="btn btn-default btn-sm">Find receipt</button>
+                        </form>
+                    <?php endif; ?>
                     <a href="<?= site_url('sales/manage') ?>" class="small" style="color: var(--aza-accent); font-weight: 600;">Full Sales History &rarr;</a>
                 </div>
                 <div class="table-responsive">
@@ -566,6 +576,33 @@ foreach ($categories as $idx => $catName) {
     </div>
 </div>
 
+<?php if ($can_refund): ?>
+    <div class="modal fade" id="st_refund_modal" tabindex="-1" role="dialog" aria-labelledby="st_refund_title">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">&times;</button>
+                    <h4 class="modal-title" id="st_refund_title">Cash refund</h4>
+                </div>
+                <form id="st_refund_form">
+                    <div class="modal-body">
+                        <div id="st_refund_status" role="status" aria-live="polite"></div>
+                        <div id="st_refund_lines"></div>
+                        <div id="st_refund_reason_group" class="form-group">
+                            <label for="st_refund_reason">Reason for refund</label>
+                            <input id="st_refund_reason" type="text" class="form-control" maxlength="200" required>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                        <button id="st_refund_submit" type="submit" class="btn btn-primary">Review refund</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+<?php endif; ?>
+
 <script>
 (function() {
     document.body.classList.add('aza-pos-mode');
@@ -576,6 +613,7 @@ foreach ($categories as $idx => $catName) {
         quickCustomer: <?= json_encode(site_url('sales_terminal/quickCustomer')) ?>,
         cashMovement:  <?= json_encode(site_url('sales_terminal/cashMovement')) ?>,
         orderItems:    <?= json_encode(site_url('sales_terminal/orderItems')) ?>,
+        refund:        <?= json_encode(site_url('sales_terminal/refund')) ?>,
         csrf:          <?= json_encode(site_url('sales_terminal/csrf')) ?>,
         qrLib:         <?= json_encode(base_url('js/html5-qrcode.min.js')) ?>
     };
@@ -584,6 +622,8 @@ foreach ($categories as $idx => $catName) {
     let csrfHash          = <?= json_encode(csrf_hash()) ?>;
     const canChangePrice  = <?= json_encode($can_change_price) ?>;
     const canRefund       = <?= json_encode($can_refund) ?>;
+    const requestedRefundReceipt = <?= (int) $refund_receipt ?>;
+    const openOrders = <?= json_encode($open_orders) ?>;
     const referencePaymentTypes = <?= json_encode($reference_payment_types) ?>;
     const currencySym     = <?= json_encode($currency_symbol) ?>;
     const currencySide    = <?= json_encode($currency_side) ?>;
@@ -1170,7 +1210,7 @@ foreach ($categories as $idx => $catName) {
                 return '<div class="aza-pos-payment-row' + (isActive ? ' is-active' : '') + '" data-pay-line-id="' + esc(p.id) + '">' +
                     '<strong>' + esc(p.payment_type) + '</strong>' +
                     (referencePaymentTypes.includes(p.payment_type)
-                        ? '<input type="text" class="form-control input-sm" data-payment-reference="' + esc(p.id) + '" maxlength="40" aria-label="Payment reference" placeholder="Payment reference" value="' + esc(p.reference_code || '') + '">'
+                        ? '<input type="text" class="form-control input-sm" data-payment-reference="' + esc(p.id) + '" maxlength="40" aria-label="Pesapal confirmation code" placeholder="Pesapal confirmation code" value="' + esc(p.reference_code || '') + '">'
                         : '') +
                     '<div style="display: flex; align-items: center; gap: 10px;">' +
                         '<strong>' + esc(formatMoney(p.payment_amount)) + '</strong>' +
@@ -2247,48 +2287,180 @@ foreach ($categories as $idx => $catName) {
         recomputeAndRender();
     });
 
-    // Refund Past Order from Orders Tab
-    recentOrdersBody.addEventListener('click', async (e) => {
-        const refBtn = e.target.closest('[data-refund-sale]');
-        if (!refBtn) return;
-        const saleId = Number(refBtn.getAttribute('data-refund-sale') || 0);
-        if (saleId <= 0) return;
+    if (canRefund) {
+        const refundForm = document.getElementById('st_refund_form');
+        const refundLines = document.getElementById('st_refund_lines');
+        const refundReason = document.getElementById('st_refund_reason');
+        const refundReasonGroup = document.getElementById('st_refund_reason_group');
+        const refundStatus = document.getElementById('st_refund_status');
+        const refundButton = document.getElementById('st_refund_submit');
+        const pendingRefundKey = 'aza.pos.pendingRefund.' + employeeId + '.' + stockLocationId;
+        let refund = null;
+        let pendingRefund = null;
+        let sendingRefund = false;
 
         try {
-            const res = await fetch(urls.orderItems + '/' + saleId, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
-            const data = await res.json();
-            if (!res.ok || !data.success || !Array.isArray(data.items) || data.items.length === 0) {
-                showFeedback('danger', data.message || 'Could not load order items for refund.', 3500);
+            pendingRefund = JSON.parse(sessionStorage.getItem(pendingRefundKey) || 'null');
+        } catch (e) {
+            pendingRefund = null;
+        }
+
+        function savePendingRefund(value) {
+            pendingRefund = value;
+            try {
+                if (value) sessionStorage.setItem(pendingRefundKey, JSON.stringify(value));
+                else sessionStorage.removeItem(pendingRefundKey);
+            } catch (e) {
+                // The current page still retains the request when browser storage is unavailable.
+            }
+        }
+
+        function showPendingRefund() {
+            document.getElementById('st_refund_title').textContent = 'Cash refund · POS ' + pendingRefund.receiptId;
+            refundStatus.textContent = 'Refund status is unknown. Check this same refund before handing out cash.';
+            refundLines.replaceChildren();
+            refundReasonGroup.hidden = true;
+            refundReason.disabled = true;
+            refundButton.hidden = false;
+            refundButton.textContent = 'Check refund';
+            $('#st_refund_modal').modal('show');
+        }
+
+        async function openRefund(saleId) {
+            if (pendingRefund) {
+                showPendingRefund();
                 return;
             }
-            const refundTab = createBlankTab('REF-' + saleId);
-            refundTab.customer_id = data.customer_id || 0;
-            refundTab.customer_name = data.customer_name || '';
-            refundTab.comment = 'Refund of POS ' + saleId;
-            refundTab.basket = data.items.map(it => {
-                const cat = catalogProducts.find(p => Number(p.item_id) === Number(it.item_id));
-                return {
-                    item_id: Number(it.item_id),
-                    item_number: cat ? cat.item_number : '',
-                    name: String(it.name),
-                    unit_price: Number(it.unit_price),
-                    discount: Number(it.discount || 0),
-                    quantity: -Math.abs(Number(it.quantity || 1)),
-                    stock_quantity: cat ? Number(cat.stock_quantity || 0) : 999,
-                    stock_type: String(it.stock_type ?? '0'),
-                    taxes: cat && Array.isArray(cat.taxes) ? cat.taxes : getDefaultTaxes()
-                };
-            });
-            state.tabs.push(refundTab);
-            state.activeTabId = refundTab.id;
-            selectedItemId = refundTab.basket[0].item_id;
-            setScreen('register');
-            recomputeAndRender();
-            showFeedback('info', 'Loaded POS ' + saleId + ' as Refund Order.', 3000);
-        } catch (err) {
-            showFeedback('danger', 'Failed to load order items.', 3000);
+            try {
+                const response = await fetch(urls.orderItems + '/' + saleId, {
+                    headers: {'X-Requested-With': 'XMLHttpRequest'},
+                    cache: 'no-store'
+                });
+                const data = await response.json();
+                if (!response.ok || !data.success) throw new Error(data.message || 'Could not load the receipt.');
+                refund = { receiptId: saleId, uuid: 'refund-' + newUuid(), preview: null };
+                refundLines.replaceChildren();
+                for (const line of data.items) {
+                    const group = document.createElement('div');
+                    group.className = 'form-group';
+                    const label = document.createElement('label');
+                    const input = document.createElement('input');
+                    input.id = 'st_refund_qty_' + line.line;
+                    input.className = 'form-control';
+                    input.type = 'number';
+                    input.min = '0';
+                    input.max = String(line.quantity);
+                    input.step = line.serialnumber ? '1' : '0.0001';
+                    input.value = '0';
+                    input.dataset.receiptLine = String(line.line);
+                    label.htmlFor = input.id;
+                    label.textContent = line.name + (line.serialnumber ? ' (' + line.serialnumber + ')' : '') + ' · ' + line.quantity + ' available';
+                    group.append(label, input);
+                    refundLines.append(group);
+                }
+                refundReasonGroup.hidden = false;
+                refundReason.disabled = false;
+                refundReason.value = '';
+                refundStatus.textContent = '';
+                refundButton.hidden = false;
+                refundButton.textContent = 'Review refund';
+                document.getElementById('st_refund_title').textContent = 'Cash refund · POS ' + saleId;
+                $('#st_refund_modal').modal('show');
+            } catch (error) {
+                showFeedback('danger', error.message || 'Could not load the receipt.', 5000);
+            }
         }
-    });
+
+        refundForm.addEventListener('input', () => {
+            if (refund && !pendingRefund) {
+                refund.preview = null;
+                refundButton.textContent = 'Review refund';
+                refundStatus.textContent = '';
+            }
+        });
+
+        refundForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            if (sendingRefund || (!refund && !pendingRefund)) return;
+            sendingRefund = true;
+            refundButton.disabled = true;
+            try {
+                if (!pendingRefund) {
+                    const lines = Array.from(refundLines.querySelectorAll('[data-receipt-line]'))
+                        .map(input => ({line: Number(input.dataset.receiptLine), quantity: Number(input.value)}))
+                        .filter(line => line.quantity > 0);
+                    if (!lines.length) {
+                        refundStatus.textContent = 'Enter the quantity for at least one receipt item.';
+                        return;
+                    }
+                    const request = {client_uuid: refund.uuid, lines, reason: refundReason.value.trim()};
+                    if (!refund.preview) {
+                        const data = await postJson(urls.refund + '/' + refund.receiptId, {...request, preview: true});
+                        refund.preview = { ...request, amount: Number(data.amount) };
+                        refundStatus.textContent = 'Refund amount: ' + formatMoney(data.amount);
+                        refundButton.textContent = 'Confirm cash refund';
+                        return;
+                    }
+                    savePendingRefund({receiptId: refund.receiptId, request: refund.preview});
+                }
+
+                const data = await postJson(urls.refund + '/' + pendingRefund.receiptId, pendingRefund.request);
+                savePendingRefund(null);
+                refund = null;
+                refundButton.hidden = true;
+                refundLines.replaceChildren();
+                refundReasonGroup.hidden = true;
+                refundReason.disabled = true;
+                refundStatus.textContent = data.duplicate
+                    ? 'This refund was already recorded. Check the refund receipt and cash drawer before handing out cash.'
+                    : 'Refund recorded. Pay ' + formatMoney(data.amount) + ' from the cash drawer.';
+                const receipt = document.createElement('a');
+                receipt.href = data.receipt_url;
+                receipt.target = '_blank';
+                receipt.rel = 'noopener';
+                receipt.textContent = 'Open refund receipt';
+                refundStatus.append(' ', receipt);
+            } catch (error) {
+                if (pendingRefund && (!error.status || error.status >= 500)) {
+                    showPendingRefund();
+                } else {
+                    if (pendingRefund) {
+                        savePendingRefund(null);
+                        if (refund) refund.preview = null;
+                        refundButton.hidden = refund === null;
+                        refundButton.textContent = 'Review refund';
+                    }
+                    refundStatus.textContent = error.message || 'Could not process the refund.';
+                }
+            } finally {
+                sendingRefund = false;
+                refundButton.disabled = false;
+            }
+        });
+
+        document.getElementById('st_refund_lookup').addEventListener('submit', event => {
+            event.preventDefault();
+            const input = document.getElementById('st_refund_receipt');
+            const number = input.value.trim().match(/^(?:POS[\s-]+)?(\d+)$/i);
+            if (!number || Number(number[1]) < 1) {
+                showFeedback('danger', 'Enter an original receipt number such as POS 125.', 4000);
+                return;
+            }
+            openRefund(Number(number[1]));
+        });
+
+        recentOrdersBody.addEventListener('click', event => {
+            const button = event.target.closest('[data-refund-sale]');
+            if (button) openRefund(Number(button.dataset.refundSale));
+        });
+
+        if (openOrders) setScreen('orders');
+        if (pendingRefund) showPendingRefund();
+        else if (requestedRefundReceipt > 0) {
+            setScreen('orders');
+            openRefund(requestedRefundReceipt);
+        }
+    }
 
     // Hold / Resume / Clear / Menu actions
     function holdActiveOrder() {

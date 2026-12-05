@@ -122,10 +122,20 @@ if ($loggedInPersonId > 0) {
         font-size: 13px;
         color: var(--aza-ink-secondary, #374151);
     }
+    @media (max-width: 991px) {
+        #notifications_list {
+            position: fixed;
+            top: var(--aza-topbar-h);
+            right: 8px;
+            width: min(300px, calc(100% - 16px));
+            min-width: 0;
+            max-height: min(400px, calc(100dvh - var(--aza-topbar-h) - 16px));
+        }
+    }
 </style>
 
 <div class="dropdown" id="notifications_dropdown">
-    <button class="aza-util-btn dropdown-toggle" type="button" data-toggle="dropdown" aria-label="Notifications" aria-haspopup="true" aria-expanded="false">
+    <button class="aza-util-btn dropdown-toggle" type="button" data-toggle="dropdown" aria-label="Notifications" aria-controls="notifications_list" aria-expanded="false">
         <?= AzaIcons::ui('bell', 18) ?>
         <span class="aza-util-badge" id="notifications_count"<?= $initialUnreadCount > 0 ? '' : ' style="display:none;"' ?>><?= (int) $initialUnreadCount ?></span>
     </button>

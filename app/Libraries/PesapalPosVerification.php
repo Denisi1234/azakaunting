@@ -16,7 +16,9 @@ class PesapalPosVerification
 
     public function verify(string $apiKey, string $reference, float $amount, string $currency, string $merchantReference, int $decimals): ?array
     {
-        if ($apiKey === '' || $merchantReference === '' || ! preg_match('/^[A-Za-z0-9]{1,40}$/D', $reference)) {
+        if ($apiKey === '' || $merchantReference === '' || $amount <= 0 || ! is_finite($amount)
+            || ! preg_match('/^[A-Za-z0-9]{1,40}$/D', $reference)
+        ) {
             return null;
         }
 
@@ -44,7 +46,8 @@ class PesapalPosVerification
             || ($result['merchant_ref'] ?? null) !== $merchantReference
             || ($result['currency'] ?? null) !== $currency
             || ! is_numeric($result['amount'] ?? null)
-            || round((float) $result['amount'], $decimals) !== round($amount, $decimals)
+            || ! is_finite((float) $result['amount'])
+            || round((float) $result['amount'], max(2, $decimals)) !== round($amount, max(2, $decimals))
         ) {
             return null;
         }

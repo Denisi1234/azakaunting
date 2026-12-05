@@ -33,14 +33,15 @@ class AddPosRefundAndPaymentVerification extends Migration
         ]);
         $this->forge->addKey(['provider', 'confirmation_code'], true);
         $this->forge->addKey('sale_id');
-        $this->forge->addForeignKey('sale_id', 'sales', 'RESTRICT', 'RESTRICT');
+        $this->forge->addForeignKey('sale_id', 'sales', 'sale_id', onUpdate: 'RESTRICT', onDelete: 'RESTRICT');
         $this->forge->createTable('pos_payment_confirmations', true);
+        $this->db->resetDataCache();
     }
 
     public function down(): void
     {
         $this->forge->dropTable('pos_payment_confirmations', true);
-        $this->forge->dropKey('sales', 'sales_return_receipt_idx');
+        $this->forge->dropKey('sales', 'sales_return_receipt_idx', prefixKeyName: false);
         $this->forge->dropColumn('sales_items', 'return_of_line');
         $this->forge->dropColumn('sales', 'return_of_sale_id');
     }

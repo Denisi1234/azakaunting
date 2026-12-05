@@ -90,6 +90,8 @@ const INSUFFICIENT_REWARD_POINTS    = -3;
 const CREDIT_LIMIT_EXCEEDED         = -4;
 const INSUFFICIENT_STOCK            = -5;
 const INSUFFICIENT_DRAWER_CASH      = -6;
+const INVALID_RECEIPT_REFUND       = -7;
+const PAYMENT_CONFIRMATION_USED    = -8;
 
 /** Attribute Related Constants. */
 const GROUP                  = 'GROUP';

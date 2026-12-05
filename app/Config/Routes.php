@@ -256,6 +256,7 @@ $routes->post('sales_terminal/checkout', 'SalesTerminal::postCheckout');
 $routes->post('sales_terminal/quickCustomer', 'SalesTerminal::postQuickCustomer');
 $routes->post('sales_terminal/cashMovement', 'SalesTerminal::postCashMovement');
 $routes->get('sales_terminal/orderItems/(:num)', 'SalesTerminal::getOrderItems/$1');
+$routes->post('sales_terminal/refund/(:num)', 'SalesTerminal::postRefund/$1');
 $routes->get('sales_terminal/csrf', 'SalesTerminal::getCsrfToken');
 
 $routes->get('sales/quick', 'Sales::getQuickPos');

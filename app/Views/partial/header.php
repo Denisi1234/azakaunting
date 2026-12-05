@@ -54,7 +54,7 @@ $useDebugAssets        = get_cookie('debug') === 'true'
     <?php if (isset($launcherNav)) : ?>
         <link rel="stylesheet" href="resources/css/bootstrap-dialog-1716ef6e7c.css">
         <link rel="stylesheet" href="resources/css/ospos-a15746a710.css">
-        <link rel="stylesheet" href="resources/css/aza-design-system-7d1f28b33e.css">
+        <link rel="stylesheet" href="css/aza-design-system.css?v=<?= filemtime(FCPATH . 'css/aza-design-system.css') ?>">
         <?php if ($theme !== 'flatly' && is_file(FCPATH . 'css/' . $theme . '.css')) : ?>
             <link rel="stylesheet" href="css/<?= esc($theme, 'attr') ?>.css">
         <?php endif; ?>
@@ -66,7 +66,7 @@ $useDebugAssets        = get_cookie('debug') === 'true'
         <script src="resources/js/bootstrap-notify-376bc6eb87.js"></script>
         <script src="resources/js/purify-671656fa8f.js"></script>
         <script src="resources/js/manage_tables-25d8aa6efc.js"></script>
-        <script src="resources/js/aza-shell-8d7832dac8.js" defer></script>
+        <script src="js/aza-shell.js?v=<?= filemtime(FCPATH . 'js/aza-shell.js') ?>" defer></script>
     <?php elseif ($useDebugAssets) : ?>
         <!-- inject:debug:css -->
         <link rel="stylesheet" href="resources/css/jquery-ui-49d1c743e3.css">
@@ -89,7 +89,7 @@ $useDebugAssets        = get_cookie('debug') === 'true'
         <link rel="stylesheet" href="resources/css/receipt-a171207d8e.css">
         <link rel="stylesheet" href="resources/css/register-13a18ced3d.css">
         <link rel="stylesheet" href="resources/css/reports-407b727797.css">
-        <link rel="stylesheet" href="resources/css/aza-design-system-7d1f28b33e.css">
+        <link rel="stylesheet" href="resources/css/aza-design-system-cd9516f9bc.css">
         <link rel="stylesheet" href="resources/css/aza-dashboards-61e385f849.css">
         <link rel="stylesheet" href="resources/css/aza-sales-0ec192eca8.css">
         <link rel="stylesheet" href="resources/css/aza-accounting-e92774f1c1.css">
@@ -132,7 +132,7 @@ $useDebugAssets        = get_cookie('debug') === 'true'
         <script src="resources/js/imgpreview-62e42c15a0.full.jquery.js"></script>
         <script src="resources/js/manage_tables-25d8aa6efc.js"></script>
         <script src="resources/js/nominatim-becb3f84b2.autocomplete.js"></script>
-        <script src="resources/js/aza-shell-8d7832dac8.js"></script>
+        <script src="resources/js/aza-shell-c8e79554f2.js"></script>
         <script src="resources/js/aza-dashboards-046633aa3e.js"></script>
         <script src="resources/js/aza-sales-1d01e39dd6.js"></script>
         <script src="resources/js/aza-accounting-0475ffb9cd.js"></script>
@@ -142,14 +142,14 @@ $useDebugAssets        = get_cookie('debug') === 'true'
         <!-- endinject -->
     <?php else : ?>
         <!-- inject:prod:css -->
-        <link rel="stylesheet" href="resources/opensourcepos-af60d8c06d.min.css">
+        <link rel="stylesheet" href="resources/opensourcepos-6b04e270c2.min.css">
         <!-- endinject -->
         <?php if ($config['theme'] !== 'flatly' && file_exists($_SERVER['DOCUMENT_ROOT'] . '/public/css/' . esc($config['theme']) . '.css')) { ?>
             <link rel="stylesheet" href="<?= 'css/' . esc($config['theme']) . '.css' ?>">
         <?php } ?>
         <!-- inject:prod:js -->
         <script src="resources/jquery-2c872dbe60.min.js"></script>
-        <script src="resources/opensourcepos-9d7f0441ed.min.js"></script>
+        <script src="resources/opensourcepos-9778816b1e.min.js"></script>
         <!-- endinject -->
     <?php endif; ?>
 
@@ -187,17 +187,17 @@ $useDebugAssets        = get_cookie('debug') === 'true'
                     </a>
 
                     <?php if ($activeApp !== null && ! empty($activeApp['menus'])): ?>
-                        <ul class="aza-top-nav" role="menubar" aria-label="<?= esc($activeApp['label'], 'attr') ?> navigation">
+                        <ul class="aza-top-nav" aria-label="<?= esc($activeApp['label'], 'attr') ?> navigation">
                             <?php foreach ($activeApp['menus'] as $menu): ?>
                                 <?php if (isset($menu['children'])): ?>
-                                    <li class="aza-top-nav-item<?= ! empty($menu['active']) ? ' is-active' : '' ?>" data-has-menu="true" role="none">
-                                        <button type="button" class="aza-top-nav-trigger" aria-haspopup="true" aria-expanded="false" role="menuitem">
+                                    <li class="aza-top-nav-item<?= ! empty($menu['active']) ? ' is-active' : '' ?>" data-has-menu="true">
+                                        <button type="button" class="aza-top-nav-trigger" aria-expanded="false">
                                             <?= esc($menu['label']) ?>
                                         </button>
-                                        <ul class="aza-top-dropdown" role="menu">
+                                        <ul class="aza-top-dropdown">
                                             <?php foreach ($menu['children'] as $child): ?>
-                                                <li class="<?= ! empty($child['active']) ? 'is-active' : '' ?>" role="none">
-                                                    <a href="<?= site_url($child['path']) ?>" role="menuitem"<?= ! empty($child['active']) ? ' aria-current="page"' : '' ?>>
+                                                <li class="<?= ! empty($child['active']) ? 'is-active' : '' ?>">
+                                                    <a href="<?= site_url($child['path']) ?>"<?= ! empty($child['active']) ? ' aria-current="page"' : '' ?>>
                                                         <span><?= esc($child['label']) ?></span>
                                                     </a>
                                                 </li>
@@ -205,8 +205,8 @@ $useDebugAssets        = get_cookie('debug') === 'true'
                                         </ul>
                                     </li>
                                 <?php else: ?>
-                                    <li class="aza-top-nav-item<?= ! empty($menu['active']) ? ' is-active' : '' ?>" role="none">
-                                        <a href="<?= site_url($menu['path']) ?>" class="aza-top-nav-trigger" role="menuitem"<?= ! empty($menu['active']) ? ' aria-current="page"' : '' ?>>
+                                    <li class="aza-top-nav-item<?= ! empty($menu['active']) ? ' is-active' : '' ?>">
+                                        <a href="<?= site_url($menu['path']) ?>" class="aza-top-nav-trigger"<?= ! empty($menu['active']) ? ' aria-current="page"' : '' ?>>
                                             <?= esc($menu['label']) ?>
                                         </a>
                                     </li>
@@ -229,35 +229,35 @@ $useDebugAssets        = get_cookie('debug') === 'true'
                 <?php endif; ?>
 
                 <div class="aza-user-menu-wrap" id="aza-user-menu-wrap">
-                    <button type="button" class="aza-avatar-trigger" id="aza-user-trigger" aria-label="Account menu" aria-haspopup="true" aria-expanded="false" title="<?= esc($fullName, 'attr') ?>">
+                    <button type="button" class="aza-avatar-trigger" id="aza-user-trigger" aria-label="Account menu" aria-controls="aza-user-dropdown" aria-expanded="false" title="<?= esc($fullName, 'attr') ?>">
                         <span><?= esc($avatarInit) ?></span>
                         <span class="aza-avatar-status" aria-hidden="true"></span>
                     </button>
 
-                    <div class="aza-user-dropdown" role="menu">
+                    <div class="aza-user-dropdown" id="aza-user-dropdown">
                         <div class="aza-user-dropdown-head">
                             <span class="aza-user-dropdown-name"><?= esc($fullName) ?></span>
                             <span class="aza-user-dropdown-company"><?= esc($companyName) ?></span>
                         </div>
-                        <a href="<?= site_url('home') ?>" role="menuitem">
+                        <a href="<?= site_url('home') ?>">
                             <?= AzaIcons::ui('apps', 16) ?>
                             <span>All Apps</span>
                         </a>
                         <?php if ($canConfig): ?>
-                            <a href="<?= site_url('stores') ?>" role="menuitem">
+                            <a href="<?= site_url('stores') ?>">
                                 <?= AzaIcons::ui('store', 16) ?>
                                 <span>Stores / Branches</span>
                             </a>
-                            <a href="<?= site_url('config') ?>" role="menuitem">
+                            <a href="<?= site_url('config') ?>">
                                 <?= AzaIcons::ui('settings', 16) ?>
                                 <span>Settings</span>
                             </a>
                         <?php endif; ?>
-                        <a href="<?= site_url("home/changePassword/{$user_info->person_id}") ?>" class="modal-dlg" data-btn-submit="<?= esc(lang('Common.submit'), 'attr') ?>" title="<?= esc(lang('Employees.change_password'), 'attr') ?>" role="menuitem">
+                        <a href="<?= site_url("home/changePassword/{$user_info->person_id}") ?>" class="modal-dlg" data-btn-submit="<?= esc(lang('Common.submit'), 'attr') ?>" title="<?= esc(lang('Employees.change_password'), 'attr') ?>">
                             <?= AzaIcons::ui('key', 16) ?>
                             <span><?= esc(lang('Employees.change_password')) ?></span>
                         </a>
-                        <a href="<?= site_url('home/logout') ?>" class="aza-logout-item" role="menuitem">
+                        <a href="<?= site_url('home/logout') ?>" class="aza-logout-item">
                             <?= AzaIcons::ui('log-out', 16) ?>
                             <span><?= esc(lang('Login.logout')) ?></span>
                         </a>
@@ -269,7 +269,7 @@ $useDebugAssets        = get_cookie('debug') === 'true'
         <div class="aza-backdrop print_hide" id="aza-backdrop" aria-hidden="true"></div>
 
         <!-- Mobile Left App Navigation Drawer -->
-        <aside class="aza-drawer aza-drawer-left print_hide" id="aza-drawer-left" aria-label="App navigation" aria-hidden="true">
+        <aside class="aza-drawer aza-drawer-left print_hide" id="aza-drawer-left" role="dialog" aria-modal="true" aria-label="App navigation" aria-hidden="true" inert>
             <div class="aza-drawer-top">
                 <a href="<?= site_url('home') ?>" class="aza-all-apps-btn">
                     <?= AzaIcons::ui('apps', 16) ?>
@@ -325,7 +325,7 @@ $useDebugAssets        = get_cookie('debug') === 'true'
         </aside>
 
         <!-- Mobile Right Account Drawer -->
-        <aside class="aza-drawer aza-drawer-right print_hide" id="aza-drawer-right" aria-label="Account menu" aria-hidden="true">
+        <aside class="aza-drawer aza-drawer-right print_hide" id="aza-drawer-right" role="dialog" aria-modal="true" aria-label="Account menu" aria-hidden="true" inert>
             <div class="aza-drawer-top">
                 <span style="font-size:15px;font-weight:600;padding-left:4px;">Account</span>
                 <button type="button" class="aza-drawer-close" aria-label="Close account menu">
@@ -378,7 +378,7 @@ $useDebugAssets        = get_cookie('debug') === 'true'
         </aside>
 
         <!-- Shared Native-Style Mobile Bottom Sheet -->
-        <div class="aza-sheet print_hide" id="aza-bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="aza-sheet-title" aria-hidden="true">
+        <div class="aza-sheet print_hide" id="aza-bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="aza-sheet-title" aria-hidden="true" inert>
             <div class="aza-sheet-handle" aria-hidden="true"></div>
             <div class="aza-sheet-header">
                 <h3 class="aza-sheet-title" id="aza-sheet-title"></h3>

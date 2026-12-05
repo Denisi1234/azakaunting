@@ -2125,6 +2125,7 @@ body.aza-body #footer .aza-footer-bar a:hover {
         display: flex;
         align-items: center;
         justify-content: space-between;
+        flex-wrap: wrap;
         gap: 8px;
         padding: 8px 12px;
         background: var(--aza-surface);
@@ -2143,6 +2144,12 @@ body.aza-body #footer .aza-footer-bar a:hover {
         align-items: center;
         gap: 6px;
         flex-shrink: 0;
+        margin-left: auto;
+    }
+
+    .aza-mobile-cp-left > .btn {
+        min-height: 40px;
+        white-space: normal;
     }
 
     body.aza-body .fixed-table-toolbar {

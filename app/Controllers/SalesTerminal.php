@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Libraries\PesapalPosVerification;
+use App\Libraries\PosRefund;
 use App\Libraries\SalesWorkspaceService;
 use App\Libraries\Tax_lib;
 use App\Libraries\TenantContext;
@@ -115,6 +117,10 @@ class SalesTerminal extends Secure_Controller
         $activeShift      = $shiftModel->getActive($employeeId, $locationId);
 
         $paymentOptions = $this->terminalPaymentOptions();
+        $electronicReady = $this->pesapalSettings() !== null && Database::connect()->tableExists('pos_payment_confirmations');
+        if (! $electronicReady) {
+            $paymentOptions = array_diff_key($paymentOptions, array_flip($this->terminalReferencePaymentTypes()));
+        }
         $defaultPayment = lang('Sales.cash');
         if (! array_key_exists($defaultPayment, $paymentOptions) && $paymentOptions !== []) {
             $defaultPayment = (string) array_key_first($paymentOptions);
@@ -155,6 +161,9 @@ class SalesTerminal extends Secure_Controller
             'can_change_price'      => $this->employee->has_grant('sales_change_price', $employeeId),
             'can_refund'            => $this->employee->has_grant('sales_delete', $employeeId),
             'reference_payment_types' => $this->terminalReferencePaymentTypes(),
+            'electronic_payments_ready' => $electronicReady,
+            'refund_receipt'        => max(0, (int) $this->request->getGet('refund_receipt')),
+            'open_orders'           => $this->request->getGet('screen') === 'orders',
             'customers'             => $this->loadTerminalCustomers(),
             'recent_orders'         => $this->loadRecentPosOrders($locationId, $this->employee->has_grant('reports_sales', $employeeId) ? null : $employeeId),
             'company_name'          => (string) ($effectiveConfig['company'] ?? 'Aza Store'),
@@ -490,6 +499,7 @@ class SalesTerminal extends Secure_Controller
             'sale_id'     => $saleId,
             'sale_code'   => 'POS ' . $saleId,
             'receipt_url' => site_url('sales/receipt/' . $saleId),
+            'csrf_hash'   => csrf_hash(),
         ]);
     }
 
@@ -573,7 +583,6 @@ class SalesTerminal extends Secure_Controller
         }
 
         $basket = [];
-        $isReturn = null;
         foreach ($requestedLines as $entry) {
             if (! is_array($entry) || ! $this->isCheckoutNumber($entry['quantity'] ?? null)) {
                 return $this->checkoutError(422, 'Enter a valid quantity for every item.');
@@ -586,10 +595,9 @@ class SalesTerminal extends Secure_Controller
             if ($quantity < 0 && ! $this->employee->has_grant('sales_delete', $employeeId)) {
                 return $this->checkoutError(403, 'A supervisor must process refunds.');
             }
-            if ($isReturn !== null && $isReturn !== ($quantity < 0)) {
-                return $this->checkoutError(422, 'Process sales and refunds as separate transactions.');
+            if ($quantity < 0) {
+                return $this->checkoutError(422, 'Open the original receipt in Orders to start a refund.');
             }
-            $isReturn = $quantity < 0;
             $product = $this->findByItemId($itemId, $locationId);
             if ($product === null) {
                 return $this->checkoutError(422, lang('Sales.unable_to_add_item'));
@@ -677,12 +685,12 @@ class SalesTerminal extends Secure_Controller
                 'reference_code' => $payload['reference_code'] ?? '',
             ]];
         }
-        $parsedPayments = $this->parseCheckoutPayments($rawPayments, $isReturn, $total);
+        $parsedPayments = $this->parseCheckoutPayments($rawPayments, false, $total);
         if ($parsedPayments === null) {
             return $this->checkoutError(422, 'Enter a valid amount and payment method. Card and mobile payments require a reference.');
         }
         if (array_key_exists('offline_total', $payload)
-            && ($isReturn || count($parsedPayments) !== 1 || $parsedPayments[0]['payment_type'] !== lang('Sales.cash'))
+            && (count($parsedPayments) !== 1 || $parsedPayments[0]['payment_type'] !== lang('Sales.cash'))
         ) {
             return $this->checkoutError(422, 'Only cash sales can be synced from offline checkout.');
         }
@@ -697,16 +705,6 @@ class SalesTerminal extends Secure_Controller
             return $this->response->setStatusCode(422)->setJSON([
                 'success'    => false,
                 'message'    => 'Amount received is less than the total due.',
-                'subtotal'   => $subtotal,
-                'tax_total'  => $taxTotal,
-                'amount_due' => $total,
-            ]);
-        }
-
-        if ($total < 0 && $amountReceived !== $total) {
-            return $this->response->setStatusCode(422)->setJSON([
-                'success'    => false,
-                'message'    => 'Refund amount must match the return total.',
                 'subtotal'   => $subtotal,
                 'tax_total'  => $taxTotal,
                 'amount_due' => $total,
@@ -736,6 +734,27 @@ class SalesTerminal extends Secure_Controller
             }
         }
 
+        $proofs = [];
+        $verificationTypes = $this->terminalReferencePaymentTypes();
+        foreach ($parsedPayments as $payment) {
+            if (! in_array($payment['payment_type'], $verificationTypes, true) || $payment['payment_amount'] === 0.0) {
+                continue;
+            }
+            $settings = $this->pesapalSettings();
+            if ($settings === null || ! Database::connect()->tableExists('pos_payment_confirmations')) {
+                return $this->checkoutError(503, 'Electronic verification is unavailable for this store. Check the original terminal transaction before taking another payment.');
+            }
+            $reference = strtoupper($payment['reference_code']);
+            if (isset($proofs[$reference])) {
+                return $this->checkoutError(422, 'Enter a different confirmation code for each electronic payment.');
+            }
+            $proof = $this->verifyElectronicPayment($settings, $reference, $payment['payment_amount']);
+            if ($proof === null) {
+                return $this->checkoutError(409, 'Pesapal has not confirmed this payment for this amount and store. Check the original payment and retry with the same code.');
+            }
+            $proofs[$reference] = $proof;
+        }
+
         $payments       = [];
         $paymentSummary = [];
 
@@ -760,7 +779,7 @@ class SalesTerminal extends Secure_Controller
         $invoiceNumber   = null;
         $workOrderNumber = null;
         $quoteNumber     = null;
-        $saleType        = $isReturn ? SALE_TYPE_RETURN : ($generateInvoice ? SALE_TYPE_INVOICE : SALE_TYPE_POS);
+        $saleType        = $generateInvoice ? SALE_TYPE_INVOICE : SALE_TYPE_POS;
         $dinnerTable     = null;
 
         $saleIdNum = $this->sale->save_value(
@@ -781,6 +800,7 @@ class SalesTerminal extends Secure_Controller
             $registerShiftId,
             $clientUuid !== '' ? $clientUuid : null,
             requireAvailableStock: true,
+            paymentConfirmations: array_values($proofs),
         );
 
         if ($saleIdNum === NEW_ENTRY || $saleIdNum < 0) {
@@ -799,6 +819,9 @@ class SalesTerminal extends Secure_Controller
             }
             if ($saleIdNum === INSUFFICIENT_DRAWER_CASH) {
                 return $this->checkoutError(409, 'The drawer has insufficient cash for this refund.');
+            }
+            if ($saleIdNum === PAYMENT_CONFIRMATION_USED) {
+                return $this->checkoutError(409, 'This payment confirmation is already assigned to a sale. Check Orders before taking another payment.');
             }
 
             return $this->response->setStatusCode(500)->setJSON([
@@ -822,7 +845,7 @@ class SalesTerminal extends Secure_Controller
             'success'         => true,
             'sale_id'         => $saleIdNum,
             'sale_code'       => 'POS ' . $saleIdNum,
-            'is_return'       => $isReturn,
+            'is_return'       => false,
             'subtotal'        => $subtotal,
             'tax_total'       => $taxTotal,
             'total'           => $total,
@@ -830,6 +853,7 @@ class SalesTerminal extends Secure_Controller
             'change'          => $changeAmount,
             'payment_type'    => $paymentLabelStr,
             'payments'        => array_values($parsedPayments),
+            'electronic_payments_verified' => count($proofs),
             'items'           => array_map(static fn (array $l): array => [
                 'name'       => $l['name'],
                 'quantity'   => $l['quantity'],
@@ -849,7 +873,7 @@ class SalesTerminal extends Secure_Controller
                 'customer_name' => trim((string) ($payload['customer_name'] ?? '')) ?: 'Walk-in Customer',
                 'payment_type'  => $paymentLabelStr,
                 'total'         => $total,
-                'refundable'    => $saleType === SALE_TYPE_POS,
+                'refundable'    => $saleType === SALE_TYPE_POS && $paymentLabelStr === lang('Sales.cash'),
                 'receipt_url'   => $receiptUrl,
                 'invoice_url'   => $invoiceUrl,
             ],
@@ -862,6 +886,34 @@ class SalesTerminal extends Secure_Controller
         unset($options[lang('Sales.due')]);
 
         return $options;
+    }
+
+    private function pesapalSettings(): ?array
+    {
+        $organizationId = TenantContext::getOrganizationId();
+        $apiKey = trim((string) env('PESAPAL_POS_API_KEY_' . $organizationId, ''));
+        $merchant = trim((string) env('PESAPAL_POS_MERCHANT_REFERENCE_' . $organizationId, ''));
+        $config = $this->global_view_data['config'] ?? $this->config;
+        $currency = strtoupper(trim((string) ($config['currency_code'] ?? '')));
+        if ($apiKey === '' || $merchant === '' || ! preg_match('/^[A-Z]{3}$/D', $currency)) {
+            return null;
+        }
+
+        return ['api_key' => $apiKey, 'merchant' => $merchant, 'currency' => $currency];
+    }
+
+    private function verifyElectronicPayment(array $settings, string $reference, float $amount): ?array
+    {
+        $verifier = new PesapalPosVerification(service('curlrequest', [], null, null, false), service('logger'));
+
+        return $verifier->verify(
+            $settings['api_key'],
+            $reference,
+            $amount,
+            $settings['currency'],
+            $settings['merchant'],
+            $this->getCurrencyDecimals(),
+        );
     }
 
     private function terminalReferencePaymentTypes(): array
@@ -922,7 +974,7 @@ class SalesTerminal extends Secure_Controller
 
     private function checkoutError(int $status, string $message): ResponseInterface
     {
-        return $this->response->setStatusCode($status)->setJSON(['success' => false, 'message' => $message]);
+        return $this->response->setStatusCode($status)->setJSON(['success' => false, 'message' => $message, 'csrf_hash' => csrf_hash()]);
     }
 
     public function postQuickCustomer(): ResponseInterface
@@ -1026,61 +1078,124 @@ class SalesTerminal extends Secure_Controller
 
     public function getOrderItems(int $saleId): ResponseInterface
     {
-        if (! $this->employee->has_grant('sales_delete', (int) $this->session->get('person_id'))) {
+        $employeeId = (int) $this->session->get('person_id');
+        if (! $this->employee->has_grant('sales_delete', $employeeId)) {
             return $this->checkoutError(403, 'A supervisor must process refunds.');
         }
 
-        if ($saleId <= 0) {
-            return $this->response->setStatusCode(404)->setJSON(['success' => false, 'message' => 'Order not found.']);
+        $available = (new PosRefund(Database::connect()))->getAvailable($saleId, $this->resolveLocationId());
+        if ($available === null || $available['lines'] === []) {
+            return $this->checkoutError(404, 'No refundable cash items were found on this receipt at this location.');
         }
 
-        $db     = Database::connect();
-        $prefix = $db->getPrefix();
-        $orgId  = TenantContext::getOrganizationId();
-        $hasOrg = $db->fieldExists('organization_id', 'sales');
-        $binds  = [$saleId, COMPLETED, SALE_TYPE_POS, $this->resolveLocationId()];
-        $where  = "WHERE s.sale_id = ? AND s.sale_status = ? AND s.sale_type = ?
-                   AND EXISTS (SELECT 1 FROM {$prefix}sales_items si WHERE si.sale_id = s.sale_id AND si.item_location = ?)";
-
-        if ($hasOrg) {
-            $where .= ' AND s.organization_id = ?';
-            $binds[] = $orgId;
-        }
-
-        $saleRow = $db->query(
-            "SELECT s.sale_id, s.customer_id,
-                    TRIM(CONCAT(COALESCE(p.first_name, ''), ' ', COALESCE(p.last_name, ''))) AS customer_name
-             FROM {$prefix}sales s
-             LEFT JOIN {$prefix}people p ON p.person_id = s.customer_id
-             {$where}
-             LIMIT 1",
-            $binds,
-        )->getRowArray();
-
-        if ($saleRow === null) {
-            return $this->response->setStatusCode(404)->setJSON(['success' => false, 'message' => 'Order not found.']);
-        }
-
-        $rows  = $this->sale->get_sale_items_ordered($saleId)->getResultArray();
-        $items = [];
-
-        foreach ($rows as $r) {
-            $items[] = [
-                'item_id'    => (int) ($r['item_id'] ?? 0),
-                'name'       => (string) ($r['name'] ?? ''),
-                'unit_price' => round((float) ($r['item_unit_price'] ?? 0), 2),
-                'quantity'   => round((float) ($r['quantity_purchased'] ?? 0), 3),
-                'discount'   => round((float) ($r['discount'] ?? 0), 2),
-                'stock_type' => (string) ($r['stock_type'] ?? '0'),
+        $lines = [];
+        foreach ($available['lines'] as $line) {
+            $lines[] = [
+                'line' => (int) $line['line'],
+                'name' => (string) $line['name'],
+                'serialnumber' => (string) $line['serialnumber'],
+                'quantity' => $line['available_quantity'],
             ];
         }
 
+        return $this->response->setHeader('Cache-Control', 'no-store')->setJSON([
+            'success' => true,
+            'sale_id' => $saleId,
+            'items' => $lines,
+        ]);
+    }
+
+    public function postRefund(int $saleId): ResponseInterface
+    {
+        $employeeId = (int) $this->session->get('person_id');
+        if (! $this->employee->has_grant('sales_delete', $employeeId)) {
+            return $this->checkoutError(403, 'A supervisor must process refunds.');
+        }
+
+        $payload = $this->readPayload();
+        $uuid = $payload['client_uuid'] ?? '';
+        if (! is_string($uuid) || ! preg_match('/^refund-[A-Za-z0-9._-]{8,57}$/D', $uuid)) {
+            return $this->checkoutError(422, 'A refund reference is required.');
+        }
+        if (empty($payload['preview'])) {
+            $replay = $this->findCheckoutReplay($uuid, $employeeId);
+            if ($replay !== null) {
+                return $replay;
+            }
+        }
+
+        $locationId = $this->resolveLocationId();
+        $rows = $payload['lines'] ?? null;
+        if (! is_array($rows) || $rows === []) {
+            return $this->checkoutError(422, 'Select at least one item and enter the quantity to refund.');
+        }
+        $quantities = [];
+        foreach ($rows as $row) {
+            $line = is_array($row) ? filter_var($row['line'] ?? null, FILTER_VALIDATE_INT) : false;
+            if ($line === false || $line < 0 || isset($quantities[$line]) || ! $this->isCheckoutNumber($row['quantity'] ?? null)) {
+                return $this->checkoutError(422, 'Check each receipt line and refund quantity.');
+            }
+            $quantities[$line] = (float) $row['quantity'];
+        }
+
+        $refund = (new PosRefund(Database::connect()))->prepare($saleId, $locationId, $quantities, $this->getCurrencyDecimals());
+        if ($refund === null) {
+            return $this->checkoutError(409, 'The receipt has insufficient refundable stock or cash. Reload the receipt to see what remains.');
+        }
+        if (! empty($payload['preview'])) {
+            return $this->response->setJSON(['success' => true, 'amount' => $refund['amount'], 'csrf_hash' => csrf_hash()]);
+        }
+
+        $reason = is_string($payload['reason'] ?? null) ? trim(strip_tags($payload['reason'])) : '';
+        if ($reason === '' || ! $this->isCheckoutNumber($payload['amount'] ?? null)
+            || (float) $payload['amount'] !== $refund['amount']
+        ) {
+            return $this->checkoutError(422, 'Review the refund amount and enter a reason before confirming.');
+        }
+
+        $shift = model(RegisterShift::class)->getActive($employeeId, $locationId);
+        if ($shift === null) {
+            return $this->checkoutError(409, lang('Sales.shift_required'));
+        }
+
+        $saleStatus = COMPLETED;
+        $items = $refund['items'];
+        $taxes = $refund['taxes'];
+        $refundId = $this->sale->save_value(
+            NEW_ENTRY,
+            $saleStatus,
+            $items,
+            $refund['customer_id'],
+            $employeeId,
+            'Refund of POS ' . $saleId . ' · ' . mb_substr($reason, 0, 200),
+            null,
+            null,
+            null,
+            SALE_TYPE_RETURN,
+            [],
+            null,
+            $taxes,
+            registerShiftId: (int) $shift['register_shift_id'],
+            clientUuid: $uuid,
+            returnOfSaleId: $saleId,
+            refundAmount: $refund['amount'],
+        );
+        if ($refundId < 1) {
+            return $this->findCheckoutReplay($uuid, $employeeId) ?? $this->checkoutError(
+                409,
+                $refundId === INSUFFICIENT_DRAWER_CASH
+                    ? 'The drawer has insufficient cash for this refund.'
+                    : 'The refund could not be saved. Reload the receipt or retry with the same refund reference.',
+            );
+        }
+
         return $this->response->setJSON([
-            'success'       => true,
-            'sale_id'       => $saleId,
-            'customer_id'   => (int) ($saleRow['customer_id'] ?? 0),
-            'customer_name' => trim((string) ($saleRow['customer_name'] ?? '')),
-            'items'         => $items,
+            'success' => true,
+            'sale_id' => $refundId,
+            'sale_code' => 'POS ' . $refundId,
+            'receipt_url' => site_url('sales/receipt/' . $refundId),
+            'amount' => $refund['amount'],
+            'csrf_hash' => csrf_hash(),
         ]);
     }
 
@@ -1470,7 +1585,7 @@ class SalesTerminal extends Secure_Controller
                     'customer_name' => $custName !== '' ? $custName : 'Walk-in Customer',
                     'payment_type'  => (string) ($row['payment_types'] ?? lang('Sales.cash')),
                     'total'         => round((float) ($row['paid_total'] ?? 0), 2),
-                    'refundable'    => (int) $row['sale_type'] === SALE_TYPE_POS,
+                    'refundable'    => (int) $row['sale_type'] === SALE_TYPE_POS && $row['payment_types'] === lang('Sales.cash'),
                     'receipt_url'   => site_url('sales/receipt/' . $saleId),
                     'invoice_url'   => ! empty($row['invoice_number']) ? site_url('sales/invoice/' . $saleId) : null,
                 ];

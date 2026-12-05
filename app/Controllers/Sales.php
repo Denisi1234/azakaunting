@@ -664,20 +664,15 @@ class Sales extends Secure_Controller
             throw PageNotFoundException::forPageNotFound();
         }
 
-        if ($saleId > 0) {
-            $this->sale_lib->clear_all();
-            $this->sale_lib->set_mode('return');
-            $this->sale_lib->set_sale_type(SALE_TYPE_RETURN);
-            $this->sale_lib->return_entire_sale('POS ' . $saleId);
-        }
-
-        return redirect()->to('sales/mode/return');
+        return redirect()->to('sales_terminal?refund_receipt=' . $saleId);
     }
 
     public function getMode(string $mode = 'sale'): ResponseInterface|string
     {
-        if ($mode === 'return' && ! $this->canProcessReturns()) {
-            return redirect()->to('no_access/index/sales/sales_delete');
+        if ($mode === 'return') {
+            return redirect()->to($this->canProcessReturns()
+                ? 'sales_terminal?screen=orders'
+                : 'no_access/index/sales/sales_delete');
         }
 
         $saleTypeMap = [
@@ -1068,7 +1063,9 @@ class Sales extends Secure_Controller
         $item_location = $this->sale_lib->get_sale_location() ?? 1;
 
         if ($mode === 'return' && $this->sale->isValidReceipt($item_id_or_number_or_item_kit_or_receipt)) {
-            $this->sale_lib->return_entire_sale($item_id_or_number_or_item_kit_or_receipt);
+            [, $receiptId] = explode(' ', trim($item_id_or_number_or_item_kit_or_receipt), 2);
+
+            return $this->getReturnSale((int) $receiptId);
         } elseif ($this->item_kit->is_valid_item_kit($item_id_or_number_or_item_kit_or_receipt)) {
             // Add kit item to order if one is assigned
             $pieces = explode(' ', $item_id_or_number_or_item_kit_or_receipt);
@@ -1324,8 +1321,12 @@ class Sales extends Secure_Controller
      */
     public function postComplete(): ResponseInterface|string
     {
-        if ($this->sale_lib->is_return_mode() && ! $this->canProcessReturns()) {
-            return redirect()->to('no_access/index/sales/sales_delete');
+        if ($this->sale_lib->is_return_mode()) {
+            if (! $this->canProcessReturns()) {
+                return redirect()->to('no_access/index/sales/sales_delete');
+            }
+
+            return $this->reload(['error' => 'Scan or enter the original receipt to start a linked refund.']);
         }
 
         $perfStart    = microtime(true);

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Libraries\AccountingPostingService;
+use App\Libraries\PosRefund;
 use App\Libraries\Sale_lib;
 use App\Libraries\TenantContext;
 use App\Models\Traits\TenantScopedTrait;
@@ -641,6 +642,9 @@ class Sale extends Model
         ?int $registerShiftId = null,
         ?string $clientUuid = null,
         bool $requireAvailableStock = false,
+        ?int $returnOfSaleId = null,
+        ?float $refundAmount = null,
+        array $paymentConfirmations = [],
     ): int {    // TODO: this method returns the sale_id but the override is expecting it to return a bool. The signature needs to be reworked.  Generally when there are more than 3 maybe 4 parameters, there's a good chance that an object needs to be passed rather than so many params.
         $config        = config(OSPOS::class)->settings;
         $saleStatusInt = (int) $saleStatus;
@@ -654,6 +658,13 @@ class Sale extends Model
 
         if ($items === [] || ($saleId !== null && $saleId !== NEW_ENTRY && ! $this->exists($saleId))) {
             return -1;    // TODO: Replace -1 with a constant
+        }
+
+        if ($saleType === SALE_TYPE_RETURN
+            && ($returnOfSaleId === null || $refundAmount === null || $saleStatusInt !== COMPLETED
+                || ($saleId !== null && $saleId !== NEW_ENTRY) || ! $this->db->fieldExists('return_of_sale_id', 'sales'))
+        ) {
+            return INVALID_RECEIPT_REFUND;
         }
 
         if ($saleStatusInt === COMPLETED) {
@@ -711,6 +722,18 @@ class Sale extends Model
 
         $this->db->transStart();
 
+        if ($paymentConfirmations !== []) {
+            $recorded = $this->db->table('sales_payments AS pay')
+                ->join('sales AS purchase', 'purchase.sale_id = pay.sale_id')
+                ->whereIn('UPPER(pay.reference_code)', array_column($paymentConfirmations, 'confirmation_code'));
+            $this->applyTenantScope($recorded, 'purchase');
+            if ($recorded->countAllResults() > 0) {
+                $this->db->transRollback();
+
+                return PAYMENT_CONFIRMATION_USED;
+            }
+        }
+
         if (isset($salesData['register_shift_id'])) {
             $shiftTable = $this->db->prefixTable('register_shifts');
             $lockSuffix = $this->db->DBDriver === 'MySQLi' ? ' FOR UPDATE' : '';
@@ -726,6 +749,41 @@ class Sale extends Model
 
                 return NEW_ENTRY;
             }
+            if ($saleType === SALE_TYPE_RETURN) {
+                $quantities = [];
+                foreach ($items as $line) {
+                    if (! isset($line['return_of_line']) || isset($quantities[$line['return_of_line']])) {
+                        $this->db->transRollback();
+
+                        return INVALID_RECEIPT_REFUND;
+                    }
+                    $quantities[$line['return_of_line']] = -(float) $line['quantity'];
+                }
+                $refund = (new PosRefund($this->db))->prepare(
+                    $returnOfSaleId,
+                    (int) $openShift->location_id,
+                    $quantities,
+                    (int) (TenantContext::getEffectiveSettings($config)['currency_decimals'] ?? 2),
+                    lock: true,
+                );
+                if ($refund === null || $refund['amount'] !== $refundAmount) {
+                    $this->db->transRollback();
+
+                    return INVALID_RECEIPT_REFUND;
+                }
+                $items = $refund['items'];
+                $salesTaxes = $refund['taxes'];
+                $customerId = $refund['customer_id'];
+                $salesData['customer_id'] = $customer->exists($customerId) ? $customerId : null;
+                $salesData['return_of_sale_id'] = $returnOfSaleId;
+                $payments = $refundAmount > 0 ? [[
+                    'payment_type'    => lang('Sales.cash'),
+                    'payment_amount'  => -$refundAmount,
+                    'cash_refund'     => 0,
+                    'cash_adjustment' => CASH_ADJUSTMENT_FALSE,
+                ]] : [];
+            }
+
             $netCash = 0.0;
             foreach ($payments ?? [] as $payment) {
                 if (($payment['payment_type'] ?? '') === lang('Sales.cash')) {
@@ -770,6 +828,15 @@ class Sale extends Model
         } else {
             $builder->where('sale_id', $saleId);
             $builder->update($salesData);
+        }
+
+        foreach ($paymentConfirmations as $confirmation) {
+            $saved = $this->db->table('pos_payment_confirmations')->ignore(true)->insert($confirmation + ['sale_id' => $saleId]);
+            if (! $saved || $this->db->affectedRows() !== 1) {
+                $this->db->transRollback();
+
+                return PAYMENT_CONFIRMATION_USED;
+            }
         }
 
         $totalAmount     = 0;
@@ -836,6 +903,9 @@ class Sale extends Model
                 'item_location'      => $itemData['item_location'],
                 'print_option'       => $itemData['print_option'],
             ];
+            if ($saleType === SALE_TYPE_RETURN) {
+                $salesItemsData['return_of_line'] = $itemData['return_of_line'];
+            }
 
             $builder = $this->db->table('sales_items');
             $builder->insert($salesItemsData);
@@ -875,7 +945,7 @@ class Sale extends Model
             $attribute->copy_attribute_links($itemData['item_id'], 'sale_id', $saleId);
         }
 
-        if ($customerId === NEW_ENTRY || $customer->taxable) {
+        if ($saleType === SALE_TYPE_RETURN || $customerId === NEW_ENTRY || $customer->taxable) {
             $this->save_sales_tax($saleId, $salesTaxes[0]);
             $this->save_sales_items_taxes($saleId, $salesTaxes[1]);
         }
@@ -1099,22 +1169,26 @@ class Sale extends Model
 
     private function lockOpenShiftForAdjustment(int $saleId): bool
     {
-        if (! $this->db->fieldExists('register_shift_id', 'sales')) {
-            return true;
-        }
-
-        $shiftId = $this->db->table('sales')->select('register_shift_id')
+        $source = $this->db->table('sales')
             ->where('sale_id', $saleId)->get()->getRow()->register_shift_id ?? null;
-        if ($shiftId === null) {
-            return true;
+        $lock = $this->db->DBDriver === 'MySQLi' ? ' FOR UPDATE' : '';
+        if ($source !== null) {
+            $builder = $this->db->table('register_shifts')->select('active_key')
+                ->where('register_shift_id', $source);
+            $shift = $this->db->query($builder->getCompiledSelect() . $lock)->getRow();
+            if (($shift->active_key ?? null) === null) {
+                return false;
+            }
         }
 
-        $builder = $this->db->table('register_shifts')->select('active_key')
-            ->where('register_shift_id', $shiftId);
-        $lock = $this->db->DBDriver === 'MySQLi' ? ' FOR UPDATE' : '';
-        $shift = $this->db->query($builder->getCompiledSelect() . $lock)->getRow();
+        $refunds = new PosRefund($this->db);
+        $receipt = $refunds->findReceipt($saleId, lock: true);
+        if ($receipt === null || ! empty($receipt['return_of_sale_id']) || $refunds->hasCompletedRefund($saleId, lock: true)) {
+            return false;
+        }
 
-        return ($shift->active_key ?? null) !== null;
+        return ! $this->db->tableExists('pos_payment_confirmations')
+            || $this->db->table('pos_payment_confirmations')->where('sale_id', $saleId)->countAllResults() === 0;
     }
 
     /**
