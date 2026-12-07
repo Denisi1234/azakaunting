@@ -114,7 +114,7 @@
             return value.indexOf('_') === -1;
         }, "<?= lang('Config.stock_location_invalid_chars') ?>");
 
-        $('#location_config_form').validate($.extend(form_support.handler, {
+        $('#location_config_form').validate($.extend({}, form_support.handler, {
             submitHandler: function(form) {
                 update_sort_order_field();
                 $(form).ajaxSubmit({

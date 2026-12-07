@@ -360,7 +360,7 @@
 
         const dialog_confirmed = window.jsPrintSetup;
 
-        $('#receipt_config_form').validate($.extend(form_support.handler, {
+        $('#receipt_config_form').validate($.extend({}, form_support.handler, {
             submitHandler: function(form) {
                 $(form).ajaxSubmit({
                     beforeSerialize: function(arr, $form, options) {

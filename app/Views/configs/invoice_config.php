@@ -262,7 +262,7 @@
 
         $("#work_order_enable").change(enable_disable_work_order_enable);
 
-        $("#invoice_config_form").validate($.extend(form_support.handler, {
+        $("#invoice_config_form").validate($.extend({}, form_support.handler, {
 
             errorLabelContainer: "#invoice_error_message_box",
 

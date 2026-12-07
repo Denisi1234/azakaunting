@@ -469,7 +469,7 @@
 
         $("#gcaptcha_enable").change(enable_disable_gcaptcha_enable);
 
-        $('#general_config_form').validate($.extend(form_support.handler, {
+        $('#general_config_form').validate($.extend({}, form_support.handler, {
 
             errorLabelContainer: "#general_error_message_box",
 

@@ -97,7 +97,7 @@
 
         }, "<?= lang('Taxes.tax_jurisdiction_required') ?>");
 
-        $('#tax_jurisdictions_form').validate($.extend(form_support.handler, {
+        $('#tax_jurisdictions_form').validate($.extend({}, form_support.handler, {
             submitHandler: function(form) {
                 $(form).ajaxSubmit({
                     success: function(response) {

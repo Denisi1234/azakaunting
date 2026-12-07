@@ -91,7 +91,7 @@
 
         }, "<?= lang('Taxes.tax_category_required') ?>");
 
-        $('#tax_categories_form').validate($.extend(form_support.handler, {
+        $('#tax_categories_form').validate($.extend({}, form_support.handler, {
             submitHandler: function(form) {
                 $(form).ajaxSubmit({
                     success: function(response) {

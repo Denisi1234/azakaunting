@@ -91,7 +91,7 @@
 
         }, "<?= lang('Taxes.tax_code_required') ?>");
 
-        $('#tax_codes_form').validate($.extend(form_support.handler, {
+        $('#tax_codes_form').validate($.extend({}, form_support.handler, {
             submitHandler: function(form, event) {
                 $(form).ajaxSubmit({
                     success: function(response) {

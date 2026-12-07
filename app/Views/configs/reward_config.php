@@ -110,7 +110,7 @@
             return value.indexOf('_') === -1;
         }, "<?= lang('Config.customer_reward_invalid_chars') ?>");
 
-        $('#reward_config_form').validate($.extend(form_support.handler, {
+        $('#reward_config_form').validate($.extend({}, form_support.handler, {
             submitHandler: function(form) {
                 $(form).ajaxSubmit({
                     beforeSerialize: function(arr, $form, options) {

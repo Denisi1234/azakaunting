@@ -164,7 +164,7 @@
         $("#use_destination_based_tax").change(enable_disable_use_destination_based_tax);
 
 
-        $('#tax_config_form').validate($.extend(form_support.handler, {
+        $('#tax_config_form').validate($.extend({}, form_support.handler, {
             submitHandler: function(form) {
                 $(form).ajaxSubmit({
                     beforeSerialize: function(arr, $form, options) {

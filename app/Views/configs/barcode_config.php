@@ -263,7 +263,7 @@ echo form_dropdown([
 <script type="text/javascript">
     // Validation and submit handling
     $(document).ready(function() {
-        $('#barcode_config_form').validate($.extend(form_support.handler, {
+        $('#barcode_config_form').validate($.extend({}, form_support.handler, {
 
             errorLabelContainer: "#barcode_error_message_box",
 

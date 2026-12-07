@@ -189,7 +189,7 @@
             })
         });
 
-        $('#info_config_form').validate($.extend(form_support.handler, {
+        $('#info_config_form').validate($.extend({}, form_support.handler, {
 
             errorLabelContainer: "#info_error_message_box",
 

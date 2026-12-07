@@ -55,7 +55,7 @@ $shortcutLabels = [
 <?= form_close() ?>
 
 <script type="text/javascript">
-    $('#shortcuts_config_form').validate($.extend(form_support.handler, {
+    $('#shortcuts_config_form').validate($.extend({}, form_support.handler, {
         submitHandler: function(form) {
             $(form).ajaxSubmit({
                 success: function(response) {
