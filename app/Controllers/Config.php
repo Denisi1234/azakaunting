@@ -380,7 +380,7 @@ class Config extends Secure_Controller
     private function upload_logo(): array
     {
         $file = $this->request->getFile('company_logo');
-        if (! $file) {
+        if (! $file || $file->getError() === UPLOAD_ERR_NO_FILE) {
             return [];
         }
 
@@ -392,9 +392,6 @@ class Config extends Secure_Controller
                     'uploaded[company_logo]',
                     'is_image[company_logo]',
                     'max_size[company_logo,1024]',
-                    'mime_in[company_logo,image/png,image/jpg,image/jpeg,image/gif]',
-                    'ext_in[company_logo,png,jpg,gif]',
-                    'max_dims[company_logo,800,680]',
                 ],
             ],
         ];
@@ -414,6 +411,12 @@ class Config extends Secure_Controller
         ];
 
         $file->move(FCPATH . 'uploads/', $file_info['raw_name'] . '.' . $file_info['file_ext'], true);
+
+        $path = FCPATH . 'uploads/' . $file_info['raw_name'] . '.' . $file_info['file_ext'];
+        $size = @getimagesize($path);
+        if ($size !== false && ($size[0] > 800 || $size[1] > 680)) {
+            Services::image()->withFile($path)->resize(800, 680, true)->save($path);
+        }
 
         return $file_info;
     }
