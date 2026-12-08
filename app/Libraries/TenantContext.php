@@ -4,9 +4,59 @@ namespace App\Libraries;
 
 use CodeIgniter\Database\BaseConnection;
 use Config\Database;
+use Config\OSPOS;
 
 class TenantContext
 {
+    private const DEFAULT_ORGANIZATION_ID = 1;
+
+    /**
+     * Structural software-behavior keys that may safely fall back to platform
+     * app_config defaults. Everything else (business identity, credentials, taxes,
+     * invoice/quote/receipt text, custom fields, currency, locale) is tenant-only.
+     */
+    public const SAFE_PLATFORM_INHERIT_KEYS = [
+        'language',
+        'language_code',
+        'theme',
+        'lines_per_page',
+        'login_form',
+        'barcode_type',
+        'barcode_quality',
+        'barcode_width',
+        'barcode_height',
+        'barcode_font',
+        'barcode_font_size',
+        'barcode_first_row',
+        'barcode_second_row',
+        'barcode_third_row',
+        'barcode_num_in_row',
+        'barcode_page_width',
+        'barcode_page_cellspacing',
+        'barcode_content',
+        'barcode_generate_if_empty',
+        'barcode_formats',
+        'allow_duplicate_barcodes',
+        'image_allowed_types',
+        'image_max_width',
+        'image_max_height',
+        'image_max_size',
+        'suggestions_first_column',
+        'suggestions_second_column',
+        'suggestions_third_column',
+        'notify_horizontal_position',
+        'notify_vertical_position',
+        'sales_invoice_format',
+        'recv_invoice_format',
+        'sales_quote_format',
+        'sales_delivery_note_format',
+        'work_order_format',
+        'invoice_enable',
+        'invoice_type',
+        'line_sequence',
+        'receipt_template',
+    ];
+
     private static ?int $overrideOrganizationId = null;
 
     /**
@@ -56,6 +106,20 @@ class TenantContext
     public static function currentOrganizationId(): int
     {
         return self::getOrganizationId();
+    }
+
+    /**
+     * Whether settings reads/writes should target organization_settings rather than the
+     * platform-wide app_config defaults. CLI processes (migrations, spark commands) edit
+     * defaults unless they explicitly select an organization.
+     */
+    public static function isOrganizationScoped(): bool
+    {
+        if (self::$overrideOrganizationId !== null && self::$overrideOrganizationId > 0) {
+            return true;
+        }
+
+        return ! is_cli();
     }
 
     public static function getOrganization(?int $organizationId = null, ?BaseConnection $db = null): ?array
@@ -127,10 +191,36 @@ class TenantContext
 
     public static function getEffectiveSettings(array $baseSettings, ?int $organizationId = null, ?BaseConnection $db = null): array
     {
-        $useCache  = ($db === null);
-        $conn      = $db ?? Database::connect();
-        $orgId     = $organizationId ?? self::getOrganizationId();
-        $effective = $baseSettings;
+        $useCache = ($db === null);
+        $conn     = $db ?? Database::connect();
+        $orgId    = $organizationId ?? self::getOrganizationId();
+        if ($useCache && array_key_exists($orgId, self::$orgSettingsCache)) {
+            $rows = self::$orgSettingsCache[$orgId];
+        } else {
+            if ($conn->tableExists('organization_settings')) {
+                $rows = $conn->table('organization_settings')
+                    ->where('organization_id', $orgId)
+                    ->get()
+                    ->getResultArray();
+            } else {
+                $rows = [];
+            }
+
+            if ($useCache) {
+                self::$orgSettingsCache[$orgId] = $rows;
+            }
+        }
+
+        // Only inherit non-identifying structural keys from app_config for tenants > 1
+        // (and for org 1 as well once its own organization_settings have been seeded).
+        $isolateFromAppConfig = ($orgId !== self::DEFAULT_ORGANIZATION_ID) || $rows !== [];
+        if ($isolateFromAppConfig) {
+            $defaults  = OSPOS::neutralDefaults();
+            $safeBase  = array_intersect_key($baseSettings, array_flip(self::SAFE_PLATFORM_INHERIT_KEYS));
+            $effective = array_merge($defaults, $safeBase);
+        } else {
+            $effective = array_merge(OSPOS::neutralDefaults(), $baseSettings);
+        }
 
         $org = self::getOrganization($orgId, $useCache ? null : $conn);
         if ($org !== null) {
@@ -163,23 +253,6 @@ class TenantContext
             }
             if (! empty($org['logo_path'])) {
                 $effective['company_logo'] = $org['logo_path'];
-            }
-        }
-
-        if ($useCache && array_key_exists($orgId, self::$orgSettingsCache)) {
-            $rows = self::$orgSettingsCache[$orgId];
-        } else {
-            if ($conn->tableExists('organization_settings')) {
-                $rows = $conn->table('organization_settings')
-                    ->where('organization_id', $orgId)
-                    ->get()
-                    ->getResultArray();
-            } else {
-                $rows = [];
-            }
-
-            if ($useCache) {
-                self::$orgSettingsCache[$orgId] = $rows;
             }
         }
 

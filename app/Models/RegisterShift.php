@@ -2,14 +2,18 @@
 
 namespace App\Models;
 
+use App\Models\Traits\TenantScopedTrait;
 use CodeIgniter\Model;
 
 class RegisterShift extends Model
 {
+    use TenantScopedTrait;
+
     protected $table            = 'register_shifts';
     protected $primaryKey       = 'register_shift_id';
     protected $useAutoIncrement = true;
     protected $allowedFields    = [
+        'organization_id',
         'employee_id',
         'location_id',
         'opened_at',
@@ -31,21 +35,25 @@ class RegisterShift extends Model
 
     public function getActive(int $employeeId, int $locationId): ?array
     {
-        return $this->asArray()->where('employee_id', $employeeId)
+        $builder = $this->db->table('register_shifts')
+            ->where('employee_id', $employeeId)
             ->where('location_id', $locationId)
-            ->where('active_key IS NOT NULL', null, false)
-            ->first();
+            ->where('active_key IS NOT NULL', null, false);
+        $this->applyTenantScope($builder);
+
+        return $builder->get()->getRowArray() ?: null;
     }
 
     public function getShift(int $shiftId): ?object
     {
-        return $this->db->table('register_shifts')
+        $builder = $this->db->table('register_shifts')
             ->select('register_shifts.*, people.first_name, people.last_name, stock_locations.location_name')
             ->join('people', 'people.person_id = register_shifts.employee_id')
             ->join('stock_locations', 'stock_locations.location_id = register_shifts.location_id')
-            ->where('register_shift_id', $shiftId)
-            ->get()
-            ->getRow();
+            ->where('register_shift_id', $shiftId);
+        $this->applyTenantScope($builder);
+
+        return $builder->get()->getRow();
     }
 
     public function getExpectedCash(int $shiftId): float
@@ -76,11 +84,11 @@ class RegisterShift extends Model
         }
 
         $this->db->transBegin();
-        $activeKey = $employeeId . ':' . $locationId;
-        $active    = $this->db->table('register_shifts')
-            ->where('active_key', $activeKey)
-            ->get()
-            ->getRow();
+        $activeKey     = $employeeId . ':' . $locationId;
+        $activeBuilder = $this->db->table('register_shifts')
+            ->where('active_key', $activeKey);
+        $this->applyTenantScope($activeBuilder);
+        $active = $activeBuilder->get()->getRow();
 
         if ($active !== null) {
             $this->db->transRollback();
@@ -88,7 +96,7 @@ class RegisterShift extends Model
             return false;
         }
 
-        $shiftId = $this->insert([
+        $shiftId = $this->insert($this->withTenantOrganization([
             'employee_id'        => $employeeId,
             'location_id'        => $locationId,
             'opened_at'          => date('Y-m-d H:i:s'),
@@ -96,7 +104,8 @@ class RegisterShift extends Model
             'opening_note'       => $note === null ? null : mb_substr(trim($note), 0, 255),
             'opening_witness_id' => $witnessId,
             'active_key'         => $activeKey,
-        ]);
+        ]));
+
         return $this->db->transComplete() && $shiftId !== false ? (int) $shiftId : false;
     }
 
@@ -122,7 +131,7 @@ class RegisterShift extends Model
 
             return false;
         }
-        $now          = date('Y-m-d H:i:s');
+        $now = date('Y-m-d H:i:s');
         $this->db->table('register_shifts')
             ->where('register_shift_id', $shiftId)
             ->where('employee_id', $employeeId)
@@ -140,6 +149,7 @@ class RegisterShift extends Model
                 'variance_approved_at'     => null,
                 'active_key'               => null,
             ]);
+
         return $this->db->transComplete();
     }
 
@@ -149,7 +159,7 @@ class RegisterShift extends Model
             return false;
         }
 
-        $updated = $this->db->table('register_shifts')
+        $approveBuilder = $this->db->table('register_shifts')
             ->where('register_shift_id', $shiftId)
             ->whereIn('location_id', $allowedLocationIds)
             ->where('active_key', null)
@@ -157,12 +167,13 @@ class RegisterShift extends Model
             ->where('variance_approval_status', 'pending')
             ->where('cash_variance !=', 0)
             ->where('employee_id !=', $approverId)
-            ->where('closed_by !=', $approverId)
-            ->update([
-                'variance_approval_status' => 'approved',
-                'variance_approved_by'     => $approverId,
-                'variance_approved_at'     => date('Y-m-d H:i:s'),
-            ]);
+            ->where('closed_by !=', $approverId);
+        $this->applyTenantScope($approveBuilder);
+        $updated = $approveBuilder->update([
+            'variance_approval_status' => 'approved',
+            'variance_approved_by'     => $approverId,
+            'variance_approved_at'     => date('Y-m-d H:i:s'),
+        ]);
 
         return $updated && $this->db->affectedRows() === 1;
     }
@@ -188,6 +199,7 @@ class RegisterShift extends Model
             || ($type === 'out' && $amount > round($this->getExpectedCash($shiftId), 2))
         ) {
             $this->db->transRollback();
+
             return false;
         }
 

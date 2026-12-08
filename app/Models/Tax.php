@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Libraries\TenantContext;
+use App\Models\Traits\TenantScopedTrait;
 use CodeIgniter\Database\ResultInterface;
 use CodeIgniter\Model;
 use stdClass;
@@ -11,11 +13,14 @@ use stdClass;
  */
 class Tax extends Model
 {
+    use TenantScopedTrait;
+
     protected $table            = 'tax_rates';
     protected $primaryKey       = 'tax_rate_id';
     protected $useAutoIncrement = true;
     protected $useSoftDeletes   = false;
     protected $allowedFields    = [
+        'organization_id',
         'rate_tax_code_id',
         'rate_tax_category_id',
         'rate_jurisdiction_id',
@@ -30,6 +35,7 @@ class Tax extends Model
     {
         $builder = $this->db->table('tax_rates');
         $builder->where('tax_rate_id', $tax_rate_id);
+        $this->applyTenantScope($builder);
 
         return $builder->get()->getNumRows() === 1;    // TODO: ===
     }
@@ -40,6 +46,7 @@ class Tax extends Model
     public function get_total_rows(): int
     {
         $builder = $this->db->table('tax_rates');
+        $this->applyTenantScope($builder);
 
         return $builder->countAllResults();
     }
@@ -51,6 +58,7 @@ class Tax extends Model
     {
         $builder = $this->db->table('tax_rates');
         $builder->where('rate_tax_category_id', $tax_category_id);
+        $this->applyTenantScope($builder);
 
         return $builder->countAllResults();
     }
@@ -88,6 +96,7 @@ class Tax extends Model
             'LEFT',
         );
         $builder->where('tax_rate_id', $tax_rate_id);
+        $this->applyTenantScope($builder);
 
         $query = $builder->get();
 
@@ -115,13 +124,17 @@ class Tax extends Model
      */
     public function get_taxes(int $tax_code_id, int $tax_category_id): array
     {
+        $tenantClause = $this->hasTenantColumn('tax_rates')
+            ? ' and ' . $this->db->prefixTable('tax_rates') . '.organization_id = ' . TenantContext::getOrganizationId()
+            : '';
+
         $sql = 'select tax_rate_id, rate_tax_code_id, tax_code, tax_code_name, tax_type, cascade_sequence, rate_tax_category_id, tax_category,
             rate_jurisdiction_id, jurisdiction_name, tax_group, tax_rate, tax_rounding_code,tax_categories.tax_group_sequence + tax_jurisdictions.tax_group_sequence as tax_group_sequence
             from ' . $this->db->prefixTable('tax_rates') . '
             left outer join ' . $this->db->prefixTable('tax_codes') . ' on rate_tax_code_id = tax_code_id
             left outer join ' . $this->db->prefixTable('tax_categories') . ' as tax_categories on rate_tax_category_id = tax_category_id
             left outer join ' . $this->db->prefixTable('tax_jurisdictions') . ' as tax_jurisdictions on rate_jurisdiction_id = jurisdiction_id
-            where rate_tax_code_id = ' . $this->db->escape($tax_code_id) . ' and rate_tax_category_id = ' . $this->db->escape($tax_category_id) . '
+            where rate_tax_code_id = ' . $this->db->escape($tax_code_id) . ' and rate_tax_category_id = ' . $this->db->escape($tax_category_id) . $tenantClause . '
             order by cascade_sequence, tax_group, jurisdiction_name, tax_jurisdictions.tax_group_sequence + tax_categories.tax_group_sequence';
 
         $query = $this->db->query($sql);
@@ -167,13 +180,14 @@ class Tax extends Model
     {
         $builder = $this->db->table('tax_rates');
         if ($tax_rate_id === NEW_ENTRY || ! $this->exists($tax_rate_id)) {
-            if ($builder->insert($tax_rate_data)) {
+            if ($builder->insert($this->withTenantOrganization($tax_rate_data))) {
                 $tax_rate_data['tax_rate_id'] = $this->db->insertID();
 
                 return true;
             }
         } else {
             $builder->where('tax_rate_id', $tax_rate_id);
+            $this->applyTenantScope($builder);
 
             if ($builder->update($tax_rate_data)) {
                 return true;
@@ -191,8 +205,10 @@ class Tax extends Model
     public function delete($tax_rate_id = null, bool $purge = false): bool
     {
         $builder = $this->db->table('tax_rates');
+        $builder->where('tax_rate_id', $tax_rate_id);
+        $this->applyTenantScope($builder);
 
-        return $builder->delete(['tax_rate_id' => $tax_rate_id]);
+        return $builder->delete();
     }
 
     /**
@@ -202,6 +218,7 @@ class Tax extends Model
     {
         $builder = $this->db->table('tax_rates');
         $builder->whereIn('tax_rate_id', $tax_rate_ids);
+        $this->applyTenantScope($builder);
 
         return $builder->delete();
     }
@@ -257,10 +274,13 @@ class Tax extends Model
         $builder->join('tax_codes', 'rate_tax_code_id = tax_code_id', 'LEFT');
         $builder->join('tax_categories', 'rate_tax_category_id = tax_category_id', 'LEFT');
         $builder->join('tax_jurisdictions', 'rate_jurisdiction_id = jurisdiction_id', 'LEFT');
+        $this->applyTenantScope($builder, 'tax_rates');
 
         if (! empty($search)) {
+            $builder->groupStart();
             $builder->like('rate_tax_code', $search);
             $builder->orLike('tax_code_name', $search);
+            $builder->groupEnd();
         }
 
         // get_found_rows case

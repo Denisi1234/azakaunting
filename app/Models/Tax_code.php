@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Traits\TenantScopedTrait;
 use CodeIgniter\Database\ResultInterface;
 use CodeIgniter\Model;
 use Config\OSPOS;
@@ -12,11 +13,14 @@ use stdClass;
  */
 class Tax_code extends Model
 {
+    use TenantScopedTrait;
+
     protected $table            = 'tax_codes';
     protected $primaryKey       = 'tax_code_id';
     protected $useAutoIncrement = true;
     protected $useSoftDeletes   = false;
     protected $allowedFields    = [
+        'organization_id',
         'tax_code',
         'tax_code_name',
         'city',
@@ -31,6 +35,7 @@ class Tax_code extends Model
     {
         $builder = $this->db->table('tax_codes');
         $builder->where('tax_code', $tax_code);
+        $this->applyTenantScope($builder);
 
         return $builder->get()->getNumRows() === 1;    // TODO: this should be === since getNumRows returns an int
     }
@@ -42,6 +47,7 @@ class Tax_code extends Model
     {
         $builder = $this->db->table('tax_codes');
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder);
 
         return $builder->countAllResults();
     }
@@ -56,6 +62,7 @@ class Tax_code extends Model
 
             $builder->where('tax_code_id', $tax_code_id);
             $builder->where('deleted', 0);
+            $this->applyTenantScope($builder);
             $query = $builder->get();
         }
 
@@ -82,6 +89,7 @@ class Tax_code extends Model
         if ($no_deleted) {
             $builder->where('deleted', 0);
         }
+        $this->applyTenantScope($builder);
 
         $builder->orderBy('tax_code_name', 'asc');
 
@@ -99,6 +107,7 @@ class Tax_code extends Model
     {
         $builder = $this->db->table('tax_codes');
         $builder->whereIn('tax_code', $tax_codes);
+        $this->applyTenantScope($builder);
         $builder->orderBy('tax_code_name', 'asc');
 
         return $builder->get();
@@ -114,10 +123,11 @@ class Tax_code extends Model
         $builder = $this->db->table('tax_codes');
 
         if (! $this->exists($tax_code_data['tax_code'])) {
-            return (bool) ($builder->insert($tax_code_data));     // TODO: this should be refactored to return $builder->insert($tax_code_data); in the same way that $builder->update() below is the return.  Look for this in the other save functions as well.
+            return (bool) ($builder->insert($this->withTenantOrganization($tax_code_data)));
         }
 
         $builder->where('tax_code', $tax_code_data['tax_code']);
+        $this->applyTenantScope($builder);
 
         return $builder->update($tax_code_data);
     }
@@ -167,6 +177,7 @@ class Tax_code extends Model
     {
         $builder = $this->db->table('tax_codes');
         $builder->where('tax_code', $tax_code);
+        $this->applyTenantScope($builder);
 
         return $builder->update(['deleted' => 1]);
     }
@@ -178,6 +189,7 @@ class Tax_code extends Model
     {
         $builder = $this->db->table('tax_codes');
         $builder->whereIn('tax_code', $tax_codes);
+        $this->applyTenantScope($builder);
 
         return $builder->update(['deleted' => 1]);
     }
@@ -224,6 +236,7 @@ class Tax_code extends Model
         $builder->orLike('tax_code', $search);
         $builder->groupEnd();
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder, 'tax_codes');
 
         // get_found_rows case
         if ($count_only) {
@@ -252,6 +265,7 @@ class Tax_code extends Model
         $builder->where('city', $city);
         $builder->where('state', $state);
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder);
 
         $query = $builder->get();
 
@@ -263,6 +277,7 @@ class Tax_code extends Model
         $builder->where('city', '');
         $builder->where('state', $state);
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder);
 
         $query = $builder->get();
 
@@ -280,11 +295,14 @@ class Tax_code extends Model
         $builder = $this->db->table('tax_codes');
 
         if (! empty($search)) {
+            $builder->groupStart();
             $builder->like('tax_code', $search);
             $builder->orLike('tax_code_name', $search);
+            $builder->groupEnd();
         }
 
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder);
         $builder->orderBy('tax_code_name', 'asc');
 
         foreach ($builder->get()->getResult() as $row) {

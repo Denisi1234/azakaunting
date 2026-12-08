@@ -2,6 +2,7 @@
 
 namespace App\Models\Reports;
 
+use App\Libraries\TenantContext;
 use Config\OSPOS;
 
 class Summary_expenses_categories extends Summary_report
@@ -35,6 +36,7 @@ class Summary_expenses_categories extends Summary_report
         }
 
         $builder->where('expenses.deleted', 0);
+        $builder->where('expenses.organization_id', TenantContext::getOrganizationId());
 
         $builder->groupBy('expense_categories.category_name');
         $builder->orderBy('expense_categories.category_name');
@@ -56,6 +58,7 @@ class Summary_expenses_categories extends Summary_report
         }
 
         $builder->where('expenses.deleted', 0);
+        $builder->where('expenses.organization_id', TenantContext::getOrganizationId());
 
         return $builder->get()->getRowArray();
     }

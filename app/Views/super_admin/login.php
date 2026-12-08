@@ -1,14 +1,16 @@
 <?php
 
-use App\Libraries\BrandLogo;
+use App\Libraries\PlatformSettings;
 
+$platformName = (string) ($platform['platform_name'] ?? PlatformSettings::get('platform_name', 'Business OS'));
+$platformLogo = PlatformSettings::logoUrl();
 ?>
 <!doctype html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <base href="<?= base_url() ?>">
-    <title>Business OS | Super Admin</title>
+    <title><?= esc($platformName) ?> | Super Admin</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <link rel="shortcut icon" type="image/x-icon" href="images/favicon.ico">
@@ -20,7 +22,7 @@ use App\Libraries\BrandLogo;
     <main class="d-flex justify-content-around align-items-center flex-grow-1">
         <div class="container-login container-fluid d-flex flex-column flex-md-row bg-body shadow rounded m-3 p-4 p-md-0">
             <div class="box-logo d-flex flex-column justify-content-center align-items-center border-end border-secondary-subtle px-4 pb-3 p-md-4">
-                <img class="logo w-100" src="<?= esc(BrandLogo::url($config ?? null), 'attr') ?>" alt="Business OS">
+                <img class="logo w-100" src="<?= esc($platformLogo, 'attr') ?>" alt="<?= esc($platformName, 'attr') ?>">
             </div>
             <section class="box-login d-flex flex-column justify-content-center align-items-center p-md-4">
                 <?= form_open('super_admin/login', ['id' => 'login-form', 'class' => 'w-100']) ?>

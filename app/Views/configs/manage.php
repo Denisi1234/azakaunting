@@ -1,79 +1,6 @@
 <?= view('partial/header') ?>
 <?= view('inventory/_odoo_shell') ?>
 
-<?php
-$showDocumentTemplates = request()->getGet('tab') === 'document_templates';
-$sections              = [
-    ['id' => 'info_tab', 'label' => lang('Config.info'), 'title' => lang('Config.info_configuration'), 'icon' => 'glyphicon-home', 'view' => 'configs/info_config', 'active' => ! $showDocumentTemplates],
-    ['id' => 'general_tab', 'label' => lang('Config.general'), 'title' => lang('Config.general_configuration'), 'icon' => 'glyphicon-cog', 'view' => 'configs/general_config', 'active' => false],
-    ['id' => 'tax_tab', 'label' => lang('Config.tax'), 'title' => lang('Config.tax_configuration'), 'icon' => 'glyphicon-briefcase', 'view' => 'configs/tax_config', 'active' => false],
-    ['id' => 'locale_tab', 'label' => lang('Config.locale'), 'title' => lang('Config.locale_configuration'), 'icon' => 'glyphicon-globe', 'view' => 'configs/locale_config', 'active' => false],
-    ['id' => 'barcode_tab', 'label' => lang('Config.barcode'), 'title' => lang('Config.barcode_configuration'), 'icon' => 'glyphicon-barcode', 'view' => 'configs/barcode_config', 'active' => false],
-    ['id' => 'stock_tab', 'label' => lang('Config.location'), 'title' => lang('Config.location_configuration'), 'icon' => 'glyphicon-map-marker', 'view' => 'configs/stock_config', 'active' => false],
-    ['id' => 'receipt_tab', 'label' => lang('Config.receipt'), 'title' => lang('Config.receipt_configuration'), 'icon' => 'glyphicon-list-alt', 'view' => 'configs/receipt_config', 'active' => false],
-    ['id' => 'invoice_tab', 'label' => lang('Config.invoice'), 'title' => lang('Config.invoice_configuration'), 'icon' => 'glyphicon-file', 'view' => 'configs/invoice_config', 'active' => false],
-    ['id' => 'document_templates_tab', 'label' => 'Document Templates', 'title' => 'Document Templates', 'icon' => 'glyphicon-duplicate', 'view' => 'configs/document_templates_config', 'active' => $showDocumentTemplates],
-    ['id' => 'shortcuts_tab', 'label' => lang('Config.shortcuts'), 'title' => lang('Config.shortcuts_configuration'), 'icon' => 'glyphicon-flash', 'view' => 'configs/shortcuts_config', 'active' => false],
-    ['id' => 'reward_tab', 'label' => lang('Config.reward'), 'title' => lang('Config.reward_configuration'), 'icon' => 'glyphicon-gift', 'view' => 'configs/reward_config', 'active' => false],
-];
-?>
-
-<?php if (ENVIRONMENT === 'development' || get_cookie('debug') === 'true' || request()->getGet('debug') === 'true') : ?>
-    <!-- inject:config:debug:js -->
-    <script src="resources/js/bootstrap-tagsinput-855a7c7670.js"></script>
-    <script src="resources/js/clipboard-908af414ab.js"></script>
-    <!-- endinject -->
-<?php else : ?>
-    <!-- inject:config:prod:js -->
-    <script src="resources/bootstrap-tagsinput-0c955a2c2e.min.js"></script>
-    <script src="resources/clipboard-15f52a1ee5.min.js"></script>
-    <!-- endinject -->
-<?php endif; ?>
-
-<script type="text/javascript">
-    if (window.dialog_support) { dialog_support.init("a.modal-dlg"); }
-</script>
-
-<div class="o-inv-shell aza-fullbleed">
-    <?= view('inventory/_control_panel', [
-        'cpTitle'        => 'Settings',
-        'cpExtraActions' => '<button type="button" id="oSettingsSaveBtn" class="btn btn-odoo-primary btn-sm">Save</button>',
-        'cpCount'        => count($sections),
-    ]) ?>
-
-    <div class="o-canvas">
-        <div class="o-settings-layout">
-            <aside class="o-settings-sidebar" aria-label="Settings sections">
-                <ul class="nav o-settings-nav" data-tabs="tabs" role="tablist">
-                    <?php foreach ($sections as $sec): ?>
-                        <li class="<?= $sec['active'] ? 'active' : '' ?>" role="presentation" data-o-search="<?= esc(strtolower($sec['label'] . ' ' . $sec['title']), 'attr') ?>">
-                            <a data-toggle="tab" href="#<?= esc($sec['id'], 'attr') ?>" title="<?= esc($sec['title'], 'attr') ?>">
-                                <span class="glyphicon <?= esc($sec['icon'], 'attr') ?>"></span>
-                                <span><?= esc($sec['label']) ?></span>
-                            </a>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
-            </aside>
-
-            <section class="o-settings-content">
-                <div class="tab-content">
-                    <?php foreach ($sections as $sec): ?>
-                        <div class="tab-pane fade<?= $sec['active'] ? ' in active' : '' ?>" id="<?= esc($sec['id'], 'attr') ?>">
-                            <div class="o-settings-section-bar">
-                                <span><?= esc($sec['title']) ?></span>
-                            </div>
-                            <div class="o-settings-pane-body">
-                                <?= view($sec['view']) ?>
-                            </div>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-            </section>
-        </div>
-    </div>
-</div>
-
 <style>
 .o-settings-layout {
     display: flex;
@@ -231,6 +158,64 @@ $sections              = [
 }
 </style>
 
+<?php
+$showDocumentTemplates = request()->getGet('tab') === 'document_templates';
+$sections              = [
+    ['id' => 'info_tab', 'label' => lang('Config.info'), 'title' => lang('Config.info_configuration'), 'icon' => 'glyphicon-home', 'view' => 'configs/info_config', 'active' => ! $showDocumentTemplates],
+    ['id' => 'general_tab', 'label' => lang('Config.general'), 'title' => lang('Config.general_configuration'), 'icon' => 'glyphicon-cog', 'view' => 'configs/general_config', 'active' => false],
+    ['id' => 'tax_tab', 'label' => lang('Config.tax'), 'title' => lang('Config.tax_configuration'), 'icon' => 'glyphicon-briefcase', 'view' => 'configs/tax_config', 'active' => false],
+    ['id' => 'locale_tab', 'label' => lang('Config.locale'), 'title' => lang('Config.locale_configuration'), 'icon' => 'glyphicon-globe', 'view' => 'configs/locale_config', 'active' => false],
+    ['id' => 'barcode_tab', 'label' => lang('Config.barcode'), 'title' => lang('Config.barcode_configuration'), 'icon' => 'glyphicon-barcode', 'view' => 'configs/barcode_config', 'active' => false],
+    ['id' => 'stock_tab', 'label' => lang('Config.location'), 'title' => lang('Config.location_configuration'), 'icon' => 'glyphicon-map-marker', 'view' => 'configs/stock_config', 'active' => false],
+    ['id' => 'receipt_tab', 'label' => lang('Config.receipt'), 'title' => lang('Config.receipt_configuration'), 'icon' => 'glyphicon-list-alt', 'view' => 'configs/receipt_config', 'active' => false],
+    ['id' => 'invoice_tab', 'label' => lang('Config.invoice'), 'title' => lang('Config.invoice_configuration'), 'icon' => 'glyphicon-file', 'view' => 'configs/invoice_config', 'active' => false],
+    ['id' => 'document_templates_tab', 'label' => 'Document Templates', 'title' => 'Document Templates', 'icon' => 'glyphicon-duplicate', 'view' => 'configs/document_templates_config', 'active' => $showDocumentTemplates],
+    ['id' => 'shortcuts_tab', 'label' => lang('Config.shortcuts'), 'title' => lang('Config.shortcuts_configuration'), 'icon' => 'glyphicon-flash', 'view' => 'configs/shortcuts_config', 'active' => false],
+    ['id' => 'reward_tab', 'label' => lang('Config.reward'), 'title' => lang('Config.reward_configuration'), 'icon' => 'glyphicon-gift', 'view' => 'configs/reward_config', 'active' => false],
+];
+?>
+
+<div class="o-inv-shell aza-fullbleed">
+    <?= view('inventory/_control_panel', [
+        'cpTitle'        => 'Settings',
+        'cpExtraActions' => '<button type="button" id="oSettingsSaveBtn" class="btn btn-odoo-primary btn-sm">Save</button>',
+        'cpCount'        => count($sections),
+    ]) ?>
+
+    <div class="o-canvas">
+        <div class="o-settings-layout">
+            <aside class="o-settings-sidebar" aria-label="Settings sections">
+                <ul class="nav o-settings-nav" data-tabs="tabs" role="tablist">
+                    <?php foreach ($sections as $sec): ?>
+                        <li class="<?= $sec['active'] ? 'active' : '' ?>" role="presentation" data-o-search="<?= esc(strtolower($sec['label'] . ' ' . $sec['title']), 'attr') ?>">
+                            <a data-toggle="tab" href="#<?= esc($sec['id'], 'attr') ?>" title="<?= esc($sec['title'], 'attr') ?>">
+                                <span class="glyphicon <?= esc($sec['icon'], 'attr') ?>"></span>
+                                <span><?= esc($sec['label']) ?></span>
+                            </a>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </aside>
+
+            <section class="o-settings-content">
+                <div class="tab-content">
+                    <?php foreach ($sections as $sec): ?>
+                        <div class="tab-pane fade<?= $sec['active'] ? ' in active' : '' ?>" id="<?= esc($sec['id'], 'attr') ?>">
+                            <div class="o-settings-section-bar">
+                                <span><?= esc($sec['title']) ?></span>
+                            </div>
+                            <div class="o-settings-pane-body">
+                                <?= view($sec['view']) ?>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const saveBtn = document.getElementById('oSettingsSaveBtn');
@@ -267,7 +252,23 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         }
     });
+
+    if (window.dialog_support) {
+        dialog_support.init('a.modal-dlg');
+    }
 });
 </script>
+
+<?php if (ENVIRONMENT === 'development' || get_cookie('debug') === 'true' || request()->getGet('debug') === 'true') : ?>
+    <!-- inject:config:debug:js -->
+    <script src="resources/js/bootstrap-tagsinput-855a7c7670.js" defer></script>
+    <script src="resources/js/clipboard-908af414ab.js" defer></script>
+    <!-- endinject -->
+<?php else : ?>
+    <!-- inject:config:prod:js -->
+    <script src="resources/bootstrap-tagsinput-0c955a2c2e.min.js" defer></script>
+    <script src="resources/clipboard-15f52a1ee5.min.js" defer></script>
+    <!-- endinject -->
+<?php endif; ?>
 
 <?= view('partial/footer') ?>

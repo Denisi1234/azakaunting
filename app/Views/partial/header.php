@@ -50,6 +50,7 @@ $theme       = empty($config['theme']) ? 'flatly' : esc($config['theme']);
 $useDebugAssets        = get_cookie('debug') === 'true'
     || $request->getGet('debug') === 'true'
     || $prodBundleMatches === [];
+$moduleLayoutVersion = is_file(FCPATH . 'css/aza-module-layout.css') ? (string) filemtime(FCPATH . 'css/aza-module-layout.css') : '1';
 ?>
     <?php if (isset($launcherNav)) : ?>
         <link rel="stylesheet" href="resources/css/bootstrap-dialog-1716ef6e7c.css">
@@ -58,6 +59,7 @@ $useDebugAssets        = get_cookie('debug') === 'true'
         <?php if ($theme !== 'flatly' && is_file(FCPATH . 'css/' . $theme . '.css')) : ?>
             <link rel="stylesheet" href="css/<?= esc($theme, 'attr') ?>.css">
         <?php endif; ?>
+        <link rel="stylesheet" href="css/aza-module-layout.css?v=<?= esc($moduleLayoutVersion, 'attr') ?>">
         <script src="resources/js/jquery-12e87d2f3a.js"></script>
         <script src="resources/js/bootstrap-894d79839f.js"></script>
         <script src="resources/js/jquery-4fa896f615.form.js"></script>
@@ -99,6 +101,7 @@ $useDebugAssets        = get_cookie('debug') === 'true'
         <link rel="stylesheet" href="resources/css/aza-expenses-c9028b3d4b.css">
         <link rel="stylesheet" href="resources/css/aza-customers-6d2c3137e4.css">
         <!-- endinject -->
+        <link rel="stylesheet" href="css/aza-module-layout.css?v=<?= esc($moduleLayoutVersion, 'attr') ?>">
         <!-- inject:debug:js -->
         <script src="resources/js/jquery-12e87d2f3a.js"></script>
         <script src="resources/js/jquery-ui-c0267985b7.js"></script>
@@ -144,16 +147,16 @@ $useDebugAssets        = get_cookie('debug') === 'true'
         <!-- inject:prod:css -->
         <link rel="stylesheet" href="resources/opensourcepos-6b04e270c2.min.css">
         <!-- endinject -->
-        <?php if ($config['theme'] !== 'flatly' && file_exists($_SERVER['DOCUMENT_ROOT'] . '/public/css/' . esc($config['theme']) . '.css')) { ?>
-            <link rel="stylesheet" href="<?= 'css/' . esc($config['theme']) . '.css' ?>">
-        <?php } ?>
+        <?php if ($theme !== 'flatly' && is_file(FCPATH . 'css/' . $theme . '.css')) : ?>
+            <link rel="stylesheet" href="css/<?= esc($theme, 'attr') ?>.css">
+        <?php endif; ?>
+        <link rel="stylesheet" href="css/aza-module-layout.css?v=<?= esc($moduleLayoutVersion, 'attr') ?>">
         <!-- inject:prod:js -->
         <script src="resources/jquery-2c872dbe60.min.js"></script>
         <script src="resources/opensourcepos-9778816b1e.min.js"></script>
         <!-- endinject -->
     <?php endif; ?>
 
-    <link rel="stylesheet" href="css/aza-module-layout.css?v=1">
     <?= view('partial/header_js') ?>
     <?= view('partial/lang_lines') ?>
 </head>

@@ -354,6 +354,7 @@ class Receiving extends Model
         $builder->join('receivings', 'receivings_items.receiving_id = receivings.receiving_id', 'inner');
         $builder->join('items', 'receivings_items.item_id = items.item_id', 'inner');
         $builder->where($where);
+        $this->applyTenantScope($builder, 'receivings');
         $builder->groupBy(['receivings_items.receiving_id', 'items.item_id', 'receivings_items.line']);
         $selectQuery = $builder->getCompiledSelect();
 

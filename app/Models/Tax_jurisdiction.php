@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Traits\TenantScopedTrait;
 use CodeIgniter\Database\ResultInterface;
 use CodeIgniter\Model;
 use stdClass;
@@ -11,11 +12,14 @@ use stdClass;
  */
 class Tax_jurisdiction extends Model
 {
+    use TenantScopedTrait;
+
     protected $table            = 'tax_jurisdictions';
     protected $primaryKey       = 'cashup_id';
     protected $useAutoIncrement = true;
     protected $useSoftDeletes   = false;
     protected $allowedFields    = [
+        'organization_id',
         'jurisdiction_name',
         'tax_group',
         'tax_type',
@@ -32,6 +36,7 @@ class Tax_jurisdiction extends Model
     {
         $builder = $this->db->table('tax_jurisdictions');
         $builder->where('jurisdiction_id', $jurisdiction_id);
+        $this->applyTenantScope($builder);
 
         return $builder->get()->getNumRows() === 1;    // TODO: ===
     }
@@ -43,6 +48,7 @@ class Tax_jurisdiction extends Model
     {
         $builder = $this->db->table('tax_jurisdictions');
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder);
 
         return $builder->countAllResults();
     }
@@ -53,6 +59,7 @@ class Tax_jurisdiction extends Model
         $builder = $this->db->table('tax_jurisdictions');
         $builder->where('jurisdiction_id', $jurisdiction_id);
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder);
         $query = $builder->get();
 
         if ($query->getNumRows() === 1) {    // TODO: ===
@@ -79,6 +86,7 @@ class Tax_jurisdiction extends Model
         if ($no_deleted) {
             $builder->where('deleted', 0);
         }
+        $this->applyTenantScope($builder);
 
         $builder->orderBy('jurisdiction_name', 'asc');
 
@@ -108,7 +116,7 @@ class Tax_jurisdiction extends Model
     {
         $builder = $this->db->table('tax_jurisdictions');
         if ($jurisdiction_id === NEW_ENTRY || ! $this->exists($jurisdiction_id)) {
-            if ($builder->insert($jurisdiction_data)) {    // TODO: Replace this with simply a return of the result of insert()... see update() below.
+            if ($builder->insert($this->withTenantOrganization($jurisdiction_data))) {
                 $jurisdiction_data['jurisdiction_id'] = $this->db->insertID();
 
                 return true;
@@ -118,6 +126,7 @@ class Tax_jurisdiction extends Model
         }
 
         $builder->where('jurisdiction_id', $jurisdiction_id);
+        $this->applyTenantScope($builder);
 
         return $builder->update($jurisdiction_data);
     }
@@ -175,6 +184,7 @@ class Tax_jurisdiction extends Model
     {
         $builder = $this->db->table('tax_jurisdictions');
         $builder->where('jurisdiction_id', $jurisdiction_id);
+        $this->applyTenantScope($builder);
 
         return $builder->update(['deleted' => 1]);
     }
@@ -186,6 +196,7 @@ class Tax_jurisdiction extends Model
     {
         $builder = $this->db->table('tax_jurisdictions');
         $builder->whereIn('jurisdiction_id', $jurisdiction_ids);
+        $this->applyTenantScope($builder);
 
         return $builder->update(['deleted' => 1]);
     }
@@ -232,6 +243,7 @@ class Tax_jurisdiction extends Model
         $builder->orLike('reporting_authority', $search);
         $builder->groupEnd();
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder, 'tax_jurisdictions');
 
         // get_found_rows case
         if ($count_only) {

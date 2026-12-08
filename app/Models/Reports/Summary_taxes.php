@@ -2,6 +2,7 @@
 
 namespace App\Models\Reports;
 
+use App\Libraries\TenantContext;
 use Config\OSPOS;
 
 class Summary_taxes extends Summary_report
@@ -29,6 +30,7 @@ class Summary_taxes extends Summary_report
     protected function _where(array $inputs, &$builder): void
     {
         $builder->where('sales.sale_status', COMPLETED);
+        $builder->where('sales.organization_id', TenantContext::getOrganizationId());
 
         if (empty($this->config['date_or_time_format'])) {
             $builder->where('DATE(sales.sale_time) BETWEEN ' . $this->db->escape($inputs['start_date']) . ' AND ' . $this->db->escape($inputs['end_date']));
@@ -74,6 +76,7 @@ class Summary_taxes extends Summary_report
         );
 
         $subquery_builder->where('sale_status', COMPLETED);
+        $subquery_builder->where('sales.organization_id', TenantContext::getOrganizationId());
 
         if (empty($this->config['date_or_time_format'])) {
             $subquery_builder->where(

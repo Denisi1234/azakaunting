@@ -2,6 +2,7 @@
 
 namespace App\Models\Reports;
 
+use App\Libraries\TenantContext;
 use CodeIgniter\Database\BaseBuilder;
 use Config\OSPOS;
 
@@ -23,6 +24,7 @@ abstract class Summary_report extends Report
         } else {
             $where .= 'sale_time BETWEEN ' . $this->db->escape(rawurldecode($inputs['start_date'])) . ' AND ' . $this->db->escape(rawurldecode($inputs['end_date']));
         }
+        $where .= ' AND sales.organization_id = ' . TenantContext::getOrganizationId();
 
         $decimals = totals_decimals();
 
@@ -112,6 +114,8 @@ abstract class Summary_report extends Report
         } else {
             $builder->where('sales.sale_time BETWEEN ' . $this->db->escape(rawurldecode($inputs['start_date'])) . ' AND ' . $this->db->escape(rawurldecode($inputs['end_date'])));
         }
+
+        $builder->where('sales.organization_id', TenantContext::getOrganizationId());
 
         if ($inputs['location_id'] !== 'all') {
             $builder->where('sales_items.item_location', $inputs['location_id']);

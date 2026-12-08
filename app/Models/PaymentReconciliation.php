@@ -2,14 +2,19 @@
 
 namespace App\Models;
 
+use App\Libraries\TenantContext;
+use App\Models\Traits\TenantScopedTrait;
 use CodeIgniter\Model;
 
 class PaymentReconciliation extends Model
 {
+    use TenantScopedTrait;
+
     protected $table            = 'payment_reconciliations';
     protected $primaryKey       = 'reconciliation_id';
     protected $useAutoIncrement = true;
     protected $allowedFields    = [
+        'organization_id',
         'business_date',
         'location_id',
         'payment_type',
@@ -37,7 +42,7 @@ class PaymentReconciliation extends Model
         $registerShiftsTable = $this->db->prefixTable('register_shifts');
         $locationExpr        = "COALESCE({$registerShiftsTable}.location_id, {$defaultLocationId})";
         $paymentTimeExpr     = "COALESCE({$salesPaymentsTable}.payment_time, {$salesTable}.sale_time)";
-        $expectedRows        = $this->db->table('sales_payments')
+        $expectedBuilder     = $this->db->table('sales_payments')
             ->select("{$locationExpr} AS location_id", false)
             ->select('sales_payments.payment_type')
             ->select("SUM({$salesPaymentsTable}.payment_amount - COALESCE({$salesPaymentsTable}.cash_refund, 0)) AS expected_amount", false)
@@ -47,17 +52,23 @@ class PaymentReconciliation extends Model
             ->where("{$paymentTimeExpr} >=", $businessDate . ' 00:00:00')
             ->where("{$paymentTimeExpr} <", $nextDate . ' 00:00:00')
             ->whereIn($locationExpr, $locationIds, false)
-            ->whereIn('sales_payments.payment_type', $paymentTypes)
+            ->whereIn('sales_payments.payment_type', $paymentTypes);
+        if ($this->hasTenantColumn('sales')) {
+            $expectedBuilder->where('sales.organization_id', TenantContext::getOrganizationId());
+        }
+        $expectedRows = $expectedBuilder
             ->groupBy([$locationExpr, "{$salesPaymentsTable}.payment_type"], false)
             ->get()
             ->getResultArray();
 
-        $savedRows = $this->db->table('payment_reconciliations')
+        $savedBuilder = $this->db->table('payment_reconciliations')
             ->select('payment_reconciliations.*, people.first_name, people.last_name, approver.first_name AS approver_first_name, approver.last_name AS approver_last_name')
             ->join('people', 'people.person_id = payment_reconciliations.reconciled_by')
             ->join('people AS approver', 'approver.person_id = payment_reconciliations.approved_by', 'left')
             ->where('business_date', $businessDate)
-            ->whereIn('location_id', $locationIds)
+            ->whereIn('location_id', $locationIds);
+        $this->applyTenantScope($savedBuilder);
+        $savedRows = $savedBuilder
             ->get()
             ->getResultArray();
         $saved = [];
@@ -124,13 +135,15 @@ class PaymentReconciliation extends Model
         ?string $note,
         int $employeeId,
     ): bool {
-        $existing = $this->asArray()->where('business_date', $businessDate)
+        $existingBuilder = $this->db->table('payment_reconciliations')
+            ->where('business_date', $businessDate)
             ->where('location_id', $locationId)
-            ->where('payment_type', $paymentType)
-            ->first();
+            ->where('payment_type', $paymentType);
+        $this->applyTenantScope($existingBuilder);
+        $existing    = $existingBuilder->get()->getRowArray() ?: null;
         $now         = date('Y-m-d H:i:s');
         $hasVariance = abs(round($collectedAmount - $expectedAmount, 2)) > 0.0;
-        $data        = [
+        $data        = $this->withTenantOrganization([
             'business_date'    => $businessDate,
             'location_id'      => $locationId,
             'payment_type'     => $paymentType,
@@ -142,7 +155,7 @@ class PaymentReconciliation extends Model
             'approval_status'  => $hasVariance ? 'pending' : 'approved',
             'approved_by'      => $hasVariance ? null : $employeeId,
             'approved_at'      => $hasVariance ? null : $now,
-        ];
+        ]);
 
         if ($existing !== null) {
             return $this->update($existing['reconciliation_id'], $data);
@@ -154,21 +167,27 @@ class PaymentReconciliation extends Model
     public function isCashierForDayLocationPayment(string $businessDate, int $locationId, string $paymentType, int $employeeId): bool
     {
         $nextDate = date('Y-m-d', strtotime($businessDate . ' +1 day'));
-
-        return $this->db->table('sales_payments')
+        $builder  = $this->db->table('sales_payments')
             ->join('sales', 'sales.sale_id = sales_payments.sale_id')
             ->join('register_shifts', 'register_shifts.register_shift_id = sales.register_shift_id')
             ->where('sales.sale_time >=', $businessDate . ' 00:00:00')
             ->where('sales.sale_time <', $nextDate . ' 00:00:00')
             ->where('register_shifts.location_id', $locationId)
             ->where('sales_payments.payment_type', $paymentType)
-            ->where('sales.employee_id', $employeeId)
-            ->countAllResults() > 0;
+            ->where('sales.employee_id', $employeeId);
+        if ($this->hasTenantColumn('sales')) {
+            $builder->where('sales.organization_id', TenantContext::getOrganizationId());
+        }
+
+        return $builder->countAllResults() > 0;
     }
 
     public function approve(int $reconciliationId, int $approverId): bool
     {
-        $existing = $this->asArray()->find($reconciliationId);
+        $builder = $this->db->table('payment_reconciliations')
+            ->where('reconciliation_id', $reconciliationId);
+        $this->applyTenantScope($builder);
+        $existing = $builder->get()->getRowArray();
         if ($existing === null || ($existing['approval_status'] ?? 'pending') === 'approved') {
             return false;
         }

@@ -11,12 +11,13 @@
  */
 
 use App\Libraries\BrandLogo;
+use App\Libraries\PlatformSettings;
 use CodeIgniter\HTTP\IncomingRequest;
 use Config\Services;
 
 $request      = Services::request();
 $resetSuccess = session()->getFlashdata('reset_success');
-$signInError = session()->getFlashdata('error');
+$signInError  = session()->getFlashdata('error');
 $defaultPhone = $submittedPhone ?? session()->getFlashdata('reset_phone')
     ?? (ENVIRONMENT === 'development' ? (string) env('LOCAL_DEFAULT_PHONE', '') : '');
 $formLayout = $config['login_form'] ?? '';
@@ -49,7 +50,8 @@ $formLayout = $config['login_form'] ?? '';
     <main class="d-flex justify-content-around align-items-center flex-grow-1">
         <div class="container-login container-fluid d-flex flex-column flex-md-row bg-body shadow rounded m-3 p-4 p-md-0">
             <div class="box-logo d-flex flex-column justify-content-center align-items-center border-end border-secondary-subtle px-4 pb-3 p-md-4">
-                <img class="logo w-100" src="<?= esc(BrandLogo::url($config ?? null), 'attr') ?>" alt="<?= esc(lang('Common.logo') . ' ' . ($config['company'] ?? lang('Common.software_title')), 'attr') ?>">
+                <?php $loginLogo = ! empty($config['is_platform_login']) ? PlatformSettings::logoUrl() : BrandLogo::url($config ?? null); ?>
+                <img class="logo w-100" src="<?= esc($loginLogo, 'attr') ?>" alt="<?= esc(lang('Common.logo') . ' ' . ($config['company'] ?? lang('Common.software_title')), 'attr') ?>">
             </div>
             <section class="box-login d-flex flex-column justify-content-center align-items-center p-md-4">
                 <?= form_open('login', ['id' => 'login-form']) ?>

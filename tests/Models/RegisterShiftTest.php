@@ -2,11 +2,15 @@
 
 namespace Tests\Models;
 
+use App\Libraries\TenantContext;
 use App\Models\RegisterShift;
 use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Test\CIUnitTestCase;
 use Config\Database;
 
+/**
+ * @internal
+ */
 final class RegisterShiftTest extends CIUnitTestCase
 {
     private BaseConnection $fixtureDb;
@@ -17,7 +21,7 @@ final class RegisterShiftTest extends CIUnitTestCase
         parent::setUp();
 
         $this->fixtureDb = Database::connect(['DBDriver' => 'SQLite3', 'database' => ':memory:', 'DBPrefix' => 'pos_'], false);
-        $schemas = [
+        $schemas         = [
             'register_shifts' => "
                 register_shift_id INTEGER PRIMARY KEY, employee_id INTEGER, location_id INTEGER,
                 opened_at TEXT, opening_cash REAL, opening_note TEXT, opening_witness_id INTEGER,
@@ -26,7 +30,7 @@ final class RegisterShiftTest extends CIUnitTestCase
                 variance_approved_by INTEGER, variance_approved_at TEXT, active_key TEXT UNIQUE",
             'register_shift_movements' => 'register_shift_id INTEGER, employee_id INTEGER, movement_type TEXT,
                 movement_category TEXT, reference_no TEXT, amount REAL, reason TEXT, created_at TEXT',
-            'sales' => 'sale_id INTEGER PRIMARY KEY, register_shift_id INTEGER, sale_status INTEGER',
+            'sales'          => 'sale_id INTEGER PRIMARY KEY, register_shift_id INTEGER, sale_status INTEGER',
             'sales_payments' => 'sale_id INTEGER, payment_type TEXT, payment_amount REAL, cash_refund REAL',
         ];
 
@@ -43,7 +47,7 @@ final class RegisterShiftTest extends CIUnitTestCase
         parent::tearDown();
     }
 
-    public function testAddMovement_RejectsOtherCashiersOverdrawAndClosedShifts(): void
+    public function testAddMovementRejectsOtherCashiersOverdrawAndClosedShifts(): void
     {
         $shiftId = $this->shifts->openShift(7, 2, 100.0, null);
         $this->assertIsInt($shiftId);
@@ -55,7 +59,7 @@ final class RegisterShiftTest extends CIUnitTestCase
         $this->assertFalse($this->shifts->addMovement($shiftId, 7, 'in', 1.0, 'Late cash'));
     }
 
-    public function testCloseShift_RequiresOwnerAndVarianceReason(): void
+    public function testCloseShiftRequiresOwnerAndVarianceReason(): void
     {
         $shiftId = $this->shifts->openShift(7, 2, 100.0, null);
         $this->assertIsInt($shiftId);
@@ -67,7 +71,7 @@ final class RegisterShiftTest extends CIUnitTestCase
         $this->assertSame('pending', $shift['variance_approval_status']);
     }
 
-    public function testApproveVariance_RequiresIndependentReviewerAtAllowedLocation(): void
+    public function testApproveVarianceRequiresIndependentReviewerAtAllowedLocation(): void
     {
         $shiftId = $this->shifts->openShift(7, 2, 100.0, null);
         $this->assertIsInt($shiftId);
@@ -77,5 +81,32 @@ final class RegisterShiftTest extends CIUnitTestCase
         $this->assertTrue($this->shifts->approveVariance($shiftId, 8, [2]));
         $this->assertFalse($this->shifts->approveVariance($shiftId, 9, [2]));
         $this->assertSame(8, (int) $this->shifts->asArray()->find($shiftId)['variance_approved_by']);
+    }
+
+    public function testGetActiveRejectsCrossOrganizationAccess(): void
+    {
+        $tenantDb = Database::connect(['DBDriver' => 'SQLite3', 'database' => ':memory:', 'DBPrefix' => 'pos_'], false);
+        $tenantDb->query("CREATE TABLE pos_register_shifts (
+            register_shift_id INTEGER PRIMARY KEY, organization_id INTEGER NOT NULL DEFAULT 1,
+            employee_id INTEGER, location_id INTEGER, opened_at TEXT, opening_cash REAL,
+            opening_note TEXT, opening_witness_id INTEGER, closed_at TEXT, closed_by INTEGER,
+            closing_cash REAL, closing_note TEXT, closing_witness_id INTEGER, cash_variance REAL,
+            expected_cash REAL, variance_approval_status TEXT DEFAULT 'pending',
+            variance_approved_by INTEGER, variance_approved_at TEXT, active_key TEXT
+        )");
+
+        try {
+            $scopedShifts = new RegisterShift($tenantDb);
+            TenantContext::setOrganizationId(1);
+            $shiftId = $scopedShifts->openShift(7, 2, 100.0, null);
+            $this->assertIsInt($shiftId);
+            $this->assertNotNull($scopedShifts->getActive(7, 2));
+
+            TenantContext::setOrganizationId(2);
+            $this->assertNull($scopedShifts->getActive(7, 2));
+        } finally {
+            TenantContext::setOrganizationId(null);
+            $tenantDb->close();
+        }
     }
 }

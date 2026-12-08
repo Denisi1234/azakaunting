@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Traits\TenantScopedTrait;
 use CodeIgniter\Database\ResultInterface;
 use CodeIgniter\Model;
 use stdClass;
@@ -11,11 +12,14 @@ use stdClass;
  */
 class Tax_category extends Model
 {
+    use TenantScopedTrait;
+
     protected $table            = 'tax_categories';
     protected $primaryKey       = 'tax_category_id';
     protected $useAutoIncrement = true;
     protected $useSoftDeletes   = false;
     protected $allowedFields    = [
+        'organization_id',
         'tax_category',
         'tax_group_sequence',
         'deleted',
@@ -28,6 +32,7 @@ class Tax_category extends Model
     {
         $builder = $this->db->table('tax_categories');
         $builder->where('tax_category_id', $tax_category_id);
+        $this->applyTenantScope($builder);
 
         return $builder->get()->getNumRows() === 1;    // TODO: probably should be ===
     }
@@ -39,6 +44,7 @@ class Tax_category extends Model
     {
         $builder = $this->db->table('tax_categories');
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder);
 
         return $builder->countAllResults();
     }
@@ -51,6 +57,7 @@ class Tax_category extends Model
         $builder = $this->db->table('tax_categories');
         $builder->where('tax_category_id', $tax_category_id);
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder);
         $query = $builder->get();
 
         if ($query->getNumRows() === 1) {    // TODO: probably should be === since getNumRows returns an int
@@ -77,6 +84,7 @@ class Tax_category extends Model
         if ($no_deleted) {
             $builder->where('deleted', 0);
         }
+        $this->applyTenantScope($builder);
 
         $builder->orderBy('tax_group_sequence', 'asc');
         $builder->orderBy('tax_category', 'asc');
@@ -108,7 +116,7 @@ class Tax_category extends Model
         $builder = $this->db->table('tax_categories');
 
         if ($tax_category_id === NEW_ENTRY || ! $this->exists($tax_category_id)) {
-            if ($builder->insert($tax_category_data)) {
+            if ($builder->insert($this->withTenantOrganization($tax_category_data))) {
                 $tax_category_data['tax_category_id'] = $this->db->insertID();
 
                 return true;
@@ -118,6 +126,7 @@ class Tax_category extends Model
         }
 
         $builder->where('tax_category_id', $tax_category_id);
+        $this->applyTenantScope($builder);
 
         return $builder->update($tax_category_data);
     }
@@ -171,6 +180,7 @@ class Tax_category extends Model
     {
         $builder = $this->db->table('tax_categories');
         $builder->where('tax_category_id', $tax_category_id);
+        $this->applyTenantScope($builder);
 
         return $builder->update(['deleted' => 1]);
     }
@@ -182,6 +192,7 @@ class Tax_category extends Model
     {
         $builder = $this->db->table('tax_categories');
         $builder->whereIn('tax_category_id', $tax_category_ids);
+        $this->applyTenantScope($builder);
 
         return $builder->update(['deleted' => 1]);
     }
@@ -225,6 +236,7 @@ class Tax_category extends Model
 
         $builder->like('tax_category', $search);
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder, 'tax_categories');
 
         // get_found_rows case
         if ($count_only) {
@@ -246,6 +258,7 @@ class Tax_category extends Model
 
         $builder = $this->db->table('tax_categories');
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder);
 
         if (! empty($search)) {
             $builder->like('tax_category', '%' . $search . '%');

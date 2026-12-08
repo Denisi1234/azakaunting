@@ -11,12 +11,13 @@ trait TenantScopedTrait
 
     protected function hasTenantColumn(?string $table = null): bool
     {
-        $target = $table ?? $this->table;
-        if (isset(self::$tenantColumnCache[$target])) {
-            return self::$tenantColumnCache[$target];
+        $target   = $table ?? $this->table;
+        $cacheKey = spl_object_id($this->db) . ':' . $target;
+        if (isset(self::$tenantColumnCache[$cacheKey])) {
+            return self::$tenantColumnCache[$cacheKey];
         }
 
-        return self::$tenantColumnCache[$target] = $this->db->fieldExists('organization_id', $target);
+        return self::$tenantColumnCache[$cacheKey] = $this->db->fieldExists('organization_id', $target);
     }
 
     protected function applyTenantScope(BaseBuilder $builder, ?string $alias = null): BaseBuilder

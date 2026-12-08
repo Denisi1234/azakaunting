@@ -65,7 +65,8 @@ class TenantProvisioningService
         $businessPhone ??= $adminPhone;
 
         $tenantCode = $this->resolveUniqueTenantCode((string) ($input['tenant_code'] ?? $name));
-        $planCode   = trim((string) ($input['plan_code'] ?? 'trial'));
+        $platform   = PlatformSettings::all($this->db);
+        $planCode   = trim((string) ($input['plan_code'] ?? ($platform['default_trial_plan'] ?? 'trial')));
         $planId     = (int) ($input['plan_id'] ?? 0);
 
         $plan = $planId > 0
@@ -79,10 +80,10 @@ class TenantProvisioningService
         $now              = date('Y-m-d H:i:s');
         $resolvedPlanCode = $plan['code'] ?? 'trial';
         $status           = $resolvedPlanCode === 'trial' ? 'trial' : 'active';
-        $currencyCode     = strtoupper(substr(trim((string) ($input['base_currency_code'] ?? 'TZS')), 0, 3)) ?: 'TZS';
-        $currencySymbol   = trim((string) ($input['currency_symbol'] ?? 'TZS')) ?: 'TZS';
+        $currencyCode     = strtoupper(substr(trim((string) ($input['base_currency_code'] ?? ($platform['default_currency'] ?? 'TZS'))), 0, 3)) ?: 'TZS';
+        $currencySymbol   = trim((string) ($input['currency_symbol'] ?? $currencyCode)) ?: $currencyCode;
         $fiscalMonth      = max(1, min(12, (int) ($input['fiscal_year_start_month'] ?? 1)));
-        $timezone         = trim((string) ($input['timezone'] ?? 'UTC')) ?: 'UTC';
+        $timezone         = trim((string) ($input['timezone'] ?? ($platform['default_timezone'] ?? 'UTC'))) ?: 'UTC';
         $branchName       = trim((string) ($input['branch_name'] ?? 'Head Office')) ?: 'Head Office';
 
         $this->db->transBegin();
@@ -145,10 +146,20 @@ class TenantProvisioningService
 
         foreach ([
             'company'                 => $name,
+            'address'                 => trim((string) ($input['address'] ?? '')),
+            'phone'                   => $businessPhone,
+            'email'                   => trim((string) ($input['email'] ?? '')),
+            'tax_id'                  => trim((string) ($input['tax_id'] ?? '')),
             'currency_code'           => $currencyCode,
             'currency_symbol'         => $currencySymbol,
             'fiscal_year_start_month' => (string) $fiscalMonth,
             'timezone'                => $timezone,
+            'language'                => 'english',
+            'language_code'           => 'en',
+            'theme'                   => 'flatly',
+            'invoice_enable'          => '1',
+            'work_order_enable'       => '0',
+            'receipt_template'        => 'receipt_default',
         ] as $settingKey => $settingValue) {
             $this->db->table('organization_settings')->insert([
                 'organization_id' => $organizationId,

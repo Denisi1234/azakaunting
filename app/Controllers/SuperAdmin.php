@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Libraries\LoginPhone;
 use App\Libraries\PlatformOperator;
+use App\Libraries\PlatformSettings;
 use App\Libraries\TenantAccountErasure;
 use App\Libraries\TenantProvisioningService;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -21,7 +22,8 @@ class SuperAdmin extends BaseController
         }
 
         return view('super_admin/login', [
-            'error' => session()->getFlashdata('error'),
+            'error'    => session()->getFlashdata('error'),
+            'platform' => PlatformSettings::all(),
         ]);
     }
 
@@ -90,7 +92,7 @@ class SuperAdmin extends BaseController
         }
 
         $user['password_hash'] = password_hash($newPassword, PASSWORD_DEFAULT);
-        $updated = $db->table('platform_users')
+        $updated               = $db->table('platform_users')
             ->where('platform_user_id', $adminId)
             ->update(['password_hash' => $user['password_hash']]);
 
@@ -124,37 +126,40 @@ class SuperAdmin extends BaseController
         $issued  = substr((string) ($inv['issued_at'] ?? date('Y-m-d')), 0, 10);
         $number  = 'PINV-' . str_pad((string) $invoiceId, 5, '0', STR_PAD_LEFT);
 
+        $platformName = PlatformSettings::get('platform_name', 'Business OS', $db);
+        $supportEmail = PlatformSettings::get('support_email', '', $db);
+
         $doc = [
-            'type'            => 'invoice',
-            'title'           => 'PLATFORM INVOICE',
-            'number'          => $number,
-            'date'            => $issued,
-            'date_label'      => 'Issue Date',
-            'status'          => $status,
-            'status_tone'     => strtolower($status) === 'paid' ? 'success' : 'warning',
-            'company_name'    => 'Business OS Platform',
-            'party_label'     => 'Bill To',
-            'party_name'      => $orgName,
-            'party_details'   => ['Organization ID: #' . (int) $inv['organization_id']],
-            'meta'            => [
+            'type'          => 'invoice',
+            'title'         => 'PLATFORM INVOICE',
+            'number'        => $number,
+            'date'          => $issued,
+            'date_label'    => 'Issue Date',
+            'status'        => $status,
+            'status_tone'   => strtolower($status) === 'paid' ? 'success' : 'warning',
+            'company_name'  => $platformName,
+            'party_label'   => 'Bill To',
+            'party_name'    => $orgName,
+            'party_details' => ['Organization ID: #' . (int) $inv['organization_id']],
+            'meta'          => [
                 ['label' => 'Invoice #', 'value' => $number],
                 ['label' => 'Issue Date', 'value' => $issued],
-                ['label' => 'Currency', 'value' => 'USD'],
+                ['label' => 'Currency', 'value' => PlatformSettings::get('default_currency', 'USD', $db)],
             ],
-            'amount_only'     => true,
-            'show_prices'     => true,
-            'items'           => [
+            'amount_only' => true,
+            'show_prices' => true,
+            'items'       => [
                 [
                     'name'        => 'Platform Subscription & Services',
                     'description' => 'Billing for ' . $orgName,
                     'total'       => '$' . number_format($amount, 2),
                 ],
             ],
-            'totals'          => [
+            'totals' => [
                 ['label' => 'Total', 'value' => '$' . number_format($amount, 2), 'grand' => true],
                 ['label' => 'Amount Due', 'value' => strtolower($status) === 'paid' ? '$0.00' : ('$' . number_format($amount, 2))],
             ],
-            'notes'           => 'Thank you for using Business OS.',
+            'notes' => $supportEmail !== '' ? ('Thank you for using ' . $platformName . '. Support: ' . $supportEmail) : ('Thank you for using ' . $platformName . '.'),
         ];
 
         helper('dompdf');
@@ -172,13 +177,13 @@ class SuperAdmin extends BaseController
             return redirect()->to('super_admin/login');
         }
 
-        $role = (string) session()->get('super_admin_role');
+        $role            = (string) session()->get('super_admin_role');
         $allowedSections = match ($role) {
-            'super_admin' => ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8', 'a9'],
-            'platform_admin' => ['a1', 'a2', 'a3', 'a4', 'a6', 'a7', 'a8', 'a9'],
-            'billing_officer' => ['a1', 'a6'],
+            'super_admin'                         => ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8', 'a9'],
+            'platform_admin'                      => ['a1', 'a2', 'a3', 'a4', 'a6', 'a7', 'a8', 'a9'],
+            'billing_officer'                     => ['a1', 'a6'],
             'support_officer', 'security_officer' => ['a1', 'a9'],
-            default => [],
+            default                               => [],
         };
         if (! in_array($section, $allowedSections, true)) {
             return $this->response->setStatusCode(403)->setBody('Your platform role cannot access this section.');
@@ -191,14 +196,9 @@ class SuperAdmin extends BaseController
         $platformUsers = $section === 'a5'
             ? $db->table('platform_users')->select('platform_user_id, full_name, email, role, status')->orderBy('platform_user_id', 'DESC')->get()->getResultArray()
             : [];
-        $invoices      = $db->table('platform_invoices')->orderBy('invoice_id', 'DESC')->get()->getResultArray();
-        $incidents     = $db->table('platform_incidents')->orderBy('incident_id', 'DESC')->get()->getResultArray();
-        $settingsRows  = $db->table('platform_settings')->get()->getResultArray();
-        $settings      = [];
-
-        foreach ($settingsRows as $row) {
-            $settings[$row['setting_key']] = $row['setting_value'];
-        }
+        $invoices  = $db->table('platform_invoices')->orderBy('invoice_id', 'DESC')->get()->getResultArray();
+        $incidents = $db->table('platform_incidents')->orderBy('incident_id', 'DESC')->get()->getResultArray();
+        $settings  = PlatformSettings::all($db);
 
         $mrrRow = $db->table('tenant_subscriptions')->selectSum('mrr')->where('status', 'active')->get()->getRowArray();
         $mrr    = (float) ($mrrRow['mrr'] ?? 0);
@@ -225,28 +225,28 @@ class SuperAdmin extends BaseController
         }
 
         return view('super_admin/index', [
-            'active_section'  => $section,
+            'active_section'   => $section,
             'allowed_sections' => $allowedSections,
-            'operator_name'   => session()->get('super_admin_name'),
-            'operator_id'     => (int) session()->get('super_admin_id'),
-            'total_orgs'      => count($organizations),
-            'active_orgs'     => count(array_filter($organizations, static fn (array $o): bool => $o['status'] === 'active')),
-            'suspended_orgs'  => count(array_filter($organizations, static fn (array $o): bool => $o['status'] === 'suspended')),
-            'trial_orgs'      => count(array_filter($organizations, static fn (array $o): bool => $o['status'] === 'trial')),
-            'mrr'             => $mrr,
-            'arr'             => $mrr * 12,
-            'open_incidents'  => count(array_filter($incidents, static fn (array $i): bool => $i['status'] === 'open')),
-            'organizations'   => $organizations,
-            'selected_tenant' => $selectedTenant,
-            'plans'           => $plans,
-            'entitlements'    => $entitlements,
-            'platform_users'  => $platformUsers,
-            'invoices'        => $invoices,
-            'incidents'       => $incidents,
-            'settings'        => $settings,
+            'operator_name'    => session()->get('super_admin_name'),
+            'operator_id'      => (int) session()->get('super_admin_id'),
+            'total_orgs'       => count($organizations),
+            'active_orgs'      => count(array_filter($organizations, static fn (array $o): bool => $o['status'] === 'active')),
+            'suspended_orgs'   => count(array_filter($organizations, static fn (array $o): bool => $o['status'] === 'suspended')),
+            'trial_orgs'       => count(array_filter($organizations, static fn (array $o): bool => $o['status'] === 'trial')),
+            'mrr'              => $mrr,
+            'arr'              => $mrr * 12,
+            'open_incidents'   => count(array_filter($incidents, static fn (array $i): bool => $i['status'] === 'open')),
+            'organizations'    => $organizations,
+            'selected_tenant'  => $selectedTenant,
+            'plans'            => $plans,
+            'entitlements'     => $entitlements,
+            'platform_users'   => $platformUsers,
+            'invoices'         => $invoices,
+            'incidents'        => $incidents,
+            'settings'         => $settings,
             'tenant_directory' => $section === 'a7' ? $this->tenantDirectory($tenantId) : [],
-            'success'         => session()->getFlashdata('success'),
-            'error'           => session()->getFlashdata('error'),
+            'success'          => session()->getFlashdata('success'),
+            'error'            => session()->getFlashdata('error'),
         ]);
     }
 
@@ -256,11 +256,12 @@ class SuperAdmin extends BaseController
             return redirect()->to('super_admin/login');
         }
 
-        $db = Database::connect();
+        $db      = Database::connect();
         $service = new TenantProvisioningService($db);
+
         try {
             $adminPhone = LoginPhone::normalize((string) $this->request->getPost('admin_phone'));
-            $password = (string) $this->request->getPost('admin_password');
+            $password   = (string) $this->request->getPost('admin_password');
             if ($adminPhone === null || ! PlatformOperator::validPassword($password)) {
                 throw new InvalidArgumentException('Enter a valid administrator phone and a password of at least 12 characters and at most 72 bytes.');
             }
@@ -273,8 +274,8 @@ class SuperAdmin extends BaseController
                 'tax_id'             => $this->request->getPost('tax_id', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
                 'phone'              => $this->request->getPost('phone'),
                 'plan_id'            => (int) $this->request->getPost('plan_id'),
-                'base_currency_code' => $this->request->getPost('base_currency_code', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?: 'TZS',
-                'timezone'           => $this->request->getPost('timezone', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?: 'UTC',
+                'base_currency_code' => $this->request->getPost('base_currency_code', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?: PlatformSettings::get('default_currency', 'TZS', $db),
+                'timezone'           => $this->request->getPost('timezone', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?: PlatformSettings::get('default_timezone', 'UTC', $db),
                 'admin_first_name'   => $this->request->getPost('admin_first_name'),
                 'admin_phone'        => $adminPhone,
                 'admin_username'     => $adminPhone,
@@ -294,9 +295,9 @@ class SuperAdmin extends BaseController
     public function postUpdateTenantContact(): ResponseInterface
     {
         $organizationId = (int) $this->request->getPost('organization_id');
-        $phone = TenantProvisioningService::normalizeBusinessPhone((string) $this->request->getPost('phone'));
-        $db = Database::connect();
-        $organization = $db->table('organizations')->select('organization_id')->where('organization_id', $organizationId)->get()->getRowArray();
+        $phone          = TenantProvisioningService::normalizeBusinessPhone((string) $this->request->getPost('phone'));
+        $db             = Database::connect();
+        $organization   = $db->table('organizations')->select('organization_id')->where('organization_id', $organizationId)->get()->getRowArray();
         if ($phone === null || $organization === null) {
             session()->setFlashdata('error', 'Choose an organization and enter a valid business phone.');
         } elseif ($db->table('organizations')->where('organization_id', $organizationId)->update(['phone' => $phone, 'updated_at' => date('Y-m-d H:i:s')])) {
@@ -311,8 +312,8 @@ class SuperAdmin extends BaseController
     public function postDeleteTenantUser(): ResponseInterface
     {
         $organizationId = (int) $this->request->getPost('organization_id');
-        $personId = (int) $this->request->getPost('person_id');
-        $returnUrl = 'super_admin/section/a7?tenant_id=' . $organizationId;
+        $personId       = (int) $this->request->getPost('person_id');
+        $returnUrl      = 'super_admin/section/a7?tenant_id=' . $organizationId;
         if (! $this->confirmedDeletion()) {
             return redirect()->to($returnUrl);
         }
@@ -320,7 +321,7 @@ class SuperAdmin extends BaseController
         try {
             (new TenantAccountErasure(Database::connect()))->erase($organizationId, $personId);
             log_message('notice', 'Platform operator {operator} erased an account in organization {organization}.', [
-                'operator' => (int) session()->get('super_admin_id'),
+                'operator'     => (int) session()->get('super_admin_id'),
                 'organization' => $organizationId,
             ]);
             session()->setFlashdata('success', 'Account deleted and personal profile removed.');
@@ -474,7 +475,7 @@ class SuperAdmin extends BaseController
         $role     = (string) ($this->request->getPost('role') ?? 'platform_admin');
 
         if ($email === '' || mb_strlen($email) > 150 || $fullName === '' || mb_strlen($fullName) > 150
-            || ! in_array($role, PlatformOperator::ROLES, true) || ! PlatformOperator::validPassword($password)) {
+                          || ! in_array($role, PlatformOperator::ROLES, true) || ! PlatformOperator::validPassword($password)) {
             session()->setFlashdata('error', 'Enter a username, full name, valid role and a password of at least 12 characters and at most 72 bytes.');
 
             return redirect()->to('super_admin/section/a5');
@@ -500,8 +501,8 @@ class SuperAdmin extends BaseController
     public function postDeletePlatformUser(): ResponseInterface
     {
         $returnUrl = 'super_admin/section/a5';
-        $target = (int) $this->request->getPost('operator_id');
-        $actor = (int) session()->get('super_admin_id');
+        $target    = (int) $this->request->getPost('operator_id');
+        $actor     = (int) session()->get('super_admin_id');
         if ($target === $actor || $target <= 0) {
             session()->setFlashdata('error', 'Choose another platform operator to delete.');
 
@@ -511,13 +512,13 @@ class SuperAdmin extends BaseController
             return redirect()->to($returnUrl);
         }
 
-        $db = Database::connect();
+        $db    = Database::connect();
         $table = $db->protectIdentifiers('platform_users', true);
         $db->query(
             "DELETE target FROM {$table} AS target INNER JOIN {$table} AS actor ON actor.platform_user_id = ?
              WHERE target.platform_user_id = ? AND target.platform_user_id <> actor.platform_user_id
              AND actor.status = 'active' AND actor.role = 'super_admin'",
-            [$actor, $target]
+            [$actor, $target],
         );
         if ($db->affectedRows() === 1) {
             log_message('notice', 'Platform operator {operator} removed a platform account.', ['operator' => $actor]);
@@ -544,9 +545,9 @@ class SuperAdmin extends BaseController
 
     private function tenantDirectory(int $organizationId): array
     {
-        $db = Database::connect();
-        $query = trim((string) $this->request->getGet('q'));
-        $page = max(1, min(1000000, (int) $this->request->getGet('page')));
+        $db      = Database::connect();
+        $query   = trim((string) $this->request->getGet('q'));
+        $page    = max(1, min(1000000, (int) $this->request->getGet('page')));
         $perPage = 25;
         $builder = $db->table('people')
             ->select('people.person_id, people.first_name, people.last_name, people.phone_number, people.organization_id, organizations.name, employees.deleted')
@@ -573,7 +574,7 @@ class SuperAdmin extends BaseController
             $builder->groupEnd();
         }
         $total = $builder->countAllResults(false);
-        $page = min($page, max(1, (int) ceil($total / $perPage)));
+        $page  = min($page, max(1, (int) ceil($total / $perPage)));
 
         return [
             'organizationId' => $organizationId,
@@ -591,19 +592,42 @@ class SuperAdmin extends BaseController
             return redirect()->to('super_admin/login');
         }
 
-        $db  = Database::connect();
-        $now = date('Y-m-d H:i:s');
+        $db     = Database::connect();
+        $values = [];
 
         foreach (['platform_name', 'default_currency', 'default_timezone', 'support_email', 'allow_self_registration', 'default_trial_plan'] as $key) {
-            $val = trim((string) $this->request->getPost($key, FILTER_SANITIZE_FULL_SPECIAL_CHARS));
-            if ($val !== '') {
-                $exists = $db->table('platform_settings')->where('setting_key', $key)->countAllResults() > 0;
-                if ($exists) {
-                    $db->table('platform_settings')->where('setting_key', $key)->update(['setting_value' => $val, 'updated_at' => $now]);
-                } else {
-                    $db->table('platform_settings')->insert(['setting_key' => $key, 'setting_value' => $val, 'updated_at' => $now]);
-                }
+            $posted = $this->request->getPost($key);
+            if ($posted === null) {
+                continue;
             }
+            $val          = trim(strip_tags((string) $posted));
+            $values[$key] = $key === 'allow_self_registration'
+                ? ($val === '0' ? '0' : '1')
+                : $val;
+        }
+
+        $logoFile = $this->request->getFile('platform_logo');
+        if ($logoFile !== null && $logoFile->getError() !== UPLOAD_ERR_NO_FILE) {
+            $image = $logoFile->isValid() ? @getimagesize($logoFile->getTempName()) : false;
+            $ext   = match ($image[2] ?? null) {
+                IMAGETYPE_PNG  => 'png',
+                IMAGETYPE_JPEG => 'jpg',
+                IMAGETYPE_GIF  => 'gif',
+                IMAGETYPE_WEBP => 'webp',
+                default        => null,
+            };
+            if ($ext === null || $logoFile->getSize() > 1024 * 1024) {
+                session()->setFlashdata('error', 'Upload a valid PNG, JPEG, GIF, or WebP platform logo under 1 MB.');
+
+                return redirect()->to('super_admin/section/a8');
+            }
+            $logoName = 'platform_logo_' . bin2hex(random_bytes(12)) . '.' . $ext;
+            $logoFile->move(FCPATH . 'uploads', $logoName);
+            $values['platform_logo'] = $logoName;
+        }
+
+        if ($values !== []) {
+            PlatformSettings::save($values, $db);
         }
         session()->setFlashdata('success', 'Platform settings saved.');
 

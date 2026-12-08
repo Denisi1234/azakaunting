@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Traits\TenantScopedTrait;
 use CodeIgniter\Database\ResultInterface;
 use CodeIgniter\Model;
 use stdClass;
@@ -11,11 +12,14 @@ use stdClass;
  */
 class Expense_category extends Model
 {
+    use TenantScopedTrait;
+
     protected $table            = 'expense_categories';
     protected $primaryKey       = 'expense_category_id';
     protected $useAutoIncrement = true;
     protected $useSoftDeletes   = false;
     protected $allowedFields    = [
+        'organization_id',
         'category_name',
         'category_description',
         'deleted',
@@ -28,6 +32,7 @@ class Expense_category extends Model
     {
         $builder = $this->db->table('expense_categories');
         $builder->where('expense_category_id', $expense_category_id);
+        $this->applyTenantScope($builder);
 
         return $builder->get()->getNumRows() === 1;    // TODO: ===
     }
@@ -39,6 +44,7 @@ class Expense_category extends Model
     {
         $builder = $this->db->table('expense_categories');
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder);
 
         return $builder->countAllResults();
     }
@@ -51,6 +57,7 @@ class Expense_category extends Model
         $builder = $this->db->table('expense_categories');
         $builder->where('expense_category_id', $expense_category_id);
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder);
         $query = $builder->get();
 
         if ($query->getNumRows() === 1) {    // TODO: ===
@@ -77,6 +84,7 @@ class Expense_category extends Model
         if ($no_deleted) {
             $builder->where('deleted', 0);
         }
+        $this->applyTenantScope($builder);
 
         $builder->orderBy('category_name', 'asc');
 
@@ -94,6 +102,7 @@ class Expense_category extends Model
     {
         $builder = $this->db->table('expense_categories');
         $builder->whereIn('expense_category_id', $expense_category_ids);
+        $this->applyTenantScope($builder);
         $builder->orderBy('category_name', 'asc');
 
         return $builder->get();
@@ -107,7 +116,7 @@ class Expense_category extends Model
         $builder = $this->db->table('expense_categories');
 
         if ($expense_category_id === NEW_ENTRY || ! $this->exists($expense_category_id)) {
-            if ($builder->insert($expense_category_data)) {
+            if ($builder->insert($this->withTenantOrganization($expense_category_data))) {
                 $expense_category_data['expense_category_id'] = $this->db->insertID();
 
                 return true;
@@ -117,6 +126,7 @@ class Expense_category extends Model
         }
 
         $builder->where('expense_category_id', $expense_category_id);
+        $this->applyTenantScope($builder);
 
         return $builder->update($expense_category_data);
     }
@@ -128,6 +138,7 @@ class Expense_category extends Model
     {
         $builder = $this->db->table('expense_categories');
         $builder->whereIn('expense_category_id', $expense_category_ids);
+        $this->applyTenantScope($builder);
 
         return $builder->update(['deleted' => 1]);
     }
@@ -174,6 +185,7 @@ class Expense_category extends Model
         $builder->orLike('category_description', $search);
         $builder->groupEnd();
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder, 'expense_categories');
 
         // get_found_rows case
         if ($count_only) {

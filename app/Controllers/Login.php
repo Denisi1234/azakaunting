@@ -3,12 +3,15 @@
 namespace App\Controllers;
 
 use App\Libraries\MY_Migration;
+use App\Libraries\PlatformSettings;
+use App\Libraries\TenantContext;
 use App\Libraries\TotpService;
 use App\Models\Employee;
 use App\Models\UserAccount;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\Model;
+use Config\Database;
 use Config\OSPOS;
 use Config\Services;
 use Exception;
@@ -24,9 +27,9 @@ class Login extends BaseController
     {
         $this->employee = model(Employee::class);
         if (! $this->employee->is_logged_in()) {
-            $migration = new MY_Migration(config('Migrations'));
-            $config    = config(OSPOS::class)->settings;
-
+            $migration       = new MY_Migration(config('Migrations'));
+            $tenantCode      = trim((string) ($this->request->getPost('tenant_code') ?? $this->request->getGet('tenant_code') ?? ''));
+            $config          = $this->resolveLoginConfig($tenantCode);
             $gcaptchaEnabled = array_key_exists('gcaptcha_enable', $config)
                 ? $config['gcaptcha_enable']
                 : false;
@@ -46,10 +49,9 @@ class Login extends BaseController
 
             $validation = Services::validation();
 
-            $tenantCode = $this->request->getPost('tenant_code') ?? $this->request->getGet('tenant_code');
             $submittedPhone = $this->request->getPost('phone_number');
-            $data = [
-                'tenantCode'      => is_string($tenantCode) ? $tenantCode : '',
+            $data           = [
+                'tenantCode'      => $tenantCode,
                 'submittedPhone'  => is_string($submittedPhone) ? $submittedPhone : null,
                 'hasErrors'       => false,
                 'isNewInstall'    => $currentVersion === 0,
@@ -194,5 +196,34 @@ class Login extends BaseController
                 'message' => 'Migration failed: ' . $e->getMessage(),
             ])->setStatusCode(500);
         }
+    }
+
+    /**
+     * Generic /login never reads Organization #1's business name or logo;
+     * it uses platform identity unless a specific ?tenant_code= workspace is requested.
+     */
+    private function resolveLoginConfig(string $tenantCode): array
+    {
+        $base = config(OSPOS::class)->settings;
+        $db   = Database::connect();
+
+        if ($tenantCode !== '' && $db->tableExists('organizations')) {
+            $org = $db->table('organizations')
+                ->select('organization_id')
+                ->where('tenant_code', $tenantCode)
+                ->get()
+                ->getRowArray();
+            if ($org !== null) {
+                return TenantContext::getEffectiveSettings($base, (int) $org['organization_id'], $db);
+            }
+        }
+
+        $platform                  = PlatformSettings::all($db);
+        $base['company']           = $platform['platform_name'] ?? lang('Common.software_title');
+        $base['company_logo']      = $platform['platform_logo'] ?? '';
+        $base['company_stamp']     = '';
+        $base['is_platform_login'] = true;
+
+        return $base;
     }
 }

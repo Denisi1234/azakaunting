@@ -2,16 +2,52 @@
 
 namespace App\Libraries;
 
+use Config\Services;
 use SplQueue;
+use Throwable;
 
 final class DocumentLogo
 {
+    /**
+     * @var array<string, ?string>
+     */
+    private static array $memoryCache = [];
+
     public static function transparentSource(string $path): ?string
     {
         if (! function_exists('imagecreatefromstring') || ! is_file($path) || ! is_readable($path)) {
             return null;
         }
 
+        $mtime    = @filemtime($path) ?: 0;
+        $filesize = @filesize($path) ?: 0;
+        $cacheKey = 'doc_logo_' . sha1((realpath($path) ?: $path) . '|' . $mtime . '|' . $filesize);
+
+        if (array_key_exists($cacheKey, self::$memoryCache)) {
+            return self::$memoryCache[$cacheKey];
+        }
+
+        try {
+            $cached = Services::cache()->get($cacheKey);
+            if (is_array($cached) && array_key_exists('src', $cached)) {
+                return self::$memoryCache[$cacheKey] = $cached['src'];
+            }
+        } catch (Throwable) {
+        }
+
+        $result                       = self::renderTransparentSource($path);
+        self::$memoryCache[$cacheKey] = $result;
+
+        try {
+            Services::cache()->save($cacheKey, ['src' => $result], 86400);
+        } catch (Throwable) {
+        }
+
+        return $result;
+    }
+
+    private static function renderTransparentSource(string $path): ?string
+    {
         $size = @getimagesize($path);
         if ($size === false || ! in_array($size[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)
                             || $size[0] < 3 || $size[1] < 3 || $size[0] * $size[1] > 1_000_000) {

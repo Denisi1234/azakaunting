@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Traits\TenantScopedTrait;
 use CodeIgniter\Database\ResultInterface;
 use CodeIgniter\Model;
 
@@ -10,11 +11,14 @@ use CodeIgniter\Model;
  */
 class Customer_rewards extends Model
 {
-    protected $table            = 'customer_packages';
+    use TenantScopedTrait;
+
+    protected $table            = 'customers_packages';
     protected $primaryKey       = 'package_id';
     protected $useAutoIncrement = true;
     protected $useSoftDeletes   = false;
     protected $allowedFields    = [
+        'organization_id',
         'package_name',
         'points_percent',
         'deleted',
@@ -24,6 +28,7 @@ class Customer_rewards extends Model
     {
         $builder = $this->db->table('customers_packages');
         $builder->where('package_id', $package_id);
+        $this->applyTenantScope($builder);
 
         return $builder->get()->getNumRows() >= 1;
     }
@@ -39,11 +44,12 @@ class Customer_rewards extends Model
         if (! $this->exists($package_id)) {
             $builder = $this->db->table('customers_packages');
 
-            return $builder->insert($package_data_to_save);
+            return $builder->insert($this->withTenantOrganization($package_data_to_save));
         }
 
         $builder = $this->db->table('customers_packages');
         $builder->where('package_id', $package_id);
+        $this->applyTenantScope($builder);
 
         return $builder->update($package_data_to_save);
     }
@@ -52,22 +58,25 @@ class Customer_rewards extends Model
     {
         $builder = $this->db->table('customers_packages');
         $builder->where('package_id', $package_id);
+        $this->applyTenantScope($builder);
 
-        return $builder->get()->getRow()->package_name;
+        return $builder->get()->getRow()->package_name ?? '';
     }
 
     public function get_points_percent(int $package_id): float
     {
         $builder = $this->db->table('customers_packages');
         $builder->where('package_id', $package_id);
+        $this->applyTenantScope($builder);
 
-        return $builder->get()->getRow()->points_percent;
+        return (float) ($builder->get()->getRow()->points_percent ?? 0.0);
     }
 
     public function get_all(): ResultInterface
     {
         $builder = $this->db->table('customers_packages');
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder);
 
         return $builder->get();
     }
@@ -81,6 +90,7 @@ class Customer_rewards extends Model
     {
         $builder = $this->db->table('customers_packages');
         $builder->where('package_id', $package_id);
+        $this->applyTenantScope($builder);
 
         return $builder->update(['deleted' => 1]);
     }

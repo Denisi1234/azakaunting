@@ -2,6 +2,7 @@
 
 namespace App\Models\Reports;
 
+use App\Libraries\TenantContext;
 use Config\OSPOS;
 
 class Summary_sales_taxes extends Summary_report
@@ -31,6 +32,7 @@ class Summary_sales_taxes extends Summary_report
     protected function _where(array $inputs, object &$builder): void
     {
         $builder->where('sales.sale_status', COMPLETED);
+        $builder->where('sales.organization_id', TenantContext::getOrganizationId());
 
         if (empty($this->config['date_or_time_format'])) {
             $builder->where('DATE(sales.sale_time) >=', $inputs['start_date']);
@@ -57,6 +59,7 @@ class Summary_sales_taxes extends Summary_report
         $builder->join('sales', 'sales_taxes.sale_id = sales.sale_id', 'left');
         $builder->join('tax_categories', 'sales_taxes.tax_category_id = tax_categories.tax_category_id', 'left');
         $builder->join('tax_jurisdictions', 'sales_taxes.jurisdiction_id = tax_jurisdictions.jurisdiction_id', 'left');
+        $builder->where('sales.organization_id', TenantContext::getOrganizationId());
         $builder->groupBy('reporting_authority, jurisdiction_name, tax_category, tax_rate');
 
         $query = $builder->get();

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Traits\TenantScopedTrait;
 use CodeIgniter\Database\ResultInterface;
 use CodeIgniter\Model;
 use Config\OSPOS;
@@ -12,11 +13,14 @@ use stdClass;
  */
 class Item_kit extends Model
 {
+    use TenantScopedTrait;
+
     protected $table            = 'item_kits';
     protected $primaryKey       = 'item_kit_id';
     protected $useAutoIncrement = true;
     protected $useSoftDeletes   = false;
     protected $allowedFields    = [
+        'organization_id',
         'item_kit_number',
         'name',
         'description',
@@ -33,6 +37,7 @@ class Item_kit extends Model
     {
         $builder = $this->db->table('item_kits');
         $builder->where('item_kit_id', $item_kit_id);
+        $this->applyTenantScope($builder);
 
         return $builder->get()->getNumRows() === 1;    // TODO: ===
     }
@@ -69,6 +74,7 @@ class Item_kit extends Model
 
         $builder = $this->db->table('item_kits');
         $builder->where('item_kit_number', $item_kit_number);
+        $this->applyTenantScope($builder);
 
         // Check if $item_id is a number and not a string starting with 0
         // because cases like 00012345 will be seen as a number where it is a barcode
@@ -85,6 +91,7 @@ class Item_kit extends Model
     public function get_total_rows(): int
     {
         $builder = $this->db->table('item_kits');
+        $this->applyTenantScope($builder);
 
         return $builder->countAllResults();
     }
@@ -123,8 +130,11 @@ class Item_kit extends Model
         ');
 
         $builder->join('items', 'item_kits.item_id = items.item_id', 'left');
+        $builder->groupStart();
         $builder->where('item_kit_id', $item_kit_id);
         $builder->orWhere('item_kit_number', $item_kit_id);
+        $builder->groupEnd();
+        $this->applyTenantScope($builder, 'item_kits');
 
         $query = $builder->get();
 
@@ -149,6 +159,7 @@ class Item_kit extends Model
     {
         $builder = $this->db->table('item_kits');
         $builder->whereIn('item_kit_id', $item_kit_ids);
+        $this->applyTenantScope($builder);
         $builder->orderBy('name', 'asc');
 
         return $builder->get();
@@ -161,7 +172,7 @@ class Item_kit extends Model
     {
         $builder = $this->db->table('item_kits');
         if ($item_kit_id === NEW_ENTRY || ! $this->exists($item_kit_id)) {
-            if ($builder->insert($item_kit_data)) {
+            if ($builder->insert($this->withTenantOrganization($item_kit_data))) {
                 $item_kit_data['item_kit_id'] = $this->db->insertID();
 
                 return true;
@@ -171,6 +182,7 @@ class Item_kit extends Model
         }
 
         $builder->where('item_kit_id', $item_kit_id);
+        $this->applyTenantScope($builder);
 
         return $builder->update($item_kit_data);
     }
@@ -183,8 +195,10 @@ class Item_kit extends Model
     public function delete($item_kit_id = null, bool $purge = false): bool
     {
         $builder = $this->db->table('item_kits');
+        $builder->where('item_kit_id', $item_kit_id);
+        $this->applyTenantScope($builder);
 
-        return $builder->delete(['item_kit_id' => $item_kit_id]);
+        return $builder->delete();
     }
 
     /**
@@ -194,6 +208,7 @@ class Item_kit extends Model
     {
         $builder = $this->db->table('item_kits');
         $builder->whereIn('item_kit_id', $item_kit_ids);
+        $this->applyTenantScope($builder);
 
         return $builder->delete();
     }
@@ -203,6 +218,7 @@ class Item_kit extends Model
         $suggestions = [];
 
         $builder = $this->db->table('item_kits');
+        $this->applyTenantScope($builder);
 
         // KIT #
         if (stripos($search, 'KIT ') !== false) {
@@ -213,8 +229,10 @@ class Item_kit extends Model
                 $suggestions[] = ['value' => 'KIT ' . $row->item_kit_id, 'label' => 'KIT ' . $row->item_kit_id];
             }
         } else {
+            $builder->groupStart();
             $builder->like('name', $search);
             $builder->orLike('item_kit_number', $search);
+            $builder->groupEnd();
             $builder->orderBy('name', 'asc');
 
             foreach ($builder->get()->getResult() as $row) {
@@ -267,6 +285,7 @@ class Item_kit extends Model
             $builder->select('COUNT(item_kit_id) as count');
         }
 
+        $builder->groupStart();
         $builder->like('name', $search);
         $builder->orLike('description', $search);
         $builder->orLike('item_kit_number', $search);
@@ -275,6 +294,8 @@ class Item_kit extends Model
         if (stripos($search, 'KIT ') !== false) {
             $builder->orLike('item_kit_id', str_ireplace('KIT ', '', $search));
         }
+        $builder->groupEnd();
+        $this->applyTenantScope($builder);
 
         // get_found_rows case
         if ($count_only) {

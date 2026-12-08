@@ -1,9 +1,12 @@
+<?php
+$platformName = (string) ($settings['platform_name'] ?? 'Business OS');
+?>
 <!doctype html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <base href="<?= base_url() ?>">
-    <title>Business OS | Super Admin</title>
+    <title><?= esc($platformName) ?> | Super Admin</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="shortcut icon" type="image/x-icon" href="images/favicon.ico">
     <link rel="stylesheet" href="resources/bootswatch5/flatly/bootstrap.min.css">
@@ -51,7 +54,7 @@
 <body>
 <div class="sa-topbar">
     <div><?= date('m/d/Y H:i:s') ?></div>
-    <div class="fw-bold">BUSINESS OS &mdash; SUPER ADMIN</div>
+    <div class="fw-bold"><?= esc(strtoupper($platformName)) ?> &mdash; SUPER ADMIN</div>
     <div>
         <?= esc($operator_name ?? 'Admin') ?> |
         <a href="#" onclick="document.getElementById('saChangePasswordModal').style.display='flex';return false;">Change Password</a> |
@@ -87,7 +90,7 @@
 </div>
 <div class="sa-shell">
     <aside class="sa-sidebar">
-        <div class="sa-brand">Business OS</div>
+        <div class="sa-brand"><?= esc($platformName) ?></div>
         <ul class="sa-nav">
             <?php if (in_array('a1', $allowed_sections, true)) : ?>
                 <li><a class="<?= $active_section === 'a1' ? 'active' : '' ?>" href="<?= site_url('super_admin/section/a1') ?>"><span class="sa-icon"><svg width="14" height="14" fill="currentColor" viewBox="0 0 16 16"><path d="M0 0h1v15h15v1H0V0zm10 3.5a.5.5 0 0 1 .5-.5h4a.5.5 0 0 1 .5.5v4a.5.5 0 0 1-1 0V4.9l-3.613 4.417a.5.5 0 0 1-.74.037L7.06 6.767l-3.656 5.027a.5.5 0 0 1-.808-.588l4-5.5a.5.5 0 0 1 .758-.06l2.609 2.61L13.445 4H10.5a.5.5 0 0 1-.5-.5z"/></svg></span><span>Dashboard</span></a></li>
@@ -393,7 +396,7 @@
                                     <td>
                                         <?php if ((int) $pu['platform_user_id'] !== $operator_id) : ?>
                                             <?= view('super_admin/delete_account', [
-                                                'action' => 'super_admin/delete_platform_user',
+                                                'action'      => 'super_admin/delete_platform_user',
                                                 'identifiers' => ['operator_id' => (int) $pu['platform_user_id']],
                                                 'description' => 'This removes the operator account and ends their access to the platform portal.',
                                             ]) ?>
@@ -456,8 +459,9 @@
             <?php endif; ?>
             <?php if ($active_section === 'a8') : ?>
                     <h3 class="mb-3">System Configuration</h3>
-                    <?= form_open('super_admin/save_settings', ['class' => 'card card-body']) ?>
-                        <div class="mb-3"><label class="form-label">Platform Name</label><input type="text" name="platform_name" class="form-control" value="<?= esc($settings['platform_name'] ?? 'Aza Group Business OS') ?>"></div>
+                    <?= form_open_multipart('super_admin/save_settings', ['class' => 'card card-body']) ?>
+                        <div class="mb-3"><label class="form-label">Platform Name</label><input type="text" name="platform_name" class="form-control" value="<?= esc($settings['platform_name'] ?? 'Aza Akaunting') ?>"></div>
+                        <div class="mb-3"><label class="form-label">Platform Logo</label><input type="file" name="platform_logo" accept="image/*" class="form-control"></div>
                         <div class="mb-3"><label class="form-label">Default Currency</label><input type="text" name="default_currency" class="form-control" value="<?= esc($settings['default_currency'] ?? 'USD') ?>"></div>
                         <div class="mb-3"><label class="form-label">Default Timezone</label><input type="text" name="default_timezone" class="form-control" value="<?= esc($settings['default_timezone'] ?? 'UTC') ?>"></div>
                         <div class="mb-3"><label class="form-label">Support Email</label><input type="email" name="support_email" class="form-control" value="<?= esc($settings['support_email'] ?? '') ?>"></div>

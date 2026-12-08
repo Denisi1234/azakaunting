@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Traits\TenantScopedTrait;
 use CodeIgniter\Database\ResultInterface;
 use CodeIgniter\Model;
 use stdClass;
@@ -11,11 +12,14 @@ use stdClass;
  */
 class Giftcard extends Model
 {
+    use TenantScopedTrait;
+
     protected $table            = 'giftcards';
     protected $primaryKey       = 'giftcard_id';
     protected $useAutoIncrement = true;
     protected $useSoftDeletes   = false;
     protected $allowedFields    = [
+        'organization_id',
         'giftcard_number',
         'value',
         'deleted',
@@ -31,6 +35,7 @@ class Giftcard extends Model
         $builder = $this->db->table('giftcards');
         $builder->where('giftcard_id', $giftcard_id);
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder);
 
         return $builder->get()->getNumRows() === 1;    // TODO: ===
     }
@@ -43,6 +48,7 @@ class Giftcard extends Model
         $builder = $this->db->table('giftcards');
         $builder->select('CAST(giftcard_number AS UNSIGNED) AS giftcard_number');
         $builder->where('giftcard_number REGEXP \'^[0-9]+$\'');
+        $this->applyTenantScope($builder);
         $builder->orderBy('giftcard_number', 'desc');
         $builder->limit(1);
 
@@ -56,6 +62,7 @@ class Giftcard extends Model
     {
         $builder = $this->db->table('giftcards');
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder);
 
         return $builder->countAllResults();
     }
@@ -69,6 +76,7 @@ class Giftcard extends Model
         $builder->join('people', 'people.person_id = giftcards.person_id', 'left');
         $builder->where('giftcard_id', $giftcard_id);
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder, 'giftcards');
 
         $query = $builder->get();
 
@@ -109,6 +117,7 @@ class Giftcard extends Model
         $builder = $this->db->table('giftcards');
         $builder->where('giftcard_number', $giftcardNumber);
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder);
 
         $query = $builder->get();
 
@@ -127,6 +136,7 @@ class Giftcard extends Model
         $builder = $this->db->table('giftcards');
         $builder->whereIn('giftcard_id', $giftcard_ids);
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder);
         $builder->orderBy('giftcard_number', 'asc');
 
         return $builder->get();
@@ -140,7 +150,7 @@ class Giftcard extends Model
         $builder = $this->db->table('giftcards');
 
         if ($giftcard_id === NEW_ENTRY || ! $this->exists($giftcard_id)) {
-            if ($builder->insert($giftcard_data)) {
+            if ($builder->insert($this->withTenantOrganization($giftcard_data))) {
                 $giftcard_data['giftcard_number'] = $this->db->insertID();
                 $giftcard_data['giftcard_id']     = $this->db->insertID();
 
@@ -151,6 +161,7 @@ class Giftcard extends Model
         }
 
         $builder->where('giftcard_id', $giftcard_id);
+        $this->applyTenantScope($builder);
 
         return $builder->update($giftcard_data);
     }
@@ -162,6 +173,7 @@ class Giftcard extends Model
     {
         $builder = $this->db->table('giftcards');
         $builder->whereIn('giftcard_id', $giftcard_ids);
+        $this->applyTenantScope($builder);
 
         return $builder->update($giftcard_data);
     }
@@ -175,6 +187,7 @@ class Giftcard extends Model
     {
         $builder = $this->db->table('giftcards');
         $builder->where('giftcard_id', $giftcard_id);
+        $this->applyTenantScope($builder);
 
         return $builder->update(['deleted' => 1]);
     }
@@ -291,6 +304,7 @@ class Giftcard extends Model
         $builder->orLike('giftcards.person_id', $search);
         $builder->groupEnd();
         $builder->where('giftcards.deleted', 0);
+        $this->applyTenantScope($builder, 'giftcards');
 
         // get_found_rows case
         if ($count_only) {
@@ -317,6 +331,7 @@ class Giftcard extends Model
 
         $builder = $this->db->table('giftcards');
         $builder->where('giftcard_number', $giftcard_number);
+        $this->applyTenantScope($builder);
 
         return $builder->get()->getRow()->value;
     }
@@ -328,6 +343,7 @@ class Giftcard extends Model
     {
         $builder = $this->db->table('giftcards');
         $builder->where('giftcard_number', $giftcard_number);
+        $this->applyTenantScope($builder);
         $builder->update(['value' => $value]);
     }
 
@@ -341,6 +357,7 @@ class Giftcard extends Model
         $builder->where('giftcard_number', $giftcardNumber);
         $builder->where('deleted', 0);
         $builder->where('value >=', $amount);
+        $this->applyTenantScope($builder);
         $builder->set('value', 'value - ' . $this->db->escape($amount), false);
 
         return $builder->update() && $this->db->affectedRows() > 0;
@@ -358,6 +375,7 @@ class Giftcard extends Model
         $builder = $this->db->table('giftcards');
         $builder->where('giftcard_number', $giftcard_name);
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder);
 
         return $builder->get()->getNumRows() === 1;    // TODO: ===
     }
@@ -393,6 +411,7 @@ class Giftcard extends Model
 
         $builder = $this->db->table('giftcards');
         $builder->where('giftcard_number', $giftcard_number);
+        $this->applyTenantScope($builder);
 
         return $builder->get()->getRow()->person_id;
     }

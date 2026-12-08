@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Traits\TenantScopedTrait;
 use CodeIgniter\Database\ResultInterface;
 use CodeIgniter\Model;
 
@@ -10,11 +11,14 @@ use CodeIgniter\Model;
  */
 class Dinner_table extends Model
 {
+    use TenantScopedTrait;
+
     protected $table            = 'dinner_tables';
     protected $primaryKey       = 'dinner_table_id';
     protected $useAutoIncrement = true;
     protected $useSoftDeletes   = false;
     protected $allowedFields    = [
+        'organization_id',
         'name',
         'status',
         'deleted',
@@ -24,6 +28,7 @@ class Dinner_table extends Model
     {
         $builder = $this->db->table('dinner_tables');
         $builder->where('dinner_table_id', $dinner_table_id);
+        $this->applyTenantScope($builder);
 
         return $builder->get()->getNumRows() >= 1;
     }
@@ -34,10 +39,11 @@ class Dinner_table extends Model
 
         $builder = $this->db->table('dinner_tables');
         if (! $this->exists($dinner_table_id)) {
-            return $builder->insert($table_data_to_save);
+            return $builder->insert($this->withTenantOrganization($table_data_to_save));
         }
 
         $builder->where('dinner_table_id', $dinner_table_id);
+        $this->applyTenantScope($builder);
 
         return $builder->update($table_data_to_save);
     }
@@ -48,9 +54,12 @@ class Dinner_table extends Model
     public function get_empty_tables(?int $current_dinner_table_id): array
     {
         $builder = $this->db->table('dinner_tables');
-        $builder->where('status', 0);
-        $builder->orWhere('dinner_table_id', $current_dinner_table_id);
+        $builder->groupStart()
+            ->where('status', 0)
+            ->orWhere('dinner_table_id', $current_dinner_table_id)
+            ->groupEnd();
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder);
 
         $empty_tables = $builder->get()->getResultArray();
 
@@ -73,25 +82,28 @@ class Dinner_table extends Model
         }      // TODO: No need for this else statement.  Just put it's contents outside of the else since the if has a return in it.
         $builder = $this->db->table('dinner_tables');
         $builder->where('dinner_table_id', $dinner_table_id);
+        $this->applyTenantScope($builder);
 
-        return $builder->get()->getRow()->name;
+        return $builder->get()->getRow()->name ?? '';
     }
 
     public function is_occupied(int $dinner_table_id): bool
     {
         if (empty($dinner_table_id)) {
             return false;
-        }      // TODO: No need for this else statement.  Just put it's contents outside of the else since the if has a return in it.
+        }
         $builder = $this->db->table('dinner_tables');
         $builder->where('dinner_table_id', $dinner_table_id);
+        $this->applyTenantScope($builder);
 
-        return $builder->get()->getRow()->status === 1;    // TODO: === ?
+        return ($builder->get()->getRow()->status ?? 0) === 1;
     }
 
     public function get_all(): ResultInterface
     {
         $builder = $this->db->table('dinner_tables');
         $builder->where('deleted', 0);
+        $this->applyTenantScope($builder);
 
         return $builder->get();
     }
@@ -105,6 +117,7 @@ class Dinner_table extends Model
     {
         $builder = $this->db->table('dinner_tables');
         $builder->where('dinner_table_id', $dinner_table_id);
+        $this->applyTenantScope($builder);
 
         return $builder->update(['deleted' => 1]);
     }
@@ -118,9 +131,10 @@ class Dinner_table extends Model
         if ($dinner_table_id > 2) {
             $builder = $this->db->table('dinner_tables');
             $builder->where('dinner_table_id', $dinner_table_id);
+            $this->applyTenantScope($builder);
 
             return $builder->update(['status' => 1]);
-        }      // TODO: THIS ELSE STATEMENT ISN'T NEEDED.  JUST DO THE IF AND THEN RETURN true AFTER IT.
+        }
 
         return true;
     }
@@ -133,6 +147,7 @@ class Dinner_table extends Model
         if ($dinner_table_id > 2) {
             $builder = $this->db->table('dinner_tables');
             $builder->where('dinner_table_id', $dinner_table_id);
+            $this->applyTenantScope($builder);
 
             return $builder->update(['status' => 0]);
         }
