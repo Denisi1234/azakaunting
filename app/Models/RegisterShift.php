@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Libraries\TenantContext;
 use App\Models\Traits\TenantScopedTrait;
 use CodeIgniter\Model;
 
@@ -84,16 +85,23 @@ class RegisterShift extends Model
         }
 
         $this->db->transBegin();
-        $activeKey     = $employeeId . ':' . $locationId;
-        $activeBuilder = $this->db->table('register_shifts')
-            ->where('active_key', $activeKey);
-        $this->applyTenantScope($activeBuilder);
-        $active = $activeBuilder->get()->getRow();
+        $activeKey = $employeeId . ':' . $locationId;
+        $active    = $this->db->table('register_shifts')
+            ->where('active_key', $activeKey)
+            ->get()
+            ->getRow();
 
         if ($active !== null) {
-            $this->db->transRollback();
+            $orgId = TenantContext::getOrganizationId();
+            if (! property_exists($active, 'organization_id') || (int) $active->organization_id === $orgId) {
+                $this->db->transRollback();
 
-            return false;
+                return false;
+            }
+
+            $this->db->table('register_shifts')
+                ->where('register_shift_id', (int) $active->register_shift_id)
+                ->update(['active_key' => null]);
         }
 
         $shiftId = $this->insert($this->withTenantOrganization([
