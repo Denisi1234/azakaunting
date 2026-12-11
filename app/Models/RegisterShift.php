@@ -106,7 +106,14 @@ class RegisterShift extends Model
             'active_key'         => $activeKey,
         ]));
 
-        return $this->db->transComplete() && $shiftId !== false ? (int) $shiftId : false;
+        if ($shiftId === false) {
+            log_message('error', 'RegisterShift::openShift insert failed: ' . json_encode($this->db->error()));
+            $this->db->transRollback();
+
+            return false;
+        }
+
+        return $this->db->transComplete() ? (int) $shiftId : false;
     }
 
     public function closeShift(int $shiftId, int $employeeId, float $closingCash, ?string $note, ?int $witnessId = null): bool
