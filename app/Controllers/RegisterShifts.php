@@ -66,6 +66,9 @@ class RegisterShifts extends Secure_Controller
         }
 
         if ($this->registerShift->openShift($employeeId, $locationId, $openingCash, $note === '' ? null : $note, $witnessId) === false) {
+            if ($this->registerShift->getActive($employeeId, $locationId) !== null) {
+                $this->session->set('sales_location', $locationId);
+            }
             $this->session->setFlashdata('error', lang('Sales.shift_already_open'));
 
             return redirect()->to('register_shifts');
