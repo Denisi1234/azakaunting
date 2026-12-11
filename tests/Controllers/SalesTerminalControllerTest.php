@@ -4,6 +4,7 @@ namespace Tests\Controllers;
 
 use App\Controllers\SalesTerminal;
 use App\Libraries\Tax_lib;
+use App\Libraries\TenantContext;
 use App\Models\Employee;
 use App\Models\Item;
 use App\Models\Item_taxes;
@@ -15,6 +16,7 @@ use CodeIgniter\Database\ResultInterface;
 use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\Session\Session;
 use CodeIgniter\Test\CIUnitTestCase;
+use Config\Database;
 use Config\OSPOS;
 use ReflectionClass;
 
@@ -335,6 +337,26 @@ final class SalesTerminalControllerTest extends CIUnitTestCase
         ], false, 1000.0]);
         $this->assertSame('ABC-456', $payments[0]['reference_code']);
         $this->assertSame(200.0, $payments[1]['payment_amount']);
+    }
+
+    public function testTerminalPaymentOptionsAcceptsIsolatedTenantEffectiveSettingsWithoutPaymentOrder(): void
+    {
+        $db               = Database::connect(['DBDriver' => 'SQLite3', 'database' => ':memory:'], false);
+        $config           = new OSPOS();
+        $config->settings = TenantContext::getEffectiveSettings([], 99, $db);
+        Factories::injectMock('config', OSPOS::class, $config);
+        helper('locale');
+
+        try {
+            $controller = $this->makeController();
+            $options    = $this->invokePrivate($controller, 'terminalPaymentOptions');
+
+            $this->assertArrayHasKey(lang('Sales.cash'), $options);
+            $this->assertArrayNotHasKey(lang('Sales.due'), $options);
+        } finally {
+            Factories::reset('config');
+            $db->close();
+        }
     }
 
     private function makeCheckoutController(array $line, array $overrides = []): SalesTerminal

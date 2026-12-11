@@ -236,27 +236,28 @@ function get_timeformats(): array
  */
 function get_payment_options(bool $includeCustomMethods = true): array
 {
-    $payments = [];
-    $config   = config(OSPOS::class)->settings;
+    $payments            = [];
+    $config              = config(OSPOS::class)->settings;
+    $paymentOptionsOrder = (string) ($config['payment_options_order'] ?? 'cashdebitcredit');
 
     // TODO: This needs to be switched to a switch statement
-    if ($config['payment_options_order'] === 'debitcreditcash') {    // TODO: ===
+    if ($paymentOptionsOrder === 'debitcreditcash') {    // TODO: ===
         $payments[lang('Sales.debit')]  = lang('Sales.debit');
         $payments[lang('Sales.credit')] = lang('Sales.credit');
         $payments[lang('Sales.cash')]   = lang('Sales.cash');
-    } elseif ($config['payment_options_order'] === 'debitcashcredit') {    // TODO: ===
+    } elseif ($paymentOptionsOrder === 'debitcashcredit') {    // TODO: ===
         $payments[lang('Sales.debit')]  = lang('Sales.debit');
         $payments[lang('Sales.cash')]   = lang('Sales.cash');
         $payments[lang('Sales.credit')] = lang('Sales.credit');
-    } elseif ($config['payment_options_order'] === 'creditdebitcash') {    // TODO: ===
+    } elseif ($paymentOptionsOrder === 'creditdebitcash') {    // TODO: ===
         $payments[lang('Sales.credit')] = lang('Sales.credit');
         $payments[lang('Sales.debit')]  = lang('Sales.debit');
         $payments[lang('Sales.cash')]   = lang('Sales.cash');
-    } elseif ($config['payment_options_order'] === 'creditcashdebit') {    // TODO: ===
+    } elseif ($paymentOptionsOrder === 'creditcashdebit') {    // TODO: ===
         $payments[lang('Sales.credit')] = lang('Sales.credit');
         $payments[lang('Sales.cash')]   = lang('Sales.cash');
         $payments[lang('Sales.debit')]  = lang('Sales.debit');
-    } else { // Default: if ($config['payment_options_order == 'cashdebitcredit')
+    } else { // Default: if ($paymentOptionsOrder === 'cashdebitcredit')
         $payments[lang('Sales.cash')]   = lang('Sales.cash');
         $payments[lang('Sales.debit')]  = lang('Sales.debit');
         $payments[lang('Sales.credit')] = lang('Sales.credit');
@@ -266,7 +267,7 @@ function get_payment_options(bool $includeCustomMethods = true): array
     $payments[lang('Sales.check')] = lang('Sales.check');
 
     // If India (list of country codes include India) then include Unified Payment Interface
-    if (stripos($config['country_codes'], 'IN') !== false) {
+    if (stripos((string) ($config['country_codes'] ?? ''), 'IN') !== false) {
         $payments[lang('Sales.upi')] = lang('Sales.upi');
     }
 

@@ -74,7 +74,7 @@ class RegisterShift extends Model
             ->getRow();
         $shift = $this->find($shiftId);
 
-        return (float) $shift['opening_cash'] + (float) ($cashSales->amount ?? 0) + (float) ($movements->amount ?? 0);
+        return (float) ($shift['opening_cash'] ?? 0) + (float) ($cashSales->amount ?? 0) + (float) ($movements->amount ?? 0);
     }
 
     public function openShift(int $employeeId, int $locationId, float $openingCash, ?string $note, ?int $witnessId = null): false|int

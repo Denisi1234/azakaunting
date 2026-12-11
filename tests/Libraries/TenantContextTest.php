@@ -97,4 +97,17 @@ final class TenantContextTest extends CIUnitTestCase
         $this->assertSame('Code128', $effective['barcode_type']);
         $this->assertSame('cerulean', $effective['theme']);
     }
+
+    public function testGetEffectiveSettingsIncludesRequiredPosAndUiDefaults(): void
+    {
+        $effective = TenantContext::getEffectiveSettings([], 3, $this->fixtureDb);
+
+        $this->assertSame('cashdebitcredit', $effective['payment_options_order']);
+        $this->assertSame('[]', $effective['custom_payment_methods']);
+        $this->assertSame('0', $effective['cash_decimals']);
+        $this->assertSame('0', $effective['cash_rounding_code']);
+        $this->assertSame('1', $effective['financial_year']);
+        $this->assertSame('sale', $effective['default_register_mode']);
+        $this->assertSame('[]', $effective['barcode_formats']);
+    }
 }
